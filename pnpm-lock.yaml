@@ -141,8 +141,8 @@ importers:
   web:
     devDependencies:
       '@etherkit/burner-wallet':
-        specifier: ^0.2.3
-        version: 0.2.3(typescript@6.0.3)(viem@2.55.19(typescript@6.0.3)(zod@4.4.3))(zod@4.4.3)
+        specifier: ^0.2.4
+        version: 0.2.4(typescript@6.0.3)(viem@2.55.19(typescript@6.0.3)(zod@4.4.3))(zod@4.4.3)
       '@etherkit/tx-observer':
         specifier: 0.3.0
         version: 0.3.0
@@ -536,8 +536,8 @@ packages:
     resolution: {integrity: sha512-tnhWnQOgA6AkgWTjDg2dcF11tlTV9eOq/VJdyzo06DwN7PzKHDEacI3tge+40Izqt9KqX16Nc37Agd8dqhDYMw==}
     engines: {node: '>=20'}
 
-  '@etherkit/burner-wallet@0.2.3':
-    resolution: {integrity: sha512-w6eusd3zURa8vQEESZEVYG8x/DBE7hRgcSHeL3zwCalnVuxmj8bPlXdjmkwMOh21I111+jMFx8xGKCtJNY+EdA==}
+  '@etherkit/burner-wallet@0.2.4':
+    resolution: {integrity: sha512-SkW9b4+uzmDVc00yPLG7euCVPGVHVf5AtvOFVuGgC4076QIVksRLzB5CVdgHuFBEHJ42b1yjhzlJuCtmCuboBA==}
     peerDependencies:
       viem: ^2.0.0
 
@@ -3314,7 +3314,7 @@ snapshots:
     transitivePeerDependencies:
       - supports-color
 
-  '@etherkit/burner-wallet@0.2.3(typescript@6.0.3)(viem@2.55.19(typescript@6.0.3)(zod@4.4.3))(zod@4.4.3)':
+  '@etherkit/burner-wallet@0.2.4(typescript@6.0.3)(viem@2.55.19(typescript@6.0.3)(zod@4.4.3))(zod@4.4.3)':
     dependencies:
       eip-1193: 0.7.4
       eip-1193-accounts-wrapper: 0.3.0(typescript@6.0.3)(zod@4.4.3)
