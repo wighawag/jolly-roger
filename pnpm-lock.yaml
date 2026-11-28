@@ -181,8 +181,8 @@ importers:
         specifier: ^0.5.1
         version: 0.5.1
       '@etherkit/burner-wallet':
-        specifier: ^0.2.2
-        version: 0.2.2(typescript@6.0.3)(viem@2.55.19(typescript@6.0.3)(zod@3.25.76))(zod@3.25.76)
+        specifier: ^0.2.3
+        version: 0.2.3(typescript@6.0.3)(viem@2.55.19(typescript@6.0.3)(zod@3.25.76))(zod@3.25.76)
       '@etherkit/tx-observer':
         specifier: 0.3.0
         version: 0.3.0
@@ -190,8 +190,8 @@ importers:
         specifier: 0.2.1
         version: 0.2.1(viem@2.55.19(typescript@6.0.3)(zod@3.25.76))
       '@etherplay/connect':
-        specifier: ^0.19.0
-        version: 0.19.0
+        specifier: ^0.20.0
+        version: 0.20.0
       '@internationalized/date':
         specifier: ^3.12.3
         version: 3.12.3
@@ -630,8 +630,8 @@ packages:
   '@etherfold/utils@0.8.5':
     resolution: {integrity: sha512-zIdHvvkML9Tah1s3kZpr8SC2zz0zVFYP7dMjr0BZIluipB31kyGKrw6lTpJWArXLH6fdzMWUX41P6pJDaHJAUg==}
 
-  '@etherkit/burner-wallet@0.2.2':
-    resolution: {integrity: sha512-8sz8M0fyhImW1jRBlaZTEM0xaEgRWDJ69ffIsW1opJUTHQYs0swVtxY0pxUo6PaX+p1el0ysJ+JHWGoDmo4Pag==}
+  '@etherkit/burner-wallet@0.2.3':
+    resolution: {integrity: sha512-w6eusd3zURa8vQEESZEVYG8x/DBE7hRgcSHeL3zwCalnVuxmj8bPlXdjmkwMOh21I111+jMFx8xGKCtJNY+EdA==}
     peerDependencies:
       viem: ^2.0.0
 
@@ -646,8 +646,8 @@ packages:
   '@etherplay/connect-core@0.8.0':
     resolution: {integrity: sha512-/Q9PQT1QZHtHPwfdA+tYmifwf9eR7uljMjgbkOr0gxJ2BsSerK333uTbp2+UCAbH4ZItaaZbd55AT4eHdjcdEQ==}
 
-  '@etherplay/connect@0.19.0':
-    resolution: {integrity: sha512-kBxclo94ZbcmcCHs4mJfd7jEq6+9C/G3q0s3f75xWhnzTQGS3ZSxZ752bdilnxHO0CGRugQ4EGhV0N6R13l6Xg==}
+  '@etherplay/connect@0.20.0':
+    resolution: {integrity: sha512-Q+TOQMjiuVNl2O8zp7hzT6f8Wyitc7qQahqDHjjYq6KHpsYnvkb+O2DS40pmaHvj3IMxSAJxP8NptzPgwb1qqA==}
 
   '@etherplay/delegation@0.2.0':
     resolution: {integrity: sha512-q7HXzj9IytIrlDqyDEDj2JhcsIOL9nZHQdyx344oAtShjbQLuaq3J7aJ3/eyd0ov6fYEgRwWJ46F32ufi4jRtA==}
@@ -3837,7 +3837,7 @@ snapshots:
       - utf-8-validate
       - zod
 
-  '@etherkit/burner-wallet@0.2.2(typescript@6.0.3)(viem@2.55.19(typescript@6.0.3)(zod@3.25.76))(zod@3.25.76)':
+  '@etherkit/burner-wallet@0.2.3(typescript@6.0.3)(viem@2.55.19(typescript@6.0.3)(zod@3.25.76))(zod@3.25.76)':
     dependencies:
       eip-1193: 0.7.4
       eip-1193-accounts-wrapper: 0.3.0(typescript@6.0.3)(zod@3.25.76)
@@ -3872,7 +3872,7 @@ snapshots:
       '@scure/bip39': 1.6.0
       delegated-identity: 0.2.0
 
-  '@etherplay/connect@0.19.0':
+  '@etherplay/connect@0.20.0':
     dependencies:
       '@etherplay/connect-core': 0.8.0
       '@etherplay/wallet-connector': 0.2.1
