@@ -29,7 +29,8 @@ export const STALLING_WALLET_NAME = 'Stalling Test Wallet';
 /**
  * The accounts it can sign as, ONE PER SUITE.
  *
- * Hardhat's #9, #8 and #7, chosen to sit well clear of anything in the env files
+ * Hardhat's #9, #8, #7 and #5 (#6 is listed, never signed from, by the
+ * account panel's switcher case), chosen to sit well clear of anything in the env files
  * (the burner's own accounts come from a fresh mnemonic per browser context, and
  * the e2e run impersonates nobody). Two suites sending from one account race
  * for its nonce, and that surfaces as an unrelated test failing on a transaction
@@ -45,6 +46,7 @@ export const STALLING_WALLET_ACCOUNTS = [
 	'0xa0Ee7A142d267C1f36714E4a8F75612F20a79720',
 	'0x23618e81E3f5cdF7f54C3d65f7FBc0aBf5B21E8f',
 	'0x14dC79964da2C08b23698B3D3cc7Ca32193d9955',
+	'0x9965507D1a55bcC2695C58ba16FB37d819B0A4dc',
 ] as const;
 
 /** The default account, for a suite that does not ask for a particular one. */
@@ -91,6 +93,12 @@ export async function installStallingWallet(
 		({nodeUrl, account, alsoLists, name}) => {
 			const accounts = [account, ...alsoLists];
 			const held: {resolve?: () => Promise<void>} = {};
+			// `eth_chainId` HELD while set, the way a wallet answers it when the node
+			// it forwards to is busy (a dev chain serves one request at a time) or an
+			// extension is locked: no answer at all, for longer than an app waits.
+			// Released, every held ask is answered by the node.
+			let chainIdHeld = false;
+			const heldChainIds: (() => void)[] = [];
 			// A REAL WALLET ANSWERS `eth_accounts` WITH NOTHING WHEN IT IS LOCKED, and
 			// tells listeners so. This used to be a constant and `on` was a no-op, which
 			// made one whole class of behaviour untestable: everything that happens when
@@ -146,6 +154,17 @@ export async function installStallingWallet(
 					locked = false;
 					emit('accountsChanged', accounts);
 				},
+				/** Stop answering `eth_chainId` until {@link releaseChainId}. */
+				holdChainId: () => {
+					chainIdHeld = true;
+				},
+				/** Answer every held `eth_chainId`, and the next ones at once. */
+				releaseChainId: () => {
+					chainIdHeld = false;
+					for (const release of heldChainIds.splice(0)) release();
+				},
+				/** How many `eth_chainId` asks are held right now. */
+				chainIdAsksHeld: () => heldChainIds.length,
 				/** Hashes this wallet has actually broadcast. */
 				sent: [] as string[],
 			};
@@ -200,6 +219,10 @@ export async function installStallingWallet(
 						locked = false;
 						return accounts;
 					}
+					if (method === 'eth_chainId' && chainIdHeld) {
+						await new Promise<void>((resolve) => heldChainIds.push(resolve));
+						return rpc(method, params ?? []);
+					}
 					if (method === 'wallet_switchEthereumChain') return null;
 					if (
 						method === 'personal_sign' ||
@@ -251,6 +274,27 @@ export async function installStallingWallet(
 			alsoLists: [...(options.alsoLists ?? [])],
 			name: STALLING_WALLET_NAME,
 		},
+	);
+}
+
+/**
+ * The wallet stops answering `eth_chainId`, as one in front of a busy node or
+ * a locked extension does. Asks made meanwhile wait for
+ * {@link releaseStallingChainId}.
+ */
+export async function holdStallingChainId(page: Page): Promise<void> {
+	await page.evaluate(() => (window as any).__stallingWallet.holdChainId());
+}
+
+/** The wallet answers again, including every ask it held. */
+export async function releaseStallingChainId(page: Page): Promise<void> {
+	await page.evaluate(() => (window as any).__stallingWallet.releaseChainId());
+}
+
+/** How many `eth_chainId` asks the wallet is holding right now. */
+export function stallingChainIdAsksHeld(page: Page): Promise<number> {
+	return page.evaluate(() =>
+		(window as any).__stallingWallet.chainIdAsksHeld(),
 	);
 }
 
