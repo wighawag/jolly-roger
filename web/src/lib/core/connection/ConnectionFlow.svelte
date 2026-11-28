@@ -18,6 +18,9 @@
 		combinesAccountChoiceWithSignIn,
 		effectiveAccountSelection,
 		chainSwitchCopy,
+		walletBeingConnected,
+		pickerMayOpen,
+		retryWalletConnection,
 	} from './connection-flow';
 	import {
 		createWalletActivity,
@@ -184,6 +187,18 @@
 	// console, so the wording is decided in core/connection/refusal rather than
 	// printed raw. Undefined when nothing is resting on the connection.
 	let failure = $derived(connectionFailureView($connection.error));
+	// "Try again" reconnects to the wallet the failed attempt was waiting on,
+	// which the resting step no longer names: remembered while it is named
+	// (see walletBeingConnected).
+	let attemptedWallet: string | undefined = $state(undefined);
+	$effect(() => {
+		const name = walletBeingConnected($connection);
+		if (name) attemptedWallet = name;
+	});
+	const retry = () => retryWalletConnection(connection, attemptedWallet);
+
+	// The pickers wait for the failure modal: see pickerMayOpen.
+	let choosing = $derived(pickerMayOpen($connection, !!failure));
 
 	// The wallet cannot act as the account some action needs. Since
 	// @etherplay/connect 0.12.0 this RESTS on the connection instead of throwing,
@@ -277,8 +292,9 @@
      ALSO WHERE A REFUSAL LANDS, since 0.6.0: a declined required permission or
      a blocked cross-origin request now rests here with its reason attached,
      where before it was indistinguishable from a closed popup and showed
-     nothing at all. Dismiss is the only action, deliberately: neither refusal
-     is answered by pressing the same button again. -->
+     nothing at all. Dismiss is the only action for those, deliberately:
+     neither refusal is answered by pressing the same button again. A wallet
+     that did not answer in time is, so that one also offers "Try again". -->
 <BasicModal
 	layer="system"
 	title={failure?.title ?? 'Connection Failed'}
@@ -287,6 +303,7 @@
 			$connection.step === 'MechanismToChoose' ||
 			$connection.step === 'WalletToChoose')}
 	cancel={{label: 'Dismiss', onclick: () => connection.clearError()}}
+	confirm={failure?.retry ? {label: 'Try again', onclick: retry} : undefined}
 >
 	<p class="text-sm text-muted-foreground">{failure?.message}</p>
 	{#if failure?.detail}
@@ -321,8 +338,7 @@
 
 <Modal.Root
 	layer="system"
-	openWhen={$connection.step == 'WalletToChoose' ||
-		$connection.step == 'MechanismToChoose'}
+	openWhen={choosing}
 	onCancel={dismissable ? dismiss : undefined}
 	elementToFocus={emailInput}
 >
@@ -456,9 +472,7 @@
 <!-- Wallet picker (multi-wallet case): opened from the "Connect a Wallet" button. -->
 <Modal.Root
 	layer="system"
-	openWhen={walletPickerOpen &&
-		($connection.step == 'WalletToChoose' ||
-			$connection.step == 'MechanismToChoose')}
+	openWhen={walletPickerOpen && choosing}
 	onCancel={() => (walletPickerOpen = false)}
 >
 	<Modal.Title>
