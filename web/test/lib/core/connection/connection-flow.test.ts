@@ -13,6 +13,9 @@ import {
 	canDismissConnection,
 	walletLockState,
 	chainSwitchCopy,
+	walletBeingConnected,
+	retryWalletConnection,
+	pickerMayOpen,
 } from '../../../../src/lib/core/connection/connection-flow';
 
 const wallet = (name: string) => ({info: {name, icon: ''}});
@@ -589,5 +592,96 @@ describe('chainSwitchCopy: adding a network is not switching to one', () => {
 		expect(copy.action).toBe('Switch Network');
 		expect(copy.hint).toContain('might prompt');
 		expect(copy.busy).toBe(false);
+	});
+});
+
+describe('walletBeingConnected / retryWalletConnection: "Try again" on a failed connect', () => {
+	it('names the wallet only while an attempt is waiting on it', () => {
+		expect(
+			walletBeingConnected({
+				step: 'WaitingForWalletConnection',
+				mechanism: {type: 'wallet', name: 'Burner Wallet'},
+			}),
+		).toBe('Burner Wallet');
+		// The resting steps a failure lands on say nothing about it, which is why
+		// the flow remembers the answer above.
+		for (const step of [
+			'MechanismToChoose',
+			'WalletToChoose',
+			'Idle',
+		] as const) {
+			expect(walletBeingConnected({step})).toBeUndefined();
+		}
+		expect(
+			walletBeingConnected({
+				step: 'WaitingForWalletConnection',
+				mechanism: {type: 'wallet'},
+			}),
+		).toBeUndefined();
+	});
+
+	it('clears the error, then connects to the same wallet', async () => {
+		const calls: string[] = [];
+		const connection = {
+			clearError: () => calls.push('clearError'),
+			connect: async (mechanism: unknown) => {
+				calls.push(`connect ${JSON.stringify(mechanism)}`);
+			},
+		};
+		retryWalletConnection(connection as any, 'Burner Wallet');
+		expect(calls).toEqual([
+			'clearError',
+			'connect {"type":"wallet","name":"Burner Wallet"}',
+		]);
+	});
+
+	it('falls back to an ordinary wallet connect with no wallet remembered', () => {
+		const mechanisms: unknown[] = [];
+		retryWalletConnection(
+			{
+				clearError: () => {},
+				connect: async (mechanism: unknown) => {
+					mechanisms.push(mechanism);
+				},
+			} as any,
+			undefined,
+		);
+		expect(mechanisms).toEqual([{type: 'wallet'}]);
+	});
+
+	it('does not leak a rejection from a second failure', async () => {
+		// The second failure rests on the connection with its own reason, which
+		// is what the modal renders. Nothing here handles the rejection: without
+		// the helper's own catch, vitest reports it as unhandled and fails.
+		retryWalletConnection(
+			{
+				clearError: () => {},
+				connect: () => Promise.reject(new Error('failed again')),
+			} as any,
+			'Burner Wallet',
+		);
+		const unhandled: unknown[] = [];
+		const record = (reason: unknown) => unhandled.push(reason);
+		process.on('unhandledRejection', record);
+		await new Promise((resolve) => setTimeout(resolve, 10));
+		process.off('unhandledRejection', record);
+		expect(unhandled).toEqual([]);
+	});
+});
+
+describe('pickerMayOpen: the pickers wait for the failure modal', () => {
+	it('opens on the choosing steps only while no failure is shown', () => {
+		for (const step of ['WalletToChoose', 'MechanismToChoose'] as const) {
+			expect(pickerMayOpen({step}, false)).toBe(true);
+			// QA F24: both open together put the picker over the failure.
+			expect(pickerMayOpen({step}, true)).toBe(false);
+		}
+		for (const step of [
+			'Idle',
+			'WaitingForWalletConnection',
+			'WalletConnected',
+		] as const) {
+			expect(pickerMayOpen({step}, false)).toBe(false);
+		}
 	});
 });
