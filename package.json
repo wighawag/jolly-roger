@@ -4,7 +4,7 @@
   "private": true,
   "type": "module",
   "lan": {
-    "pnpmDepsHash": "sha256-miVolihJO/cpmSjtfTeve1mBd2s0AlSONB7v4IeFzU4="
+    "pnpmDepsHash": "sha256-jjGtwatQ2llwE22rD0u9qM7FN9OqWf+LTqe0zAAi1Lw="
   },
   "packageManager": "pnpm@10.28.1",
   "devDependencies": {
