@@ -217,6 +217,51 @@ describe('the modal and the caught error cannot disagree', () => {
 		);
 	});
 
+	it('says a wallet that did not answer in time is not responding, and offers a retry', () => {
+		// QA F24: the user saw "Waiting for Wallet Connection..." then the raw
+		// "Promise timed out after 5000ms". Since @etherplay/connect 0.20.0 that
+		// failure says so with its own reason, and the timeout's words, still on
+		// `cause`, must not be what the user reads.
+		const timeout = Object.assign(new Error('Promise timed out after 5000ms'), {
+			name: 'TimeoutError',
+			timeoutMs: 5000,
+			request: 'eth_chainId',
+		});
+		const view = connectionFailureView({
+			message: 'The wallet did not answer in time.',
+			cause: timeout,
+			reason: 'wallet-unresponsive',
+		});
+
+		expect(view?.title).toBe('Your wallet is not responding');
+		expect(view?.message).toBe(
+			'Your wallet did not answer within 5 seconds. It may be busy, locked, or waiting for you in another window. Try again in a moment.',
+		);
+		expect(view?.message).not.toMatch(/timed out after/);
+		expect(view?.retry).toBe(true);
+	});
+
+	it('offers a retry for nothing else', () => {
+		// Every other reason either cannot succeed on a second press (a blocked
+		// origin, a declined permission) or already rests on a picker that is
+		// the retry.
+		for (const reason of [
+			'cross-origin-blocked',
+			'host-refused',
+			'wallet-rejected',
+			'wallet-unavailable',
+			'no-accounts',
+			'superseded',
+			'unreachable',
+			'failed',
+		] as const) {
+			expect(
+				connectionFailureView({message: 'm', reason})?.retry,
+				reason,
+			).toBeFalsy();
+		}
+	});
+
 	it('reports an unreachable connection rather than showing a blank failure', () => {
 		const view = connectionFailureView({
 			message: 'could not reach WalletConnected',
