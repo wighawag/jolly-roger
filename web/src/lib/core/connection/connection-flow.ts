@@ -4,6 +4,7 @@ import type {
 	Connection,
 	UnderlyingEthereumProvider,
 	WalletInfo,
+	WalletMechanism,
 } from '@etherplay/connect';
 
 /**
@@ -515,4 +516,67 @@ export function hasPendingWalletRequest(
 	state: ConnectionStateSnapshot,
 ): boolean {
 	return (state.pendingRequests?.length ?? 0) > 0 && !walletAutoApproves(state);
+}
+
+/**
+ * The wallet a connection attempt is waiting on, or `undefined` when the state
+ * is not an attempt that names one.
+ *
+ * A failed attempt rests on `MechanismToChoose` / `WalletToChoose` / `Idle`,
+ * none of which says which wallet it was waiting on, so "Try again" on the
+ * failure modal would otherwise send the user back to the picker. The flow
+ * remembers the last answer this gives (`WaitingForWalletConnection` is the
+ * one step that names the wallet) and hands it to
+ * {@link retryWalletConnection}.
+ */
+export function walletBeingConnected(
+	state: ConnectionStateSnapshot,
+): string | undefined {
+	return state.step === 'WaitingForWalletConnection'
+		? state.mechanism?.name || undefined
+		: undefined;
+}
+
+/**
+ * "Try again" on the failure modal: clear the resting error and connect to the
+ * same wallet once more. With no wallet remembered, an ordinary wallet connect,
+ * which offers the picker.
+ *
+ * Fire-and-forget like every other connect the flow starts: the outcome lands
+ * on the store, which is what the modals render, and a second failure rests
+ * there again with its own reason.
+ */
+export function retryWalletConnection(
+	connection: Pick<
+		AnyConnectionStore<UnderlyingEthereumProvider>,
+		'clearError' | 'connect'
+	>,
+	walletName: string | undefined,
+): void {
+	connection.clearError();
+	const mechanism: WalletMechanism<string | undefined, undefined> = walletName
+		? {type: 'wallet', name: walletName}
+		: {type: 'wallet'};
+	connection.connect(mechanism).catch(() => {
+		// Rests on the connection with its reason; nothing to add here.
+	});
+}
+
+/**
+ * Whether the wallet / mechanism pickers may open.
+ *
+ * They WAIT FOR THE FAILURE MODAL. A failed attempt rests on the very steps the
+ * pickers open on (`MechanismToChoose` / `WalletToChoose`), and both modals
+ * opened together put the picker over the failure: its text could not be read
+ * and its buttons could not be clicked (QA F24). Dismiss or Try again clears
+ * the error, and the picker (or the retried attempt) takes over.
+ */
+export function pickerMayOpen(
+	state: ConnectionStateSnapshot,
+	failureShown: boolean,
+): boolean {
+	return (
+		(state.step === 'WalletToChoose' || state.step === 'MechanismToChoose') &&
+		!failureShown
+	);
 }
