@@ -190,6 +190,15 @@ export function refusalExplanation(refusal: ConnectionRefusal): string {
 			// sentence rather than "you are not signed in": nobody declined
 			// anything, the wallet simply has no account to offer.
 			return 'Your wallet did not offer any account. Create or import one in your wallet, then try again.';
+		case 'wallet-unresponsive':
+			// A SLOW WALLET IS NOT A BROKEN ONE, so this is the one failure that
+			// invites a retry in so many words. @etherplay/connect gives a wallet 5 s
+			// to answer (its chain id, its accounts) and says so with this reason
+			// since 0.20.0; before, it arrived as the raw "Promise timed out after
+			// 5000ms". A burner on a local dev node that serves one request at a time
+			// answers late while a heavy read runs; an extension may be locked or
+			// waiting for the user in a window they have not seen.
+			return 'Your wallet did not answer within 5 seconds. It may be busy, locked, or waiting for you in another window. Try again in a moment.';
 		case 'superseded':
 			return 'Another account was requested before this one finished. Try again.';
 		case 'unreachable':
@@ -214,6 +223,12 @@ export type ConnectionFailureView = {
 	 * whoever configured the app rather than to the person reading it.
 	 */
 	detail?: string;
+	/**
+	 * Whether the modal offers "Try again", which reconnects to the wallet the
+	 * failed attempt was waiting on. Only where pressing the same button again
+	 * can succeed: see `refusalExplanation` for the reasons it cannot.
+	 */
+	retry?: boolean;
 };
 
 /**
@@ -244,6 +259,13 @@ export function connectionFailureView(
 				refusal.windowOrigin && refusal.signingOrigin
 					? `${refusal.windowOrigin} requesting ${refusal.signingOrigin}`
 					: undefined,
+		};
+	}
+	if (refusal.kind === 'wallet-unresponsive') {
+		return {
+			title: 'Your wallet is not responding',
+			message: refusalExplanation(refusal),
+			retry: true,
 		};
 	}
 	if (refusal.kind === 'host-refused' && refusal.permissions.length) {
