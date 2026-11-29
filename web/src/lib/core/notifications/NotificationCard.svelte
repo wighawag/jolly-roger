@@ -131,6 +131,8 @@
 		width: 0;
 		flex: 1;
 		padding-top: 0.125rem;
+		/* a raw error, a hash or an address wraps inside the card */
+		overflow-wrap: anywhere;
 	}
 
 	.banner {
