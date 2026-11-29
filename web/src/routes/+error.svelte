@@ -48,6 +48,9 @@
 	p {
 		margin: 0 0 2rem;
 		opacity: 0.7;
+		/* the message can be one long word (a 404's path): a centred column is
+		   as wide as its longest word unless it may break anywhere */
+		overflow-wrap: anywhere;
 	}
 	.actions {
 		display: flex;

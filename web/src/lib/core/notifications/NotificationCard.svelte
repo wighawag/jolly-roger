@@ -76,7 +76,8 @@
 		</div>
 		<div
 			class={[
-				'ml-3 w-0 flex-1',
+				// a raw error, a hash or an address wraps inside the card
+				'ml-3 w-0 flex-1 wrap-anywhere',
 				layout === 'banner'
 					? 'flex flex-wrap items-center justify-between gap-x-6 gap-y-3'
 					: 'pt-0.5',
