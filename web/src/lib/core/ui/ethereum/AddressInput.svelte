@@ -164,6 +164,6 @@
 	{/if}
 
 	{#if resolveError}
-		<div class="text-xs text-destructive">{resolveError}</div>
+		<div class="text-xs wrap-anywhere text-destructive">{resolveError}</div>
 	{/if}
 </div>
