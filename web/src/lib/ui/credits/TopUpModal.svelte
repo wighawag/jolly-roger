@@ -276,7 +276,7 @@
 		{#if $topUp.error}
 			<p class="flex items-start gap-2 text-sm text-destructive">
 				<AlertTriangleIcon class="mt-0.5 h-4 w-4 shrink-0" />
-				<span>{$topUp.error}</span>
+				<span class="min-w-0 wrap-anywhere">{$topUp.error}</span>
 				{#if $topUp.details}
 					<button
 						class="underline"
