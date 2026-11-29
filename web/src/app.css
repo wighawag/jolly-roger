@@ -141,6 +141,20 @@
 		overflow-y: auto;
 		overscroll-behavior: contain;
 	}
+	/* Message text breaks anywhere, so one long word (an error's raw hex
+	   calldata, an address, a URL) wraps inside its box instead of widening it,
+	   and on a phone the whole page with it (QA F30). These slots are where an
+	   app puts a message, and the vendored components lay them out as grid or
+	   flex items, which `overflow-wrap: break-word` (app.html) cannot shrink
+	   below their longest word. Only here, not everywhere: on every box it
+	   would let a squeezed button or menu break its label mid-letter. Base
+	   layer, out of src/lib/shadcn, for the reasons above. */
+	[data-slot$='-title'],
+	[data-slot$='-description'],
+	[data-sonner-toast] [data-title],
+	[data-sonner-toast] [data-description] {
+		overflow-wrap: anywhere;
+	}
 }
 
 html {

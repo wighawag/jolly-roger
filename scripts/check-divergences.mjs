@@ -185,7 +185,9 @@ function stemsFromConfig() {
 			error:
 				'no ref given, no merge in progress, and no `offshoot` branch (local or ' +
 				'origin) holding fanout.config.json, so there is nothing to compare ' +
-				'against. Pass the stem commits, e.g.\n' +
+				'against. In a CI checkout (one commit of one branch), run\n' +
+				'  node scripts/fetch-stems.mjs\n' +
+				'first; elsewhere, pass the stem commits, e.g.\n' +
 				'  git fetch stem main && node scripts/check-divergences.mjs FETCH_HEAD',
 		};
 	}
