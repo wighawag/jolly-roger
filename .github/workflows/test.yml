@@ -40,6 +40,12 @@ jobs:
       - name: Install Playwright browsers
         run: cd web && pnpm exec playwright install --with-deps chromium
 
+      # The unit tests include web/test/offshoot-divergences.test.ts, which
+      # compares this node with its stem; the checkout above has one commit of
+      # one branch, so fetch the config branch, the history and the stem.
+      - name: Fetch the stems (QA F27)
+        run: node scripts/fetch-stems.mjs
+
       - name: Run unit tests
         run: pnpm --filter ./web test:unit -- --run
         env:
