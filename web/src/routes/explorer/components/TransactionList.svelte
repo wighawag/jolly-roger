@@ -103,7 +103,7 @@
 			</div>
 		{:else if error}
 			<Alert.Root variant="destructive">
-				<p>{error}</p>
+				<Alert.Description>{error}</Alert.Description>
 			</Alert.Root>
 		{:else if transactions.length === 0}
 			<Empty.Root class="min-h-50">
