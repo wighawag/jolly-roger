@@ -76,19 +76,24 @@
 		</div>
 		<div
 			class={[
-				// a raw error, a hash or an address wraps inside the card
-				'ml-3 w-0 flex-1 wrap-anywhere',
+				'ml-3 w-0 flex-1',
 				layout === 'banner'
 					? 'flex flex-wrap items-center justify-between gap-x-6 gap-y-3'
 					: 'pt-0.5',
 			]}
 		>
 			<div>
-				<p class={['text-sm font-medium text-gray-900', classes.title]}>
+				<p
+					class={[
+						// a raw error, a hash or an address wraps inside the card
+						'text-sm font-medium wrap-anywhere text-gray-900',
+						classes.title,
+					]}
+				>
 					{notification.title}
 				</p>
 				{#if notification.body}
-					<p class={['mt-1 text-sm text-gray-500', classes.body]}>
+					<p class={['mt-1 text-sm wrap-anywhere text-gray-500', classes.body]}>
 						{notification.body}
 					</p>
 				{/if}
