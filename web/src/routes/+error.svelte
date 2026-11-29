@@ -26,7 +26,7 @@
 			{/if}
 		</h2>
 		<!-- the message can be one long word (a raw error): wrap it anywhere -->
-		<p class="mb-8 text-muted-foreground wrap-anywhere">
+		<p class="mb-8 wrap-anywhere text-muted-foreground">
 			{page.error?.message || 'An unexpected error occurred'}
 		</p>
 		<div class="flex flex-wrap justify-center gap-4">
