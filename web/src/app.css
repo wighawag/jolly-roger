@@ -155,6 +155,13 @@
 	[data-sonner-toast] [data-description] {
 		overflow-wrap: anywhere;
 	}
+	/* A dialog's content is a grid, and a grid item is as wide as its longest
+	   word: a paragraph holding a raw error made the column wider than the
+	   dialog, and ran off its edge. Its items may shrink to the dialog, so the
+	   paragraph wraps there (app.html's `break-word`). */
+	[data-slot='dialog-content'] > * {
+		min-width: 0;
+	}
 }
 
 /* @tailwindcss/typography 0.5.20 (with Tailwind v4) drops the standard
