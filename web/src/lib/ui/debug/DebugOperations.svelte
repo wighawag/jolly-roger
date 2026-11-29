@@ -52,7 +52,7 @@
 						No account connected
 					</div>
 				{:else if $lifecycle.status === 'error'}
-					<div class="px-3 py-2 text-xs text-destructive">
+					<div class="px-3 py-2 text-xs wrap-anywhere text-destructive">
 						Could not load: {$lifecycle.error.message}
 					</div>
 				{:else if $lifecycle.status === 'loading'}
