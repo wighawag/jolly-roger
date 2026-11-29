@@ -131,8 +131,6 @@
 		width: 0;
 		flex: 1;
 		padding-top: 0.125rem;
-		/* a raw error, a hash or an address wraps inside the card */
-		overflow-wrap: anywhere;
 	}
 
 	.banner {
@@ -155,6 +153,13 @@
 
 	.banner .button-container {
 		margin-top: 0;
+	}
+
+	/* a raw error, a hash or an address wraps inside the card (the text only:
+	   the buttons keep their labels whole) */
+	.notification-title,
+	.notification-body {
+		overflow-wrap: anywhere;
 	}
 
 	.notification-title {
