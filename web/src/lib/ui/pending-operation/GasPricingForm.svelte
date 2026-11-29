@@ -218,7 +218,7 @@
 
 		{#if minPriceError}
 			<div
-				class="rounded-md border border-destructive/50 bg-destructive/10 p-3 text-sm text-destructive"
+				class="rounded-md border border-destructive/50 bg-destructive/10 p-3 text-sm wrap-anywhere text-destructive"
 			>
 				{minPriceError}
 			</div>
@@ -226,7 +226,7 @@
 
 		{#if errorMessage}
 			<div
-				class="rounded-md border border-destructive/50 bg-destructive/10 p-3 text-sm text-destructive"
+				class="rounded-md border border-destructive/50 bg-destructive/10 p-3 text-sm wrap-anywhere text-destructive"
 			>
 				{errorMessage}
 			</div>

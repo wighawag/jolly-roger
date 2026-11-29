@@ -20,7 +20,8 @@ import {describe, it, expect} from 'vitest';
  * compare: a guard that passes when it cannot look is the guard that stopped
  * looking without anyone noticing. A node keeping a list needs its stems here:
  * the `stem` remote fetched for a cross-repo stem, the stem branch (local or
- * `origin`) for an in-repo one.
+ * `origin`) for an in-repo one. A CI checkout has none of them, so a node's CI
+ * runs `node scripts/fetch-stems.mjs` before its tests (that script's header).
  */
 const ROOT = fileURLToPath(new URL('../../', import.meta.url));
 
