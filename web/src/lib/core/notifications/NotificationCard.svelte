@@ -76,7 +76,8 @@
 							/>
 						</svg>
 					{/if}
-					<div class="flex flex-col gap-1">
+					<!-- a raw error, a hash or an address wraps inside the card -->
+					<div class="flex min-w-0 flex-col gap-1 wrap-anywhere">
 						<Card.Title class={classes.title}>{notification.title}</Card.Title>
 						{#if notification.body}
 							<Card.Description class={classes.body}
