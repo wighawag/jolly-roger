@@ -65,7 +65,22 @@ export function createPollingStore<T, S = unknown>(
 	const _value = writable<PollingValue<T>>($value, start);
 
 	let $status: PollingStatus = {loading: false};
-	const _status = writable<PollingStatus>($status);
+	// Whether anything subscribes to the status, and whether an emission to
+	// those subscribers is still owed (see `setStatus`). A first subscriber
+	// collects an owed emission on the way in: `set` inside a start notifier
+	// updates the value it is handed without notifying anyone.
+	let statusObserved = false;
+	let statusEmissionOwed = false;
+	const _status = writable<PollingStatus>($status, (set) => {
+		statusObserved = true;
+		if (statusEmissionOwed) {
+			statusEmissionOwed = false;
+			set($status);
+		}
+		return () => {
+			statusObserved = false;
+		};
+	});
 
 	let $source: S = source ? get(source.store) : (undefined as S);
 
@@ -73,8 +88,43 @@ export function createPollingStore<T, S = unknown>(
 		$value = value;
 		_value.set($value);
 	}
+	// How deep we are in `start()` / `stop()`. Those run INSIDE a consumer's
+	// subscribe or unsubscribe, and in a Svelte 5 template that is the middle of
+	// evaluating an expression: `let s = $derived(storeOf(key))` read as `$s`
+	// swaps subscriptions when `key` changes, from within the render. Notifying
+	// a subscriber there (this store's `$status`, still read by the same
+	// template) is a state write during a derivation, which Svelte refuses with
+	// `state_unsafe_mutation`, and the page stops updating for good (QA F33,
+	// F34: mandalas' `/wallet` stuck on "loading", its connect modal frozen).
+	let inLifecycle = 0;
+	function lifecycle(run: () => void) {
+		inLifecycle++;
+		try {
+			run();
+		} finally {
+			inLifecycle--;
+		}
+	}
+
 	function setStatus(status: PollingStatus) {
 		$status = status;
+		if (inLifecycle > 0 && statusObserved) {
+			// Owe the subscribers an emission instead, and pay it in a microtask
+			// with whatever `$status` is BY THEN, never with this value: a stop()
+			// followed by a start() before the microtask runs must not have its
+			// stale reset land on top of the restart's `loading`. Any emission
+			// made in the meantime pays the debt itself.
+			if (!statusEmissionOwed) {
+				statusEmissionOwed = true;
+				queueMicrotask(() => {
+					if (!statusEmissionOwed) return;
+					statusEmissionOwed = false;
+					_status.set($status);
+				});
+			}
+			return;
+		}
+		statusEmissionOwed = false;
 		_status.set($status);
 	}
 
@@ -189,6 +239,14 @@ export function createPollingStore<T, S = unknown>(
 	let unsubscribeFromSource: (() => void) | undefined;
 
 	function start() {
+		let stopper: (() => void) | undefined;
+		lifecycle(() => {
+			stopper = startPolling();
+		});
+		return stopper;
+	}
+
+	function startPolling() {
 		// Off-browser (SSR / prerender) the store stays at its idle value: no
 		// fetch, no timer. Polling belongs to a browser session, and a server
 		// render must neither perform IO nor leave a timer behind. Subscribing
@@ -217,6 +275,10 @@ export function createPollingStore<T, S = unknown>(
 	}
 
 	function stop() {
+		lifecycle(stopPolling);
+	}
+
+	function stopPolling() {
 		running = false;
 		reset();
 		if (unsubscribeFromSource) {
