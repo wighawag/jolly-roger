@@ -149,7 +149,8 @@
 								<XCircleIcon class="h-4 w-4" />
 								<span class="font-semibold">Failed</span>
 								{#if decodedTxData.error}
-									<span class="text-sm text-muted-foreground"
+									<span
+										class="min-w-0 text-sm wrap-anywhere text-muted-foreground"
 										>- {decodedTxData.error}</span
 									>
 								{/if}
@@ -260,7 +261,9 @@
 								<div class="text-sm font-medium text-muted-foreground">
 									Error Message
 								</div>
-								<div class="font-mono text-red-600 dark:text-red-400">
+								<div
+									class="font-mono wrap-anywhere text-red-600 dark:text-red-400"
+								>
 									{decodedTxData.error}
 								</div>
 							</div>
