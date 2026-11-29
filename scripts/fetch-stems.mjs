@@ -25,10 +25,12 @@
  *      whole history (`--unshallow` when the clone is shallow): the `offshoot`
  *      config branch, a branch's in-repo stem (`with/local-signer` over `main`),
  *      and the history a merge base needs.
- *   2. For each node of this repo fed from another repo (a branch with no
- *      in-repo `stem` in `fanout.config.json`), its parent's branch
+ *   2. When the node checked here (the list's last `[branch]` marker, else
+ *      `main`, as `check-divergences.mjs` finds it) is fed from another repo
+ *      (no in-repo `stem` in `fanout.config.json`), its parent's branch
  *      (`stemBranch`, else `main`) into `refs/remotes/stem/<branch>`, which is
- *      where `check-divergences.mjs` looks for a cross-repo stem. The parent is
+ *      where `check-divergences.mjs` looks for a cross-repo stem. A node on an
+ *      in-repo stem needs only step 1. The parent is
  *      the `stem` remote when the clone has one (local wiring overrides, as in
  *      offshoot-fanout), else the config's `stem` (`provider:owner/name`,
  *      `owner/name` for github, or a URL), fetched over https, so a public
@@ -40,6 +42,9 @@
  * from the cause.
  */
 import {execFileSync} from 'node:child_process';
+import {existsSync, readFileSync} from 'node:fs';
+
+const LIST = '.offshoot-divergences';
 
 const RED = '\x1b[31m';
 const GREEN = '\x1b[32m';
@@ -121,14 +126,25 @@ if (config.stem === null || config.stem === undefined) {
 	process.exit(0);
 }
 
-const branches = Object.values(config.branches ?? {main: {}});
-const fromParent = [
-	...new Set(
-		branches
-			.filter((entry) => !entry.stem)
-			.map((entry) => entry.stemBranch ?? 'main'),
-	),
-];
+// The node checked here, found as check-divergences.mjs finds it: the list's
+// last `[branch]` marker, else `main`; a node the config does not list is
+// checked against `main`'s stems there, so it is fetched for the same.
+const list = existsSync(LIST) ? readFileSync(LIST, 'utf8') : '';
+let node = 'main';
+for (const raw of list.split('\n')) {
+	const marker = /^\[([^\]]+)\]$/.exec(raw.replace(/#.*$/, '').trim());
+	if (marker) node = marker[1].trim();
+}
+const branches = config.branches ?? {main: {}};
+const entry = branches[node] ?? branches.main;
+if (!entry || entry.stem) {
+	console.log(
+		`${YELLOW}- the node \`${node}\` grows from a branch of this repo, ` +
+			`fetched above: no parent to fetch${NC}`,
+	);
+	process.exit(0);
+}
+const fromParent = [entry.stemBranch ?? 'main'];
 
 const remote = git(['remote', 'get-url', 'stem'], {allowFailure: true});
 const source = remote === undefined ? stemUrl(config.stem) : 'stem';
