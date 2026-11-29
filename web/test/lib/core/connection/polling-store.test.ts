@@ -358,6 +358,103 @@ describe('createPollingStore', () => {
 		}
 	});
 
+	// QA F33, F34. start() and stop() run inside a consumer's subscribe or
+	// unsubscribe, which in a Svelte 5 template is the middle of a render: a
+	// status emission there is a state write Svelte refuses
+	// (`state_unsafe_mutation`). The component-level reproduction is
+	// polling-store-switch.svelte.test.ts; these pin the store's contract.
+	it('does not notify status subscribers from inside the last unsubscribe', async () => {
+		const fetch = vi.fn(async () => ({value: 1n}));
+		const store = createPollingStore(fetch, {fetchInterval: INTERVAL});
+		const seen: Array<{loading: boolean; during: boolean}> = [];
+		let during = false;
+		const offStatus = store.status.subscribe((s) =>
+			seen.push({loading: s.loading, during}),
+		);
+		const off = activate(store);
+		await vi.waitFor(() => expect(get(store).step).toBe('Loaded'));
+		seen.length = 0;
+
+		during = true;
+		off(); // stop(): resets the status
+		during = false;
+		expect(seen).toEqual([]);
+
+		await Promise.resolve(); // the owed emission, a microtask later
+		expect(seen).toEqual([{loading: false, during: false}]);
+		expect(get(store.status)).toEqual({loading: false});
+		offStatus();
+	});
+
+	it('does not notify status subscribers from inside the first subscribe', async () => {
+		const {fetch} = deferredFetch();
+		const store = createPollingStore(fetch, {fetchInterval: INTERVAL});
+		const seen: Array<{loading: boolean; during: boolean}> = [];
+		let during = false;
+		const offStatus = store.status.subscribe((s) =>
+			seen.push({loading: s.loading, during}),
+		);
+		seen.length = 0;
+
+		during = true;
+		const off = activate(store); // start(): the fetch sets loading
+		during = false;
+		expect(seen).toEqual([]);
+
+		await Promise.resolve();
+		expect(seen).toEqual([{loading: true, during: false}]);
+		off();
+		offStatus();
+	});
+
+	it('a restart before the deferred reset lands is not undone by it', async () => {
+		const {fetch, pending} = deferredFetch();
+		const store = createPollingStore(fetch, {fetchInterval: INTERVAL});
+		const seen: boolean[] = [];
+		const offStatus = store.status.subscribe((s) => seen.push(s.loading));
+
+		const first = activate(store);
+		first(); // stop(): a reset is owed
+		const second = activate(store); // start() again in the same tick
+		await Promise.resolve();
+
+		// One emission, of the state after the restart, not the stale reset.
+		expect(seen).toEqual([false, true]);
+		expect(get(store.status).loading).toBe(true);
+
+		pending[pending.length - 1].resolve({value: 9n});
+		await vi.waitFor(() =>
+			expect(get(store)).toEqual({step: 'Loaded', value: 9n}),
+		);
+		expect(get(store.status).loading).toBe(false);
+		second();
+		offStatus();
+	});
+
+	it('a status read with nobody subscribed is current at once', () => {
+		// Deferral is only for subscribers who might be mid-render; a peek with
+		// svelte's `get()` must not see a value a microtask stale.
+		const {fetch} = deferredFetch();
+		const store = createPollingStore(fetch, {fetchInterval: INTERVAL});
+		const off = activate(store);
+		expect(get(store.status).loading).toBe(true);
+		off();
+		expect(get(store.status).loading).toBe(false);
+	});
+
+	it('a first status subscriber collects an emission still owed', async () => {
+		const {fetch} = deferredFetch();
+		const store = createPollingStore(fetch, {fetchInterval: INTERVAL});
+		const offA = store.status.subscribe(() => {});
+		const off = activate(store); // loading owed to A
+		offA(); // A leaves before the microtask
+		let first: boolean | undefined;
+		const offB = store.status.subscribe((s) => (first ??= s.loading));
+		expect(first).toBe(true);
+		off();
+		offB();
+	});
+
 	it('exposes a sane default max backoff', () => {
 		expect(DEFAULT_MAX_BACKOFF_MS).toBe(60_000);
 	});
