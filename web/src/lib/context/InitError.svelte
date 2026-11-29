@@ -15,7 +15,7 @@
 	class="flex min-h-screen flex-col items-center justify-center gap-4 p-8 text-center"
 >
 	<p class="text-lg font-semibold text-destructive">Failed to initialize</p>
-	<p class="max-w-md text-sm text-muted-foreground">
+	<p class="max-w-md text-sm wrap-anywhere text-muted-foreground">
 		{message || 'Unknown error'}
 	</p>
 	<button
