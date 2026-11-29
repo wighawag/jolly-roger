@@ -125,6 +125,23 @@
 				}
 			}
 		</style>
+		<!-- LONG UNBROKEN TEXT WRAPS instead of widening the page: an error's raw
+		     hex calldata, an address, a URL. One such line wider than the screen
+		     makes a phone lay the whole page out at a fraction of its width (QA
+		     F30, bleeps' /editor). `break-word` breaks a word only where it would
+		     overflow its line, and leaves every box's min-content width alone, so
+		     it changes no layout that fits. That is also its limit: a flex or grid
+		     item is as wide as its longest word, so text shown in one (an error
+		     beside its icon, a centred column) needs `overflow-wrap: anywhere`
+		     (Tailwind `wrap-anywhere`) on itself, or `min-width: 0` on the item.
+		     Not `anywhere` here: on everything it would let a popover, a
+		     `w-min` box or a squeezed column break its words mid-letter.
+		     e2e/tests/long-text.e2e.ts holds it, at a phone's width. -->
+		<style>
+			body {
+				overflow-wrap: break-word;
+			}
+		</style>
 		<!-- With no JS nothing would ever remove the bar, so never show it. -->
 		<noscript><style>#app-loader{display:none}</style></noscript>
 
