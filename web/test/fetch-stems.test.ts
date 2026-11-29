@@ -75,10 +75,12 @@ function run(dir: string, script: string) {
 }
 
 /**
- * A parent, the node's origin built on it with `stem` as its config's parent,
- * and a shallow single-branch clone of the origin's `main`.
+ * A parent, the node's origin built on it with `stem` as its config's parent
+ * (`main`, and `with/extra` on the in-repo stem `main` with its own section),
+ * a pull request's merge commit at `refs/pull/1/merge` that no branch holds,
+ * and a shallow single-branch clone of the origin's `checkout` branch.
  */
-function tree(stem: (parent: string) => unknown) {
+function tree(stem: (parent: string) => unknown, checkout = 'main') {
 	const base = mkdtempSync(join(tmpdir(), 'fetch-stems-'));
 	made.push(base);
 	const parent = join(base, 'parent');
@@ -99,8 +101,35 @@ function tree(stem: (parent: string) => unknown) {
 		{'a.ts': 'mine\n', '.offshoot-divergences': 'a.ts  the node needs its a\n'},
 		'node: its a',
 	);
-	git(origin, ['branch', 'with/extra']);
-	config(origin, {stem: stem(parent), branches: {main: {}}});
+	git(origin, ['checkout', '-q', '-b', 'with/extra']);
+	commit(
+		origin,
+		{
+			'b.ts': 'extra\n',
+			'.offshoot-divergences':
+				'a.ts  the node needs its a\n[with/extra]\nb.ts  the extra needs its b\n',
+		},
+		'extra: its b',
+	);
+	// a pull request from a fork into main: its merge commit is on no branch
+	git(origin, ['checkout', '-q', '-b', 'fork', 'main']);
+	commit(origin, {'own.ts': 'new\n'}, 'fork: a file of its own');
+	git(origin, ['checkout', '-q', 'main']);
+	git(origin, [
+		'merge',
+		'-q',
+		'--no-ff',
+		'-m',
+		'Merge pull request #1',
+		'fork',
+	]);
+	git(origin, ['update-ref', 'refs/pull/1/merge', 'HEAD']);
+	git(origin, ['reset', '-q', '--hard', 'HEAD^']);
+	git(origin, ['branch', '-q', '-D', 'fork']);
+	config(origin, {
+		stem: stem(parent),
+		branches: {main: {}, 'with/extra': {stem: 'main'}},
+	});
 	git(origin, ['remote', 'remove', 'origin']);
 
 	git(base, [
@@ -110,7 +139,7 @@ function tree(stem: (parent: string) => unknown) {
 		'1',
 		'--single-branch',
 		'--branch',
-		'main',
+		checkout,
 		`file://${origin}`,
 		ci,
 	]);
@@ -151,6 +180,39 @@ describe('fetch-stems.mjs', () => {
 		expect(fetched.status, fetched.output).toBe(0);
 		expect(fetched.output).toContain('the stem remote');
 		expect(run(ci, 'check-divergences.mjs').status).toBe(0);
+	});
+
+	it('fetches no parent for a node on an in-repo stem, and its check passes', () => {
+		// the parent is gone: a fetch of it would fail
+		const {ci, parent} = tree((p) => `file://${p}`, 'with/extra');
+		rmSync(parent, {recursive: true, force: true});
+
+		const fetched = run(ci, 'fetch-stems.mjs');
+
+		expect(fetched.status, fetched.output).toBe(0);
+		expect(fetched.output).toContain('no parent to fetch');
+		const after = run(ci, 'check-divergences.mjs');
+		expect(after.status, after.output).toBe(0);
+	});
+
+	it("gives a pull request's merge commit, on no branch, what its check needs", () => {
+		const {ci, origin} = tree((p) => `file://${p}`);
+		// as actions/checkout does for a pull request: that one commit, detached
+		git(ci, [
+			'fetch',
+			'-q',
+			'--depth',
+			'1',
+			`file://${origin}`,
+			'+refs/pull/1/merge:refs/remotes/pull/1/merge',
+		]);
+		git(ci, ['checkout', '-q', '--detach', 'refs/remotes/pull/1/merge']);
+
+		const fetched = run(ci, 'fetch-stems.mjs');
+		expect(fetched.status, fetched.output).toBe(0);
+
+		const after = run(ci, 'check-divergences.mjs');
+		expect(after.status, after.output).toBe(0);
 	});
 
 	it('fetches no parent at the root of the tree, and says so', () => {
