@@ -305,12 +305,14 @@
 	cancel={{label: 'Dismiss', onclick: () => connection.clearError()}}
 	confirm={failure?.retry ? {label: 'Try again', onclick: retry} : undefined}
 >
-	<p class="text-sm text-muted-foreground">{failure?.message}</p>
+	<p class="text-sm wrap-anywhere text-muted-foreground">{failure?.message}</p>
 	{#if failure?.detail}
 		<!-- Addressed to whoever configured the app rather than to the person
 		     reading it, so it is quieter and separate rather than folded into the
 		     sentence above. -->
-		<p class="mt-2 text-xs text-muted-foreground">{failure.detail}</p>
+		<p class="mt-2 text-xs wrap-anywhere text-muted-foreground">
+			{failure.detail}
+		</p>
 	{/if}
 </BasicModal>
 
@@ -330,9 +332,13 @@
 		onclick: () => connection.acknowledgeAddressUnavailable(),
 	}}
 >
-	<p class="text-sm text-muted-foreground">{addressNeeded?.message}</p>
+	<p class="text-sm wrap-anywhere text-muted-foreground">
+		{addressNeeded?.message}
+	</p>
 	{#if addressNeeded?.detail}
-		<p class="mt-2 text-xs text-muted-foreground">{addressNeeded.detail}</p>
+		<p class="mt-2 text-xs wrap-anywhere text-muted-foreground">
+			{addressNeeded.detail}
+		</p>
 	{/if}
 </BasicModal>
 

@@ -40,7 +40,9 @@
 					<span class="text-sm font-medium">{request.description}</span>
 					<Address value={request.account} size="xs" mono />
 				</div>
-				<p class="mt-2 text-xs text-muted-foreground">{request.message}</p>
+				<p class="mt-2 text-xs wrap-anywhere text-muted-foreground">
+					{request.message}
+				</p>
 			</div>
 		{/each}
 	</div>
