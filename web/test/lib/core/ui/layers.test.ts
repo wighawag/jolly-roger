@@ -1,7 +1,7 @@
 import {describe, it, expect} from 'vitest';
 import {readFileSync, readdirSync} from 'node:fs';
 import {fileURLToPath} from 'node:url';
-import {LAYERS} from '$lib/core/ui/layers';
+import {LAYERS} from '#lib/core/ui/layers.js';
 
 /**
  * These are guards, not unit tests. The stacking bug they exist for was not a

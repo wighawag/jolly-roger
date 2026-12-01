@@ -4,15 +4,15 @@ import type {
 	NavigationDriver,
 	NavigationLocation,
 	NavigationState,
-} from '$lib/core/navigation';
+} from '#lib/core/navigation/index.js';
 
 /**
  * The SvelteKit half of the navigation seam (ADR-0004, `work` branch).
  *
- * THE ADAPTER LAYER: `$lib/kit` is the only place that may import `$app/*`.
+ * THE ADAPTER LAYER: `#lib/kit` is the only place that may import `$app/*`.
  * Everything else in the app talks to `NavigationService`, which is why swapping
  * the framework is a matter of writing another driver rather than auditing the
- * whole tree. See `$lib/kit/README.md`.
+ * whole tree. See `#lib/kit/README.md`.
  *
  * `pushState`/`replaceState` are SvelteKit's shallow routing: they create or
  * rewrite a history entry WITHOUT navigating, so an overlay never re-runs

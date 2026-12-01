@@ -1,9 +1,9 @@
 <script lang="ts">
-	import * as Collapsible from '$lib/shadcn/ui/collapsible/index.js';
-	import TransactionHash from '$lib/core/ui/ethereum/TransactionHash.svelte';
+	import * as Collapsible from '#lib/shadcn/ui/collapsible/index.js';
+	import TransactionHash from '#lib/core/ui/ethereum/TransactionHash.svelte';
 	import ChevronDownIcon from '@lucide/svelte/icons/chevron-down';
-	import type {OperationAttempt} from '$lib/account/AccountData';
-	import {sortAttemptsNewestFirst} from '$lib/view/operation';
+	import type {OperationAttempt} from '#lib/account/AccountData.js';
+	import {sortAttemptsNewestFirst} from '#lib/view/operation.js';
 
 	interface Props {
 		/** The app's own broadcasts, newest shown first. */

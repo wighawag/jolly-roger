@@ -28,7 +28,7 @@ export {
 	NO_PAYMENT_METHOD_EXPLANATION,
 	type PaymentMethod,
 	type PaymentMethodId,
-} from '$lib/core/funding';
+} from '#lib/core/funding/index.js';
 export {
 	createTopUpFlow,
 	formatAmount,

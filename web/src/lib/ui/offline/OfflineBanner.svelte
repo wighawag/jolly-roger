@@ -1,5 +1,5 @@
 <script lang="ts">
-	import {getAppContext} from '$lib';
+	import {getAppContext} from '#lib';
 	import CloudOffIcon from '@lucide/svelte/icons/cloud-off';
 
 	const {offline} = getAppContext();

@@ -2,8 +2,8 @@
 	import {afterNavigate} from '$app/navigation';
 	import {onDestroy, onMount} from 'svelte';
 	import {page} from '$app/state';
-	import {getAppContext} from '$lib';
-	import {provideNavigation} from '$lib/core/capabilities';
+	import {getAppContext} from '#lib';
+	import {provideNavigation} from '#lib/core/capabilities/index.js';
 	import {createKitNavigationDriver} from './navigation-driver';
 
 	// Wiring only: attaches the SvelteKit driver to the navigation service the

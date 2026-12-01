@@ -1,6 +1,6 @@
 import {writable, type Writable} from 'svelte/store';
-import {randomId} from '$lib/core/utils/web/random-id';
-import type {NavigationService} from '$lib/core/navigation';
+import {randomId} from '#lib/core/utils/web/random-id.js';
+import type {NavigationService} from '#lib/core/navigation/index.js';
 import type {
 	ContentOverlayDefinition,
 	OverlayState,

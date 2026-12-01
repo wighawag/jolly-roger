@@ -2,7 +2,7 @@
 	// THE REAL SCALE, not a copy of it: the z-index assertions below read what
 	// app.css actually says, so renumbering the layers there is caught here.
 	import '../../../../../src/app.css';
-	import * as Modal from '$lib/core/ui/modal/index.js';
+	import * as Modal from '#lib/core/ui/modal/index.js';
 
 	/**
 	 * The app's real shape: a LAYOUT that stays mounted, and a PAGE the router

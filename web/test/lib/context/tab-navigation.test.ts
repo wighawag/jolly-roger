@@ -1,10 +1,10 @@
 import {describe, it, expect, vi, afterEach, beforeEach} from 'vitest';
 import {get} from 'svelte/store';
-import {createContext} from '$lib/context/index';
-import type {ConnectionFactory} from '$lib/context/index';
-import {resetTabNavigationForTests} from '$lib/context/tab';
-import {establishRemoteConnection} from '$lib/core/connection';
-import {definePromptOverlay} from '$lib/core/ui/overlay';
+import {createContext} from '#lib/context/index.js';
+import type {ConnectionFactory} from '#lib/context/index.js';
+import {resetTabNavigationForTests} from '#lib/context/tab.js';
+import {establishRemoteConnection} from '#lib/core/connection/index.js';
+import {definePromptOverlay} from '#lib/core/ui/overlay/index.js';
 import {createFakeBrowser} from '../core/navigation/fake-browser';
 
 // A SECOND CONTEXT IN THE TAB (a world beside the app) shares the app's

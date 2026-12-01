@@ -1,6 +1,6 @@
 import {describe, it, expect} from 'vitest';
-import {chromeBar} from '$lib/core/ui/chrome';
-import {APP_CHROME, CHROME, chromeFor} from '$lib/ui/chrome';
+import {chromeBar} from '#lib/core/ui/chrome.js';
+import {APP_CHROME, CHROME, chromeFor} from '#lib/ui/chrome.js';
 import ASurfacesOwnNavbar from './ASurfacesOwnNavbar.svelte';
 
 /**

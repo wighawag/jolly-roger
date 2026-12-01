@@ -1,7 +1,7 @@
 import {derived, type Readable} from 'svelte/store';
 import type {Connection, UnderlyingEthereumProvider} from '@etherplay/connect';
-import {isRegistered, type DelegationValue} from '$lib/onchain/delegation';
-import type {Context} from '$lib/context/types';
+import {isRegistered, type DelegationValue} from '#lib/onchain/delegation.js';
+import type {Context} from '#lib/context/types.js';
 import {grantStatus, type SignerGrant} from './grant';
 
 /**

@@ -1,8 +1,8 @@
 import {derived, type Readable} from 'svelte/store';
 import type {Account, Transport} from 'viem';
 import type {TrackedWalletClientAutoPopulate} from '@etherkit/viem-tx-tracker';
-import type {TransactionMetadata} from '$lib/account/AccountData';
-import {isDispatchGuarded} from '$lib/core/transaction/dispatch-guard';
+import type {TransactionMetadata} from '#lib/account/AccountData.js';
+import {isDispatchGuarded} from '#lib/core/transaction/dispatch-guard.js';
 import type {TxSource} from './tx-source';
 import type {ChainConnection, ChainInfo} from './types';
 

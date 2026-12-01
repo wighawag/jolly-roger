@@ -6,8 +6,8 @@ import {
 	lowBalanceQuestion,
 	withdrawnMessage,
 	type RevokeDeps,
-} from '$lib/ui/delegation/revoke';
-import type {ConfirmationStore} from '$lib/core/ui/confirm/confirmation';
+} from '#lib/ui/delegation/revoke.js';
+import type {ConfirmationStore} from '#lib/core/ui/confirm/confirmation.js';
 
 const OWNER = '0x00000000000000000000000000000000000000dD' as const;
 const SIGNER = '0x00000000000000000000000000000000000000aA' as const;

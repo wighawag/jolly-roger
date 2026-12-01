@@ -1,12 +1,12 @@
 <script lang="ts">
-	import {Button} from '$lib/core/ui/button';
+	import {Button} from '#lib/core/ui/button/index.js';
 	import ExternalLinkIcon from '@lucide/svelte/icons/external-link';
 	import LoaderIcon from '@lucide/svelte/icons/loader';
 	import CircleCheckIcon from '@lucide/svelte/icons/circle-check';
 	import CircleXIcon from '@lucide/svelte/icons/circle-x';
-	import {getAppContext} from '$lib';
+	import {getAppContext} from '#lib';
 	import {claimFaucet} from './faucet-actions';
-	import {useFaucet} from '$lib/core/capabilities';
+	import {useFaucet} from '#lib/core/capabilities/index.js';
 
 	interface Props {
 		/**
