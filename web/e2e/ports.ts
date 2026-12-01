@@ -8,7 +8,7 @@
  * Each port therefore steps aside by itself (`./free-port.ts`): unset, it is the
  * default when that is free and any free port otherwise, so another project's
  * e2e run on the same machine never fails this one. Set
- * (`E2E_GATEWAY_PLAIN_PORT`, `E2E_GATEWAY_SW_PORT`), it is used as given, and a
+ * (`E2E_GATEWAY_PLAIN_PORT`, `E2E_GATEWAY_SW_PORT`, `E2E_GATEWAY_PATH_PORT`), it is used as given, and a
  * busy one fails the run naming it, rather than killing a process that may
  * belong to someone else.
  *
@@ -31,3 +31,16 @@ export const SW_GATEWAY_PORT = await e2ePort(env, 'E2E_GATEWAY_SW_PORT', 4274);
 
 export const PLAIN_URL = `http://127.0.0.1:${PLAIN_PORT}`;
 export const SW_GATEWAY_URL = `http://127.0.0.1:${SW_GATEWAY_PORT}`;
+
+/**
+ * A path gateway: the site under `/ipfs/<cid>/`, a base the build cannot know.
+ * Served with `--only hash`, so a root-relative URL that leaves the CID 404s
+ * instead of being answered by a root host.
+ */
+export const PATH_GATEWAY_PORT = await e2ePort(
+	env,
+	'E2E_GATEWAY_PATH_PORT',
+	4275,
+);
+
+export const PATH_GATEWAY_URL = `http://127.0.0.1:${PATH_GATEWAY_PORT}`;
