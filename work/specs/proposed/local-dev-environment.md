@@ -126,10 +126,17 @@ Root `package.json`:
 
 ```json
 "dev": {
-  "ports": {"PORT_RPC": 8545, "PORT_NODE": 8546, "PORT_FAUCET": 34010, "PORT_WEB": 5173},
+  "ports": {
+    "PORT_RPC": 8545,
+    "PORT_NODE": 8546,
+    "PORT_FAUCET": 34010,
+    "PORT_WEB": 5173
+  },
   "anvil": ["--block-time", "3"]
 }
 ```
+
+One key per line, so a variant that adds a port adds a line and merges cleanly in a cascade (question 5 weighs the alternatives).
 
 Each key of `ports` is the env var name the services read; each value is today's default, which is what every service falls back to without the tool. The tool always writes ALLOCATED ports, so the values serve as documentation and as the no-tool defaults. A branch adds its own names (`with/push-notifications`: `NOTIFIER_INDEXER_PORT`, `NOTIFIER_PUSH_PORT`, `NOTIFIER_TRIGGERS_PORT`, the names its notifier already reads; `with/fuzd`: `FUZD_PORT`; bleeps: its booking and graph-node ports). The format is open (question 5).
 
@@ -295,6 +302,16 @@ Each with a recommendation; everything else above is decided.
 2. **The env var names.** As built in the spike: `PORT_RPC`, `PORT_NODE`, `PORT_FAUCET`, `PORT_WEB`, plus the existing `NOTIFIER_*_PORT` and `FUZD_PORT`; `DEV_SESSION`; `DEV_NODE`; `DEV_CHAIN_ID` (the F32 spec's name); `CHAIN_DIR`. **Recommended: keep them.** The port names are the project's own (they are just keys of `dev.ports`), `DEV_CHAIN_ID` must stay the F32 name so rocketh's `localDevChainId()` reads it, and `CHAIN_DIR` is short and says what it is. A `LOCALDEV_` prefix would only make the services look tied to the tool, which the conventions avoid.
 3. **The generated file's path.** **Recommended: `<checkout>/.localdev/env`**, self-ignored by a `.gitignore` of `*` inside `.localdev/`, declared as `ENV_EXTRA_FILES=../.localdev/env` in each package's `.env` and read for `DEV_SESSION` only by the root session script. Alternative: `<checkout>/.env.localdev` beside the root files; rejected because it needs a root `.gitignore` entry in every repo and mixes generated state with committed config.
 4. **The per-user registry's location.** **Recommended: `${XDG_STATE_HOME:-~/.local/state}/localdev/chain-ids/<id>`** on Linux and macOS (the spike used `~/.local/state/ldev/chain-ids/`), `%LOCALAPPDATA%\localdev\chain-ids\` on Windows. Alternative: no registry, with the last digits of the id taken from a hash of the checkout path; rejected because the human chose the registry, and a hash moves the id off the "31337 + seconds" reading.
-5. **The ports declaration format.** **Recommended: the root `package.json` `"dev": {"ports": {"<ENV NAME>": <default>}, "anvil": [<args>]}`** as built, next to the existing `lan` field (one place, no new file, readable by the tool without a parser). Alternatives: a `dev.json` / `localdev.json` file (one more file per repo); an array of names with defaults living only in the `.env` files (the defaults would then be stated twice, in every `${X:-d}` and nowhere central).
+5. **The ports declaration format.** What the tool must learn from a repo: which port NAMES to allocate (the env var names the services read), and ideally today's default for each (for documentation and for `localdev status`). The defaults necessarily ALSO live inline in the services (`${X:-d}`, `@@X@:d@:`, `process.env.X ?? d`), because the services must work without the tool, so every option below states them at least twice; the difference is where the list lives and how it merges in the template tree, where a variant adds ports (notifier, fuzd, booking, graph-node) to what its parent declares.
+
+   | Option | Where the list lives | Merge in a cascade | Other costs |
+   | --- | --- | --- | --- |
+   | A. root `package.json` `"dev": {"ports": {"<NAME>": <default>}, "anvil": [...]}` (as built) | one place, beside the existing `lan` field | a variant adds one line inside the same object as its parent: clean merges IF the object is written one key per line (the spike's one-line object would conflict on every addition) | the tool reads JSON, no parser; `package.json` is already the file every cascade touches |
+   | B. a dedicated committed file (`localdev.json` or `dev/ports.json`) | one place, tool-specific | same as A (one key per line) | one more file per repo, named after a tool that is optional |
+   | C. per-package: each workspace package's `package.json` declares the ports its own services read (`contracts`: node, purgatory, faucet; `web`: vite, notifier; a helper service: its own) | beside the scripts that use them | best: a variant adding a service touches the package that owns it, often a package its parent does not have | the tool walks the workspace; two packages may declare the same name (refuse, or treat as shared); the anvil args need a home too (the `contracts` package) |
+   | D. no declaration: the tool scans the repo for `${X:-d}` / `@@X@:d@:` with a naming convention (`PORT_*`, `*_PORT`) | implicit, derived | nothing to merge | fragile: misses ports in code (`process.env.X ?? d`) and compose files, picks up unrelated names, and two inline defaults for one name can disagree silently |
+   | E. a count or a range only (`"ports": 7`), names by position | one place | conflicts on every change | positional names are unreadable and reorder on every edit; rejected |
+
+   **Recommended: A, written one key per line, plus a consistency test in the template** (each declared default equals the inline default every service uses for that name, and every `PORT`-like name used inline is declared), which removes D's only advantage (the defaults cannot drift). C is the strongest alternative if variants' additions to the root `package.json` turn out to conflict in practice: the tool can accept both (root and per-package entries merged, a duplicate name refused) without changing the services.
 
 <!-- /open-questions -->
