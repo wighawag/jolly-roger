@@ -35,6 +35,17 @@ export type KitNavigationDriver = NavigationDriver & {
 	notify(): void;
 };
 
+/**
+ * SvelteKit's refusal of a URL that resolves to no route: its error code,
+ * `navigation_route_missing`, is in the message in dev (`code\nmessage\nurl`)
+ * and in production (the docs URL ending in the code), Kit 3.4.1's
+ * `messages/client-errors.js`.
+ */
+function isRouteMissing(error: unknown): boolean {
+	const message = error instanceof Error ? error.message : String(error);
+	return /navigation_route_missing/.test(message);
+}
+
 /** Where `shallowEntry` keeps an overlay's token in an entry it writes itself. */
 const TOKEN_KEY = 'jolly-roger:overlayToken';
 
@@ -88,6 +99,11 @@ export function createKitNavigationDriver(): KitNavigationDriver {
 			...options,
 			state: state as App.PageState,
 		}).catch((error) => {
+			// ONLY the router's refusal. Kit writes its own entry before it runs
+			// the navigation hooks, so any later failure rejects after the entry
+			// exists, and writing one here would push a second: rethrown, and
+			// logged by `enqueue`.
+			if (!isRouteMissing(error)) throw error;
 			const entry: Record<string, unknown> = {
 				...((history.state as Record<string, unknown> | null) ?? {}),
 				[TOKEN_KEY]: state.overlayToken,
