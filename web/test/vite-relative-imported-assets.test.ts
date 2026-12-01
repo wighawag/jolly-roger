@@ -87,7 +87,7 @@ describe('absoluteLeft', () => {
 				),
 			),
 		).toBe(1);
-		// no entry link (csr = false), but SvelteKit's relative base
+		// no entry link (the inline strategy, or a handle filtering the preloads), but SvelteKit's relative base
 		expect(
 			absoluteLeft(
 				'<script>base: new URL("../..", location)</script><img src="/_app/immutable/assets/a.png">',
