@@ -114,7 +114,7 @@ describe('framework boundary', () => {
 			everywhere.filter(
 				(path) =>
 					path.startsWith('src/lib/core/') &&
-					/['"][^'"]*kit\/env(\.ts)?['"]/.test(read(path)),
+					/['"][^'"]*kit\/env(\.[jt]s)?['"]/.test(read(path)),
 			),
 			`core/ takes the values it needs as parameters, from whoever composes it`,
 		).toEqual([]);
