@@ -39,11 +39,15 @@ import type {Plugin} from 'vite';
  * `inline` and perhaps `single` bundle strategies, a `handle` that filters the
  * preloads); a non-empty `paths.base` (the absolute URLs then start with the
  * base, not with `/_app/`); a `style` whose `url(...)` is quoted as `&quot;`;
- * any other attribute or a `<style>` element. So that none of these passes
- * silently, the build WARNS, naming the page, when a page SvelteKit wrote
- * relative (an entry link with a relative prefix, or its relative
- * `base: new URL("..", location)`) still names `/_app/immutable/` absolute
- * after the rewrite.
+ * any other attribute or a `<style>` element. The build WARNS, naming the
+ * page, when a page SvelteKit wrote relative (an entry link with a relative
+ * prefix, or its relative `base: new URL("..", location)`) still names
+ * `/_app/immutable/` absolute after the rewrite, which catches the `inline` and
+ * `single` strategies, a filtering `handle`, a `&quot;` style url, other
+ * attributes and `<style>` elements. It does NOT catch a `csr = false` page
+ * (SvelteKit then writes neither the entry link nor its inline base) or a
+ * non-empty `paths.base` (the URLs start `/<base>/_app/immutable/`): those
+ * pass silently.
  *
  * Self-contained (node and vite only), so it can become a package of its own.
  */
