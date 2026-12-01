@@ -6,6 +6,7 @@ import {sveltekit} from '@sveltejs/kit/vite';
 import {extraPlugins} from './vite.plugins.js';
 import {kitConfig} from './kit.config.js';
 import {relativeImportedAssets} from './vite.relative-imported-assets.js';
+import {publicEnvForBrowserTests} from './test/lib/kit/env-public.js';
 
 let FIRST_COMMIT: string | undefined;
 
@@ -92,6 +93,14 @@ export default defineConfig(({mode}) => ({
 		projects: [
 			{
 				extends: './vite.config.ts',
+				// `$app/env/public` from the `.env` files, for a page SvelteKit
+				// did not render: see the plugin's file for why
+				plugins: [
+					publicEnvForBrowserTests(
+						mode,
+						new URL('.', import.meta.url).pathname,
+					),
+				],
 				test: {
 					name: 'client',
 					browser: {
