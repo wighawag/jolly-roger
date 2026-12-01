@@ -39,12 +39,11 @@ pnpm-workspace.yaml                                    the contracts package in 
 .gitignore                                             the contracts', the LAN build's and the e2e's generated files
 
 # The web package's configuration
-web/package.json                                       the web app's dependencies (viem, @etherplay/connect, the account-data stack) and its scripts
+web/package.json                                       the web app's dependencies (viem, @etherplay/connect, the account-data stack), its scripts, and the `#app-specific` subpath import, the slot an app on this template is composed through
 web/.env                                               the chain's public variables: the node URL, the URL handed to wallets, ENS, the explorer's block index
 web/.gitignore                                         the generated deployments module, yalc, and the e2e outputs as this app's playwright writes them
 web/.prettierignore                                    the vendored shadcn components are not reformatted
 web/README.md                                          the web app's README: the wallet-connected app, what already exists, how to switch the logs on
-web/svelte.config.js                                   the `$app-specific` alias, the slot an app on this template is composed through
 web/vite.config.ts                                     the two vitest projects (server and browser) run one after the other, workers capped, the dev host
 web/playwright.config.ts                               the e2e runs a local chain, deploys the contracts and drives a wallet, so its config starts them
 web/src/web-config.json                                the brand: Jolly Roger's name, description, URLs and identity links
@@ -58,7 +57,7 @@ web/src/lib/index.ts                                   where this app is compose
 web/src/lib/kit/README.md                              the adapter's scope as it stands here, its claims narrowed to what is true
 web/src/routes/+layout.svelte                          the shell: the chrome as a list a descendant extends, the app's context, a surface's own chrome, and sonner, the striped update banner and the sending notice in the stem's layers
 web/src/routes/+layout.ts                              the version logged at start and the named-logs init logger, beside the stem's service-worker toggle
-web/src/routes/+page.svelte                            jolly-roger's home page, its button to the app's main page (`MAIN_PAGE` of `$app-specific`), through the kit's paths and the shadcn button
+web/src/routes/+page.svelte                            jolly-roger's home page, its button to the app's main page (`MAIN_PAGE` of `#app-specific`), through the kit's paths and the shadcn button
 web/src/routes/+error.svelte                           the error page in the shadcn style and clamped to the viewport like the rest of the app
 web/test/framework-boundary.test.ts                    the boundary rule stated as inherited from template-svelte, with this repo's ADR-0004 and its own leak list
 
