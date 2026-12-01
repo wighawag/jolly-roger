@@ -45,7 +45,10 @@ const IMPORT_TIMEOUT = 120_000;
 
 async function loadWithSpies() {
 	vi.resetModules();
-	vi.doMock('#lib/kit/env.js', () => ({
+	// Over the real module, as `fatal.test.ts` does, so a variable a level
+	// adds reads its `.env` value instead of failing as a missing export.
+	vi.doMock('#lib/kit/env.js', async (importOriginal) => ({
+		...(await importOriginal<Record<string, unknown>>()),
 		PUBLIC_NODE_URL: APP_NODE_URL,
 		PUBLIC_CHAIN_INFO_NODE_URL: '',
 		PUBLIC_WALLET_HOST: '',
@@ -60,7 +63,9 @@ async function loadWithSpies() {
 	const signerRpcUrls: (string | undefined)[] = [];
 	vi.doMock('#lib/core/connection/signer-rpc.js', async (importOriginal) => {
 		const actual =
-			await importOriginal<typeof import('#lib/core/connection/signer-rpc.js')>();
+			await importOriginal<
+				typeof import('#lib/core/connection/signer-rpc.js')
+			>();
 		return {
 			...actual,
 			resolveSignerRpc: (
