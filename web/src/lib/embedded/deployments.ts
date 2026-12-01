@@ -1,5 +1,8 @@
 import {writable, get as getStore} from 'svelte/store';
-import type {DeploymentsStore, TypedDeployments} from '#lib/deployments-store.js';
+import type {
+	DeploymentsStore,
+	TypedDeployments,
+} from '#lib/deployments-store.js';
 import buildTimeDeployments from '#lib/deployments.js';
 
 /**
