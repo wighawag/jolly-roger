@@ -1,5 +1,5 @@
 <script lang="ts">
-	import {setAppContext} from '$lib';
+	import {setAppContext} from '#lib';
 	import type {Context} from './types';
 	import {onMount, type Snippet} from 'svelte';
 

@@ -1,5 +1,5 @@
 import {get, writable, type Readable} from 'svelte/store';
-import {errorMessage} from '$lib/core/utils/format/error';
+import {errorMessage} from '#lib/core/utils/format/error.js';
 
 /**
  * The value of a polling store: either not-yet-loaded, or loaded with a payload.

@@ -2,10 +2,10 @@
  * WHERE THIS APP'S FAUCET IS, as the faucet button and the funds remedy read it.
  *
  * A value the app composes from its own configuration and provides at the root
- * as the `faucet` capability (`$lib/core/capabilities`), as it does its block
+ * as the `faucet` capability (`#lib/core/capabilities/index.js`), as it does its block
  * explorer: so nothing in `core/ui/faucet` reads the environment or the
  * deployments, and a copy of this folder runs in an app that configures its
- * faucet another way. jolly-roger composes it in `$lib/index.ts` from
+ * faucet another way. jolly-roger composes it in `#lib/index.js` from
  * `PUBLIC_FAUCET_API` and `PUBLIC_FAUCET_LINK`.
  *
  * Its two members are READ AT EACH CALL, as the block explorer's are, which

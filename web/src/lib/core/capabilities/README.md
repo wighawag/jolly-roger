@@ -17,7 +17,7 @@ import {
 	useENS,
 	useBlockExplorer,
 	useFaucet,
-} from '$lib/core/capabilities';
+} from '#lib/core/capabilities/index.js';
 const route = useRoute(); // always usable (falls back to base-path resolution)
 const ens = useENS(); // ENSService | undefined (pure enhancement)
 const explorer = useBlockExplorer(); // BlockExplorer | undefined (no explorer links without it)
@@ -32,7 +32,7 @@ import {
 	provideENS,
 	provideBlockExplorer,
 	provideFaucet,
-} from '$lib/core/capabilities';
+} from '#lib/core/capabilities/index.js';
 provideRoute(route);
 provideENS(createENSService());
 provideBlockExplorer(blockExplorer); // composed in $lib/index.ts
@@ -42,7 +42,7 @@ provideFaucet(faucet); // composed in $lib/index.ts
 ## Define a new one
 
 ```ts
-import {defineCapability} from '$lib/core/capabilities';
+import {defineCapability} from '#lib/core/capabilities/index.js';
 
 // optional: use() -> T | undefined
 const {provide, use} = defineCapability<MyThing>('my-thing');
@@ -56,4 +56,4 @@ const c = defineCapability<MyThing>('my-thing', {required: true});
 
 - Independently constructable and optional/fallback-able? -> **capability** (here).
 - Part of the app's composed, required, async runtime? -> **app context**
-  (`$lib/context`, read via `getAppContext()`).
+  (`#lib/context/index.js`, read via `getAppContext()`).

@@ -5,11 +5,11 @@ import {
 	fundSignerFromAccount,
 	getCredits,
 	TRANSFER_GAS,
-} from '$lib/ui/credits/get-credits';
+} from '#lib/ui/credits/get-credits.js';
 import type {
 	FundFromAccountDeps,
 	GetCreditsDeps,
-} from '$lib/ui/credits/get-credits';
+} from '#lib/ui/credits/get-credits.js';
 
 const SIGNER = '0x00000000000000000000000000000000000000aA' as const;
 const PAYER = '0x00000000000000000000000000000000000000bB' as const;

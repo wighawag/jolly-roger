@@ -13,8 +13,8 @@ the test also fails when an entry becomes stale, so the list cannot quietly
 outlive the debt.
 
 Everything else in the app reaches navigation and routing through framework-free
-interfaces (`NavigationService` in `$lib/core/navigation`, capabilities in
-`$lib/core/capabilities`), so the parts that carry the app's actual behaviour
+interfaces (`NavigationService` in `#lib/core/navigation/index.js`, capabilities in
+`#lib/core/capabilities/index.js`), so the parts that carry the app's actual behaviour
 name no SvelteKit module for any of it. Swapping the framework then means
 writing another adapter here, rather than auditing the tree for hidden coupling.
 

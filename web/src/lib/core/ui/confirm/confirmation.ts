@@ -1,5 +1,5 @@
 import {derived, get, type Readable} from 'svelte/store';
-import {definePromptOverlay, type OverlayRegistry} from '$lib/core/ui/overlay';
+import {definePromptOverlay, type OverlayRegistry} from '#lib/core/ui/overlay/index.js';
 
 /**
  * A yes/no question the app has to ask before it goes on.

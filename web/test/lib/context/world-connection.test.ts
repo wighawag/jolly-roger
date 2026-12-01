@@ -1,9 +1,9 @@
 import {describe, it, expect} from 'vitest';
-import {createContext} from '$lib/context/index';
-import type {ConnectionFactory, ConnectionRequest} from '$lib/context/index';
-import {establishRemoteConnection} from '$lib/core/connection';
-import type {EstablishedConnection} from '$lib/core/connection/types';
-import {resolveConnectionConfig, TARGET_STEP} from '$lib/core/connection/mode';
+import {createContext} from '#lib/context/index.js';
+import type {ConnectionFactory, ConnectionRequest} from '#lib/context/index.js';
+import {establishRemoteConnection} from '#lib/core/connection/index.js';
+import type {EstablishedConnection} from '#lib/core/connection/types.js';
+import {resolveConnectionConfig, TARGET_STEP} from '#lib/core/connection/mode.js';
 import {PUBLIC_WALLET_HOST} from '$env/static/public';
 
 // No `.svelte.` infix, so this runs in the `server` project: Node, no DOM. That

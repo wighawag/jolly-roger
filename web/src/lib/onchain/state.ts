@@ -1,10 +1,10 @@
-import type {TypedDeployments} from '$lib/core/connection/types';
+import type {TypedDeployments} from '#lib/core/connection/types.js';
 import {
 	createPollingStore,
 	type PollingStore,
 	type PollingValue,
 	type PollingStatus,
-} from '$lib/core/connection/polling-store';
+} from '#lib/core/connection/polling-store.js';
 import type {PublicClient} from 'viem';
 import type {Readable} from 'svelte/store';
 

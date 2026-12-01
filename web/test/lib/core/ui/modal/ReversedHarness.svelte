@@ -1,5 +1,5 @@
 <script lang="ts">
-	import * as Modal from '$lib/core/ui/modal/index.js';
+	import * as Modal from '#lib/core/ui/modal/index.js';
 
 	// Same two modals, DECLARED IN THE OPPOSITE ORDER.
 	let {parentOpen = false, childOpen = false} = $props();

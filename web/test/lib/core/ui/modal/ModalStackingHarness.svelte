@@ -1,5 +1,5 @@
 <script lang="ts">
-	import * as Modal from '$lib/core/ui/modal/index.js';
+	import * as Modal from '#lib/core/ui/modal/index.js';
 
 	// Two independent modals plus the layer they portal into, which is normally
 	// supplied by +layout.svelte.

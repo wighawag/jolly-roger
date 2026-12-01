@@ -70,7 +70,7 @@ describe('everything that stringifies contract data uses it', () => {
 			offenders,
 			`these stringify contract args or metadata with no bigint handling, ` +
 				`which throws on any uint parameter: ${offenders.join(', ')}. ` +
-				`Pass bigIntReplacer from $lib/core/utils/format/json.`,
+				`Pass bigIntReplacer from #lib/core/utils/format/json.js.`,
 		).toEqual([]);
 	});
 });

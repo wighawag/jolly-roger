@@ -3,7 +3,7 @@ import {
 	fetchDelegation,
 	isCredentialRejection,
 	type DelegationSource,
-} from '$lib/ui/delegation/register-delegate';
+} from '#lib/ui/delegation/register-delegate.js';
 
 const SIGNER = '0x00000000000000000000000000000000000000aA' as const;
 const OTHER = '0x00000000000000000000000000000000000000bB' as const;
