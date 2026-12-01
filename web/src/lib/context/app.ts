@@ -10,9 +10,9 @@ import {
 } from '#lib/onchain/indexer/counts.js';
 import type {EIP1193Provider} from 'viem';
 import {derived, type Readable} from 'svelte/store';
-// dynamic, not static: three optional services a deployment configures (and
-// a test of the context mocks only the static variables it knows)
-import {env} from '$env/dynamic/public';
+// three optional services a deployment configures, declared dynamic
+// (`./app.env.ts`), read through the app's one door to the environment
+import * as env from '#lib/kit/env.js';
 import {resolveURLForThisPage} from '#lib/core/env/same-host.js';
 import {
 	createNotifications,
@@ -131,7 +131,7 @@ export function createAppContext(core: CoreServices): AppMembers {
 	// trigger at the trigger service, both proven by the key set connect
 	// derives for this app (`#lib/push`, README.push-notifications.md). With
 	// either service unset it says notifications are not configured.
-	// the BUILD's mode, as +layout.ts reads it (`$app/environment`), not `#lib`'s
+	// the BUILD's mode, as +layout.ts reads it (`$app/env`), not `#lib`'s
 	// `dev`, which a `?dev` query sets too
 	const dev = import.meta.env.DEV;
 	const signedInAccount = notifiedAccount(
