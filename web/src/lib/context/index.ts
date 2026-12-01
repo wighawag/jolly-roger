@@ -8,7 +8,7 @@
  *   it down from upstream forever, so the less it differs the better.
  * - `./app.ts` is THIS app: the greeting demo's chain reads and view model. It
  *   is the half a fork replaces, and the only one it should need to. It is
- *   reached through the `#app-specific` alias (see svelte.config.js), so a fork may
+ *   reached through the `#app-specific` import (see web/package.json), so a fork may
  *   keep its half anywhere and point the alias at it.
  *
  * The core builds the app rather than the other way round, because the order

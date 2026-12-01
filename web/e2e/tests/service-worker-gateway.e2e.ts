@@ -1,5 +1,5 @@
 import {test, expect, type Page} from '@playwright/test';
-import {PLAIN_URL, SW_GATEWAY_URL} from '../ports';
+import {PATH_GATEWAY_URL, PLAIN_URL, SW_GATEWAY_URL} from '../ports';
 
 /**
  * The service worker registration decision, against real hosts in a real
@@ -46,6 +46,18 @@ async function serviceWorkerState(page: Page) {
 	return page.evaluate(() => {
 		const g = globalThis as any;
 		return g.get && g.serviceWorker ? g.get(g.serviceWorker) : undefined;
+	});
+}
+
+/** Every URL in the page's origin's caches, which the worker fills on install. */
+async function cachedURLs(page: Page): Promise<string[]> {
+	return page.evaluate(async () => {
+		const urls: string[] = [];
+		for (const key of await caches.keys()) {
+			const cache = await caches.open(key);
+			for (const request of await cache.keys()) urls.push(request.url);
+		}
+		return urls;
 	});
 }
 
@@ -102,4 +114,56 @@ test('does not register when a gateway worker already covers the scope', async (
 	expect(scripts.some((u) => u.includes('sw.js'))).toBe(true);
 	// ...and we did not add ours alongside it.
 	expect(scripts.some((u) => u.endsWith('/service-worker.js'))).toBe(false);
+});
+
+test('on a path gateway, everything stays under the CID: the page, the worker and its precache', async ({
+	page,
+}) => {
+	// A CID the build cannot know: every URL the app derives must be relative
+	// to where it was loaded from. The emulator serves only `/ipfs/<cid>/`
+	// (`--only hash`), so a URL that escapes it fails instead of being answered.
+	const base = `${PATH_GATEWAY_URL}/ipfs/bafytemplatesveltecid/`;
+	const outside: string[] = [];
+	const problems: string[] = [];
+	page.on('request', (r) => {
+		if (r.url().startsWith(PATH_GATEWAY_URL) && !r.url().startsWith(base)) {
+			outside.push(r.url());
+		}
+	});
+	page.on('response', (r) => {
+		if (r.status() >= 400) problems.push(`${r.status()} ${r.url()}`);
+	});
+	page.on('requestfailed', (r) => problems.push(`failed ${r.url()}`));
+	page.on('pageerror', (e) => problems.push(e.message));
+	page.on('console', (m) => {
+		if (m.type() === 'error') problems.push(m.text());
+	});
+
+	await page.goto(base);
+
+	// The worker is registered by the hydrated app (`+layout.ts`), so its
+	// scope is the proof the page hydrated under the CID.
+	const worker = await page.evaluate(async () => {
+		const registration = await navigator.serviceWorker.ready;
+		return {scope: registration.scope};
+	});
+	expect(worker.scope).toBe(base);
+
+	// Every URL the worker precached on install is under the CID.
+	await expect.poll(() => cachedURLs(page), {timeout: 20_000}).toContain(base);
+	const precached = await cachedURLs(page);
+	expect(precached.filter((u) => !u.startsWith(base))).toEqual([]);
+
+	// SvelteKit 3 checks for a new deployment (`_app/version.json`) when the
+	// window regains focus, whatever `version.pollInterval` says: under the CID.
+	const version = page.waitForResponse((r) =>
+		r.url().endsWith('/version.json'),
+	);
+	await page.evaluate(() => window.dispatchEvent(new Event('focus')));
+	const versionResponse = await version;
+	expect(versionResponse.url()).toBe(`${base}_app/version.json`);
+	expect(versionResponse.status()).toBe(200);
+
+	expect(outside).toEqual([]);
+	expect(problems).toEqual([]);
 });

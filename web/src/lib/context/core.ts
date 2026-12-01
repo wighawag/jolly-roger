@@ -24,7 +24,7 @@ import {
 	PUBLIC_USE_BURNER_WALLET,
 	PUBLIC_WALLET_HOST,
 	PUBLIC_IMPERSONATE_ADDRESSES,
-} from '$env/static/public';
+} from '#lib/kit/env.js';
 import {burnerOverride} from '#lib';
 import {resolveBurnerWallet} from './burner.js';
 import {
@@ -161,7 +161,7 @@ export type CoreServices = {
  * demo's compiles it unedited. The app's members keep their full types anyway:
  * the context is `CoreContext` plus whatever the app returns (see
  * `createCoreContext`), and `Context` reads them from the app's module through
- * the `#app-specific` alias (see svelte.config.js and `./types.ts`). A store that
+ * the `#app-specific` import (see web/package.json and `./types.ts`). A store that
  * falls short of this is a compile error where the app is handed to core.
  */
 export type AppContext = {
