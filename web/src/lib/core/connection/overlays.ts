@@ -1,7 +1,7 @@
 import {
 	definePromptOverlay,
 	type PromptOverlayDefinition,
-} from '$lib/core/ui/overlay';
+} from '#lib/core/ui/overlay/index.js';
 
 /**
  * The escape hatch's confirmation (ADR-0004, `work` branch).

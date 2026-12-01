@@ -1,8 +1,8 @@
 import {describe, it, expect} from 'vitest';
 import {render} from 'vitest-browser-svelte';
 
-import TransactionHash from '$lib/core/ui/ethereum/TransactionHash.svelte';
-import {createBlockExplorer} from '$lib/core/utils/ethereum/blockExplorer';
+import TransactionHash from '#lib/core/ui/ethereum/TransactionHash.svelte';
+import {createBlockExplorer} from '#lib/core/utils/ethereum/blockExplorer.js';
 import WithBlockExplorer from './WithBlockExplorer.svelte';
 
 const etherscan = {

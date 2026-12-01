@@ -1,7 +1,7 @@
 import type {Endpoint} from 'comlink';
 import {createIndexedDBPersistence, type SlimNode} from 'webevm';
 import {createWorkerNode} from 'webevm/worker-client';
-import type {StartEmbeddedNodeParams} from '$lib/embedded/node';
+import type {StartEmbeddedNodeParams} from '#lib/embedded/node.js';
 import type {OfflineNodeOptions} from './offline-node-host.js';
 
 /**
@@ -10,7 +10,7 @@ import type {OfflineNodeOptions} from './offline-node-host.js';
  * board never happens on the thread that draws the board.
  *
  * Plugged in through the embedded node's `createNode` seam, which exists for
- * exactly this, so `$lib/embedded` does not know a Worker is involved. Outside
+ * exactly this, so `#lib/embedded/index.js` does not know a Worker is involved. Outside
  * a browser (unit tests, SSR) there is no `Worker` and the node stays on this
  * thread, so the unit tests run the world exactly as before.
  *
@@ -99,7 +99,7 @@ export function offlineWorldNode(params: {
  *
  * webevm's client terminates its Worker inside `dispose()`, right after the
  * node's own dispose. But a world is let go of as dispose THEN one more request
- * (`letGoOfWorld`, `$lib/embedded/claim.ts`): that request is the "everything
+ * (`letGoOfWorld`, `#lib/embedded/claim.js`): that request is the "everything
  * is saved" barrier, since a webevm node serialises its requests and resolves
  * each only after its block's `persistence.save()`. Terminated on the spot,
  * the barrier would never be answered (the take-over hangs) and a save still

@@ -1,5 +1,5 @@
 import {derived, type Readable} from 'svelte/store';
-import type {NavigationService} from '$lib/core/navigation';
+import type {NavigationService} from '#lib/core/navigation/index.js';
 
 /**
  * Extract a hex (0x...) parameter for an explorer page from a location,

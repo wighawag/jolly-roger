@@ -1,7 +1,7 @@
 <script lang="ts">
-	import {getAppContext} from '$lib';
-	import * as Modal from '$lib/core/ui/modal/index.js';
-	import {Button} from '$lib/shadcn/ui/button/index.js';
+	import {getAppContext} from '#lib';
+	import * as Modal from '#lib/core/ui/modal/index.js';
+	import {Button} from '#lib/shadcn/ui/button/index.js';
 	import XCircleIcon from '@lucide/svelte/icons/x-circle';
 
 	const {deployments} = getAppContext();

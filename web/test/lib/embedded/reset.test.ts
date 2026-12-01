@@ -1,9 +1,9 @@
 import {describe, it, expect, vi} from 'vitest';
 import {get} from 'svelte/store';
-import {createWorldReset} from '$lib/embedded/reset';
+import {createWorldReset} from '#lib/embedded/reset.js';
 
 /**
- * START A FRESH WORLD (QA F8): what `$lib/embedded/reset` promises a route, in
+ * START A FRESH WORLD (QA F8): what `#lib/embedded/reset.js` promises a route, in
  * order. The reload is the test's, as in `claim.test.ts`.
  */
 describe('starting a fresh world', () => {

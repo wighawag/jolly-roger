@@ -1,6 +1,6 @@
 import {describe, it, expect, afterEach} from 'vitest';
-import {startEmbeddedNode} from '$lib/embedded/node';
-import {announceEmbeddedWallet} from '$lib/embedded/wallet';
+import {startEmbeddedNode} from '#lib/embedded/node.js';
+import {announceEmbeddedWallet} from '#lib/embedded/wallet.js';
 
 // `.svelte.` infix, so this runs in the `client` project: a real headless
 // chromium. It needs one, twice over - the burner keeps its mnemonic in

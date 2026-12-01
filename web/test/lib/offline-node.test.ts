@@ -2,9 +2,9 @@ import 'fake-indexeddb/auto';
 import {describe, it, expect} from 'vitest';
 import {createWalletClient, custom, parseEther} from 'viem';
 import {privateKeyToAccount} from 'viem/accounts';
-import {startEmbeddedNode} from '$lib/embedded/node';
-import {offlineWorldNode, type WorkerLike} from '$lib/offline-node';
-import {exposeOfflineNode} from '$lib/offline-node-host';
+import {startEmbeddedNode} from '#lib/embedded/node.js';
+import {offlineWorldNode, type WorkerLike} from '#lib/offline-node.js';
+import {exposeOfflineNode} from '#lib/offline-node-host.js';
 
 // No `.svelte.` infix: the `server` project, in node, which has no `Worker`.
 //

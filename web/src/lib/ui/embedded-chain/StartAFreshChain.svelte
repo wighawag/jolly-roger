@@ -5,13 +5,13 @@
 	IT ASKS, because what it throws away cannot be got back: the chain, what was
 	sent on it, and the account and balance the world handed the player. The
 	reset itself is the route's (`onConfirm`, usually its app's
-	`$lib/embedded/reset`); this is only the press and the confirmation.
+	`#lib/embedded/reset.js`); this is only the press and the confirmation.
 
 	`thing` names what is thrown away in the question ("its greetings", "the
 	game"), so a route says it in its own words.
 -->
 <script lang="ts">
-	import {Button} from '$lib/shadcn/ui/button/index.js';
+	import {Button} from '#lib/shadcn/ui/button/index.js';
 
 	const {
 		onConfirm,

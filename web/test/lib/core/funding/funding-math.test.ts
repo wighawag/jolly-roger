@@ -7,7 +7,7 @@ import {
 	reconcileBalance,
 	spendableBalance,
 	TRANSFER_GAS,
-} from '$lib/core/funding';
+} from '#lib/core/funding/index.js';
 
 /**
  * `core/funding` is an EXTENSION POINT PLACED UPSTREAM FOR A DESCENDANT, in the

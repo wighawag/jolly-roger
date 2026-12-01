@@ -1,6 +1,6 @@
 import {describe, it, expect, vi, beforeEach, afterEach} from 'vitest';
 import {get} from 'svelte/store';
-import {createContext} from '$lib/context/index';
+import {createContext} from '#lib/context/index.js';
 
 // This file has no `.svelte.` infix, so it runs in the `server` vitest project:
 // Node, no DOM. That is the same environment SvelteKit uses to prerender, which

@@ -1,19 +1,19 @@
 import type {Readable} from 'svelte/store';
 import {config, extensions} from 'jolly-roger-contracts/rocketh/config.js';
 import deployGreetingsRegistry from 'jolly-roger-contracts/deploy/001_deploy_greetings_registry.js';
-import type {EmbeddedWorld} from '$lib/embedded';
-import {announceEmbeddedWallet} from '$lib/embedded/wallet';
-import {createWorldClaim, letGoOfWorld} from '$lib/embedded/claim';
-import {createWorldReset} from '$lib/embedded/reset';
-import {forgetChainId} from '$lib/embedded/chain-id';
+import type {EmbeddedWorld} from '#lib/embedded/index.js';
+import {announceEmbeddedWallet} from '#lib/embedded/wallet.js';
+import {createWorldClaim, letGoOfWorld} from '#lib/embedded/claim.js';
+import {createWorldReset} from '#lib/embedded/reset.js';
+import {forgetChainId} from '#lib/embedded/chain-id.js';
 import {
 	connectTheWorld,
 	createOfflineBoot,
 	openOfflineWorld,
 	type OfflineBootStatus,
-} from '$lib/offline-world';
-import {createContext} from '$lib/context/index';
-import type {Context} from '$lib/context/types';
+} from '#lib/offline-world.js';
+import {createContext} from '#lib/context/index.js';
+import type {Context} from '#lib/context/types.js';
 
 /**
  * THIS APP'S OFFLINE WORLD: the composition, which is the half `lib/embedded`
@@ -75,7 +75,7 @@ export const offlineWorld: Readable<OfflineWorldStatus> = boot.status;
  *
  * This browser keeps one world (one `CHAIN_ID_STORAGE_KEY`), and the id changes
  * inside a boot when a restore is incoherent, so the lock is the world's
- * namespace and not the id; `$lib/embedded/claim` has the measurement. Letting go
+ * namespace and not the id; `#lib/embedded/claim.js` has the measurement. Letting go
  * is waiting for whatever boot this tab started, then the mechanism's barrier.
  */
 export const offlineWorldClaim = createWorldClaim({
@@ -100,7 +100,7 @@ export async function takeTheOfflineWorldOver(): Promise<void> {
 
 /**
  * START A FRESH CHAIN: stop this tab's world, forget its chain id, and reload
- * into a new one (see `$lib/embedded/reset`). The page renders something else
+ * into a new one (see `#lib/embedded/reset.js`). The page renders something else
  * while it is `Resetting`, which is what unmounts the world before it stops.
  *
  * It throws the world away, and the page asks before calling it. The app's own
@@ -127,7 +127,7 @@ export function startOfflineWorld(): Promise<OfflineWorldStatus> {
 }
 
 async function buildOfflineWorld(booting: (what: string) => void) {
-	// Persisted, restored, and refused when incoherent: see `$lib/offline-world`.
+	// Persisted, restored, and refused when incoherent: see `#lib/offline-world.js`.
 	const world = await openOfflineWorld({
 		chainIdKey: CHAIN_ID_STORAGE_KEY,
 		deployment: {
