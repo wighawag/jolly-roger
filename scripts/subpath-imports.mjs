@@ -155,6 +155,7 @@ export function mapProse(text, kind, fn) {
 	let depth = 0;
 	/** the last character of code that is not blank: says whether `/` opens a regex */
 	let last = '';
+	/** @param {number} to */
 	const flushCode = (to) => {
 		out += text.slice(start, to);
 	};
