@@ -119,16 +119,16 @@ describe('rewrite', () => {
 		});
 	});
 
-	it('rewrites the aliases written bare, in prose and mid-string', () => {
+	it('rewrites the aliases written bare in prose: comments, strings, template text', () => {
 		const isDirectory = (alias: string, subpath: string) =>
 			alias === '$lib' && subpath === 'shadcn';
 		expect(
 			rewrite(
 				[
 					'it(`keeps $lib/shadcn out of core/`, () => {});',
-					'`these import $lib/shadcn from core/. Import it from $ui instead`',
+					"const m = `these import $lib/shadcn from core/. Import it from $ui ${'instead'} of $lib/shadcn`;",
 					'// see $lib/kit/paths.',
-					'(and $lib, with $ui/button, or $app-specific)',
+					'/* (and $lib, with $ui/button, or $app-specific) */',
 				].join('\n'),
 				exists,
 				isDirectory,
@@ -136,12 +136,48 @@ describe('rewrite', () => {
 		).toEqual({
 			content: [
 				'it(`keeps #lib/shadcn out of core/`, () => {});',
-				'`these import #lib/shadcn from core/. Import it from #ui instead`',
+				"const m = `these import #lib/shadcn from core/. Import it from #ui ${'instead'} of #lib/shadcn`;",
 				'// see #lib/kit/paths.ts.',
-				'(and #lib, with #ui/button/index.ts, or #app-specific)',
+				'/* (and #lib, with #ui/button/index.ts, or #app-specific) */',
 			].join('\n'),
 			unresolved: [],
 		});
+	});
+
+	it('never rewrites code, where $ui and $lib are identifiers (a store value)', () => {
+		// conquest-demo's own lines (web/src/lib/game/stores/current-game.ts,
+		// ui-adapter/map.ts, ui-adapter/shell.ts): `#ui` there is a private name
+		const code = [
+			'diplomacyUI.subscribe(($ui) => {',
+			'\tif ($ui.to !== null) shellUI.openComms();',
+			'});',
+			'const planningFocus = derived([game, planningUI], ([$game, $ui]) => ({',
+			'\tselectedPlanetId: $ui.selectedPlanetId,',
+			'}));',
+			'const x = {ui: $ui, $ui, lib: {$lib}};',
+			'const $lib = 1, ratio = $ui/count;',
+			'const re = /[\'"]$lib\/x/;',
+			'const t = `${$ui.name} and ${f(`${$lib}`)}`;',
+		].join('\n');
+		expect(rewrite(code, exists)).toEqual({content: code, unresolved: []});
+		expect(
+			rewrite(
+				'<script>\n\tconst a = $ui.x; // $ui/button\n</script>\n<p>{$ui.x}</p>\n<!-- $lib/kit/paths -->',
+				exists,
+				() => false,
+				'svelte',
+			).content,
+		).toBe(
+			'<script>\n\tconst a = $ui.x; // #ui/button/index.ts\n</script>\n<p>{$ui.x}</p>\n<!-- #lib/kit/paths.ts -->',
+		);
+	});
+
+	it('rewrites Markdown prose but not its code blocks', () => {
+		const md =
+			'use $lib/kit/paths\n```ts\nui.subscribe(($ui) => $ui.x);\n```\n';
+		expect(rewrite(md, exists, () => false, 'md').content).toBe(
+			'use #lib/kit/paths.ts\n```ts\nui.subscribe(($ui) => $ui.x);\n```\n',
+		);
 	});
 
 	it('keeps a directory named in prose, and reports a specifier with no file', () => {
