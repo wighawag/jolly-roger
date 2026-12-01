@@ -51,7 +51,11 @@ const IMPORT_TIMEOUT = 120_000;
 
 async function loadContextWith(env: Record<string, string>) {
 	vi.resetModules();
-	vi.doMock('#lib/kit/env.js', () => ({
+	// Over the real module, so a variable a level adds (a descendant's own
+	// fragment) reads its `.env` value rather than failing as a missing export
+	// of the mock; the ones the cases turn are set here.
+	vi.doMock('#lib/kit/env.js', async (importOriginal) => ({
+		...(await importOriginal<Record<string, unknown>>()),
 		PUBLIC_NODE_URL: '',
 		PUBLIC_CHAIN_INFO_NODE_URL: '',
 		PUBLIC_WALLET_HOST: '',
