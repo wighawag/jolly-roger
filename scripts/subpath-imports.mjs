@@ -2,13 +2,16 @@
 /**
  * Rewrite this tree's SvelteKit aliases into subpath imports, in place:
  * `$lib` to `#lib`, `$ui/` to `#ui/` and `$app-specific` to `#app-specific`,
- * each specifier with the extension of the file that exists.
+ * each specifier with its extension in the `.js` form SvelteKit documents
+ * (`#lib/foo.js` for `src/lib/foo.ts`).
  *
  * ## Why a script of the tree's own, and why before a merge
  *
  * SvelteKit 3 deprecates `kit.alias` and replaces `$lib` with a `#lib` subpath
- * import declared in `web/package.json`, written with its file's extension
- * (`#lib/core/utils/web/path.ts`). `sv migrate sveltekit-3`'s `lib-alias` task
+ * import declared in `web/package.json`, written with an extension, which its
+ * docs give in the `.js` form whatever the source is (`#lib/core/utils/web/path.js`
+ * for `path.ts`: TypeScript and Vite map it to the `.ts` file, as they do for
+ * a relative import). `sv migrate sveltekit-3`'s `lib-alias` task
  * does the `$lib` half, but it also rewrites `package.json` and `tsconfig.json`
  * every time it runs, and it knows neither `$ui` nor `$app-specific`, which
  * this tree declares below the root (template-svelte-shadcn, jolly-roger).
@@ -30,11 +33,15 @@
  * text is left naming a specifier that no longer resolves; never in code,
  * where `$ui` and `$lib` are identifiers (`mapProse`).
  * A subpath with no extension gets the one of the file that exists, tried in
- * `sv`'s order (`.ts`, `.js`, `/index.ts`, `/index.js`); a subpath ending in
- * `.js` whose file is `.ts` is given `.ts`, since an app's sources are `.ts`
- * and nothing compiles them to `.js` under that name. A subpath that names no
- * file is left without an extension and reported, rather than guessed; one
- * naming a directory (in prose: `$lib/kit`, `$lib/core/`) is kept as it is.
+ * `sv`'s order (`.ts`, `.js`, `/index.ts`, `/index.js`), a `.ts` written as
+ * `.js` (decided by the user on 2026-12-01: "Switch to .js"); a subpath that
+ * names a `.ts` file is given `.js`; any other extension that names a file
+ * (`.svelte`, `.json`, `.md`) stays. A `$` subpath that names no file is left
+ * without an extension and reported, rather than guessed; one naming a
+ * directory (in prose: `$lib/kit`, `$lib/core/`) is kept as it is. A specifier
+ * already in the `#` form is normalised the same way (`#lib/foo.ts`, as an
+ * earlier run of this script wrote, becomes `#lib/foo.js`), and left as it is
+ * when it names no file.
  *
  * Only files git tracks under `web/` with `.ts`, `.js`, `.svelte` or `.md` are
  * read (so never `node_modules`, a build or a generated file), but for
@@ -81,6 +88,10 @@ export const DEFAULT_TARGETS = {
 /** Tried in this order on a subpath with no extension, as `sv` does. */
 const ENDINGS = ['.ts', '.js', '/index.ts', '/index.js'];
 
+/** `foo.ts` as SvelteKit writes its specifier: `foo.js`. */
+const asJs = (/** @type {string} */ path) =>
+	path.endsWith('.ts') ? path.slice(0, -'.ts'.length) + '.js' : path;
+
 const EXTENSIONS = /\.(ts|js|svelte|md)$/;
 
 /**
@@ -90,7 +101,7 @@ const EXTENSIONS = /\.(ts|js|svelte|md)$/;
  * longer (`$uix`), hence the explicit end: a slash or the closing quote.
  */
 const SPECIFIER =
-	/(?<=['"`])(\$lib|\$ui|\$app-specific)(?:\/([^'"`\s]*))?(?=['"`])/g;
+	/(?<=['"`])([$#](?:lib|ui|app-specific))(?:\/([^'"`\s]*))?(?=['"`])/g;
 
 /**
  * The same alias written bare, in prose or inside a longer string (`these
@@ -103,7 +114,7 @@ const SPECIFIER =
  * shown in prose), not a specifier.
  */
 const BARE =
-	/(?<![\w\\$#'"`/.-])(\$lib|\$ui|\$app-specific)(?:\/([\w.*@[\]/-]*[\w*\]/]))?(?![\w:-])/g;
+	/(?<![\w\\$#'"`/.-])([$#](?:lib|ui|app-specific))(?:\/([\w.*@[\]/-]*[\w*\]/]))?(?![\w:-])/g;
 
 /** After these, a `/` starts a regex literal, not a division. */
 const KEYWORDS_BEFORE_REGEX = new Set([
@@ -327,20 +338,22 @@ export function mapProse(text, kind, fn) {
 }
 
 /**
- * The specifier a subpath becomes: its extension made the existing file's.
+ * The specifier a subpath becomes: the extension of the file it names, a
+ * `.ts` written `.js`.
  * @param {string} subpath what follows the alias and its slash
  * @param {(subpath: string) => boolean} exists whether `<target>/<subpath>` is a file
  * @returns {string | undefined} the subpath to write, or undefined if no file matches
  */
 export function withExtension(subpath, exists) {
-	if (exists(subpath)) return subpath;
+	if (subpath.endsWith('.ts') && exists(subpath)) return asJs(subpath);
 	if (subpath.endsWith('.js')) {
 		const ts = subpath.slice(0, -'.js'.length) + '.ts';
-		if (exists(ts)) return ts;
+		if (exists(subpath) || exists(ts)) return subpath;
 		return undefined;
 	}
+	if (exists(subpath)) return subpath;
 	for (const ending of ENDINGS) {
-		if (exists(subpath + ending)) return subpath + ending;
+		if (exists(subpath + ending)) return asJs(subpath + ending);
 	}
 	return undefined;
 }
@@ -361,8 +374,11 @@ export function rewrite(
 ) {
 	/** @type {string[]} */
 	const unresolved = [];
-	/** @param {string} match @param {string} alias @param {string | undefined} subpath */
-	const replace = (match, alias, subpath) => {
+	/** @param {string} match @param {string} written @param {string | undefined} subpath */
+	const replace = (match, written, subpath) => {
+		// `#lib` (already migrated) is looked up as `$lib`, its target's name
+		const alias = '$' + written.slice(1);
+		const migrated = written[0] === '#';
 		const spec = ALIASES.find((a) => a.from === alias);
 		if (!spec) return match;
 		if (subpath === undefined) return spec.to;
@@ -371,6 +387,7 @@ export function rewrite(
 		if (subpath === '' || subpath.endsWith('/')) return `${spec.to}/${subpath}`;
 		const resolved = withExtension(subpath, (p) => exists(alias, p));
 		if (resolved === undefined) {
+			if (migrated) return match; // not one this script wrote: left alone
 			// a directory with no index, named in prose (`$lib/kit`)
 			if (!isDirectory(alias, subpath)) unresolved.push(match);
 			return `${spec.to}/${subpath}`;
