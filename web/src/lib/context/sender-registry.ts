@@ -1,6 +1,9 @@
 import {derived} from 'svelte/store';
 import type {BalanceStore} from '#lib/core/connection/balance.js';
-import type {ExecutorState, ExecutorStore} from '#lib/core/connection/executor.js';
+import type {
+	ExecutorState,
+	ExecutorStore,
+} from '#lib/core/connection/executor.js';
 import {
 	ensureCanSignAs,
 	type SignableConnection,
