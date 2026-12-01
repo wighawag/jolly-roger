@@ -16,7 +16,14 @@ import {execFileSync} from 'node:child_process';
  * discovered by a descendant at merge time.
  *
  * `src/routes/**` is exempt by definition: routes ARE the framework's surface,
- * and a different framework would replace them wholesale.
+ * and a different framework would replace them wholesale. So is the worker's
+ * entry, `src/service-worker/index.ts` (WORKER_ENTRY below), for the same
+ * reason: SvelteKit designates that file, compiles it specially, and hands the
+ * worker its manifest (`$app/manifest`) nowhere else.
+ *
+ * The public environment has one import site: `$app/env/public` is imported by
+ * `src/lib/kit/env.ts` alone, and nothing under `src/lib/core` imports that
+ * module, since a building block takes a value as a parameter instead.
  *
  * KNOWN_LEAKS is empty, and that is the point: every `$app/*` import outside
  * the adapter now has to justify itself here, in a list a reviewer reads. It
@@ -36,6 +43,12 @@ const KNOWN_LEAKS: Record<string, string> = {
 		'exists here, a stated leak beats a silent metadata regression.',
 };
 
+/** SvelteKit's own entry for the service worker: the framework's surface. */
+const WORKER_ENTRY = 'src/service-worker/index.ts';
+
+/** The one module that imports `$app/env/public`. */
+const ENV_MODULE = 'src/lib/kit/env.ts';
+
 const root = new URL('..', import.meta.url).pathname;
 
 function sourceFiles(): string[] {
@@ -52,6 +65,7 @@ function sourceFiles(): string[] {
 describe('framework boundary', () => {
 	const offenders = sourceFiles().filter((path) => {
 		if (path.startsWith('src/lib/kit/')) return false;
+		if (path === WORKER_ENTRY) return false;
 		return /from '\$app\//.test(readFileSync(`${root}${path}`, 'utf8'));
 	});
 
@@ -70,7 +84,7 @@ describe('framework boundary', () => {
 		expect(files.some((p) => p.startsWith('src/lib/core/'))).toBe(true);
 	});
 
-	it('keeps $app/* inside $lib/kit, except for known debt', () => {
+	it('keeps $app/* inside #lib/kit, except for known debt', () => {
 		const unexpected = offenders.filter((path) => !(path in KNOWN_LEAKS));
 		expect(
 			unexpected,
@@ -78,6 +92,31 @@ describe('framework boundary', () => {
 				`part in the adapter layer and talk to it through an interface, or ` +
 				`add the file to KNOWN_LEAKS with the reason if it genuinely cannot ` +
 				`move yet.`,
+		).toEqual([]);
+	});
+
+	it('imports $app/env/public in one module, which core/ never imports', () => {
+		const everywhere = execFileSync('git', ['ls-files', 'src'], {
+			cwd: root,
+			encoding: 'utf8',
+		})
+			.split('\n')
+			.filter((path) => /\.(ts|js|svelte)$/.test(path));
+		expect(everywhere).toContain(ENV_MODULE);
+		const read = (path: string) => readFileSync(`${root}${path}`, 'utf8');
+		expect(
+			everywhere.filter((path) =>
+				/['"]\$app\/env\/public['"]/.test(read(path)),
+			),
+			`only ${ENV_MODULE} imports $app/env/public; import that module instead`,
+		).toEqual([ENV_MODULE]);
+		expect(
+			everywhere.filter(
+				(path) =>
+					path.startsWith('src/lib/core/') &&
+					/['"][^'"]*kit\/env(\.ts)?['"]/.test(read(path)),
+			),
+			`core/ takes the values it needs as parameters, from whoever composes it`,
 		).toEqual([]);
 	});
 

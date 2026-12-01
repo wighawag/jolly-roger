@@ -25,8 +25,7 @@
 
 # The workspace
 pnpm-lock.yaml                                         the lockfile with shadcn's dependencies added (bits-ui, vaul-svelte, mode-watcher, sonner, ...)
-web/package.json                                       shadcn-svelte's dependencies: bits-ui, vaul-svelte, lucide, mode-watcher, sonner and the class helpers
-web/svelte.config.js                                   the `$ui` alias, which kit paints the building blocks of core/ui
+web/package.json                                       shadcn-svelte's dependencies: bits-ui, vaul-svelte, lucide, mode-watcher, sonner and the class helpers, and the `#ui/*` subpath import, which kit paints the building blocks of core/ui
 
 # The kit
 web/src/app.css                                        shadcn's theme tokens and dark variant, tw-animate, the forms plugin dropped, the overlay layers' z-index scale

@@ -1,12 +1,12 @@
 import {defineConfig, devices} from '@playwright/test';
-import {PLAIN_PORT, SW_GATEWAY_PORT} from './e2e/ports';
+import {PATH_GATEWAY_PORT, PLAIN_PORT, SW_GATEWAY_PORT} from './e2e/ports';
 
 const env = (globalThis as any).process.env;
 
 /**
  * E2E configuration.
  *
- * Two servers, both `ipfs-gateway-emulator` over the SAME `build` directory,
+ * Three servers, all `ipfs-gateway-emulator` over the SAME `build` directory,
  * because the behaviour under test is entirely about which KIND of host the
  * app finds itself on:
  *
@@ -15,6 +15,8 @@ const env = (globalThis as any).process.env;
  *   - SW_GATEWAY_PORT  a service worker gateway, which serves a bootstrap page
  *                      that installs ITS OWN worker at scope `/`, and where the
  *                      app must therefore leave registration alone
+ *   - PATH_GATEWAY_PORT a path gateway, the site under `/ipfs/<cid>/`, where
+ *                      every URL the app makes must stay under that base
  *
  * `pnpm test:e2e` builds first: the app only registers a service worker in a
  * production build, so running these against a dev server proves nothing.
@@ -46,6 +48,12 @@ export default defineConfig({
 		{
 			command: `pnpm exec ipfs-emulator --gateway sw -d build -p ${SW_GATEWAY_PORT}`,
 			port: SW_GATEWAY_PORT,
+			reuseExistingServer: false,
+			stdout: 'ignore',
+		},
+		{
+			command: `pnpm exec ipfs-emulator --only hash -d build -p ${PATH_GATEWAY_PORT}`,
+			port: PATH_GATEWAY_PORT,
 			reuseExistingServer: false,
 			stdout: 'ignore',
 		},
