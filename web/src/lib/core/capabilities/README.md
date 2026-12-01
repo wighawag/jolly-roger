@@ -34,9 +34,9 @@ import {
 	provideFaucet,
 } from '#lib/core/capabilities/index.js';
 provideRoute(route);
-provideENS(createENSService());
-provideBlockExplorer(blockExplorer); // composed in $lib/index.ts
-provideFaucet(faucet); // composed in $lib/index.ts
+provideENS(createENSService({nodeURL: PUBLIC_ENS_NODE_URL}));
+provideBlockExplorer(blockExplorer); // composed in #lib/index.ts
+provideFaucet(faucet); // composed in #lib/index.ts
 ```
 
 ## Define a new one
