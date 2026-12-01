@@ -13,7 +13,7 @@ import {goto} from '$app/navigation';
  * will not take: SvelteKit 3's `goto` rejects a URL that matches no route of
  * the app, and a notification's URL is whatever its sender wrote.
  *
- * Never called for the page already shown: `#lib/core/service-worker/index.ts` checks.
+ * Never called for the page already shown: `#lib/core/service-worker/index.js` checks.
  */
 export function openFromNotification(url: string): void {
 	if (new URL(url, location.href).origin !== location.origin) {

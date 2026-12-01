@@ -3,8 +3,8 @@
 	import VersionAndInstallNotfications from '#lib/core/service-worker/VersionAndInstallNotfications.svelte';
 	import NavigationProgress from '#lib/components/NavigationProgress.svelte';
 	import {notifications, serviceWorker} from '#lib';
-	import {theme} from '#lib/theme.ts';
-	import {LAYERS} from '#lib/core/ui/layers.ts';
+	import {theme} from '#lib/theme.js';
+	import {LAYERS} from '#lib/core/ui/layers.js';
 	import {navigating} from '$app/state';
 	import {ModeWatcher} from 'mode-watcher';
 	import {onMount} from 'svelte';

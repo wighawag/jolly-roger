@@ -77,12 +77,12 @@ describe('ui kit boundary', () => {
 
 	it('recognises a bypass and ignores the prose about one', () => {
 		expect(
-			bypassesUiAlias(`import {Button} from '#lib/shadcn/ui/button/index.ts';`),
+			bypassesUiAlias(`import {Button} from '#lib/shadcn/ui/button/index.js';`),
 		).toBe(true);
 		expect(bypassesUiAlias(`import {cn} from "../../shadcn/utils.js";`)).toBe(
 			true,
 		);
-		expect(bypassesUiAlias(`import {Button} from '#ui/button/index.ts';`)).toBe(
+		expect(bypassesUiAlias(`import {Button} from '#ui/button/index.js';`)).toBe(
 			false,
 		);
 		expect(
@@ -90,7 +90,7 @@ describe('ui kit boundary', () => {
 		).toBe(false);
 		expect(
 			bypassesUiAlias(
-				`<!-- '#lib/shadcn/ui/dialog/index.ts' owns the default -->`,
+				`<!-- '#lib/shadcn/ui/dialog/index.js' owns the default -->`,
 			),
 		).toBe(false);
 	});

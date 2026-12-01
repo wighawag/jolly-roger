@@ -20,7 +20,7 @@
 
 <script lang="ts">
 	import type { HTMLAttributes } from "svelte/elements";
-	import { cn, type WithElementRef } from "#lib/shadcn/utils.ts";
+	import { cn, type WithElementRef } from "#lib/shadcn/utils.js";
 
 	let {
 		ref = $bindable(null),

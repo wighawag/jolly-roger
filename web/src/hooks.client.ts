@@ -1,5 +1,5 @@
 import type {ClientInit} from '@sveltejs/kit/hooks';
-import {pushHandoffs} from '#lib/push-handoffs.ts';
+import {pushHandoffs} from '#lib/push-handoffs.js';
 
 /**
  * Runs once when the app starts in the browser, before SvelteKit's router

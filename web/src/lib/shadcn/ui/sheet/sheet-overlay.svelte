@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { Dialog as SheetPrimitive } from "bits-ui";
-	import { cn } from "#lib/shadcn/utils.ts";
+	import { cn } from "#lib/shadcn/utils.js";
 
 	let {
 		ref = $bindable(null),

@@ -1,5 +1,5 @@
 <script lang="ts">
-	import {Button as KitButton} from '#ui/button/index.ts';
+	import {Button as KitButton} from '#ui/button/index.js';
 	import type {Snippet} from 'svelte';
 
 	/**

@@ -1,5 +1,5 @@
 <script lang="ts">
-	import {version} from '#lib/kit/environment.ts';
+	import {version} from '#lib/kit/environment.js';
 	import {page} from '$app/state';
 
 	import {
@@ -10,7 +10,7 @@
 		appleStatusBarStyle,
 		ENSName,
 	} from '../web-config.json';
-	import {url} from '#lib/kit/paths.ts';
+	import {url} from '#lib/kit/paths.js';
 
 	const host = canonicalURL.endsWith('/')
 		? canonicalURL.slice(0, -1)
