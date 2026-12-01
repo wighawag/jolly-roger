@@ -1,5 +1,5 @@
 import {error, redirect} from '@sveltejs/kit';
-import {dev} from '$app/environment';
+import {dev} from '$app/env';
 import type {PageServerLoad} from './$types';
 
 /**

@@ -10,7 +10,7 @@
  *
  * Its two members are READ AT EACH CALL, as the block explorer's are, which
  * follows HMR and keeps the composing module's import free of reads (a test
- * that mocks `$env/static/public` without these variables still imports it).
+ * that mocks `#lib/kit/env.js` without these variables still imports it).
  * A blank value is no value.
  */
 export type Faucet = {
