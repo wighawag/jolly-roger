@@ -17,7 +17,10 @@ import type {Plugin} from 'vite';
  * The prerendered HTML then names a URL outside the CID, and hydration does not
  * fix an attribute. Reported upstream as sveltejs/kit#9569 ("the issue only
  * remains for imported asset URLs"). Remove this plugin once SvelteKit makes
- * them relative itself: the root's path-gateway e2e case says when.
+ * them relative itself. Nothing in the root turns red when it does (the root
+ * imports no asset): to find out, run the reproduction's `check.mjs`
+ * (github.com/wighawag/sveltekit-relative-imported-assets) on the new Kit, or
+ * drop the plugin and rerun conquest-website-2's path-gateway e2e case.
  *
  * HOW. After SvelteKit's adapter has written the site (a `buildApp` hook with
  * `order: 'post'`, registered after `sveltekit()`, so it runs after Kit's own,
@@ -30,6 +33,17 @@ import type {Plugin} from 'vite';
  * a `srcset` candidate that does, or a CSS `url(...)` in a `style` attribute
  * that does (an imported image used as a background), gets the page's prefix
  * instead of `/`.
+ *
+ * WHAT IT DOES NOT COVER, each a page left as SvelteKit wrote it: a page with
+ * no `_app/immutable/entry/` link to read its prefix from (`csr = false`, the
+ * `inline` and perhaps `single` bundle strategies, a `handle` that filters the
+ * preloads); a non-empty `paths.base` (the absolute URLs then start with the
+ * base, not with `/_app/`); a `style` whose `url(...)` is quoted as `&quot;`;
+ * any other attribute or a `<style>` element. So that none of these passes
+ * silently, the build WARNS, naming the page, when a page SvelteKit wrote
+ * relative (an entry link with a relative prefix, or its relative
+ * `base: new URL("..", location)`) still names `/_app/immutable/` absolute
+ * after the rewrite.
  *
  * Self-contained (node and vite only), so it can become a package of its own.
  */
@@ -45,6 +59,12 @@ export function relativeImportedAssets(options: {dir?: string} = {}): Plugin {
 					const html = readFileSync(file, 'utf8');
 					const rewritten = relativiseImportedAssets(html);
 					if (rewritten !== html) writeFileSync(file, rewritten);
+					const left = absoluteLeft(rewritten);
+					if (left > 0) {
+						console.warn(
+							`relative-imported-assets: ${file} still names ${left} absolute /_app/immutable/ URL(s) in a page SvelteKit wrote relative; it will leave a path gateway's base (see vite.relative-imported-assets.ts)`,
+						);
+					}
 				}
 			},
 		},
@@ -60,6 +80,20 @@ const APP_IMMUTABLE = '/_app/immutable/';
 export function pagePrefix(html: string): string | undefined {
 	const entry = /\shref="((?:\.\.?\/)+)_app\/immutable\/entry\//.exec(html);
 	return entry?.[1];
+}
+
+/**
+ * How many absolute `/_app/immutable/` URLs are left in an attribute value of
+ * a page SvelteKit wrote relative (0 for a page it wrote absolute, such as the
+ * SPA fallback, where they are all expected).
+ */
+export function absoluteLeft(html: string): number {
+	const relative =
+		pagePrefix(html) !== undefined ||
+		/base: new URL\("\.\.?(?:\/\.\.)*", location\)/.test(html);
+	if (!relative) return 0;
+	return (html.match(/(?:="|,\s*|url\(['"]?|&quot;)\/_app\/immutable\//g) ?? [])
+		.length;
 }
 
 const ATTRIBUTE = /(\s(?:src|srcset|href|poster)=")([^"]*)"/g;
