@@ -27,7 +27,9 @@ import type {Plugin} from 'vite';
  * absolute (the SPA fallback, which SvelteKit always writes absolute, or a
  * build without `paths.relative`) is left alone. In the others, an attribute
  * value (`src`, `srcset`, `href`, `poster`) starting with `/_app/immutable/`,
- * or a `srcset` candidate that does, gets the page's prefix instead of `/`.
+ * a `srcset` candidate that does, or a CSS `url(...)` in a `style` attribute
+ * that does (an imported image used as a background), gets the page's prefix
+ * instead of `/`.
  *
  * Self-contained (node and vite only), so it can become a package of its own.
  */
@@ -61,26 +63,36 @@ export function pagePrefix(html: string): string | undefined {
 }
 
 const ATTRIBUTE = /(\s(?:src|srcset|href|poster)=")([^"]*)"/g;
+const STYLE = /(\sstyle=")([^"]*)"/g;
+const CSS_URL = /url\((['"]?)\/_app\/immutable\//g;
 
 /** `html` with its absolute imported-asset URLs made relative to the page. */
 export function relativiseImportedAssets(html: string): string {
 	const prefix = pagePrefix(html);
 	if (!prefix) return html;
-	return html.replace(ATTRIBUTE, (whole, start: string, value: string) => {
-		if (!value.includes(APP_IMMUTABLE)) return whole;
-		// a srcset is candidates separated by commas; any other value is one URL
-		const relative = value
-			.split(',')
-			.map((candidate) => {
-				const lead = /^\s*/.exec(candidate)![0];
-				const rest = candidate.slice(lead.length);
-				return rest.startsWith(APP_IMMUTABLE)
-					? lead + prefix + rest.slice(1)
-					: candidate;
-			})
-			.join(',');
-		return `${start}${relative}"`;
-	});
+	return html
+		.replace(STYLE, (_, start: string, value: string) => {
+			const relative = value.replace(
+				CSS_URL,
+				(_url, quote: string) => `url(${quote}${prefix}_app/immutable/`,
+			);
+			return `${start}${relative}"`;
+		})
+		.replace(ATTRIBUTE, (whole, start: string, value: string) => {
+			if (!value.includes(APP_IMMUTABLE)) return whole;
+			// a srcset is candidates separated by commas; any other value is one URL
+			const relative = value
+				.split(',')
+				.map((candidate) => {
+					const lead = /^\s*/.exec(candidate)![0];
+					const rest = candidate.slice(lead.length);
+					return rest.startsWith(APP_IMMUTABLE)
+						? lead + prefix + rest.slice(1)
+						: candidate;
+				})
+				.join(',');
+			return `${start}${relative}"`;
+		});
 }
 
 function htmlFiles(root: string): string[] {
