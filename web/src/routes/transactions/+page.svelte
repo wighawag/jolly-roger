@@ -1,11 +1,11 @@
 <script lang="ts">
-	import DefaultHead from '$lib/metadata/DefaultHead.svelte';
-	import {getAppContext} from '$lib';
-	import * as Empty from '$lib/shadcn/ui/empty';
-	import * as Separator from '$lib/shadcn/ui/separator';
+	import DefaultHead from '#lib/metadata/DefaultHead.svelte';
+	import {getAppContext} from '#lib';
+	import * as Empty from '#lib/shadcn/ui/empty/index.js';
+	import * as Separator from '#lib/shadcn/ui/separator/index.js';
 	import ListIcon from '@lucide/svelte/icons/list';
 	import OperationCard from './components/OperationCard.svelte';
-	import {sortOperationIdsDescending} from '$lib/view/operation';
+	import {sortOperationIdsDescending} from '#lib/view/operation.js';
 
 	const {accountData} = getAppContext();
 

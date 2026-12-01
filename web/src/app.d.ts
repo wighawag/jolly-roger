@@ -1,6 +1,6 @@
 // See https://svelte.dev/docs/kit/types#app.d.ts
 // for information about these interfaces
-import type {SurfaceChrome} from '$lib/ui/chrome';
+import type {SurfaceChrome} from '#lib/ui/chrome.js';
 
 declare global {
 	namespace App {
@@ -14,7 +14,7 @@ declare global {
 		 * that declares nothing gets the app's chrome, which is what it has always
 		 * had. A page declares its own only when the app's chrome would be making
 		 * false claims about what the player is looking at - a world that owns the
-		 * page rather than sitting in it. `$lib/ui/chrome` holds that test, the two
+		 * page rather than sitting in it. `#lib/ui/chrome.js` holds that test, the two
 		 * obligations on a declared navbar, and why the declaration belongs to the
 		 * route instead of to the layout.
 		 *
@@ -28,7 +28,7 @@ declare global {
 		/**
 		 * Shallow-routing state. `overlayToken` marks a history entry as belonging
 		 * to an open view overlay, so the app only ever pops entries it created
-		 * (see `$lib/core/navigation`, and ADR-0004 on the `work` branch).
+		 * (see `#lib/core/navigation/index.js`, and ADR-0004 on the `work` branch).
 		 */
 		interface PageState {
 			overlayToken?: string;

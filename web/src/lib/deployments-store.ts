@@ -1,6 +1,6 @@
 import {get, writable} from 'svelte/store';
 import type {Readable} from 'svelte/store';
-import initialDeployments from '$lib/deployments';
+import initialDeployments from '#lib/deployments';
 
 // ============================================================================
 // Types - Centralized here to avoid HMR cascade from type changes
@@ -106,7 +106,7 @@ export type DeploymentsStore = Readable<TypedDeployments> & {
  * MODULE SCOPE, deliberately, unlike the app's runtime state.
  *
  * What this holds is a BUILD CONSTANT: the addresses and chain that
- * `$lib/deployments` was generated with. It is not per-account, per-page or
+ * `#lib/deployments` was generated with. It is not per-account, per-page or
  * per-context state, nothing user-driven writes to it, and the only thing that
  * ever changes it is the Vite HMR hook at the bottom of this file, which is
  * dev-only and inherently module-scoped.
@@ -173,7 +173,7 @@ function requiresFullReload(
 
 if (import.meta.hot) {
 	// Accept updates to the deployments.ts file
-	import.meta.hot.accept('$lib/deployments', (newModule) => {
+	import.meta.hot.accept('#lib/deployments', (newModule) => {
 		if (newModule?.default) {
 			const newDeployments = newModule.default as TypedDeployments;
 

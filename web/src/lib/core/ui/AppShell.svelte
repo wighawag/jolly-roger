@@ -33,7 +33,7 @@
 		 * Draw the navbar and the bars OVER the page rather than above it, so
 		 * the content region is the whole viewport. Opt-in, per surface, for a
 		 * full-bleed world that lays out its own top edge; see `floating` on
-		 * `SurfaceChrome` in `$lib/ui/chrome` for when that is the right call and
+		 * `SurfaceChrome` in `#lib/ui/chrome.js` for when that is the right call and
 		 * what it costs the surface.
 		 */
 		floating?: boolean;

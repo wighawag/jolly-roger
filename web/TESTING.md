@@ -179,7 +179,7 @@ test('wait for tx', async ({connectedPage, waitForTransaction}) => {
 ```typescript
 // test/lib/mymodule.test.ts
 import {describe, it, expect, vi} from 'vitest';
-import {myFunction} from '$lib/mymodule';
+import {myFunction} from '#lib/mymodule';
 
 describe('myFunction', () => {
 	it('should do something', () => {
@@ -207,7 +207,7 @@ vi.mock('$env/dynamic/public', () => ({env: {}}));
 // capability: a test renders the component without it, or under a wrapper
 // that provides it (see `WithBlockExplorer.svelte` beside this test).
 
-import Address from '$lib/core/ui/ethereum/Address.svelte';
+import Address from '#lib/core/ui/ethereum/Address.svelte';
 
 describe('Address.svelte', () => {
 	it('truncates the address by default', async () => {

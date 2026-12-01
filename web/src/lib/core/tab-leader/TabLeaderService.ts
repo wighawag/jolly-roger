@@ -1,7 +1,7 @@
 import {writable, type Readable} from 'svelte/store';
 import type {TabMessage, TabLeaderService} from './types';
 import {acquireLock, refreshLock, releaseLock} from './storage-lock';
-import {randomId} from '$lib/core/utils/web/random-id';
+import {randomId} from '#lib/core/utils/web/random-id.js';
 import {
 	CHANNEL_NAME,
 	HEARTBEAT_INTERVAL,

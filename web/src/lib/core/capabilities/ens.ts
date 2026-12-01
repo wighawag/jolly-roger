@@ -1,5 +1,5 @@
 import {defineCapability} from './define';
-import type {ENSService} from '$lib/core/ens/types';
+import type {ENSService} from '#lib/core/ens/types.js';
 
 /**
  * The ENS capability: resolve names / addresses / avatars.

@@ -1,8 +1,8 @@
 import {get} from 'svelte/store';
-import {onDocumentLoaded} from '$lib/core/utils/web/hooks.js';
+import {onDocumentLoaded} from '#lib/core/utils/web/hooks.js';
 import {dev, version} from '$app/environment';
 import {PUBLIC_ENABLE_SW_IN_DEV} from '$env/static/public';
-import {serviceWorker} from '$lib';
+import {serviceWorker} from '#lib';
 
 import {logs} from 'named-logs';
 

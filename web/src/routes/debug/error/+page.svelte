@@ -1,5 +1,5 @@
 <script lang="ts">
-	import {Button} from '$lib/shadcn/ui/button';
+	import {Button} from '#lib/shadcn/ui/button/index.js';
 
 	const {data} = $props();
 </script>

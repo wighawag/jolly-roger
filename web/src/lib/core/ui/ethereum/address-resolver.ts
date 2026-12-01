@@ -1,5 +1,5 @@
 import {writable, type Readable} from 'svelte/store';
-import type {ENSService} from '$lib/core/ens/types';
+import type {ENSService} from '#lib/core/ens/types.js';
 import {classifyAddressInput} from './address-input';
 
 export type AddressResolverStatus =

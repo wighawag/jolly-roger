@@ -1,6 +1,6 @@
 import {derived, type Readable} from 'svelte/store';
-import type {Message, OnchainStateStore} from '$lib/onchain/state';
-import type {OnchainOperation, Schema} from '$lib/account/AccountData';
+import type {Message, OnchainStateStore} from '#lib/onchain/state.js';
+import type {OnchainOperation, Schema} from '#lib/account/AccountData.js';
 import type {FieldReadable} from 'synqable';
 
 export type MessageView = Message & {pending?: boolean};

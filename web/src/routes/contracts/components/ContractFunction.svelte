@@ -1,7 +1,7 @@
 <script lang="ts">
 	import type {AbiFunction, PublicClient} from 'viem';
-	import * as Card from '$lib/shadcn/ui/card';
-	import {Button} from '$lib/shadcn/ui/button';
+	import * as Card from '#lib/shadcn/ui/card/index.js';
+	import {Button} from '#lib/shadcn/ui/button/index.js';
 	import FunctionInputs from './FunctionInputs.svelte';
 	import {
 		formatFunctionSignature,
@@ -10,9 +10,9 @@
 		formatOutputJSON,
 	} from '../lib/utils';
 	import {readContractValue, executeContractWrite} from '../lib/contractCall';
-	import {txErrorSummary} from '$lib/core/transaction/tx-error-summary';
-	import {Spinner} from '$lib/shadcn/ui/spinner/index.js';
-	import * as Alert from '$lib/shadcn/ui/alert';
+	import {txErrorSummary} from '#lib/core/transaction/tx-error-summary.js';
+	import {Spinner} from '#lib/shadcn/ui/spinner/index.js';
+	import * as Alert from '#lib/shadcn/ui/alert/index.js';
 	import CircleAlertIcon from '@lucide/svelte/icons/circle-alert';
 	import CircleCheckIcon from '@lucide/svelte/icons/circle-check';
 	import InfoIcon from '@lucide/svelte/icons/info';
@@ -20,12 +20,12 @@
 		AnyConnectionStore,
 		UnderlyingEthereumProvider,
 	} from '@etherplay/connect';
-	import {route} from '$lib';
-	import type {ExecutorStore} from '$lib/core/connection/executor';
-	import type {BalanceStore} from '$lib/core/connection/balance';
-	import type {AccountCannotSendStore} from '$lib/core/transaction/account-cannot-send-store';
-	import TransactionHash from '$lib/core/ui/ethereum/TransactionHash.svelte';
-	import type {BalanceCheckStore} from '$lib/core/transaction/balance-check-store';
+	import {route} from '#lib';
+	import type {ExecutorStore} from '#lib/core/connection/executor.js';
+	import type {BalanceStore} from '#lib/core/connection/balance.js';
+	import type {AccountCannotSendStore} from '#lib/core/transaction/account-cannot-send-store.js';
+	import TransactionHash from '#lib/core/ui/ethereum/TransactionHash.svelte';
+	import type {BalanceCheckStore} from '#lib/core/transaction/balance-check-store.js';
 
 	interface Props {
 		functionName: string;
