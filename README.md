@@ -15,7 +15,7 @@ This template extends the [template-ethereum-contracts](https://github.com/wigha
 
 ### Web Frontend
 
-- **SvelteKit 5**: Modern, fast, and reactive frontend framework with Svelte 5.
+- **SvelteKit 3**: Modern, fast, and reactive frontend framework with Svelte 5.
 - **Tailwind CSS 4**: Utility-first CSS framework for rapid UI development.
 - **PWA Ready**: Pre-configured Progressive Web App with service worker support.
 - **IPFS Compatible**: Static adapter with relative paths for decentralized hosting.
@@ -78,7 +78,7 @@ Start with `0001-capabilities-vs-app-context` (how things are passed down the co
 │   │   ├── service-worker/       # PWA service worker
 │   │   └── web-config.json       # Branding: name, description, icon, links
 │   ├── static/                   # Static assets
-│   └── svelte.config.js          # SvelteKit configuration
+│   └── kit.config.ts             # SvelteKit configuration (its Vite plugin's options)
 ├── dev/                          # Zellij layout configurations
 ├── package.json                  # Root monorepo configuration
 └── pnpm-workspace.yaml           # PNPM workspace definition
@@ -384,7 +384,7 @@ Under CREATE2 the deploying contract is the factory, so a constructor must never
 Contract deployments are automatically exported to `web/src/lib/deployments.ts`. Import them in your Svelte components:
 
 ```typescript
-import deployments from "$lib/deployments";
+import deployments from "#lib/deployments.js";
 
 // Access contract address
 const address = deployments.contracts.GreetingsRegistry.address;
