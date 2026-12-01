@@ -1,4 +1,4 @@
-# `$lib/kit`: the only place that names SvelteKit
+# `#lib/kit`: the only place that names SvelteKit
 
 Every import of `$app/*` in this template lives in this directory. Nothing under `src/lib/core` may import it, and `test/framework-boundary.test.ts` fails the build if that stops being true.
 

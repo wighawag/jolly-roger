@@ -6,7 +6,7 @@ import {execFileSync} from 'node:child_process';
  * `$app/*` belongs to SvelteKit, so it belongs in the adapter layer.
  *
  * The rule (see src/lib/kit/README.md): app behaviour talks to framework-free
- * interfaces, and only `$lib/kit` names the framework. That is what makes
+ * interfaces, and only `#lib/kit` names the framework. That is what makes
  * swapping it a matter of writing another adapter rather than auditing the
  * tree, and a rule nothing checks is a wish.
  *

@@ -1,6 +1,6 @@
 <script lang="ts">
 	import {page} from '$app/state';
-	import {route} from '$lib';
+	import {route} from '#lib';
 </script>
 
 <div class="error-page">
