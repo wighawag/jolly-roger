@@ -3,7 +3,10 @@ import {createContext} from '#lib/context/index.js';
 import type {ConnectionFactory, ConnectionRequest} from '#lib/context/index.js';
 import {establishRemoteConnection} from '#lib/core/connection/index.js';
 import type {EstablishedConnection} from '#lib/core/connection/types.js';
-import {resolveConnectionConfig, TARGET_STEP} from '#lib/core/connection/mode.js';
+import {
+	resolveConnectionConfig,
+	TARGET_STEP,
+} from '#lib/core/connection/mode.js';
 import {PUBLIC_WALLET_HOST} from '#lib/kit/env.js';
 
 // No `.svelte.` infix, so this runs in the `server` project: Node, no DOM. That

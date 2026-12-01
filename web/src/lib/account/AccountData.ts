@@ -1,5 +1,8 @@
 import type {Clock} from '#lib/context/types.js';
-import type {AccountStore, TypedDeployments} from '#lib/core/connection/types.js';
+import type {
+	AccountStore,
+	TypedDeployments,
+} from '#lib/core/connection/types.js';
 import {serializer} from '#lib/core/utils/data/serializer.js';
 import type {
 	BroadcastedTransactionState,
