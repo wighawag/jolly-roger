@@ -4,7 +4,7 @@ import {
 	createPollingStore,
 	DEFAULT_MAX_BACKOFF_MS,
 	type PollingValue,
-} from '$lib/core/connection/polling-store';
+} from '#lib/core/connection/polling-store.js';
 
 const INTERVAL = 1000;
 

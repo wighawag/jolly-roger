@@ -2,10 +2,10 @@
 	import {fade} from 'svelte/transition';
 	import type {Readable} from 'svelte/store';
 	import SendIcon from '@lucide/svelte/icons/send';
-	import type {InFlightState} from '$lib/core/transaction/in-flight-store';
+	import type {InFlightState} from '#lib/core/transaction/in-flight-store.js';
 	import {createSendingNotice, type SendingIndicatorPlacement} from './sending';
 
-	// WHERE, not whether. The app decides in `$lib` (see
+	// WHERE, not whether. The app decides in `#lib` (see
 	// `SendingIndicatorPlacement`) and mounts this in the matching place:
 	// `floating` goes in the toast layer, `banner` goes in the document flow at
 	// the top of the layout. The prop only picks the dressing, so the two cannot

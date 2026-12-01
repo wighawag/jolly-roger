@@ -1,5 +1,5 @@
 import {writable, type Readable} from 'svelte/store';
-import {randomId} from '$lib/core/utils/web/random-id';
+import {randomId} from '#lib/core/utils/web/random-id.js';
 import {StoppedWaitingError} from './StoppedWaitingError';
 import {
 	isInFlightRequest,

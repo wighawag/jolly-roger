@@ -1,6 +1,6 @@
 <script lang="ts">
-	import {getAppContext} from '$lib';
-	import Button from '$lib/shadcn/ui/button/button.svelte';
+	import {getAppContext} from '#lib';
+	import Button from '#lib/shadcn/ui/button/button.svelte';
 	import WifiOffIcon from '@lucide/svelte/icons/wifi-off';
 
 	const {connection, rpcHealth, offline, hasAppRpc, refreshChainData} =

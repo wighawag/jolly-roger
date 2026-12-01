@@ -1,5 +1,5 @@
 <script lang="ts">
-	import {useDocumentLocation} from '$lib/core/capabilities';
+	import {useDocumentLocation} from '#lib/core/capabilities/index.js';
 
 	// Where we are and which build this is, from the app root rather than the
 	// router: this renders on the SERVER, where the navigation service is inert
@@ -22,7 +22,7 @@
 		 * Resolves a static asset path (`/pwa/favicon.svg`) for this deployment.
 		 *
 		 * Passed in because where the app is deployed is the framework's business:
-		 * the app supplies `$lib/kit/paths`'s `url`, and the default suits a site
+		 * the app supplies `#lib/kit/paths.js`'s `url`, and the default suits a site
 		 * served from the root. NOT the route capability, which also preserves
 		 * global query params: right for links, wrong for a favicon.
 		 */

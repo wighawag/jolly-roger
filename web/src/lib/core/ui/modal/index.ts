@@ -5,6 +5,6 @@ export {
 	Header,
 	Overlay,
 	Description,
-} from '$ui/dialog/index';
+} from '#ui/dialog/index.js';
 import Root from './modal.svelte';
 export {Root};

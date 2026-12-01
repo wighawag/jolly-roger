@@ -2,7 +2,7 @@ import {
 	grantHeadline,
 	keyExplanation,
 	type SignerGrant,
-} from '$lib/ui/delegation/grant';
+} from '#lib/ui/delegation/grant.js';
 
 /**
  * WHY THE USER IS BEING ASKED TO PAY, supplied by whoever asked.

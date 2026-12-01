@@ -2,7 +2,7 @@
 	// THE REAL STYLES, so `pt-[var(--navbar-height)]` and the layer rules resolve
 	// to what they resolve to in the app rather than to nothing.
 	import '../../../../../src/app.css';
-	import AppShell from '$lib/core/ui/AppShell.svelte';
+	import AppShell from '#lib/core/ui/AppShell.svelte';
 
 	const {floating}: {floating?: boolean} = $props();
 </script>

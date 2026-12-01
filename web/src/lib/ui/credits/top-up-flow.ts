@@ -6,17 +6,17 @@ import {
 	readSendable as readSendableFrom,
 	type BalanceReader,
 	type Sendable,
-} from '$lib/core/funding';
+} from '#lib/core/funding/index.js';
 import {
 	formatCredits,
 	toCredits,
 	topUpAmount,
 	type CreditsConfig,
-} from '$lib/core/connection/credits';
-import {isUserRejectionError} from '$lib/core/transaction';
-import type {FaucetClaimDeps} from '$lib/core/ui/faucet/faucet-actions';
-import type {Context} from '$lib/context/types';
-import {isRegistered} from '$lib/onchain/delegation';
+} from '#lib/core/connection/credits.js';
+import {isUserRejectionError} from '#lib/core/transaction/index.js';
+import type {FaucetClaimDeps} from '#lib/core/ui/faucet/faucet-actions.js';
+import type {Context} from '#lib/context/types.js';
+import {isRegistered} from '#lib/onchain/delegation.js';
 import {
 	chooseRegistrationRoute,
 	reauthoriseExplanation,
@@ -25,23 +25,23 @@ import {
 	type DelegationCredential,
 	type DelegationTarget,
 	type RegistrationRoute,
-} from '$lib/ui/delegation/registration';
+} from '#lib/ui/delegation/registration.js';
 import {
 	delegationAccountOf,
 	fetchDelegation,
 	signsWithoutPrompt,
 	submitRegistration,
 	type DelegationAccount,
-} from '$lib/ui/delegation/register-delegate';
+} from '#lib/ui/delegation/register-delegate.js';
 import {
 	ensureCanSignAs,
 	type SignableConnection,
-} from '$lib/core/connection/ensure-can-sign';
+} from '#lib/core/connection/ensure-can-sign.js';
 import {
 	connectionRefusal,
 	isUserDecision,
 	refusalExplanation,
-} from '$lib/core/connection/refusal';
+} from '#lib/core/connection/refusal.js';
 import {
 	fundAddress,
 	fundSignerFromAccount,
@@ -51,19 +51,19 @@ import {
 } from './get-credits';
 import {signerAccountOf, topUpPurpose} from './credits-view';
 import {authorisationPurpose, type FundingPurpose} from './funding-purpose';
-import {consentBullets} from '$lib/ui/delegation/grant';
+import {consentBullets} from '#lib/ui/delegation/grant.js';
 // Was a private copy here. It came up to `core/connection/remote` next to
 // `PaymentRail` when the insufficient-funds modal needed the same answer, and
 // two copies of "who is the payer right now" is exactly the duplication that
 // lets one of them go stale.
-import {payerAddressOf} from '$lib/core/connection/remote';
+import {payerAddressOf} from '#lib/core/connection/remote.js';
 import {
 	availablePaymentMethods,
 	paymentMethods,
 	NO_PAYMENT_METHOD_EXPLANATION,
 	type PaymentMethod,
 	type PaymentMethodId,
-} from '$lib/core/funding';
+} from '#lib/core/funding/index.js';
 
 // The funding arithmetic and the payer set are re-exported rather than defined
 // here: they moved to `core/funding` so that a descendant paying for something

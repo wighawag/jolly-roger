@@ -3,7 +3,7 @@ import {
 	formatGas,
 	formatGasPrice,
 	formatValue,
-} from '$lib/core/utils/format/value';
+} from '#lib/core/utils/format/value.js';
 
 describe('formatGas', () => {
 	it('formats gas units with locale separators', () => {

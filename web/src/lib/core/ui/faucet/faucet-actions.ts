@@ -1,9 +1,9 @@
 import {get} from 'svelte/store';
 import {claimFund} from 'faucet-client';
-import {sameAddress} from '$lib/core/utils/ethereum/address';
+import {sameAddress} from '#lib/core/utils/ethereum/address.js';
 import type {PublicClient} from 'viem';
-import type {Context} from '$lib/context/types';
-import {resolveURLForThisPage} from '$lib/core/env/same-host';
+import type {Context} from '#lib/context/types.js';
+import {resolveURLForThisPage} from '#lib/core/env/same-host.js';
 
 /**
  * Build the faucet API claim endpoint URL from the configured API base,
