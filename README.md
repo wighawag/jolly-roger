@@ -49,7 +49,7 @@ cd web
 npx shadcn-svelte@latest add <component>
 ```
 
-They land in `src/lib/shadcn/ui/` per the aliases in `components.json`, importing through `#lib` (shadcn-svelte 1.8 and later reads it from `web/package.json`'s `imports`; an older CLI does not). A component that portals (its `*-content.svelte`) must send its portal to a declared overlay layer, as the dialog, drawer, popover, select and sheet do: `test/lib/core/ui/layers.test.ts` fails otherwise.
+They land in `src/lib/shadcn/ui/` per the aliases in `components.json`, importing through `#lib` (shadcn-svelte 1.8 and later reads it from `web/package.json`'s `imports`; an older CLI does not). The CLI writes those specifiers in their `.js` form (`#lib/shadcn/utils.js`), which resolves, while the tree writes each with its file's extension: change them to `.ts` (`#lib/shadcn/utils.ts`) by hand, since `scripts/subpath-imports.mjs` rewrites only the old `$lib` form. It also raises the ranges of the dependencies it needs in `web/package.json` (`bits-ui`, `@lucide/svelte`): keep or revert them on purpose. A component that portals (its `*-content.svelte`) must send its portal to a declared overlay layer, as the dialog, drawer, popover, select and sheet do: `test/lib/core/ui/layers.test.ts` fails otherwise.
 
 ## Developing
 
