@@ -79,7 +79,8 @@
 	// ENS is optional: provide it only when an ENS RPC is configured. An empty
 	// PUBLIC_ENS_NODE_URL disables ENS entirely (useENS() then returns undefined
 	// and all ENS-aware components stay inert).
-	if (PUBLIC_ENS_NODE_URL) provideENS(createENSService());
+	if (PUBLIC_ENS_NODE_URL)
+		provideENS(createENSService({nodeURL: PUBLIC_ENS_NODE_URL}));
 	provideBlockExplorer(blockExplorer);
 	provideFaucet(faucet);
 	// After <ModeWatcher>'s own onMount (a child mounts first): see core/theme.
