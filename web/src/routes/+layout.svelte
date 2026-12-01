@@ -176,7 +176,11 @@
 {/snippet}
 
 {#snippet progressLayer()}
-	<NavigationProgress isNavigating={() => !!navigating.to} />
+	<!-- not a shallow navigation (an overlay's history entry), which Kit 3 reports
+	     through `navigating` too and 2.x's pushState did not: nothing loads -->
+	<NavigationProgress
+		isNavigating={() => !!navigating.to && !navigating.shallow}
+	/>
 	<!-- HERE RATHER THAN IN THE TOAST LAYER, which is where it started. A system
 	     modal (the wallet-action prompt) sits above the toast layer and dims what
 	     is under its backdrop, so the one sentence explaining what leaving the
