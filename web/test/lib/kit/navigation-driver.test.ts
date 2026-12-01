@@ -120,15 +120,46 @@ describe('the SvelteKit navigation driver', () => {
 		await vi.waitFor(() => expect(history.go).toHaveBeenCalledWith(-1));
 	});
 
-	it('reads the real entry again when a push is refused', async () => {
-		goto.mockRejectedValue(new Error('no route'));
-		vi.spyOn(console, 'error').mockImplementation(() => {});
+	it('makes the entry itself when the router refuses it (a page with no route)', async () => {
+		// Kit 3 refuses a shallow navigation to a URL that resolves to no route
+		// (the client-rendered 404 page): 2.x's pushState resolved nothing. The
+		// overlay's entry is made with the History API instead, its token kept
+		// beside SvelteKit's own entry state, so the overlay stays open.
+		goto.mockRejectedValue(new Error('Cannot find a route for /nowhere/'));
+		const fakeHistory = {
+			state: {kit: 1} as Record<string, unknown> | null,
+			go: vi.fn(),
+			pushState: vi.fn(
+				(state: Record<string, unknown>, _: string, url: URL) => {
+					fakeHistory.state = state;
+					(window as any).location.href = String(url);
+				},
+			),
+			replaceState: vi.fn(
+				(state: Record<string, unknown>, _: string, url: URL) => {
+					fakeHistory.state = state;
+					(window as any).location.href = String(url);
+				},
+			),
+		};
+		vi.stubGlobal('history', fakeHistory);
 		const driver = createKitNavigationDriver();
 		const notify = vi.fn();
 		driver.start(notify);
-		driver.push(new URL('https://a.b/nowhere'), {overlayToken: 't1'});
+
+		driver.push(new URL('https://a.b/nowhere/'), {overlayToken: 't1'});
 		await vi.waitFor(() => expect(notify).toHaveBeenCalled());
-		expect(driver.read().url.href).toBe('https://a.b/');
+		expect(fakeHistory.pushState).toHaveBeenCalledTimes(1);
+		// SvelteKit's state for the entry is carried over, so its own popstate
+		// handling still recognises the entries around it.
+		expect(fakeHistory.state).toMatchObject({kit: 1});
+		expect(driver.read().url.href).toBe('https://a.b/nowhere/');
+		expect(driver.read().token).toBe('t1');
+
+		notify.mockClear();
+		driver.replace(new URL('https://a.b/nowhere/'), {});
+		await vi.waitFor(() => expect(notify).toHaveBeenCalled());
+		expect(fakeHistory.replaceState).toHaveBeenCalledTimes(1);
 		expect(driver.read().token).toBeUndefined();
 	});
 
