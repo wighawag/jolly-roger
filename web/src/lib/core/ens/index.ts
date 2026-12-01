@@ -1,7 +1,6 @@
 import {createPublicClient, http} from 'viem';
 import {mainnet} from 'viem/chains';
 import {logs} from 'named-logs';
-import {PUBLIC_ENS_NODE_URL} from '$env/static/public';
 
 const logger = logs('ens');
 
@@ -20,14 +19,19 @@ import type {
 /**
  * Creates an ENS service with in-memory caching.
  * Each address lookup is cached, preventing duplicate requests.
+ *
+ * `nodeURL` is the mainnet RPC the lookups go to (viem's default when empty).
+ * A PARAMETER, not an environment read: `core/` takes what it needs from
+ * whoever composes it (AGENTS.md, "The framework boundary"), here
+ * routes/+layout.svelte, which reads `PUBLIC_ENS_NODE_URL`.
  */
-export function createENSService(): ENSService {
+export function createENSService({nodeURL}: {nodeURL: string}): ENSService {
 	// Created only when ENS is enabled. routes/+layout.svelte gates this on a
 	// non-empty PUBLIC_ENS_NODE_URL; an empty value means ENS is disabled and
 	// this function is never called, so no client (and no RPC) is created.
 	const publicClient = createPublicClient({
 		chain: mainnet,
-		transport: http(PUBLIC_ENS_NODE_URL || undefined),
+		transport: http(nodeURL || undefined),
 	});
 
 	const cache: ENSCache = new Map();
