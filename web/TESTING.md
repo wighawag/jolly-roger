@@ -179,7 +179,7 @@ test('wait for tx', async ({connectedPage, waitForTransaction}) => {
 ```typescript
 // test/lib/mymodule.test.ts
 import {describe, it, expect, vi} from 'vitest';
-import {myFunction} from '#lib/mymodule';
+import {myFunction} from '#lib/mymodule.js';
 
 describe('myFunction', () => {
 	it('should do something', () => {
