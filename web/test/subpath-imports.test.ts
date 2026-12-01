@@ -37,21 +37,21 @@ describe('withExtension', () => {
 			paths.includes(p);
 
 	it('gives a subpath the extension of the file that exists, in sv order', () => {
-		expect(withExtension('a/b', has('a/b.ts', 'a/b.js'))).toBe('a/b.ts');
+		expect(withExtension('a/b', has('a/b.ts', 'a/b.js'))).toBe('a/b.js');
 		expect(withExtension('a/b', has('a/b.js'))).toBe('a/b.js');
-		expect(withExtension('a/b', has('a/b/index.ts'))).toBe('a/b/index.ts');
+		expect(withExtension('a/b', has('a/b/index.ts'))).toBe('a/b/index.js');
 		expect(withExtension('a/b', has('a/b/index.js'))).toBe('a/b/index.js');
 	});
 
 	it('keeps an extension that names the file', () => {
 		expect(withExtension('A.svelte', has('A.svelte'))).toBe('A.svelte');
-		expect(withExtension('a/b.ts', has('a/b.ts'))).toBe('a/b.ts');
+		expect(withExtension('a/b.ts', has('a/b.ts'))).toBe('a/b.js');
 	});
 
-	it('turns a `.js` that is really a `.ts` source into `.ts`', () => {
-		expect(withExtension('hooks.js', has('hooks.ts'))).toBe('hooks.ts');
+	it('keeps a `.js` whose source is `.ts`: the form SvelteKit documents', () => {
+		expect(withExtension('hooks.js', has('hooks.ts'))).toBe('hooks.js');
 		expect(withExtension('card/index.js', has('card/index.ts'))).toBe(
-			'card/index.ts',
+			'card/index.js',
 		);
 	});
 
@@ -86,13 +86,35 @@ describe('rewrite', () => {
 		expect(rewrite(before, exists)).toEqual({
 			content: [
 				`import {route} from '#lib';`,
-				`import {url} from "#lib/kit/paths.ts";`,
-				`import {onDocumentLoaded} from '#lib/core/utils/web/hooks.ts';`,
+				`import {url} from "#lib/kit/paths.js";`,
+				`import {onDocumentLoaded} from '#lib/core/utils/web/hooks.js';`,
 				`import Head from '#lib/Head.svelte';`,
-				`const m = await import('#lib/kit/paths.ts');`,
-				`// see \`#lib/kit/paths.ts\``,
-				`import {Button} from '#ui/button/index.ts';`,
-				`import * as Card from '#ui/card/index.ts';`,
+				`const m = await import('#lib/kit/paths.js');`,
+				`// see \`#lib/kit/paths.js\``,
+				`import {Button} from '#ui/button/index.js';`,
+				`import * as Card from '#ui/card/index.js';`,
+				`import {MAIN_PAGE} from '#app-specific';`,
+			].join('\n'),
+			unresolved: [],
+		});
+	});
+
+	it('normalises a #-specifier an earlier run wrote with .ts, and leaves one naming no file', () => {
+		const before = [
+			`import {url} from '#lib/kit/paths.ts';`,
+			`import {Button} from '#ui/button/index.ts';`,
+			`import * as Card from '#ui/card/index.js';`,
+			`import {x} from '#lib/deployments';`,
+			`// see #lib/kit/paths.ts and #lib/Head.svelte`,
+			`import {MAIN_PAGE} from '#app-specific';`,
+		].join('\n');
+		expect(rewrite(before, exists)).toEqual({
+			content: [
+				`import {url} from '#lib/kit/paths.js';`,
+				`import {Button} from '#ui/button/index.js';`,
+				`import * as Card from '#ui/card/index.js';`,
+				`import {x} from '#lib/deployments';`,
+				`// see #lib/kit/paths.js and #lib/Head.svelte`,
 				`import {MAIN_PAGE} from '#app-specific';`,
 			].join('\n'),
 			unresolved: [],
@@ -102,7 +124,7 @@ describe('rewrite', () => {
 	it('reads each specifier to its own closing quote, two on a line', () => {
 		expect(
 			rewrite(`['$lib/kit/paths', '$lib/Head.svelte']`, exists).content,
-		).toBe(`['#lib/kit/paths.ts', '#lib/Head.svelte']`);
+		).toBe(`['#lib/kit/paths.js', '#lib/Head.svelte']`);
 	});
 
 	it('leaves alone what is not one of the aliases', () => {
@@ -137,8 +159,8 @@ describe('rewrite', () => {
 			content: [
 				'it(`keeps #lib/shadcn out of core/`, () => {});',
 				"const m = `these import #lib/shadcn from core/. Import it from #ui ${'instead'} of #lib/shadcn`;",
-				'// see #lib/kit/paths.ts.',
-				'/* (and #lib, with #ui/button/index.ts, or #app-specific) */',
+				'// see #lib/kit/paths.js.',
+				'/* (and #lib, with #ui/button/index.js, or #app-specific) */',
 			].join('\n'),
 			unresolved: [],
 		});
@@ -168,7 +190,7 @@ describe('rewrite', () => {
 				'svelte',
 			).content,
 		).toBe(
-			'<script>\n\tconst a = $ui.x; // #ui/button/index.ts\n</script>\n<p>{$ui.x}</p>\n<!-- #lib/kit/paths.ts -->',
+			'<script>\n\tconst a = $ui.x; // #ui/button/index.js\n</script>\n<p>{$ui.x}</p>\n<!-- #lib/kit/paths.js -->',
 		);
 	});
 
@@ -191,7 +213,7 @@ describe('rewrite', () => {
 		]) {
 			const code = `${keyword} /'/.test(s) ? $ui : $lib; // $lib/kit/paths`;
 			expect(rewrite(code, exists).content).toBe(
-				`${keyword} /'/.test(s) ? $ui : $lib; // #lib/kit/paths.ts`,
+				`${keyword} /'/.test(s) ? $ui : $lib; // #lib/kit/paths.js`,
 			);
 		}
 	});
@@ -223,8 +245,8 @@ describe('rewrite', () => {
 		].join('\n');
 		expect(rewrite(md, exists, () => false, 'md').content).toBe(
 			md
-				.replace('use $lib/kit/paths', 'use #lib/kit/paths.ts')
-				.replace('and $lib/kit/paths again', 'and #lib/kit/paths.ts again'),
+				.replace('use $lib/kit/paths', 'use #lib/kit/paths.js')
+				.replace('and $lib/kit/paths again', 'and #lib/kit/paths.js again'),
 		);
 	});
 
@@ -286,11 +308,11 @@ describe('the script on a repo', () => {
 		const result = run(dir, '--target', '$ui=web/src/lib/repaint');
 		expect(result.status).toBe(0);
 		const read = (p: string) => readFileSync(join(dir, p), 'utf8');
-		expect(read('web/src/lib/index.ts')).toBe(`export * from '#lib/a.ts';\n`);
+		expect(read('web/src/lib/index.ts')).toBe(`export * from '#lib/a.js';\n`);
 		expect(read('web/src/routes/+page.svelte')).toBe(
-			`<script>import {b} from '#ui/button/index.ts';</script>\n`,
+			`<script>import {b} from '#ui/button/index.js';</script>\n`,
 		);
-		expect(read('web/README.md')).toBe('see `#lib/a.ts`\n');
+		expect(read('web/README.md')).toBe('see `#lib/a.js`\n');
 		// not a .ts, .js, .svelte or .md, and not under web/: left alone
 		expect(read('web/package.json')).toBe(`{"x": "$lib/a"}\n`);
 		expect(read('scripts/other.ts')).toBe(`import '$lib/a';\n`);
