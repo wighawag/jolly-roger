@@ -4,7 +4,10 @@ import {
 	txErrorDetails,
 	txErrorSummary,
 } from '#lib/core/transaction/tx-error-summary.js';
-import {formatAmount, spendableBalance} from '#lib/core/funding/funding-math.js';
+import {
+	formatAmount,
+	spendableBalance,
+} from '#lib/core/funding/funding-math.js';
 import {REGISTRATION_GAS} from '#lib/ui/credits/top-up-flow.js';
 import type {Context} from '#lib/context/types.js';
 import type {SignerGrant} from './grant';
