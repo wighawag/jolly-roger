@@ -10,7 +10,10 @@ import {
 	txErrorSummary,
 } from '#lib/core/transaction/tx-error-summary.js';
 import type {Context} from '#lib/context/types.js';
-import {connectionRefusal, isUserDecision} from '#lib/core/connection/refusal.js';
+import {
+	connectionRefusal,
+	isUserDecision,
+} from '#lib/core/connection/refusal.js';
 import {NotRegisteredError} from '#lib/ui/delegation/delegation-check.js';
 
 export type SetGreetingResult =

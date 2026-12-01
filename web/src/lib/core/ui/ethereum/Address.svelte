@@ -42,7 +42,11 @@
 	import CopyIcon from '@lucide/svelte/icons/copy';
 	import LoaderCircleIcon from '@lucide/svelte/icons/loader-circle';
 	import ExternalLinkIcon from '@lucide/svelte/icons/external-link';
-	import {useRoute, useENS, useBlockExplorer} from '#lib/core/capabilities/index.js';
+	import {
+		useRoute,
+		useENS,
+		useBlockExplorer,
+	} from '#lib/core/capabilities/index.js';
 	import {createENSNameStore} from './ens';
 	import {createCopyToClipboard} from '#lib/core/ui/clipboard/copy-to-clipboard.js';
 	import {truncateHex} from '#lib/core/utils/format/index.js';

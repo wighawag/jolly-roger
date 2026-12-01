@@ -11,13 +11,14 @@ import {TARGET_STEP} from '#lib/core/connection/mode.js';
 //                     raising it at construction would make the browser's
 //                     first render disagree with the prerendered HTML
 //
-// `$env/static/public` is inlined at build time, so the env case is exercised
-// by mocking the module rather than by setting process.env.
+// The public variables are static (inlined at build time) and reach the app
+// through `#lib/kit/env.js`, so the env case is exercised by mocking that
+// module rather than by setting process.env.
 
 afterEach(() => {
 	vi.resetModules();
 	vi.unstubAllGlobals();
-	vi.doUnmock('$env/static/public');
+	vi.doUnmock('#lib/kit/env.js');
 	vi.doUnmock('#lib');
 });
 
@@ -50,7 +51,11 @@ const IMPORT_TIMEOUT = 120_000;
 
 async function loadContextWith(env: Record<string, string>) {
 	vi.resetModules();
-	vi.doMock('$env/static/public', () => ({
+	// Over the real module, so a variable a level adds (a descendant's own
+	// fragment) reads its `.env` value rather than failing as a missing export
+	// of the mock; the ones the cases turn are set here.
+	vi.doMock('#lib/kit/env.js', async (importOriginal) => ({
+		...(await importOriginal<Record<string, unknown>>()),
 		PUBLIC_NODE_URL: '',
 		PUBLIC_CHAIN_INFO_NODE_URL: '',
 		PUBLIC_WALLET_HOST: '',
