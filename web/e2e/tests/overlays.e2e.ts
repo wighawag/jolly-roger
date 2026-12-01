@@ -90,6 +90,26 @@ describe('View overlays and navigation', () => {
 		expect(page.url()).toBe(urlWithOverlayOpen);
 	});
 
+	test('opens, and closes on back, on a page that matches no route', async ({
+		page,
+	}) => {
+		// The client-rendered error page (the static host's SPA fallback). Kit 3
+		// refuses a shallow navigation to a URL that resolves to no route, where
+		// 2.x's `pushState` resolved nothing, so the drawer's history entry here
+		// is the case the navigation driver falls back for.
+		await page.goto('/no-such-page-k5d/');
+		await expect(page.getByText('Page Not Found')).toBeVisible();
+		const url = page.url();
+		await openDrawer(page);
+		// Still open once the driver's push has settled.
+		await page.waitForTimeout(500);
+		await expect(drawerOf(page)).toBeVisible();
+
+		await page.goBack();
+		await expect(drawerOf(page)).toHaveCount(0);
+		expect(page.url()).toBe(url);
+	});
+
 	test('the overlay layers are declared, applied, and ordered', async ({
 		page,
 	}) => {
