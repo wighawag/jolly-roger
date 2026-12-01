@@ -1,6 +1,7 @@
 import {version} from '$app/env';
 import {assets, immutable, prerendered} from '$app/manifest';
 import {asset, resolve} from '$app/paths';
+import {cachedResponse} from './cached';
 import {createFetchAndUpdateCache} from './fetch-and-update-cache';
 import {isPrecached} from './precache';
 import {
@@ -181,7 +182,7 @@ async function getResponse(event: FetchEvent): Promise<Response> {
 	//  that is, if query param are used as config
 	//  we could then do: const normalizedUrl = normalizeUrl(event.request.url);
 	const keepAlive: KeepAlive = (promise) => event.waitUntil(promise);
-	const response = await caches.match(request).then((cache) => {
+	const response = await cachedResponse(caches, request).then((cache) => {
 		// The order matters !
 		const patterns = [onlineFirst, onlineOnly, cacheFirst, cacheOnly];
 
