@@ -1,8 +1,8 @@
 <script lang="ts">
-	import * as Card from '$ui/card/index.js';
-	import {Button} from '$lib/core/ui/button';
+	import * as Card from '#ui/card/index.ts';
+	import {Button} from '#lib/core/ui/button/index.ts';
 	import {fly} from 'svelte/transition';
-	import {cn} from '$lib/core/utils/tailwind/index.js';
+	import {cn} from '#lib/core/utils/tailwind/index.ts';
 	import type {
 		NotificationAction,
 		NotificationClasses,

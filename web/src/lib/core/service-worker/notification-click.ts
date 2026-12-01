@@ -86,7 +86,7 @@ export function isCurrentPage(target: string, current: string): boolean {
 }
 
 export function createNotificationClicks(options: {
-	/** follow a URL in place, without a document load (`$lib/kit`'s) */
+	/** follow a URL in place, without a document load (`#lib/kit`'s) */
 	navigateTo: (url: string) => void;
 	/** the page's URL now */
 	currentHref: () => string;

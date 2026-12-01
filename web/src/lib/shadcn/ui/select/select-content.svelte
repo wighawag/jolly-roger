@@ -1,12 +1,12 @@
 <script lang="ts">
 	import { Select as SelectPrimitive } from "bits-ui";
 	import SelectPortal from "./select-portal.svelte";
-	import { POPOVER_LAYER } from "$lib/core/ui/layers";
+	import { POPOVER_LAYER } from "#lib/core/ui/layers.ts";
 	import SelectScrollUpButton from "./select-scroll-up-button.svelte";
 	import SelectScrollDownButton from "./select-scroll-down-button.svelte";
-	import { cn, type WithoutChild } from "$lib/shadcn/utils.js";
+	import { cn, type WithoutChild } from "#lib/shadcn/utils.ts";
 	import type { ComponentProps } from "svelte";
-	import type { WithoutChildrenOrChild } from "$lib/shadcn/utils.js";
+	import type { WithoutChildrenOrChild } from "#lib/shadcn/utils.ts";
 
 	let {
 		ref = $bindable(null),
