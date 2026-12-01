@@ -1,5 +1,5 @@
 import type {AddressUnavailable} from '@etherplay/connect';
-import {shortAddress} from '$lib/core/utils/ethereum/address';
+import {shortAddress} from '#lib/core/utils/ethereum/address.js';
 
 /**
  * What to tell the user when the wallet cannot act as the account the app asked

@@ -60,7 +60,7 @@ import {
 	type NotificationClickLike,
 } from './panel';
 import {createOtherAccountNotices} from './other-account';
-import type {NotificationToAdd} from '$lib/core/notifications';
+import type {NotificationToAdd} from '#lib/core/notifications/index.js';
 
 /** An error as missiv's stores show it. */
 export type StoreError = {message: string; code?: string; cause?: unknown};

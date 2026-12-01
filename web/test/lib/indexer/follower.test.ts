@@ -8,7 +8,7 @@ import {
 	type Execute,
 	type StateFollowerSpec,
 	type StateRead,
-} from '$lib/indexer/follower';
+} from '#lib/indexer/follower.js';
 
 /**
  * A toy app of two parts, `a` and `b`, and one that depends on who plays,

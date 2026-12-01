@@ -1,6 +1,6 @@
 <script lang="ts">
 	import type {HTMLImgAttributes} from 'svelte/elements';
-	import {Blockie} from '$lib/core/utils/ethereum/blockie.js';
+	import {Blockie} from '#lib/core/utils/ethereum/blockie.js';
 
 	interface BlockieProps extends HTMLImgAttributes {
 		address: string;

@@ -1,7 +1,7 @@
 <script lang="ts">
-	import {getAppContext} from '$lib';
-	import {Button} from '$lib/shadcn/ui/button/index.js';
-	import {Spinner} from '$lib/shadcn/ui/spinner/index.js';
+	import {getAppContext} from '#lib';
+	import {Button} from '#lib/shadcn/ui/button/index.js';
+	import {Spinner} from '#lib/shadcn/ui/spinner/index.js';
 	import KeyRoundIcon from '@lucide/svelte/icons/key-round';
 	import {toast} from 'svelte-sonner';
 	import type {DelegationRowView} from './delegation-view';

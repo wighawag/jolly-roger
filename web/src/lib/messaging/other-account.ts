@@ -12,8 +12,8 @@
  * opens the conversation once it is the one connected.
  */
 import type {Readable} from 'svelte/store';
-import type {NotificationToAdd} from '$lib/core/notifications';
-import {truncateHex} from '$lib/core/utils/format/hex';
+import type {NotificationToAdd} from '#lib/core/notifications/index.js';
+import {truncateHex} from '#lib/core/utils/format/hex.js';
 import type {OtherAccountDM} from './panel';
 
 /** The notification shown for `dm`, its action switching to the recipient. */

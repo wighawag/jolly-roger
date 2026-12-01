@@ -1,9 +1,9 @@
 <script lang="ts">
-	import {getAppContext, route} from '$lib';
-	import {bigIntReplacer} from '$lib/core/utils/format/json';
-	import * as Card from '$lib/shadcn/ui/card';
-	import {Badge} from '$lib/shadcn/ui/badge';
-	import {Button} from '$lib/shadcn/ui/button';
+	import {getAppContext, route} from '#lib';
+	import {bigIntReplacer} from '#lib/core/utils/format/json.js';
+	import * as Card from '#lib/shadcn/ui/card/index.js';
+	import {Badge} from '#lib/shadcn/ui/badge/index.js';
+	import {Button} from '#lib/shadcn/ui/button/index.js';
 	import ExternalLinkIcon from '@lucide/svelte/icons/external-link';
 	import ClockIcon from '@lucide/svelte/icons/clock';
 	import CircleCheckIcon from '@lucide/svelte/icons/circle-check';
@@ -11,10 +11,10 @@
 	import CircleXIcon from '@lucide/svelte/icons/circle-x';
 	import CircleQuestionMarkIcon from '@lucide/svelte/icons/circle-help';
 	import SearchIcon from '@lucide/svelte/icons/search';
-	import type {OnchainOperation} from '$lib/account/AccountData';
+	import type {OnchainOperation} from '#lib/account/AccountData.js';
 	import type {Readable} from 'svelte/store';
-	import {pendingOperationOverlay} from '$lib/ui/pending-operation';
-	import TransactionHash from '$lib/core/ui/ethereum/TransactionHash.svelte';
+	import {pendingOperationOverlay} from '#lib/ui/pending-operation/index.js';
+	import TransactionHash from '#lib/core/ui/ethereum/TransactionHash.svelte';
 	import {
 		getOperationName,
 		getOperationStatusInfo,
@@ -24,7 +24,7 @@
 		formatBroadcastTime,
 		formatBlockTime,
 		type OperationStatusKind,
-	} from '$lib/view/operation';
+	} from '#lib/view/operation.js';
 
 	interface Props {
 		id: string;

@@ -1,7 +1,7 @@
 /**
  * WHAT THE MESSAGING STORE IS FED FROM, in this app: two small adapters between
  * `./messaging` (which names no framework and no wallet library) and what the
- * app has. The wallet's signature is `$lib/push/sources`' `publicationSigner`,
+ * app has. The wallet's signature is `#lib/push/sources.js`' `publicationSigner`,
  * shared with the notifications, so the wallet is asked once for both.
  *
  * - the CONFIGURATION, from the public environment: missiv's origin
@@ -12,7 +12,7 @@
  */
 import {derived, type Readable} from 'svelte/store';
 import type {Account} from '@missiv/client';
-import type {ConnectionLike} from '$lib/push/sources';
+import type {ConnectionLike} from '#lib/push/sources.js';
 import type {MessagingConfig} from './messaging';
 
 export type MessagingEnv = {PUBLIC_MISSIV?: string};

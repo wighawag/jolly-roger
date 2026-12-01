@@ -178,7 +178,7 @@ export function conversationFromNotification(
 	};
 }
 
-/** A click on one of this app's notifications, as `$lib/core/service-worker` publishes it. */
+/** A click on one of this app's notifications, as `#lib/core/service-worker/index.js` publishes it. */
 export type NotificationClickLike = {id: number; data?: unknown};
 
 /** A clicked DM for an account other than the one connected (QA F23, as F22 for greetings). */

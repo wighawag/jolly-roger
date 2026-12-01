@@ -1,12 +1,12 @@
 import {derived} from 'svelte/store';
-import type {BalanceStore} from '$lib/core/connection/balance';
-import type {ExecutorState, ExecutorStore} from '$lib/core/connection/executor';
+import type {BalanceStore} from '#lib/core/connection/balance.js';
+import type {ExecutorState, ExecutorStore} from '#lib/core/connection/executor.js';
 import {
 	ensureCanSignAs,
 	type SignableConnection,
-} from '$lib/core/connection/ensure-can-sign';
-import type {SenderRegistry} from '$lib/core/connection/senders';
-import {payerAddressOf} from '$lib/core/connection/remote';
+} from '#lib/core/connection/ensure-can-sign.js';
+import type {SenderRegistry} from '#lib/core/connection/senders.js';
+import {payerAddressOf} from '#lib/core/connection/remote.js';
 import type {TrackedPaymentRail} from './types';
 
 /**

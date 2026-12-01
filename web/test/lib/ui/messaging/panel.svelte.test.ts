@@ -1,8 +1,8 @@
 import {describe, it, expect, vi} from 'vitest';
 import {render} from 'vitest-browser-svelte';
 import {writable} from 'svelte/store';
-import MessagingPanel from '$lib/ui/messaging/MessagingPanel.svelte';
-import {createMessaging} from '$lib/messaging/messaging';
+import MessagingPanel from '#lib/ui/messaging/MessagingPanel.svelte';
+import {createMessaging} from '#lib/messaging/messaging.js';
 
 /**
  * R2 of the service-layers spec, in the browser: with PUBLIC_MISSIV unset the

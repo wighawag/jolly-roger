@@ -1,13 +1,13 @@
 <script lang="ts">
 	// "Notify me of new greetings": renders the notifications store
-	// ($lib/push/notifications) and calls its two actions. Every decision is the
+	// (#lib/push/notifications.js) and calls its two actions. Every decision is the
 	// store's; this only says which state it is in.
-	import {Button} from '$lib/shadcn/ui/button';
-	import {Spinner} from '$lib/shadcn/ui/spinner';
+	import {Button} from '#lib/shadcn/ui/button/index.js';
+	import {Spinner} from '#lib/shadcn/ui/spinner/index.js';
 	import BellIcon from '@lucide/svelte/icons/bell';
 	import BellOffIcon from '@lucide/svelte/icons/bell-off';
-	import Address from '$lib/core/ui/ethereum/Address.svelte';
-	import type {Notifications} from '$lib/push/notifications';
+	import Address from '#lib/core/ui/ethereum/Address.svelte';
+	import type {Notifications} from '#lib/push/notifications.js';
 
 	let {
 		notifications,

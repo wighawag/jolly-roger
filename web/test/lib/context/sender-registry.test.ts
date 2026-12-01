@@ -1,8 +1,8 @@
 import {describe, it, expect, vi} from 'vitest';
 import {get, writable} from 'svelte/store';
-import {createSenderRegistry} from '$lib/context/sender-registry';
-import {selectSender} from '$lib/core/connection/senders';
-import type {ExecutorState} from '$lib/core/connection/executor';
+import {createSenderRegistry} from '#lib/context/sender-registry.js';
+import {selectSender} from '#lib/core/connection/senders.js';
+import type {ExecutorState} from '#lib/core/connection/executor.js';
 
 /**
  * THE COMPOSITION THIS BRANCH ADDS, and the one `main` cannot test.

@@ -1,16 +1,16 @@
 <script lang="ts">
 	import DefaultHead from '../../lib/metadata/DefaultHead.svelte';
-	import {Button} from '$lib/shadcn/ui/button';
-	import {Input} from '$lib/shadcn/ui/input';
-	import {Badge} from '$lib/shadcn/ui/badge';
-	import {Spinner} from '$lib/shadcn/ui/spinner';
+	import {Button} from '#lib/shadcn/ui/button/index.js';
+	import {Input} from '#lib/shadcn/ui/input/index.js';
+	import {Badge} from '#lib/shadcn/ui/badge/index.js';
+	import {Spinner} from '#lib/shadcn/ui/spinner/index.js';
 	import MessageSquareIcon from '@lucide/svelte/icons/message-square';
 	import SendIcon from '@lucide/svelte/icons/send';
 	import AlertCircleIcon from '@lucide/svelte/icons/alert-circle';
 	import MailIcon from '@lucide/svelte/icons/mail';
-	import {getAppContext} from '$lib';
-	import Address from '$lib/core/ui/ethereum/Address.svelte';
-	import EthereumAvatar from '$lib/core/ui/ethereum/EthereumAvatar.svelte';
+	import {getAppContext} from '#lib';
+	import Address from '#lib/core/ui/ethereum/Address.svelte';
+	import EthereumAvatar from '#lib/core/ui/ethereum/EthereumAvatar.svelte';
 	import {toast} from 'svelte-sonner';
 	import {setGreeting as submitGreeting} from './lib/setGreeting';
 	import {formatRelativeTime, getStaleMessage} from './lib/staleness';

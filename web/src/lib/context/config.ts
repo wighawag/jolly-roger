@@ -1,10 +1,10 @@
-import type {AugmentedChainInfo} from '$lib/core/connection/types.js';
-import type {TypedDeployments} from '$lib/deployments-store.js';
+import type {AugmentedChainInfo} from '#lib/core/connection/types.js';
+import type {TypedDeployments} from '#lib/deployments-store.js';
 import {
 	resolveCreditsConfig,
 	type CreditsConfig,
-} from '$lib/core/connection/credits.js';
-import {delegationRegistry, operationScope} from '$app-specific';
+} from '#lib/core/connection/credits.js';
+import {delegationRegistry, operationScope} from '#app-specific';
 
 // ============================================================================
 // Default configuration values
@@ -75,7 +75,7 @@ export function resolveAppConfig(chain: AugmentedChainInfo): ResolvedAppConfig {
  *
  * Local operations belong to a specific deployment, so the storage key
  * includes one contract's address. Which contract is app-specific, so the app
- * names it, in `operationScope` in its own module (`$app-specific`), and this file
+ * names it, in `operationScope` in its own module (`#app-specific`), and this file
  * names no contract.
  */
 export function operationScopeAddress(
@@ -88,7 +88,7 @@ export function operationScopeAddress(
  * The contract this app's delegation lives in.
  *
  * App-specific, so the app names it, in `delegationRegistry` in its own module
- * (`$app-specific`), and this file names no contract.
+ * (`#app-specific`), and this file names no contract.
  *
  * ONE PLACE, and it feeds three: the chain read, every writer, and the
  * permission the app declares at connect time. The credential an owner signs

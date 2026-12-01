@@ -3,7 +3,7 @@ import {
 	createPollingStore,
 	type PollingStore,
 	type PollingValue,
-} from '$lib/core/connection/polling-store';
+} from '#lib/core/connection/polling-store.js';
 import {derived, type Readable} from 'svelte/store';
 import type {PublicClient} from 'viem';
 

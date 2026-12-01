@@ -1,17 +1,17 @@
 <script lang="ts">
 	// The shell's messaging panel (`with/messaging`): a launcher, and a side panel
 	// with the domain's chat room, the direct conversations and one conversation.
-	// Renders `$lib/messaging`'s stores; every decision is theirs.
-	import * as Drawer from '$lib/shadcn/ui/drawer';
-	import {Button} from '$lib/shadcn/ui/button';
-	import {Badge} from '$lib/shadcn/ui/badge';
-	import {Spinner} from '$lib/shadcn/ui/spinner';
+	// Renders `#lib/messaging`'s stores; every decision is theirs.
+	import * as Drawer from '#lib/shadcn/ui/drawer/index.js';
+	import {Button} from '#lib/shadcn/ui/button/index.js';
+	import {Badge} from '#lib/shadcn/ui/badge/index.js';
+	import {Spinner} from '#lib/shadcn/ui/spinner/index.js';
 	import MessagesSquareIcon from '@lucide/svelte/icons/messages-square';
 	import RoomView from './RoomView.svelte';
 	import InboxView from './InboxView.svelte';
 	import ConversationView from './ConversationView.svelte';
 	import Join from './Join.svelte';
-	import type {Messaging} from '$lib/messaging/messaging';
+	import type {Messaging} from '#lib/messaging/messaging.js';
 
 	let {messaging}: {messaging: Messaging} = $props();
 

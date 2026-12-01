@@ -1,9 +1,9 @@
 <script lang="ts">
 	// What stands between the account and messaging, when something does: not
 	// signed in, or not registered yet (one wallet signature, on first use).
-	import {Button} from '$lib/shadcn/ui/button';
-	import {Spinner} from '$lib/shadcn/ui/spinner';
-	import type {Messaging} from '$lib/messaging/messaging';
+	import {Button} from '#lib/shadcn/ui/button/index.js';
+	import {Spinner} from '#lib/shadcn/ui/spinner/index.js';
+	import type {Messaging} from '#lib/messaging/messaging.js';
 
 	let {messaging}: {messaging: Messaging} = $props();
 </script>

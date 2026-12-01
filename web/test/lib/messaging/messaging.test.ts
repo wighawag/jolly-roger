@@ -8,8 +8,8 @@ import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest';
 import {get, writable, type Readable} from 'svelte/store';
 import {generatePrivateKey, privateKeyToAccount} from 'viem/accounts';
 import {createNodeServer} from 'missiv';
-import {splitPushHandoff} from '$lib/core/service-worker/push-handoff';
-import {conversationFromNotification} from '$lib/messaging/panel';
+import {splitPushHandoff} from '#lib/core/service-worker/push-handoff.js';
+import {conversationFromNotification} from '#lib/messaging/panel.js';
 import {createNodeServer as createPushServer} from '@push-notification/cli';
 import {
 	type Account,
@@ -27,7 +27,7 @@ import {
 	roomURL,
 	type MessagingConfig,
 	type MessagingState,
-} from '$lib/messaging/messaging.js';
+} from '#lib/messaging/messaging.js';
 
 const APP = 'https://greetings.example';
 const MISSIV = 'https://missiv.example';
