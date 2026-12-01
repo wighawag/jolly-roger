@@ -7,8 +7,7 @@ from: the human, as the follow-up of F32 in the template-tree QA baseline (resea
 touches: jolly-roger main (dev stack, env files, root and package scripts, a new Playwright project), with/push-notifications, with/messaging, with/hosted-account, template-commit-reveal with/fuzd, bleeps, cascading to every descendant; packages ldenv, purgatory, faucet-server, rocketh, and two new ones: the generic tool `localup` and its Ethereum preset `localup-ethereum`
 builds-on: dev-chain-fresh-chain-id.md (this branch, decided; stays for deliberate resets and the hardhat path); rocketh `work/specs/proposed/dev-chain-with-a-fresh-chain-id.md` (decided, merged a476df66)
 companions: rocketh `work/specs/proposed/dev-chain-named-after-the-project.md` (the export's project-named dev chain); faucet `docs/specs/follow-the-dev-chain.md` (the faucet keys by chain identity and follows the node's id); ldenv, purgatory and the tool have no spec convention, so their parts are sections of THIS spec (see "The packages")
-decided: 2026-11-30 and 2026-12-01 (the human, after the research and the spike; inbox h_4mz4acGy "Yes, write the spec"; then the human's answers to the five open questions, 2026-12-01, in the QA session; quoted under "Decided", decisions 9 to 13); then the human's direction to make `localup` generic with the Ethereum node as configuration (2026-12-01, decision 14)
-needsAnswers: true
+decided: 2026-11-30 and 2026-12-01 (the human, after the research and the spike; inbox h_4mz4acGy "Yes, write the spec"; then the human's answers to the five open questions, 2026-12-01, in the QA session; quoted under "Decided", decisions 9 to 13); then the human's direction to make `localup` generic with the Ethereum node as configuration, and the three questions it raised (2026-12-01, decisions 14 to 17)
 ---
 
 # PRD: An optional local dev environment, and real-wallet smoke tests
@@ -45,12 +44,18 @@ The five questions this spec left open, answered by the human on 2026-12-01 (in 
 
 Then a direction from the human (2026-12-01), relayed with their words:
 
-14. **`localup` is GENERIC; the Ethereum node is configuration.** "re localup its name make it generic, not necessarely about ethereum dev and wonder if we cna make the tool generic and that ethereum node is just a configuration, no ?" The tool is split into a CORE with nothing Ethereum-specific (per-checkout ports from `dev/ports.env`, `.localup/env`, the session name, the lock, the never-export rule and the stray-value warning, the modes `--fresh` and `--persistent`, and a generic STATE GENERATION: `.localup/state/<generation>/` exposed as one variable, `STATE_DIR`, where `--fresh` starts a new generation and `--persistent` reuses the last; services key their state under it; `clean` removes old generations) and an ETHEREUM PRESET (maps a generation to a chain id in the F32 range, generated with the generation and dying with it, with the per-user registry; provides `DEV_CHAIN_ID`; knows the anvil command line for the persistent node, still run in its own pane, and the anvil >= 1.10 requirement). Part 2 presents the split; the preset's form, the fresh-mode chain id and the variable names are open questions 1 to 3.
+14. **`localup` is GENERIC; the Ethereum node is configuration.** "re localup its name make it generic, not necessarely about ethereum dev and wonder if we cna make the tool generic and that ethereum node is just a configuration, no ?" The tool is split into a CORE with nothing Ethereum-specific (per-checkout ports from `dev/ports.env`, `.localup/env`, the session name, the lock, the never-export rule and the stray-value warning, the modes `--fresh` and `--persistent`, and a generic STATE GENERATION: `.localup/state/<generation>/` exposed as one variable, `STATE_DIR`, where `--fresh` starts a new generation and `--persistent` reuses the last; services key their state under it; `clean` removes old generations) and an ETHEREUM PRESET (maps a generation to a chain id in the F32 range, generated with the generation and dying with it, with the per-user registry; provides `DEV_CHAIN_ID`; knows the anvil command line for the persistent node, still run in its own pane, and the anvil >= 1.10 requirement). Part 2 presents the split.
+
+The three questions decision 14 raised, answered by the human on 2026-12-01 after an explanation of the split ("yes accept all 3 recs and I already reserved localup-ethereum package"):
+
+15. **The preset is a PACKAGE referenced by plain configuration; the core has no plugin system.** `localup-ethereum` (npm name reserved by the human) ships two bins, `chain-id` (the generation command) and `node` (the node launcher), and a repo names them in an optional `dev/localup.json` beside `dev/ports.env`. Rejected: configuration only with existing commands (rocketh's `rocketh-dev-chain-id` has no registry, so same-second checkouts collide again, and the launcher would stay template code), a plugin API in the core (an API to design and keep stable for one user, and hooks inside the tool, against decision 4), the preset built into `localup` (no longer generic), a `localup` field in the root `package.json` (a file every cascade touches). The registry prunes its own stale entries, which removes the one job a hook would have had. A later `"extends": "localup-ethereum"` can spare repos the config lines if several repeat them.
+16. **Every generation gets a chain id, `--fresh` ones included.** Each fresh start is a new in-range chain: a wallet never signs a stale nonce and two checkouts never share a network, at the cost F32 measured (one add-network and one connect prompt per start, a growing list of look-alike networks, softened by the project-named export and the time suffix). Persistent mode is one flag away for whoever wants no prompts. (Rejected: ids for persistent generations only, which keeps 31337 and the F32 stale nonce in fresh mode.) This is consistent with the F32 spec's J3 (fresh ids opt-in on the no-tool path): running `localup` is itself the opt-in.
+17. **`STATE_DIR` is the one state variable; there is no `CHAIN_DIR` alias.** With the preset a generation IS one chain, so services lose nothing, and a second name for the same path would be one more value to keep equal, warn about and unset in the e2e. The mode reaches the generation command as `LOCALUP_MODE`, given to that child only (never in `.localup/env`; the prefix avoids clashing with a project's own `MODE`, which ldenv reads). The faucet companion spec's example follows (`DB="${STATE_DIR:+$STATE_DIR/faucet.db}"`).
 
 ## Solution, from the developer's side
 
 - `pnpm start` with nothing else installed behaves exactly as today: hardhat node, ports 8545/8546/34010/5173, session named after the package, services wiping per start as they do now.
-- `localup start` (the tool, by default `--fresh`) in a checkout gives that checkout its own block of ports, its own zellij session and a new state generation (`STATE_DIR`), writes them to `.localup/env`, and runs `pnpm start`. Every package reads that file through ldenv (and the root session script reads the session name from it), so `pnpm stop`, `pnpm contracts:deploy` or `pnpm web:dev` typed in ANY terminal of that checkout use the same ports, session and state. Two projects, or two checkouts of one project, run side by side. Services start on an empty `STATE_DIR` instead of wiping. With the Ethereum preset (the template's configuration) each fresh generation also gets its own chain id in the F32 range, so the hardhat node of every start and every checkout is a distinct network and a wallet never signs a stale nonce, at the F32-measured cost of an add-network and a connect prompt per start (open question 2).
+- `localup start` (the tool, by default `--fresh`) in a checkout gives that checkout its own block of ports, its own zellij session and a new state generation (`STATE_DIR`), writes them to `.localup/env`, and runs `pnpm start`. Every package reads that file through ldenv (and the root session script reads the session name from it), so `pnpm stop`, `pnpm contracts:deploy` or `pnpm web:dev` typed in ANY terminal of that checkout use the same ports, session and state. Two projects, or two checkouts of one project, run side by side. Services start on an empty `STATE_DIR` instead of wiping. With the Ethereum preset (the template's configuration) each fresh generation also gets its own chain id in the F32 range, so the hardhat node of every start and every checkout is a distinct network and a wallet never signs a stale nonce, at the F32-measured cost of an add-network and a connect prompt per start (decision 16).
 - `localup start --persistent` reuses the last persistent generation, and the preset runs anvil (>= 1.10, from the host) in the node pane with that generation's chain id and its state in `STATE_DIR`. Restarts keep the chain, the deployments (`reusing ...`), the wallet's nonces, the faucet's limits and every service's state. `localup reset` throws that generation away: the next start gets a new id and an empty directory, so a wallet sees a new network and never a stale nonce.
 - Each project's chain shows in the wallet under the project's name (rocketh companion spec), with an RPC URL unique to the port and the id.
 - `pnpm test:e2e:wallets` runs a handful of MetaMask smoke tests, on demand and before a release, not in every cascade.
@@ -134,7 +139,7 @@ With no `.localup/env`, ldenv loads `dev/ports.env` alone as the extra file, so 
 | Identity per generation | runs the configured generation command ONCE when a generation is created and stores its output with the generation | the command mints `DEV_CHAIN_ID` in the F32 range and claims it in the per-user registry |
 | The node | nothing: zellij supervises the panes | `localup-ethereum node`, the node launcher the template's `node:local` runs: hardhat by default, anvil >= 1.10 in persistent mode |
 
-### Does the core need a plugin system? Recommended: no
+### Does the core need a plugin system? No (decision 15)
 
 What the preset needs from the core, and the configuration that gives it:
 
@@ -143,9 +148,9 @@ What the preset needs from the core, and the configuration that gives it:
 3. When a persistent generation is still usable (anvil dumped its state at least once; otherwise its id has no genesis to go with it, spike finding 5): a **reuse condition**, a file that must exist in the generation (`anvil-state.json`).
 4. The node's command line and its version floor: these live in the PANE (zellij runs the node, the tool does not), so they belong to a program the repo's script calls, not to the tool. The preset ships it as a bin.
 
-Nothing the preset does needs to run at stop, reset or clean time: the registry prunes its own stale entries (below), so no release hook exists. With these three configuration fields the preset is pure configuration plus two bins, and the core has no plugin API, no hooks and no Ethereum code. The smallest form is recommended (open question 1).
+Nothing the preset does needs to run at stop, reset or clean time: the registry prunes its own stale entries (below), so no release hook exists. With these three configuration fields the preset is pure configuration plus two bins, and the core has no plugin API, no hooks and no Ethereum code. This smallest form is the one decided (decision 15).
 
-### Configuration: `dev/localup.json` (optional; location in open question 1)
+### Configuration: `dev/localup.json` (optional, decision 15)
 
 The template's file:
 
@@ -175,7 +180,7 @@ Every field is optional. Without the file, or without `generation`, a generation
 | `localup reset` | Persistent mode only: after a confirmation, stops the stack if running and deletes the current persistent generation; the next start creates a new one (with the preset: a new chain id, so a wallet sees a new network and never a stale nonce). |
 | `localup clean [--all]` | Deletes every generation except the current one and the last persistent one; `--all` removes `.localup/` entirely (ports, session, every generation) after a confirmation. Address-keyed leftovers inside a kept generation (e.g. `notifier/<old address>/`) are left alone: they are small and a project may want them; a later `clean --stale` can be added if they turn out to matter. |
 
-`--fresh` and the F32 spec's `DEV_CHAIN_ID=fresh` mean the same thing from two sides ("a new one on every start"); with the preset, a fresh generation brings a fresh chain id (open question 2), so they agree.
+`--fresh` and the F32 spec's `DEV_CHAIN_ID=fresh` mean the same thing from two sides ("a new one on every start"); with the preset, a fresh generation brings a fresh chain id (decision 16), so they agree.
 
 ### Generations
 
@@ -211,9 +216,9 @@ Every field is optional. Without the file, or without `generation`, a generation
 
 No Ethereum knowledge, no plugin API, no hooks into services, no service supervision (zellij stays the supervisor), no node process of its own (anvil runs in its pane, spike finding 9), no gateway (later, decision 5). It injects nothing into the process environment of `pnpm start` or of any shell: every value reaches every process through the file, so a terminal opened later sees exactly what the panes saw.
 
-### The Ethereum preset: `localup-ethereum` (form in open question 1)
+### The Ethereum preset: `localup-ethereum` (decision 15)
 
-A small package (`localup-ethereum`, free on npm on 2026-12-01, as is `@localup/ethereum`) with two bins, no dependency on `localup` itself:
+A small package (`localup-ethereum`, npm name reserved by the human) with two bins, no dependency on `localup` itself:
 
 - **`localup-ethereum chain-id`**, the generation command. Mints `31337` followed by 10 digits of seconds since 2026-01-01 UTC (the rule of rocketh's `freshLocalDevChainId(nowMs)`: the package either depends on `rocketh` for that one pure function or copies the few-line rule with a test that pins it to rocketh's range), claims it in the per-user registry `${XDG_STATE_HOME:-~/.local/state}/localup/chain-ids/<id>` (`%LOCALAPPDATA%\localup\chain-ids\<id>` on Windows, decision 12) with an exclusive create (`O_EXCL`), taking the next second on a clash, writes the generation's `STATE_DIR` into the entry, and prints `DEV_CHAIN_ID=<id>`. On each run it first drops entries whose recorded directory no longer exists (a deleted generation or worktree), which is why the core needs no release hook. An id is never reused: the clock only moves forward, and the registry covers the same second.
 - **`localup-ethereum node --port <port> -- <fallback command>`**, the node launcher the template's `node:local` script runs (it was the template's own node script in the previous version of this spec). No dependency, Windows-safe (it spawns the fallback without a shell, resolving a `.cmd` shim to its JS entry run with `process.execPath`, as the spike did for hardhat). When `--port` is given twice, the last wins.
@@ -306,7 +311,7 @@ Tests: a held transaction and the history survive a node restart with the same i
 
 ### The tool and its Ethereum preset: section "Part 2" above
 
-`localup` (decision 9), home `wighawag/localup`, npm package `localup` (reserved by the human), generic (decision 14); its Ethereum preset `localup-ethereum` (form in open question 1). Part 2 is their spec until that repo exists; if it gets a `work/` convention, Part 2 moves there and this section points to it.
+`localup` (decision 9), home `wighawag/localup`, npm package `localup` (reserved by the human), generic (decision 14); its Ethereum preset `localup-ethereum` (decision 15). Part 2 is their spec until that repo exists; if it gets a `work/` convention, Part 2 moves there and this section points to it.
 
 ## Relation to the F32 fresh-id spec
 
@@ -353,26 +358,3 @@ Every jolly-roger step lands on `main` and cascades (AGENTS.md: a change meaning
 - Developer wallets (Rivet dormant and broken in current Chromium, Frame archived, ethui untried): not needed by any step here.
 - Rabby automation (none maintained).
 - `with/embedded-chain`'s in-tab chain, `attach` and `remote-chain` modes (real chains), the LAN package's node.
-
-<!-- open-questions -->
-
-## Open questions
-
-Raised by decision 14 (the generic split); each with a recommendation. Everything else above is decided.
-
-1. **The Ethereum preset's form, and where the core's configuration lives.**
-
-   | Option | What it is | For | Against |
-   | --- | --- | --- | --- |
-   | a. Plain configuration in each repo, no preset package | `dev/localup.json` names existing commands: rocketh's `rocketh-dev-chain-id` bin as the generation command, the template's own node script for anvil | no new package | no per-user registry (`rocketh-dev-chain-id` only prints an id, so two checkouts started in the same second collide again, spike finding 4); the node launcher stays template code that no other Ethereum project can reuse |
-   | b. A preset PACKAGE with bins, referenced by plain configuration (Part 2 as written) | `localup-ethereum` ships `chain-id` and `node`; the repo's `dev/localup.json` names them; the core has no plugin API | the core stays generic and small; the preset is reusable by any Ethereum project; testable on its own; the core's tests need no Ethereum | one more package to publish; each repo writes the four config lines itself (a later `"extends": "localup-ethereum"` can remove that if several repos repeat them) |
-   | c. A plugin API in the core | `"preset": "localup-ethereum"` loads a JS module with hooks (on generation, on reset, on clean, the node command) | hooks could release registry entries at once and add verbs | an API to design, version and keep stable for one known user; hooks run inside the tool, the opposite of "conventions, no hooks" (decision 4) |
-   | d. The preset built into `localup` | `"preset": "ethereum"` | one package | the core is no longer generic, against decision 14 |
-
-   **Recommended: b**, the smallest form that keeps the registry and makes the launcher reusable; the registry's self-pruning removes the one thing a hook would have done. The configuration file: **recommended `dev/localup.json`**, beside `dev/ports.env` and `dev/zellij.kdl`, optional, so a repo that needs only ports and sessions has none; the alternative, a `localup` field in the root `package.json`, mixes it into a file every cascade touches. The package name: `localup-ethereum` (free on npm on 2026-12-01) or `@localup/ethereum` (also free, but needs the `localup` npm org).
-
-2. **The chain id in `--fresh` mode.** (a) **Every generation gets an id**, as decision 14 describes: each fresh start is a new in-range chain, so a wallet never signs a stale nonce and two checkouts never share a network, at the cost F32 measured (one add-network and one connect prompt per start, and a growing list of look-alike networks, mitigated by the project-named export and the time suffix). (b) **Only persistent generations get an id** (the config restricts the generation command to persistent mode): fresh mode keeps hardhat's 31337, no prompts, but the F32 stale nonce after each restart and one nonce cache shared by every checkout, as without the tool (the F32 spec made fresh ids OPT-IN on the no-tool path for that prompt cost, its decision J3). **Recommended: a**: the stale nonce is the bug this work exists for, running localup is already an opt-in, and persistent mode is one flag away for whoever wants no prompts. If (b) is chosen, the config gains `"generation": {"modes": ["persistent"]}`.
-
-3. **The variable names of the generic part.** **Recommended: `STATE_DIR`** for the current generation's directory (no prefix, decision 10; it says what it is and nothing about chains), **no `CHAIN_DIR` alias** (a second name for the same path is one more value to keep equal, warn about and unset in the e2e; with the preset a generation IS one chain, so services lose nothing), and `LOCALUP_MODE` for the mode given to the generation command only (a scoped value, never in `.localup/env`, so the prefix costs nothing and avoids clashing with a project's own `MODE`, which ldenv reads). If an alias is preferred, the preset adds `CHAIN_DIR` through its generation command's output. The faucet companion spec still writes `DB="${CHAIN_DIR:+$CHAIN_DIR/faucet.db}"` as its example; it follows the answer.
-
-<!-- /open-questions -->
