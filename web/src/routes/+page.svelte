@@ -1,5 +1,5 @@
 <script lang="ts">
-	import Head from '$lib/Head.svelte';
+	import Head from '#lib/Head.svelte';
 </script>
 
 <Head home={true} title={'Template'} />
