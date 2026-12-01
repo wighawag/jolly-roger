@@ -74,7 +74,7 @@ vi.stubGlobal('crypto', {
 	randomUUID: () => `test-uuid-${++uuidCounter}`,
 });
 
-import {createTabLeaderService} from '$lib/core/tab-leader';
+import {createTabLeaderService} from '#lib/core/tab-leader/index.js';
 
 describe('TabLeaderService', () => {
 	beforeEach(() => {

@@ -16,7 +16,7 @@ import type {PathResolver} from '../utils/web/path';
  *
  * Both are framework answers (where a build is deployed, and how to follow a
  * URL), so they arrive as functions instead of imports and this module stays
- * free of `$app/*`. `$lib/kit` supplies them; see src/lib/kit/README.md.
+ * free of `$app/*`. `#lib/kit` supplies them; see src/lib/kit/README.md.
  */
 export type ServiceWorkerEnvironment = {
 	/** Rewrites `/service-worker.js` for this deployment (base path, IPFS). */

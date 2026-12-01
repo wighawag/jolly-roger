@@ -16,7 +16,7 @@ import {
 	getParamsFromLocation,
 } from './core/utils/web/url';
 
-import {createServiceWorker} from '$lib/core/service-worker';
+import {createServiceWorker} from '#lib/core/service-worker/index.js';
 import {resolvePath} from './kit/paths';
 import {openFromNotification} from './kit/notification-navigation';
 import {pushHandoffs} from './push-handoffs';

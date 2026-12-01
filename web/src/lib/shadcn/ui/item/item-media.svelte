@@ -19,7 +19,7 @@
 </script>
 
 <script lang="ts">
-	import { cn, type WithElementRef } from "$lib/shadcn/utils.js";
+	import { cn, type WithElementRef } from "#lib/shadcn/utils.js";
 	import type { HTMLAttributes } from "svelte/elements";
 
 	let {

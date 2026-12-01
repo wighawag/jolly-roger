@@ -1,14 +1,14 @@
 <script lang="ts">
-	import * as Modal from '$lib/core/ui/modal/index.js';
-	import {Button} from '$lib/core/ui/button';
-	import {Spinner} from '$ui/spinner/index.js';
-	import {formatBalance} from '$lib/core/utils/format/balance';
+	import * as Modal from '#lib/core/ui/modal/index.js';
+	import {Button} from '#lib/core/ui/button/index.js';
+	import {Spinner} from '#ui/spinner/index.js';
+	import {formatBalance} from '#lib/core/utils/format/balance.js';
 	import AlertTriangleIcon from '@lucide/svelte/icons/alert-triangle';
 	import CircleCheckIcon from '@lucide/svelte/icons/circle-check';
-	import {FaucetButton, faucetConfigured} from '$lib/core/ui/faucet/index.js';
-	import {useFaucet} from '$lib/core/capabilities';
-	import {deployments} from '$lib/deployments-store';
-	import {getAppContext} from '$lib';
+	import {FaucetButton, faucetConfigured} from '#lib/core/ui/faucet/index.js';
+	import {useFaucet} from '#lib/core/capabilities/index.js';
+	import {deployments} from '#lib/deployments-store.js';
+	import {getAppContext} from '#lib';
 	import {deriveInsufficientFundsView} from './insufficient-funds-view';
 
 	// Offered only when the app provides a faucet with an API or a link.

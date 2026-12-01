@@ -1,4 +1,4 @@
-import {definePromptOverlay} from '$lib/core/ui/overlay';
+import {definePromptOverlay} from '#lib/core/ui/overlay/index.js';
 
 /**
  * The navbar drawer.

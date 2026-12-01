@@ -3,7 +3,7 @@
  *
  * Everything the app needs to know about *where it is* and about history entries
  * it owns, expressed without naming a framework. The SvelteKit implementation of
- * {@link NavigationDriver} lives in `$lib/kit`, which is the only place allowed
+ * {@link NavigationDriver} lives in `#lib/kit`, which is the only place allowed
  * to import `$app/*`; everything else talks to {@link NavigationService}.
  *
  * Two routing worlds have to fit through here, which is why the driver is stated

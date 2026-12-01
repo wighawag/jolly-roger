@@ -1,5 +1,5 @@
 import type {TransactionObserver} from '@etherkit/tx-observer';
-import type {TabLeaderService} from '$lib/core/tab-leader';
+import type {TabLeaderService} from '#lib/core/tab-leader/index.js';
 
 /**
  * Run a transaction-observer processing loop, gated on tab leadership.

@@ -1,7 +1,7 @@
 <script lang="ts">
-	import type {OnchainOperation} from '$lib/account/AccountData';
-	import Address from '$lib/core/ui/ethereum/Address.svelte';
-	import {Badge} from '$lib/shadcn/ui/badge/index.js';
+	import type {OnchainOperation} from '#lib/account/AccountData.js';
+	import Address from '#lib/core/ui/ethereum/Address.svelte';
+	import {Badge} from '#lib/shadcn/ui/badge/index.js';
 	import {
 		getOperationName,
 		getTransactionResult,
@@ -10,7 +10,7 @@
 		getBlockTimestamp,
 		formatBroadcastTime,
 		formatBlockTime,
-	} from '$lib/view/operation';
+	} from '#lib/view/operation.js';
 
 	interface Props {
 		operation: OnchainOperation;

@@ -1,7 +1,7 @@
 import {writable, get} from 'svelte/store';
 import {isInsufficientFundsFailure} from './insufficient-funds-failure';
-import type {BalanceStore} from '$lib/core/connection/balance';
-import type {GasFeeStore, GasPrice} from '$lib/core/connection/gasFee';
+import type {BalanceStore} from '#lib/core/connection/balance.js';
+import type {GasFeeStore, GasPrice} from '#lib/core/connection/gasFee.js';
 import type {
 	Abi,
 	PublicClient,
@@ -11,7 +11,7 @@ import type {
 	SendTransactionParameters,
 } from 'viem';
 import {InsufficientFundsError} from './InsufficientFundsError';
-import {sameAddress} from '$lib/core/utils/ethereum/address';
+import {sameAddress} from '#lib/core/utils/ethereum/address.js';
 import type {Chain, Account} from 'viem';
 
 export type BalanceCheckState =

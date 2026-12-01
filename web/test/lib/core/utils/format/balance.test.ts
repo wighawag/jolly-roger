@@ -1,5 +1,5 @@
 import {describe, it, expect} from 'vitest';
-import {formatBalance} from '$lib/core/utils/format/balance';
+import {formatBalance} from '#lib/core/utils/format/balance.js';
 
 describe('formatBalance', () => {
 	describe('basic formatting', () => {
