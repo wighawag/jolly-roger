@@ -36,8 +36,6 @@ const deployments = path.join(
 );
 const registryFile = path.join(deployments, 'GreetingsRegistry.json');
 
-const alias = {$lib: path.join(web, 'src', 'lib')};
-
 if (!existsSync(registryFile)) {
 	console.log(`waiting for ${path.relative(process.cwd(), registryFile)} ...`);
 	while (!existsSync(registryFile)) {
@@ -66,7 +64,6 @@ await bundle({
 	// half (ws) is its browser stub, and the bundle runs in a tab or in Node
 	platform: 'browser',
 	minify: true,
-	alias,
 	outfile: path.join(out, 'processor.bundle.js'),
 });
 
@@ -100,7 +97,6 @@ await bundle({
 	target: 'node22',
 	// the services' packages are resolved from web/node_modules at run time
 	packages: 'external',
-	alias,
 	outfile: path.join(out, 'serve.js'),
 });
 
