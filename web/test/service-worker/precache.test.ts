@@ -9,7 +9,10 @@ import {
 
 describe('isPrecached', () => {
 	it("leaves out pwag's icons, and only them", () => {
-		expect(PRECACHE_EXCLUDED_PREFIXES).toEqual(['pwa/']);
+		// `toContain`, not `toEqual`: the list is a seam a descendant appends
+		// its own prefixes to (conquest-demo adds 'conquest/'), in
+		// `precache.ts` alone, and this test is still the stem's there.
+		expect(PRECACHE_EXCLUDED_PREFIXES).toContain('pwa/');
 		expect(isPrecached('pwa/favicon-512.png')).toBe(false);
 		expect(isPrecached('icon.png')).toBe(true);
 		expect(isPrecached('_redirects')).toBe(true);
