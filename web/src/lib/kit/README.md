@@ -7,7 +7,7 @@ This is not portability theatre. The rule pays for itself immediately, in two wa
 ## What lives here
 
 - `paths.ts`: where the app is deployed. `resolve()` from `$app/paths` bound as a `PathResolver`, plus the pre-bound `url()` and `createRouteHandler()` the app uses. Everything else takes the resolver as a parameter.
-- `notification-navigation.ts`: following a URL from a push notification with `goto`, so a running app moves to that page without being reloaded (QA F19).
+- `notification-navigation.ts`: following a URL from a push notification with `goto`, so a running app moves to that page without being reloaded (QA F19), and as a document when the router rejects it.
 - `env.ts`: the public environment variables, `$app/env/public` re-exported. It is the ONE module that imports `$app/env/public` (the boundary test holds it): app modules outside `core/` and routes import it, and `core/` never does, taking a value as a parameter instead. Each variable is declared in a `*.env.ts` fragment beside the module that reads it, and `src/env.ts` gathers them for SvelteKit, so a descendant adding a variable adds a file.
 - `environment.ts`: the build's version, from `$app/env`.
 
