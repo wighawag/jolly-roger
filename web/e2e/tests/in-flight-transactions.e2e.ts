@@ -141,6 +141,13 @@ describe('In-flight transaction requests', () => {
 		// Acknowledging has to remove the RECORD, not just the dialog: a notice
 		// that came back on every reload would train the user to ignore it.
 		await page.reload();
+		// The app is up before anything is read, as in `seedRecord`: SvelteKit 3
+		// hydrates later after `load` than 2.x did, so read straight after the
+		// reload the notice's absence proved nothing and `context` was undefined
+		// (template-commit-reveal's heavier page, every run).
+		await page.waitForFunction(() => !!(globalThis as any).context, undefined, {
+			timeout: 30000,
+		});
 		await expect(noticeOf(page)).toHaveCount(0);
 		expect(
 			await page.evaluate(() => {
