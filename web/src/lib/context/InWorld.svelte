@@ -35,13 +35,13 @@
 	 * `AcrossPages`, so this list keeps that file's order rather than inventing
 	 * one. See the long note there.
 	 */
-	import {PendingOperationModal} from '$lib/ui/pending-operation';
-	import InsufficientFundsModal from '$lib/core/transaction/InsufficientFundsModal.svelte';
-	import {TopUpModal} from '$lib/ui/credits/index.js';
-	import ConfirmationModal from '$lib/core/ui/confirm/ConfirmationModal.svelte';
-	import AccountCannotSendModal from '$lib/core/transaction/AccountCannotSendModal.svelte';
-	import ErrorDetailsModal from '$lib/core/transaction/ErrorDetailsModal.svelte';
-	import InFlightRequestsModal from '$lib/core/transaction/InFlightRequestsModal.svelte';
+	import {PendingOperationModal} from '#lib/ui/pending-operation/index.js';
+	import InsufficientFundsModal from '#lib/core/transaction/InsufficientFundsModal.svelte';
+	import {TopUpModal} from '#lib/ui/credits/index.js';
+	import ConfirmationModal from '#lib/core/ui/confirm/ConfirmationModal.svelte';
+	import AccountCannotSendModal from '#lib/core/transaction/AccountCannotSendModal.svelte';
+	import ErrorDetailsModal from '#lib/core/transaction/ErrorDetailsModal.svelte';
+	import InFlightRequestsModal from '#lib/core/transaction/InFlightRequestsModal.svelte';
 </script>
 
 <PendingOperationModal />

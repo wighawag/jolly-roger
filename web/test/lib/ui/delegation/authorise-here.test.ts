@@ -1,11 +1,11 @@
 import {describe, it, expect, vi} from 'vitest';
 import {writable} from 'svelte/store';
-import {DELEGATION_ABI} from '$lib/onchain/delegation';
-import {DEFAULT_TOP_UP_CEILING} from '$lib/ui/credits/top-up-flow';
+import {DELEGATION_ABI} from '#lib/onchain/delegation.js';
+import {DEFAULT_TOP_UP_CEILING} from '#lib/ui/credits/top-up-flow.js';
 import {
 	authoriseTheBrowsersKey,
 	type AuthorisationDeps,
-} from '$lib/ui/delegation/authorise-here';
+} from '#lib/ui/delegation/authorise-here.js';
 
 // No `.svelte.` infix: the `server` project. The five members the function
 // takes are faked, each the least of itself the function reads, so what is

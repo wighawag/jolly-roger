@@ -1,5 +1,5 @@
 import {describe, it, expect, vi, afterEach} from 'vitest';
-import {TARGET_STEP} from '$lib/core/connection/mode';
+import {TARGET_STEP} from '#lib/core/connection/mode.js';
 
 /**
  * WHAT BROADCASTS FOLLOWS THE CONNECTION, NOT THE APP'S CONFIGURATION.
@@ -34,8 +34,8 @@ const APP_NODE_URL = 'http://app-node.example:8545';
 afterEach(() => {
 	vi.resetModules();
 	vi.doUnmock('$env/static/public');
-	vi.doUnmock('$lib/core/connection/signer-rpc.js');
-	vi.doUnmock('$lib/core/connection/remote.js');
+	vi.doUnmock('#lib/core/connection/signer-rpc.js');
+	vi.doUnmock('#lib/core/connection/remote.js');
 });
 
 // See `fatal.test.ts`: the first case pays for importing the whole context
@@ -57,9 +57,9 @@ async function loadWithSpies() {
 	}));
 
 	const signerRpcUrls: (string | undefined)[] = [];
-	vi.doMock('$lib/core/connection/signer-rpc.js', async (importOriginal) => {
+	vi.doMock('#lib/core/connection/signer-rpc.js', async (importOriginal) => {
 		const actual =
-			await importOriginal<typeof import('$lib/core/connection/signer-rpc')>();
+			await importOriginal<typeof import('#lib/core/connection/signer-rpc.js')>();
 		return {
 			...actual,
 			resolveSignerRpc: (
@@ -72,9 +72,9 @@ async function loadWithSpies() {
 	});
 
 	const railUrls: (string | undefined)[] = [];
-	vi.doMock('$lib/core/connection/remote.js', async (importOriginal) => {
+	vi.doMock('#lib/core/connection/remote.js', async (importOriginal) => {
 		const actual =
-			await importOriginal<typeof import('$lib/core/connection/remote')>();
+			await importOriginal<typeof import('#lib/core/connection/remote.js')>();
 		return {
 			...actual,
 			createPaymentRail: (
@@ -86,9 +86,9 @@ async function loadWithSpies() {
 		};
 	});
 
-	const {createContext} = await import('$lib/context/index');
+	const {createContext} = await import('#lib/context/index.js');
 	const {establishRemoteConnection} =
-		await import('$lib/core/connection/remote.js');
+		await import('#lib/core/connection/remote.js');
 	return {createContext, establishRemoteConnection, signerRpcUrls, railUrls};
 }
 

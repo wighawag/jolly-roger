@@ -1,29 +1,29 @@
 import {get} from 'svelte/store';
-import type {GasPrice} from '$lib/core/connection/gasFee';
+import type {GasPrice} from '#lib/core/connection/gasFee.js';
 import type {
 	OnchainOperation,
 	TransactionMetadata,
-} from '$lib/account/AccountData';
+} from '#lib/account/AccountData.js';
 import type {IntendedGasParameters} from '@etherkit/viem-tx-tracker';
 import {
 	InsufficientFundsError,
 	isStoppedWaitingError,
-} from '$lib/core/transaction';
-import type {Context} from '$lib/context/types';
-import type {ExecutorState} from '$lib/core/connection/executor';
+} from '#lib/core/transaction/index.js';
+import type {Context} from '#lib/context/types.js';
+import type {ExecutorState} from '#lib/core/connection/executor.js';
 import {
 	selectSender,
 	walletOf,
 	type Sender,
-} from '$lib/core/connection/senders';
-import type {TxSource} from '$lib/core/connection/tx-source';
-import {isUserRejectionError} from '$lib/core/transaction/user-rejection';
+} from '#lib/core/connection/senders.js';
+import type {TxSource} from '#lib/core/connection/tx-source.js';
+import {isUserRejectionError} from '#lib/core/transaction/user-rejection.js';
 import {
 	connectionRefusal,
 	isUserDecision,
 	refusalExplanation,
-} from '$lib/core/connection/refusal';
-import {shortAddress} from '$lib/core/utils/ethereum/address';
+} from '#lib/core/connection/refusal.js';
+import {shortAddress} from '#lib/core/utils/ethereum/address.js';
 
 /** The larger of the two, treating "not stated" as no constraint. */
 function higher(

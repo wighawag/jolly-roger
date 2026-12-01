@@ -4,7 +4,7 @@ import {
 	refreshLock,
 	releaseLock,
 	readLock,
-} from '$lib/core/tab-leader/storage-lock';
+} from '#lib/core/tab-leader/storage-lock.js';
 
 // Mock localStorage
 const store: Record<string, string> = {};

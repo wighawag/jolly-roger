@@ -6,7 +6,7 @@ import {execFileSync} from 'node:child_process';
  * `$app/*` belongs to SvelteKit, so it belongs in the adapter layer.
  *
  * The rule (see src/lib/kit/README.md and ADR-0004 on the `work` branch): app
- * behaviour talks to framework-free interfaces, and only `$lib/kit` names the
+ * behaviour talks to framework-free interfaces, and only `#lib/kit` names the
  * framework. That is what makes swapping it a matter of writing another
  * adapter rather than auditing the tree, and a rule nothing checks is a wish.
  *
@@ -71,7 +71,7 @@ describe('framework boundary', () => {
 		expect(files.some((p) => p.startsWith('src/lib/core/'))).toBe(true);
 	});
 
-	it('keeps $app/* inside $lib/kit, except for known debt', () => {
+	it('keeps $app/* inside #lib/kit, except for known debt', () => {
 		const unexpected = offenders.filter((path) => !(path in KNOWN_LEAKS));
 		expect(
 			unexpected,

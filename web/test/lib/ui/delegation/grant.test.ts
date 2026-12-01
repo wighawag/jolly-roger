@@ -1,5 +1,5 @@
 import {describe, it, expect} from 'vitest';
-import {authorisationPurpose} from '$lib/ui/credits/funding-purpose';
+import {authorisationPurpose} from '#lib/ui/credits/funding-purpose.js';
 import {
 	consentBullets,
 	DEFAULT_GRANT_HEADLINE,
@@ -7,7 +7,7 @@ import {
 	grantStatus,
 	keyExplanation,
 	type SignerGrant,
-} from '$lib/ui/delegation/grant';
+} from '#lib/ui/delegation/grant.js';
 
 /**
  * THE BUG THIS FILE EXISTS FOR.

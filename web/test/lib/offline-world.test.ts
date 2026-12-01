@@ -1,15 +1,15 @@
 import 'fake-indexeddb/auto';
 import {describe, it, expect, afterEach, vi} from 'vitest';
 import {get} from 'svelte/store';
-import type {EmbeddedWorld} from '$lib/embedded';
+import type {EmbeddedWorld} from '#lib/embedded/index.js';
 import {createIndexedDBDeploymentStore} from '@rocketh/web';
-import {isEmbeddedChainId, mintChainId} from '$lib/embedded/chain-id';
+import {isEmbeddedChainId, mintChainId} from '#lib/embedded/chain-id.js';
 import {
 	connectTheWorld,
 	createOfflineBoot,
 	openOfflineWorld,
 	type OfflineWorldDeployment,
-} from '$lib/offline-world';
+} from '#lib/offline-world.js';
 import {privateKeyToAccount} from 'viem/accounts';
 import * as appWorld from './app-world';
 import {config, extensions, APP_SCRIPTS, APP_CONTRACT} from './app-world';
@@ -28,7 +28,7 @@ import {config, extensions, APP_SCRIPTS, APP_CONTRACT} from './app-world';
 // A DESCENDANT WHOSE DEPLOY NAMES OTHER ACCOUNTS exports `APP_ACCOUNTS` from
 // `./app-world` (named account to private key), and the world deploys as
 // those, each funded: the world's accounts REPLACE the config's
-// (`$lib/embedded/deploy`), so an account its scripts name and this list does
+// (`#lib/embedded/deploy.js`), so an account its scripts name and this list does
 // not is unresolved (stratagems' `tokensBeneficiary`, found by K2c). Optional,
 // so a node whose deploy needs only these two exports nothing more.
 const DEPLOYER =

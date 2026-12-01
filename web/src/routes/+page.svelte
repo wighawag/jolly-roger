@@ -1,8 +1,8 @@
 <script lang="ts">
-	import {route} from '$lib';
-	import {MAIN_PAGE} from '$app-specific';
-	import {url} from '$lib/kit/paths';
-	import Button from '$lib/shadcn/ui/button/button.svelte';
+	import {route} from '#lib';
+	import {MAIN_PAGE} from '#app-specific';
+	import {url} from '#lib/kit/paths.js';
+	import Button from '#lib/shadcn/ui/button/button.svelte';
 	import DefaultHead from '../lib/metadata/DefaultHead.svelte';
 	import {name} from '../web-config.json';
 	import {onMount} from 'svelte';
@@ -65,7 +65,7 @@
 			>
 			<!-- The same demo, against a chain that runs in this tab: no node, no
 			     network, the app's own deploy scripts run in the browser. The word is
-			     `offline` here and `embedded-chain` in `$lib/embedded` on purpose -
+			     `offline` here and `embedded-chain` in `#lib/embedded/index.js` on purpose -
 			     one is the experience the player chooses, the other is the
 			     mechanism. -->
 			<Button

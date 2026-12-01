@@ -4,7 +4,7 @@ import {
 	bumpForReplacement,
 	isValidReplacement,
 	DEFAULT_GAS_REPLACEMENT_POLICY,
-} from '$lib/core/connection/gas-replacement';
+} from '#lib/core/connection/gas-replacement.js';
 
 const price = (maxFeePerGas: bigint, maxPriorityFeePerGas = maxFeePerGas) => ({
 	maxFeePerGas,

@@ -126,7 +126,7 @@ describe('one answer about the wallet', () => {
 		).toEqual(['createWalletActivity']);
 		expect(
 			importedFrom(
-				"import {\n\toffersEscapeHatch,\n\ttype WalletActivity,\n} from '$lib/core/connection/wallet-activity';",
+				"import {\n\toffersEscapeHatch,\n\ttype WalletActivity,\n} from '#lib/core/connection/wallet-activity.js';",
 				'wallet-activity',
 			),
 		).toEqual(['offersEscapeHatch', 'WalletActivity']);

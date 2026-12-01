@@ -1,4 +1,4 @@
-import type {JSONValue, KnownChainProperties} from '$lib/deployments-store';
+import type {JSONValue, KnownChainProperties} from '#lib/deployments-store.js';
 
 /**
  * Credits: the signer's gas balance, denominated in game actions.

@@ -1,19 +1,19 @@
 import {get} from 'svelte/store';
-import {isUserRejectionError} from '$lib/core/transaction';
+import {isUserRejectionError} from '#lib/core/transaction/index.js';
 import {
 	txErrorDetails,
 	txErrorSummary,
-} from '$lib/core/transaction/tx-error-summary';
+} from '#lib/core/transaction/tx-error-summary.js';
 import {
 	claimFaucet,
 	type FaucetClaimDeps,
-} from '$lib/core/ui/faucet/faucet-actions';
-import type {Context} from '$lib/context/types';
+} from '#lib/core/ui/faucet/faucet-actions.js';
+import type {Context} from '#lib/context/types.js';
 import {
 	checkPayerFunds,
 	TRANSFER_GAS,
 	type PayerFunds,
-} from '$lib/core/funding';
+} from '#lib/core/funding/index.js';
 
 // Both moved to `core/funding`, which is where a descendant can reach them
 // without importing this file's opinion about what is being bought. Re-exported

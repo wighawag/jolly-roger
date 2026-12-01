@@ -9,8 +9,8 @@
 		icon,
 		preview,
 	} from '../../web-config.json';
-	import Head from '$lib/core/metadata/Head.svelte';
-	import {url} from '$lib/kit/paths';
+	import Head from '#lib/core/metadata/Head.svelte';
+	import {url} from '#lib/kit/paths.js';
 
 	interface Props {
 		type?: 'website' | 'article';

@@ -4,14 +4,14 @@ import {
 	isInsufficientFundsFailure,
 	isStoppedWaitingError,
 	isUserRejectionError,
-} from '$lib/core/transaction';
+} from '#lib/core/transaction/index.js';
 import {
 	txErrorDetails,
 	txErrorSummary,
-} from '$lib/core/transaction/tx-error-summary';
-import type {Context} from '$lib/context/types';
-import {connectionRefusal, isUserDecision} from '$lib/core/connection/refusal';
-import {NotRegisteredError} from '$lib/ui/delegation/delegation-check';
+} from '#lib/core/transaction/tx-error-summary.js';
+import type {Context} from '#lib/context/types.js';
+import {connectionRefusal, isUserDecision} from '#lib/core/connection/refusal.js';
+import {NotRegisteredError} from '#lib/ui/delegation/delegation-check.js';
 
 export type SetGreetingResult =
 	| {status: 'submitted'}

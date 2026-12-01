@@ -1,5 +1,5 @@
 import {describe, it, expect} from 'vitest';
-import {parseImpersonateAddresses} from '$lib/dev-accounts';
+import {parseImpersonateAddresses} from '#lib/dev-accounts.js';
 
 const VITALIK = '0xd8dA6BF26964aF9D7eEd9e03E53415D37aA96045';
 const OTHER = '0xF78cD306b23031dE9E739A5BcDE61764e82AD5eF';
