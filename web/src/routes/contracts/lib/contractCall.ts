@@ -12,7 +12,10 @@ import {
 	isStoppedWaitingError,
 } from '#lib/core/transaction/index.js';
 import {isUserRejectionError} from '#lib/core/transaction/user-rejection.js';
-import {connectionRefusal, isUserDecision} from '#lib/core/connection/refusal.js';
+import {
+	connectionRefusal,
+	isUserDecision,
+} from '#lib/core/connection/refusal.js';
 import {convertInputValues} from './utils';
 
 // The read needs no wallet, so it lives in a module of its own that copies

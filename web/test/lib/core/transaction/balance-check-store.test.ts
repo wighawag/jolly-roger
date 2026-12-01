@@ -5,7 +5,10 @@ import {
 	createBalanceStore,
 	type BalanceStore,
 } from '#lib/core/connection/balance.js';
-import type {GasFeeStore, GasPriceEstimates} from '#lib/core/connection/gasFee.js';
+import type {
+	GasFeeStore,
+	GasPriceEstimates,
+} from '#lib/core/connection/gasFee.js';
 import {BaseError, InsufficientFundsError, type PublicClient} from 'viem';
 
 const ADDR = '0xaAaAaAaAaAaAaAaAaAaAaAaAaAaAaAaAaAaAaAaA' as const;
