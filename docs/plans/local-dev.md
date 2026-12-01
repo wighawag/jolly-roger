@@ -1,0 +1,107 @@
+# Plan: an optional local dev environment, Phase 1 (the packages)
+
+Written 2026-12-01 by `orchestrator:local-dev` (spawned by `qa/template-tree-baseline`). It realises PHASE 1 of the spec `work/specs/proposed/local-dev-environment.md` on this branch (ec3b52f8): the packages outside the template tree that the template's later steps need. Phase 2 (the spec's steps 0 for jolly-roger, 4, 6, 7 and 8: the template-tree conventions and their cascades) waits until AFTER K5 (`docs/plans/template-tree-features.md`), as the human decided on 2026-12-01 (inbox h_OXiUVEsS: "I would do K5 first, you right, but yes we can do phase 1 in parallele, let's go"), and is not planned here yet.
+
+One step per worker session. Each step below says where it works, what to read, what to do, what "done" means and which human gates it meets. The orchestrator ticks a step's box and appends to the **Progress log** when the step's release is out.
+
+## Where this plan lives
+
+jolly-roger's `work` branch, as `docs/plans/local-dev.md`, beside `docs/plans/template-tree-features.md` and the spec it realises. Phase 1 commits nothing to the template tree's node branches (jolly-roger `main` and below): the only jolly-roger ref it writes is `work`, for this file, through a preview branch (`plan/local-dev`, then `tf-LD0/work` for later updates) and the human's push go, fetching and rebasing onto `origin/work` first, since the K5 lane writes the other plan on the same branch.
+
+## Sources
+
+- The spec: jolly-roger `origin/work` `work/specs/proposed/local-dev-environment.md` (decisions 1 to 17, Parts 1 to 5, "The packages", "Order of steps", "Testing decisions").
+- Companions: rocketh `origin/main` `work/specs/proposed/dev-chain-with-a-fresh-chain-id.md` (F32, decided, tasking gate met, merged a476df66); rocketh pull request #310, `work/specs/proposed/dev-chain-named-after-the-project.md` (open, branch `tf-QA26/main`, not merged: merging needs the human); faucet `origin/main` a11410e `docs/specs/follow-the-dev-chain.md`.
+- Background: `~/dev/qa/baseline-2026-11-24/research-local-dev-experience.md`, `spike-local-dev.md`, and row F32 of `findings.md` there.
+
+## How a worker runs
+
+- One worker session per step, started by the orchestrator with `session_spawn`, role `worker/local-dev/<step id in lower case>` (e.g. `worker/local-dev/ld1`), folder = the step's repo, owned by `orchestrator:local-dev`. At most three workers at once.
+- Each step has its own preview prefix, reserved here and never reused: `tf-LD<n>`. Branches `tf-LD<n>/<branch>`, worktrees under `~/dev/worktrees/<repo>/tf-LD<n>/<branch>`. The QA session's prefixes are `tf-QA*`.
+- Each worker follows its repo's own AGENTS.md and work protocol (rocketh's `work/` protocol, its "ask first" items, its changesets and pull request flow; rocketh `main` refuses direct pushes).
+- Tests first where the spec lists them; the repo's own test, typecheck, lint and format checks green before any release.
+- A read-only reviewer subagent per step before its push or pull request, with its rules in its task: no writes, no git mutation, `timeout 30` on every command, capped output, never grep `node_modules`, `dist`, `.git` or bundles.
+- **Every human gate through the WORKER's own `human_ask`** (only an answer of origin `human` satisfies it): repo creation, license, each push or pull request merge, each npm publish (changesets or the repo's release flow).
+- Machine limits: ports 8545 and 8546 belong to another project; check `ss -ltn` before binding anything; use the step's port slot below; bound every command with `timeout`, cap output; stop every process the worker starts by its process group; `unbounded` only for an outsized build. Worktrees other than the step's preview ones are removed at the end.
+- No em dashes, no hard-wrapped Markdown prose.
+- A worker reports to the orchestrator (`session_tell orchestrator:local-dev`) at its milestones: plan of the step, each gate asked, release out, or blocked.
+
+## Steps
+
+- [ ] **Step LD1** (ldenv, `wighawag/ldenv`): ldenv 0.7.0, the spec's "ldenv 0.7.0" section (dotenv-expand 12 with present-even-empty kept, `ENV_EXTRA_FILES` seeded first in key order, absolute paths to the child, `-w` watching extra files including a missing one), released to npm
+- [ ] **Step LD2** (rocketh, `wighawag/rocketh` through pull requests): the decided F32 rocketh spec (dev runs, the bucket, the reset to `.previous` with the optional `DeploymentStore.archive`, the id helpers split across `rocketh`, `@rocketh/node` and `hardhat-deploy`, the export's per-id URL and `--verify`, hardhat-deploy's known-list `localhost` without `chainId`), tasked per rocketh's protocol, built, merged and released
+- [ ] **Step LD3** (localup, a NEW repo `wighawag/localup`): the generic `localup` core of the spec's Part 2 (ports from `dev/ports.env`, `.localup/env`, session, lock, generations and `STATE_DIR`, `--fresh` / `--persistent`, the generation command and mode variables, every verb, the environment rules), nothing Ethereum-specific, tested against a fixture repo, released as npm `localup` (reserved by the human). Needs the human's go for the repo and its license
+- [ ] **Step LD4** (purgatory, `wighawag/purgatory`): purgatory keys its db by chain identity (`eth_chainId` and block 0's hash; wipe on change; recheck after an upstream error), released as `purgatory` and `purgatory-core`
+- [ ] **Step LD5** (faucet, `wighawag/faucet`): faucet-server per `docs/specs/follow-the-dev-chain.md`, released as `faucet-server`
+- [ ] **Step LD6** (fuzd, `wighawag/fuzd`): fuzd reads its chain id from its RPC so the template passes only the RPC URL; its state inspected first and recorded; released
+- [ ] **Step LD7** (rocketh, needs LD2 merged and pull request #310 merged or approved by the human): the project-named dev chain of `dev-chain-named-after-the-project.md` in `@rocketh/export`, released
+
+Not in Phase 1: `localup-ethereum` (the spec's step 6) and every template-tree step; they come in Phase 2, after K5, unless the human asks otherwise.
+
+### Order and lanes
+
+The steps are independent of each other except LD7 (after LD2, same code paths, and #310's merge). First wave: LD1, LD2, LD3 (LD3's human gates, repo and license, are asked early so they do not hold the build). As a slot frees: LD4, LD5, LD6, then LD7.
+
+| Step | Repo | Port slot (anything a test or a manual check binds) |
+|---|---|---|
+| LD1 | ldenv | none expected |
+| LD2 | rocketh | 8610 to 8619 |
+| LD3 | localup | 8620 to 8629, and the core's allocation range redirected in tests (never the real 20000 to 39999 hash block on a busy port) |
+| LD4 | purgatory | 8640 to 8649 |
+| LD5 | faucet | 8650 to 8659 |
+| LD6 | fuzd | 8660 to 8669 |
+| LD7 | rocketh | 8670 to 8679 |
+
+Each worker also uses its own `TMPDIR` (`/tmp/tf-LD<n>`).
+
+### Step LD1: ldenv 0.7.0
+
+- **Start here**: clone `wighawag/ldenv` into `~/dev/github/wighawag/ldenv` with `gh repo clone` if absent (default branch `main`, measured `v0.6.0` 951b649 in the spec). Read the spec's "ldenv 0.7.0" section in full and Part 1's "Where a value comes from" and "Why the root scripts must not load the tool's file through ldenv".
+- **Do**: the three items of the spec's section, in `src/index.ts`'s `_loadEnvInternal` and `src/watcher.ts`; the tests it lists (vitest `test/unit`), including the byte-identical regression over every `.env*` of jolly-roger `origin/main` with no extra file; a changelog naming the dotenv-expand 11 and 12 breaking points and the kept present-even-empty rule; README for `ENV_EXTRA_FILES` and the reference-order rule.
+- **Done when**: tests green, reviewer pass, pushed (human go), 0.7.0 published (human go, the repo's release flow).
+
+### Step LD2: rocketh, the F32 spec
+
+- **Start here**: rocketh `origin/main`, `AGENTS.md`, `work/protocol`, the spec `work/specs/proposed/dev-chain-with-a-fresh-chain-id.md` in full (decisions 1 to 8, Implementation and Testing Decisions, the truth table). The local checkout `~/dev/github/wighawag/rocketh` is on `spec/environment-accounts` and must stay untouched: work in worktrees.
+- **Do**: task the spec per rocketh's protocol (tasks are birthed staged in `work/tasks/backlog/`, so promotion is a human gate), then build each task test-first, through pull requests (rocketh `main` refuses direct pushes), with changesets for `rocketh`, `@rocketh/core` (the optional `DeploymentStore.archive`), `@rocketh/node`, `@rocketh/export` and `hardhat-deploy`.
+- **Done when**: every task's tests green, reviewer pass, pull requests merged (human), the packages released (human).
+
+### Step LD3: the `localup` core
+
+- **Start here**: the spec's Part 2 ("The split" to "What the core does not do"; the `localup-ethereum` subsection is NOT this step), decisions 4, 9 to 17, and "Testing decisions" (the core's bullet). `wighawag/localup` does not exist: creating it and choosing its license need the human's explicit go (default AGPL-3.0 per `~/.pi/agent/AGENTS.md` unless the human says otherwise); work locally in `~/dev/github/wighawag/localup` until then. npm `localup` 0.0.0 is the human's reservation.
+- **Do**: a small Node CLI (Windows-safe: no shell, no POSIX-only calls), bin `localup`, verbs `start`, `stop`, `run`, `env`, `status`, `reset`, `clean`; the unit tests and the fake-`pnpm` integration test the spec lists, against a fixture repo with `dev/ports.env` and a dummy generation command (nothing Ethereum-specific).
+- **Done when**: tests green, reviewer pass, repo created and pushed (human), first release published (human).
+
+### Step LD4: purgatory keyed by chain identity
+
+- **Start here**: the spec's "purgatory" section. The local folder `~/dev/github/wighawag/purgatory` is an empty `git init` (no commit, no remote): attach it to `wighawag/purgatory` (default `main`) with a remote and a fetch, or clone elsewhere and ask before replacing it.
+- **Do**: the identity check in `packages/server` (`MempoolState` key `chain_identity`), the CLI in `platforms/nodejs`; the three tests the section lists.
+- **Done when**: tests green, reviewer pass, pushed (human), `purgatory` and `purgatory-core` released (human).
+
+### Step LD5: faucet-server follows the dev chain
+
+- **Start here**: faucet `origin/main` a11410e, `docs/specs/follow-the-dev-chain.md` in full, and the spec's Part 1 faucet rows (`CHAIN_FROM_NODE=`, `DB="${STATE_DIR:+$STATE_DIR/faucet.db}"`).
+- **Do**: as that spec says, through the faucet repo's own work flow.
+- **Done when**: tests green, reviewer pass, pushed (human), `faucet-server` released (human).
+
+### Step LD6: fuzd reads its chain id from its RPC
+
+- **Start here**: fuzd `origin/main`, the spec's Part 4 fuzd row. Inspect fuzd's state first (what it keeps, where) and record it in the step's report, since step 7 of the spec needs it.
+- **Do**: a chain given by RPC URL alone, its id read with `eth_chainId` (keeping today's `<id>=<url>` form working); tests.
+- **Done when**: tests green, reviewer pass, pushed (human), released (human).
+
+### Step LD7: the project-named dev chain
+
+- **Start here**: rocketh pull request #310's spec `dev-chain-named-after-the-project.md`; needs LD2's export work merged and #310 merged or approved by the human.
+- **Do**: task, build, pull request, changeset for `@rocketh/export`.
+- **Done when**: merged (human), released (human).
+
+## Progress log
+
+### 2026-12-01, this plan
+
+- **What was done**: the spec, its companions and the template-tree plan's shape read; repos measured: ldenv not cloned locally; purgatory's local folder an empty `git init`; rocketh's checkout clean on `spec/environment-accounts`, `origin/main` a476df66, pull request #310 open and mergeable; hardhat-deploy lives in rocketh's monorepo (`packages/hardhat-deploy`); `wighawag/localup` and `wighawag/localup-ethereum` do not exist; npm `localup` and `localup-ethereum` are 0.0.0 reservations, `ldenv` 0.6.0, `purgatory` 0.0.8, `purgatory-core` 0.0.7, `faucet-server` 0.2.0, `fuzd` 0.13.0. `worker/template-tree-features/k5` told that this plan runs Phase 1 only.
+- **Commits**: this file, on jolly-roger's local branch `plan/local-dev` from `origin/work` ec3b52f8.
+- **Pushes needed**: jolly-roger `work`, ec3b52f8..(this branch's head), a fast-forward.
+- **Workers started**: `worker/local-dev/ld1`, `worker/local-dev/ld2`, `worker/local-dev/ld3` (2026-12-01 10:12 UTC).
+- **Next**: LD4, LD5 and LD6 as slots free; LD7 after LD2 and #310.
