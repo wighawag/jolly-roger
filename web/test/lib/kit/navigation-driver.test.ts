@@ -125,7 +125,10 @@ describe('the SvelteKit navigation driver', () => {
 		// (the client-rendered 404 page): 2.x's pushState resolved nothing. The
 		// overlay's entry is made with the History API instead, its token kept
 		// beside SvelteKit's own entry state, so the overlay stays open.
-		goto.mockRejectedValue(new Error('Cannot find a route for /nowhere/'));
+		// Kit 3.4.1's production message (in dev: `navigation_route_missing\n...`).
+		goto.mockRejectedValue(
+			new Error('https://svelte.dev/e/kit/navigation_route_missing'),
+		);
 		const fakeHistory = {
 			state: {kit: 1} as Record<string, unknown> | null,
 			go: vi.fn(),
@@ -160,6 +163,29 @@ describe('the SvelteKit navigation driver', () => {
 		driver.replace(new URL('https://a.b/nowhere/'), {});
 		await vi.waitFor(() => expect(notify).toHaveBeenCalled());
 		expect(fakeHistory.replaceState).toHaveBeenCalledTimes(1);
+		expect(driver.read().token).toBeUndefined();
+	});
+
+	it('makes no entry of its own when the navigation fails otherwise', async () => {
+		// Kit writes its entry before running the navigation hooks, so a hook
+		// that throws rejects the goto AFTER the entry exists: a fallback there
+		// would push a second one. Only the router's refusal falls back.
+		goto.mockRejectedValue(new Error('an onNavigate hook threw'));
+		const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+		const fakeHistory = {
+			state: null,
+			go: vi.fn(),
+			pushState: vi.fn(),
+			replaceState: vi.fn(),
+		};
+		vi.stubGlobal('history', fakeHistory);
+		const driver = createKitNavigationDriver();
+		const notify = vi.fn();
+		driver.start(notify);
+		driver.push(new URL('https://a.b/?op=1'), {overlayToken: 't1'});
+		await vi.waitFor(() => expect(notify).toHaveBeenCalled());
+		expect(fakeHistory.pushState).not.toHaveBeenCalled();
+		expect(error).toHaveBeenCalled();
 		expect(driver.read().token).toBeUndefined();
 	});
 
