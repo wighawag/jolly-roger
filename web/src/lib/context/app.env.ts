@@ -5,7 +5,7 @@ import {defineEnvVars} from '@sveltejs/kit/env';
  * context (`./app.ts`), gathered by `src/env.ts`. All three, or the demo says
  * notifications are not configured (README.push-notifications.md).
  *
- * DYNAMIC, not static, as they were (`$env/dynamic/public` until SvelteKit 3):
+ * DYNAMIC, not static, as they were before SvelteKit 3:
  * services a deployment configures, read when the app starts rather than
  * inlined into the bundle.
  */
