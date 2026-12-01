@@ -4,6 +4,7 @@ import devtoolsJson from 'vite-plugin-devtools-json';
 import {sveltekit} from '@sveltejs/kit/vite';
 import {extraPlugins} from './vite.plugins.js';
 import {kitConfig} from './kit.config.js';
+import {relativeImportedAssets} from './vite.relative-imported-assets.js';
 
 let FIRST_COMMIT: string | undefined;
 try {
@@ -32,6 +33,10 @@ export default defineConfig({
 		...extraPlugins(),
 		// SvelteKit's own options are in `kit.config.ts`, for the same reason.
 		sveltekit(kitConfig),
+		// After `sveltekit()`, so it runs after SvelteKit's adapter has written
+		// the site: see the file for why (an imported asset's URL in a
+		// prerendered page is absolute, sveltejs/kit#9569).
+		relativeImportedAssets(),
 	],
 	build: {
 		minify: true, // shrink chunks so large files don't stall on slow /
