@@ -4,7 +4,7 @@
 	import {page} from '$app/state';
 	import {getAppContext} from '#lib';
 	import {provideNavigation} from '#lib/core/capabilities/index.js';
-	import {createKitNavigationDriver} from './navigation-driver';
+	import {attachesAfter, createKitNavigationDriver} from './navigation-driver';
 
 	// Wiring only: attaches the SvelteKit driver to the navigation service the
 	// context holds, and keeps it fed. Renders nothing.
@@ -24,6 +24,7 @@
 	//
 	// `afterNavigate` fires for the initial load too (type 'enter'), after
 	// hydration, which is the earliest moment it is safe to say where we are.
+	// Not a shallow one, which Kit 3 also reports (`attachesAfter`).
 	let detach: (() => void) | undefined;
 	let destroyed = false;
 
@@ -32,7 +33,9 @@
 		detach = navigation.attach(driver);
 	}
 
-	afterNavigate(attachOnce);
+	afterNavigate((navigation) => {
+		if (attachesAfter(navigation)) attachOnce();
+	});
 
 	// AND A FALLBACK, because `afterNavigate` not firing is silent and ruinous.
 	//

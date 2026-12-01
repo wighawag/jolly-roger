@@ -8,7 +8,7 @@
 	import RefreshCwIcon from '@lucide/svelte/icons/refresh-cw';
 	import ClockIcon from '@lucide/svelte/icons/clock';
 	import HashIcon from '@lucide/svelte/icons/hash';
-	import {PUBLIC_EXPLORER_BLOCK_INDEX_ENABLED} from '$env/static/public';
+	import {PUBLIC_EXPLORER_BLOCK_INDEX_ENABLED} from '#lib/kit/env.js';
 	import {getTransactionListStore} from '../lib/stores/transactionList';
 	import {getAppContext} from '#lib';
 	import TransactionItem from './TransactionItem.svelte';

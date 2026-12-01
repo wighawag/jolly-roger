@@ -17,7 +17,7 @@ import {
 	declareEntities,
 	type EntityProcessor,
 } from '@etherfold/processor-entities';
-import type deployments from '#lib/deployments';
+import type deployments from '#lib/deployments.js';
 
 /** The ABI the handlers are typed against: a TYPE only, so the worker carries no address. */
 export type GreetingsRegistryABI =
