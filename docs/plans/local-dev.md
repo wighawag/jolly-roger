@@ -96,6 +96,13 @@ Each worker also uses its own `TMPDIR` (`/tmp/tf-LD<n>`).
 - **Do**: task, build, pull request, changeset for `@rocketh/export`.
 - **Done when**: merged (human), released (human).
 
+## Notes for Phase 2
+
+Things the Phase 1 workers found that change the spec's Phase 2 steps. A Phase 2 step reads these and either acts on them or carries them forward.
+
+- **`localup-ethereum` must be a ROOT devDependency of the template (LD3, 2026-12-01).** The core puts only `<checkout>/node_modules/.bin` on the generation command's PATH, so the spec's "a devDependency of `contracts`" would not be found (pnpm does not link a workspace package's bins at the root). Step 6 adds it to the root `package.json` instead (still recompute `lan.pnpmDepsHash`).
+- **`localup reset` on a running stack (LD3, 2026-12-01).** The spec's Lock rule says `reset` refuses on a live lock, its Verbs table says `reset` stops the stack first. The core follows the Verbs table: confirm, stop, recheck, delete.
+
 ## Progress log
 
 ### 2026-12-01, this plan
@@ -105,3 +112,10 @@ Each worker also uses its own `TMPDIR` (`/tmp/tf-LD<n>`).
 - **Pushes needed**: jolly-roger `work`, ec3b52f8..(this branch's head), a fast-forward.
 - **Workers started**: `worker/local-dev/ld1`, `worker/local-dev/ld2`, `worker/local-dev/ld3` (2026-12-01 10:12 UTC).
 - **Next**: LD4, LD5 and LD6 as slots free; LD7 after LD2 and #310.
+
+### 2026-12-01, the plan pushed; first worker milestones
+
+- The human approved the plan's push (h_DHy4kJ0W, "Yes, push it"); jolly-roger `work` ec3b52f8..10856936. Later plan updates go through `tf-LD0/work` (worktree `~/dev/worktrees/jolly-roger/tf-LD0/work`).
+- LD1: ldenv cloned (`main` 951b649); built on `tf-LD1/main` ca4a2d5 (local), 152 tests green including a live regression against published 0.6.0 over jolly-roger `origin/main` 2b9971bc's `.env*` files; ldenv has no AGENTS.md or work protocol, its release is a `v0.7.0` bump commit plus `npm publish`. Next: reviewer, then the human's push and publish gates.
+- LD2: rocketh tasking in progress on `tf-LD2/task` from `origin/main` a476df66: five serialized tasks in `work/tasks/backlog/`, the spec moved to `specs/tasked`, a new ADR 0020; changesets will also cover `@rocketh/web` and `@rocketh/test-utils`. Gates: the tasking PR, promotion, each build PR, the Version Packages PR.
+- LD3: the core built and reviewed on `tf-LD3/main` c6ee492 (orphan, 2 commits, local), format, typecheck and 129 tests green (unit and a fake-`pnpm` CLI integration on a fixture repo, ports 8620 to 8629); waiting for the human's repo, visibility and license answer (h_Si4wi40X); first release proposed as 0.1.0 by changeset.
