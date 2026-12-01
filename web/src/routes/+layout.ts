@@ -1,7 +1,7 @@
 import {get} from 'svelte/store';
 import {dev} from '$app/env';
-import {PUBLIC_ENABLE_SW_IN_DEV} from '#lib/kit/env.ts';
-import {onDocumentLoaded} from '#lib/core/utils/web/hooks.ts';
+import {PUBLIC_ENABLE_SW_IN_DEV} from '#lib/kit/env.js';
+import {onDocumentLoaded} from '#lib/core/utils/web/hooks.js';
 import {serviceWorker} from '#lib';
 
 export const prerender = true;
