@@ -35,6 +35,9 @@ export type KitNavigationDriver = NavigationDriver & {
 	notify(): void;
 };
 
+/** Where `shallowEntry` keeps an overlay's token in an entry it writes itself. */
+const TOKEN_KEY = 'jolly-roger:overlayToken';
+
 export function createKitNavigationDriver(): KitNavigationDriver {
 	let notifyChanged: (() => void) | undefined;
 
@@ -65,8 +68,48 @@ export function createKitNavigationDriver(): KitNavigationDriver {
 			});
 	}
 
+	// A SHALLOW ENTRY THE ROUTER REFUSED, made with the History API instead.
+	//
+	// Kit 3 resolves the URL of a shallow `goto` to a route and REJECTS one that
+	// matches none, which is every URL of the client-rendered error page (the
+	// static host's 404 fallback): an overlay opened there pushed nothing and
+	// closed at once. 2.x's `pushState` resolved nothing, so this is where Kit 3
+	// would otherwise take overlays away from that page. The entry is written
+	// directly, carrying SvelteKit's own state for the page (so its popstate
+	// handling still reads the entries around it as the same page) plus the
+	// overlay's token under a key of ours, which `read` looks at first.
+	function shallowEntry(
+		url: URL,
+		state: NavigationState,
+		options: {replace?: boolean},
+	) {
+		return goto(url, {
+			shallow: true,
+			...options,
+			state: state as App.PageState,
+		}).catch((error) => {
+			const entry: Record<string, unknown> = {
+				...((history.state as Record<string, unknown> | null) ?? {}),
+				[TOKEN_KEY]: state.overlayToken,
+			};
+			if (state.overlayToken === undefined) delete entry[TOKEN_KEY];
+			if (options.replace) history.replaceState(entry, '', url);
+			else history.pushState(entry, '', url);
+			if (import.meta.env.DEV) {
+				console.debug(
+					'[navigation] shallow navigation refused by the router, written directly',
+					error,
+				);
+			}
+		});
+	}
+
 	function read(): NavigationLocation {
 		if (pending) return {url: new URL(pending.url), token: pending.token};
+		const own = (history.state as Record<string, unknown> | null)?.[TOKEN_KEY];
+		if (typeof own === 'string') {
+			return {url: new URL(window.location.href), token: own};
+		}
 		const state = page.state as NavigationState | undefined;
 		return {
 			// `window.location`, NOT `page.url`.
@@ -93,22 +136,17 @@ export function createKitNavigationDriver(): KitNavigationDriver {
 		read,
 
 		push(url, state) {
-			enqueue(() => goto(url, {shallow: true, state: state as App.PageState}), {
+			enqueue(() => shallowEntry(url, state, {}), {
 				url: new URL(url),
 				token: state.overlayToken,
 			});
 		},
 
 		replace(url, state) {
-			enqueue(
-				() =>
-					goto(url, {
-						shallow: true,
-						replace: true,
-						state: state as App.PageState,
-					}),
-				{url: new URL(url), token: state.overlayToken},
-			);
+			enqueue(() => shallowEntry(url, state, {replace: true}), {
+				url: new URL(url),
+				token: state.overlayToken,
+			});
 		},
 
 		go(delta) {
