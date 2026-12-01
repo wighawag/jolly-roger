@@ -128,7 +128,7 @@ describe('portalled overlays', () => {
 		// a locally invented string.
 		expect(source).toMatch(
 			new RegExp(
-				`import\\s*\\{[^}]*\\b${target}\\b[^}]*\\}\\s*from\\s*["'][^"']*core/ui/layers["']`,
+				`import\\s*\\{[^}]*\\b${target}\\b[^}]*\\}\\s*from\\s*["'][^"']*core/ui/layers(?:\\.[jt]s)?["']`,
 			),
 		);
 	});

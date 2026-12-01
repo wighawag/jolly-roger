@@ -1,7 +1,7 @@
 <script lang="ts">
 	import '../app.css';
 
-	import {version} from '$app/environment';
+	import {version} from '$app/env';
 	import {
 		serviceWorker,
 		notifications,
@@ -30,7 +30,7 @@
 	import SendingIndicator from '#lib/ui/in-flight/SendingIndicator.svelte';
 	import {sendingIndicatorSlot} from '#lib/ui/in-flight/sending.js';
 	import {createENSService} from '#lib/core/ens/index.js';
-	import {PUBLIC_ENS_NODE_URL} from '$env/static/public';
+	import {PUBLIC_ENS_NODE_URL} from '#lib/kit/env.js';
 	import {Toaster} from '#lib/shadcn/ui/sonner/index.js';
 	import AcrossPages from '#lib/context/AcrossPages.svelte';
 	import AppShell from '#lib/core/ui/AppShell.svelte';
