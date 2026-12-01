@@ -4,8 +4,7 @@
 	"extends": "../tsconfig.json",
 	"compilerOptions": {
 		"noEmit": true,
-		"types": ["node"],
-		"paths": {"$lib": ["../src/lib"], "$lib/*": ["../src/lib/*"]}
+		"types": ["node"]
 	},
 	"include": ["serve.ts", "log-sink.ts", "log-console.ts", "wait-for-server.ts"]
 }
