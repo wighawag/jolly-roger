@@ -32,6 +32,6 @@ Be precise about the scope, because a rule that is believed to cover more than i
 
 - **`$env/static/public`** is a SvelteKit virtual module too. This template reads exactly one variable, `PUBLIC_ENABLE_SW_IN_DEV`, in exactly one file, `routes/+layout.ts`. That is a route, which is the framework's own surface, so it is outside this rule by the same reasoning as the next point. Descendants that grow more `PUBLIC_*` names should watch that it stays that way.
 - **`src/routes/**`** is the framework's own surface. Route files are how SvelteKit is addressed at all, and abstracting them would mean reinventing the router.
-- **`svelte.config.js`** is not coupling but the deployment decision itself (static output, SPA fallback, relative paths for IPFS). There is nothing to abstract, only something to document, which its comments already do.
+- **`kit.config.ts`** (SvelteKit's options, handed to its Vite plugin) is not coupling but the deployment decision itself (static output, SPA fallback, relative paths for IPFS). There is nothing to abstract, only something to document, which its comments already do.
 - **`import.meta.env`** is Vite's, not SvelteKit's, and survives a move to any other Vite-based tool. `core/service-worker/index.ts` uses it for `DEV`, which is why that file reads dev mode from the bundler rather than taking it as another injected parameter.
 - **`src/service-worker/index.ts`** is a SvelteKit-designated entry file, named by the framework and compiled specially. It is the worker, not the app.

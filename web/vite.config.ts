@@ -3,6 +3,7 @@ import {execSync} from 'node:child_process';
 import devtoolsJson from 'vite-plugin-devtools-json';
 import {sveltekit} from '@sveltejs/kit/vite';
 import {extraPlugins} from './vite.plugins.js';
+import {kitConfig} from './kit.config.js';
 
 let FIRST_COMMIT: string | undefined;
 try {
@@ -29,10 +30,10 @@ export default defineConfig({
 		// there for why a descendant editing this one buys a merge conflict
 		// forever.
 		...extraPlugins(),
-		sveltekit(),
+		// SvelteKit's own options are in `kit.config.ts`, for the same reason.
+		sveltekit(kitConfig),
 	],
 	build: {
-		emptyOutDir: true,
 		minify: true, // shrink chunks so large files don't stall on slow /
 		// throttled connections (an unminified single bundle hung under
 		// Chrome's request-level throttling)
