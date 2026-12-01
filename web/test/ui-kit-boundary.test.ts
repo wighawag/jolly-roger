@@ -86,7 +86,7 @@ describe('ui kit boundary', () => {
 			false,
 		);
 		expect(
-			bypassesUiAlias(`// see $lib/shadcn/ui/dialog/dialog-content.svelte`),
+			bypassesUiAlias(`// see #lib/shadcn/ui/dialog/dialog-content.svelte`),
 		).toBe(false);
 		expect(
 			bypassesUiAlias(
@@ -95,11 +95,11 @@ describe('ui kit boundary', () => {
 		).toBe(false);
 	});
 
-	it('keeps $lib/shadcn out of core/, except for known debt', () => {
+	it('keeps #lib/shadcn out of core/, except for known debt', () => {
 		const unexpected = offenders.filter((path) => !(path in KNOWN_LEAKS));
 		expect(
 			unexpected,
-			`these import $lib/shadcn from core/. Import the same thing from $ui ` +
+			`these import #lib/shadcn from core/. Import the same thing from #ui ` +
 				`(and use core/ui/button rather than a kit Button), so that ` +
 				`repointing the alias repaints them too. See ` +
 				`src/lib/core/ui/README.md.`,
@@ -112,7 +112,7 @@ describe('ui kit boundary', () => {
 		);
 		expect(
 			fixed,
-			`these no longer import $lib/shadcn, so remove them from KNOWN_LEAKS`,
+			`these no longer import #lib/shadcn, so remove them from KNOWN_LEAKS`,
 		).toEqual([]);
 	});
 });
