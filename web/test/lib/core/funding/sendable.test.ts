@@ -1,5 +1,9 @@
 import {describe, it, expect, vi} from 'vitest';
-import {feePerGas, readSendable, type BalanceReader} from '#lib/core/funding/index.js';
+import {
+	feePerGas,
+	readSendable,
+	type BalanceReader,
+} from '#lib/core/funding/index.js';
 
 /**
  * Nothing on this branch imports `core/funding`; see the header of

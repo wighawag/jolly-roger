@@ -60,9 +60,9 @@ describe('core/ui/faucet', () => {
 		expect(files.length).toBeGreaterThan(0);
 	});
 
-	it('imports neither $env nor the deployments store', () => {
+	it('imports neither the environment nor the deployments store', () => {
 		const offenders = files.filter((name) =>
-			/from\s+['"](\$env\/|\$lib\/deployments-store)/.test(
+			/from\s+['"](\$env\/|\$app\/env|[^'"]*kit\/env|[^'"]*deployments-store)/.test(
 				readFileSync(join(dir, name), 'utf8'),
 			),
 		);

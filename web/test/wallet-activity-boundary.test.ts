@@ -73,7 +73,7 @@ function sourceFiles(): string[] {
  */
 function importedFrom(source: string, module: string): string[] {
 	const names: string[] = [];
-	const quoted = `['"][^'"]*${module}['"]`;
+	const quoted = `['"][^'"]*${module}(?:\\.[jt]s)?['"]`;
 
 	if (
 		new RegExp(`import\\s+\\*\\s+as\\s+\\w+\\s+from\\s*${quoted}`).test(source)
