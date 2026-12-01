@@ -21,11 +21,11 @@ import {
 	type NotificationsState,
 	type NotifiedAccount,
 	type PushServiceWorker,
-} from '$lib/push/notifications.js';
+} from '#lib/push/notifications.js';
 import {
 	greetingTriggers,
 	NEW_GREETING,
-} from '$lib/onchain/notifier/greetings.js';
+} from '#lib/onchain/notifier/greetings.js';
 import {
 	deriveKeySet,
 	originPublicKeyPublicationMessage,

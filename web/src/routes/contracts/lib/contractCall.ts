@@ -4,15 +4,15 @@ import type {
 	UnderlyingEthereumProvider,
 } from '@etherplay/connect';
 import {get} from 'svelte/store';
-import type {BalanceCheckStore} from '$lib/core/transaction/balance-check-store';
-import type {ExecutorStore} from '$lib/core/connection/executor';
-import type {BalanceStore} from '$lib/core/connection/balance';
+import type {BalanceCheckStore} from '#lib/core/transaction/balance-check-store.js';
+import type {ExecutorStore} from '#lib/core/connection/executor.js';
+import type {BalanceStore} from '#lib/core/connection/balance.js';
 import {
 	InsufficientFundsError,
 	isStoppedWaitingError,
-} from '$lib/core/transaction';
-import {isUserRejectionError} from '$lib/core/transaction/user-rejection';
-import {connectionRefusal, isUserDecision} from '$lib/core/connection/refusal';
+} from '#lib/core/transaction/index.js';
+import {isUserRejectionError} from '#lib/core/transaction/user-rejection.js';
+import {connectionRefusal, isUserDecision} from '#lib/core/connection/refusal.js';
 import {convertInputValues} from './utils';
 
 // The read needs no wallet, so it lives in a module of its own that copies

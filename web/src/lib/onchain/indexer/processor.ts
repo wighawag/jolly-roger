@@ -6,7 +6,7 @@
  * which is what an indexer is for (the service-layers spec's worked example).
  *
  * This file is the APP's, as every app's indexer logic is its own
- * (`$lib/indexer` hosts it, see `README.indexer.md`); a descendant that drops
+ * (`#lib/indexer` hosts it, see `README.indexer.md`); a descendant that drops
  * the greetings drops this folder with them.
  *
  * `MessageChanged(user, message)` is emitted once per `setMessage`, so one
@@ -17,7 +17,7 @@ import {
 	declareEntities,
 	type EntityProcessor,
 } from '@etherfold/processor-entities';
-import type deployments from '$lib/deployments';
+import type deployments from '#lib/deployments';
 
 /** The ABI the handlers are typed against: a TYPE only, so the worker carries no address. */
 export type GreetingsRegistryABI =

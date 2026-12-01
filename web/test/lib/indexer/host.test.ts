@@ -1,5 +1,5 @@
 import {describe, expect, it} from 'vitest';
-import {appRoot} from '$lib/indexer/host';
+import {appRoot} from '#lib/indexer/host.js';
 
 describe("a worker's app root", () => {
 	it('is where a built worker lives, under any path', () => {

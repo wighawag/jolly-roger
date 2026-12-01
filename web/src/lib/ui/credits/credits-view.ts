@@ -1,13 +1,13 @@
 import {derived, type Readable} from 'svelte/store';
 import type {Connection, UnderlyingEthereumProvider} from '@etherplay/connect';
-import {formatBalance} from '$lib/core/utils/format/balance';
+import {formatBalance} from '#lib/core/utils/format/balance.js';
 import {
 	formatCredits,
 	toCredits,
 	type CreditsConfig,
-} from '$lib/core/connection/credits';
-import type {BalanceValue} from '$lib/core/connection/balance';
-import type {Context} from '$lib/context/types';
+} from '#lib/core/connection/credits.js';
+import type {BalanceValue} from '#lib/core/connection/balance.js';
+import type {Context} from '#lib/context/types.js';
 import type {FundingPurpose} from './funding-purpose';
 
 /** Who the signer is, and which account it belongs to. */

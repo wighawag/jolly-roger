@@ -2,7 +2,7 @@
 // uint/int as a bigint, and plain stringify THROWS on one - inside the catch
 // below, so the failure was silent: any call with a numeric argument simply
 // came back undecoded, which looks like an ABI mismatch and is not.
-import {toPlainJson} from '$lib/core/utils/format/json';
+import {toPlainJson} from '#lib/core/utils/format/json.js';
 import type {
 	Abi,
 	AbiParameter,

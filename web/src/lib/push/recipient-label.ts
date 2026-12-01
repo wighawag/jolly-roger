@@ -4,7 +4,7 @@
  * A device can receive pushes for an account other than the one signed in:
  * with one account per device (F21) until the user switches the device, and
  * always in an app that keeps several accounts per device. A greeting's push
- * names its recipient (`data.account`, `$lib/onchain/notifier/greetings.ts`),
+ * names its recipient (`data.account`, `#lib/onchain/notifier/greetings.js`),
  * so when the page is focused (the worker posts the push to it, and it shows
  * in the app's own notifications) this says whom it is for: "For another
  * account (0x1234...abcd): ..." when signed in as someone else, "For
@@ -15,22 +15,22 @@
  * NODE-LOCAL, NOT A ROOT HOOK (the human's choice): the root's service worker
  * module turns a posted push into an in-app notification without its data, so
  * this listens to the same worker messages FIRST (it is installed when
- * `$lib/index.ts` loads, the root's listener on `DOMContentLoaded`), keeps the
+ * `#lib/index.js` loads, the root's listener on `DOMContentLoaded`), keeps the
  * recipient of the latest posted push, and the notifications service handed to
  * the root's `createServiceWorker` labels the notification that matches it.
  * A notification the OS shows while the app is not focused is not labelled:
  * the worker does not know who is signed in.
  *
  * The signed-in account is the app context's (`follow`, from
- * `$lib/context/app.ts`): process-scoped like the worker registration it
+ * `#lib/context/app.js`): process-scoped like the worker registration it
  * listens to, it only holds the address the context gives it.
  */
 import type {Readable} from 'svelte/store';
 import type {
 	NotificationsService,
 	NotificationToAdd,
-} from '$lib/core/notifications';
-import {truncateHex} from '$lib/core/utils/format/hex';
+} from '#lib/core/notifications/index.js';
+import {truncateHex} from '#lib/core/utils/format/hex.js';
 
 type Posted = {title?: string; body?: string; account: string};
 

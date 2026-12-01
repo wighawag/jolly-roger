@@ -3,11 +3,11 @@ import {
 	defineContentOverlay,
 	definePromptOverlay,
 	type OverlayState,
-} from '$lib/core/ui/overlay';
+} from '#lib/core/ui/overlay/index.js';
 import type {
 	MultiAccountDataStore,
 	OnchainOperation,
-} from '$lib/account/AccountData';
+} from '#lib/account/AccountData.js';
 
 /**
  * The operation inspector, and the three questions it can ask.

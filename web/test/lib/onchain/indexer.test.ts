@@ -11,16 +11,16 @@ import {
 } from '@etherfold/processor-entities';
 import {deployInProcess} from 'jolly-roger-contracts/utils/in-process-chain.js';
 import {indexInProcess} from 'jolly-roger-contracts/utils/indexer.js';
-import {greetingsProcessor} from '$lib/onchain/indexer/processor';
-import {readCounts} from '$lib/onchain/indexer/queries';
+import {greetingsProcessor} from '#lib/onchain/indexer/processor.js';
+import {readCounts} from '#lib/onchain/indexer/queries.js';
 import {
 	indexingSource,
 	STREAM_FINALITY,
 	type ContractsInfo,
-} from '$lib/onchain/indexer/source';
-import {createGreetingCounts, withCounts} from '$lib/onchain/indexer/counts';
-import type {IndexedValue} from '$lib/indexer/indexed';
-import type {GreetingCounts} from '$lib/onchain/indexer/queries';
+} from '#lib/onchain/indexer/source.js';
+import {createGreetingCounts, withCounts} from '#lib/onchain/indexer/counts.js';
+import type {IndexedValue} from '#lib/indexer/indexed.js';
+import type {GreetingCounts} from '#lib/onchain/indexer/queries.js';
 
 /**
  * THE GREETINGS' INDEXER, held to the contract: two accounts send three

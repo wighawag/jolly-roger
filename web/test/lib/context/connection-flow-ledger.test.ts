@@ -5,7 +5,7 @@ import {fileURLToPath} from 'node:url';
 import {
 	createWalletActivity,
 	inertActivityLedger,
-} from '$lib/core/connection/wallet-activity';
+} from '#lib/core/connection/wallet-activity.js';
 
 /**
  * THE LEDGER BELONGS TO THE CONNECTION THAT SENDS.

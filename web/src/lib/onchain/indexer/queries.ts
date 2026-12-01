@@ -1,7 +1,7 @@
 /**
  * THE QUESTION THE APP ASKS of the greetings' indexed state, as GraphQL over
  * the schema etherfold builds from `./processor.ts`'s entities: one PART,
- * `counts`, every account's greeting count, for `$lib/indexer`'s follower.
+ * `counts`, every account's greeting count, for `#lib/indexer`'s follower.
  */
 import {
 	StateQueryError,
@@ -9,7 +9,7 @@ import {
 	type Execute,
 	type StateFollowerSpec,
 	type StateRead,
-} from '$lib/indexer/follower';
+} from '#lib/indexer/follower.js';
 
 /** What the indexed state holds: each account's greeting count, keyed lower-case. */
 export type GreetingCounts = {counts: ReadonlyMap<string, number>};
@@ -86,7 +86,7 @@ export async function readCounts(
 	};
 }
 
-/** The counts, for `$lib/indexer`'s follower. No part depends on who reads. */
+/** The counts, for `#lib/indexer`'s follower. No part depends on who reads. */
 export const countsFollower: StateFollowerSpec<Part, GreetingCounts> = {
 	parts: ['counts'],
 	partOf: {greeter: 'counts'},

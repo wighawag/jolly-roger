@@ -1,6 +1,6 @@
 import {describe, it, expect, vi, afterEach} from 'vitest';
 import {get} from 'svelte/store';
-import {TARGET_STEP} from '$lib/core/connection/mode';
+import {TARGET_STEP} from '#lib/core/connection/mode.js';
 
 // The two fatal reasons differ in WHEN they are raised, and that timing is
 // forced by hydration (ADR-0002):
@@ -18,7 +18,7 @@ afterEach(() => {
 	vi.resetModules();
 	vi.unstubAllGlobals();
 	vi.doUnmock('$env/static/public');
-	vi.doUnmock('$lib');
+	vi.doUnmock('#lib');
 });
 
 // Each case re-imports the context module (and with it the whole app barrel)
@@ -62,7 +62,7 @@ async function loadContextWith(env: Record<string, string>) {
 		PUBLIC_FAUCET_API: '',
 		...env,
 	}));
-	return (await import('$lib/context/index')).createContext;
+	return (await import('#lib/context/index.js')).createContext;
 }
 
 describe('fatal', () => {
@@ -121,8 +121,8 @@ describe('fatal', () => {
 		async () => {
 			vi.resetModules();
 			// `?burner=true` that cannot be honoured: no node URL to point it at.
-			vi.doMock('$lib', async () => ({
-				...(await vi.importActual<Record<string, unknown>>('$lib')),
+			vi.doMock('#lib', async () => ({
+				...(await vi.importActual<Record<string, unknown>>('#lib')),
 				burnerOverride: true,
 			}));
 			const createContext = await loadContextWith({});

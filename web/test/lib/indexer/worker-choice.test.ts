@@ -4,7 +4,7 @@ import {
 	deleteWorldIndex,
 	indexerWorkerFor,
 	worldIndexDatabasePrefix,
-} from '$lib/indexer/worker-choice';
+} from '#lib/indexer/worker-choice.js';
 
 /**
  * Which chains are a world is the APP's to say (`indexerWorkerFor`'s

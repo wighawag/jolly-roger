@@ -1,6 +1,6 @@
 import {describe, it, expect} from 'vitest';
-import {deriveDelegationRow} from '$lib/ui/delegation/delegation-view';
-import {isRegistered} from '$lib/onchain/delegation';
+import {deriveDelegationRow} from '#lib/ui/delegation/delegation-view.js';
+import {isRegistered} from '#lib/onchain/delegation.js';
 
 const OWNER = '0x00000000000000000000000000000000000000dD' as const;
 const SIGNER = '0x00000000000000000000000000000000000000aA' as const;

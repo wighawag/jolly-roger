@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { cn } from "$lib/shadcn/utils.js";
+	import { cn } from "#lib/shadcn/utils.js";
 	import Loader2Icon from "@lucide/svelte/icons/loader-2";
 	import type { ComponentProps } from "svelte";
 
