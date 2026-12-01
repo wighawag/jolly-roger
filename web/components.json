@@ -5,11 +5,11 @@
 		"baseColor": "neutral"
 	},
 	"aliases": {
-		"components": "$lib/shadcn",
-		"utils": "$lib/shadcn/utils",
-		"ui": "$lib/shadcn/ui",
-		"hooks": "$lib/shadcn/hooks",
-		"lib": "$lib"
+		"components": "#lib/shadcn",
+		"utils": "#lib/shadcn/utils",
+		"ui": "#lib/shadcn/ui",
+		"hooks": "#lib/shadcn/hooks",
+		"lib": "#lib"
 	},
 	"typescript": true,
 	"registry": "https://shadcn-svelte.com/registry"

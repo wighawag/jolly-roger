@@ -62,7 +62,7 @@ export type TxObserverDebugStore = Readable<TxObserverDebugState>;
 /**
  * The app context: the framework's members, and the app's.
  *
- * The app's half is `AppMembers` from `#app-specific` (see svelte.config.js), so
+ * The app's half is `AppMembers` from `#app-specific` (see web/package.json), so
  * this file names no app type: a framework file reading `Context` compiles
  * against whichever app the alias points at, and the app's own code still sees
  * its members fully typed. It used to name the greeting demo's two stores here,
