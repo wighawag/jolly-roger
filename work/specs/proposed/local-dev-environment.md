@@ -307,7 +307,7 @@ Tests: a held transaction and the history survive a node restart with the same i
 
 ### rocketh: its own spec
 
-`wighawag/rocketh`, `work/specs/proposed/dev-chain-named-after-the-project.md`: on a dev run with an in-range id, the export names the chain after the project, default `<root package name> (dev)`. It builds on the decided F32 spec, which this spec needs in full for persistent mode (today rocketh 0.26.4 warns on an in-range id, exports the name `unknown` with an EMPTY RPC list, and throws when records meet another id; research R3.4).
+`wighawag/rocketh`, `work/specs/proposed/dev-chain-named-after-the-project.md`: on a dev run with an in-range id, the export names the chain after the project. As built (decided by the human on 2026-12-01 at rocketh LD7's gates h_a8H6lSCA and h_K06q52-z, reported by `worker/local-dev/ld7`): `rocketh-export` gets ONLY a `--dev-chain-name <name>` option (`devChainName`), the whole name used as written, applied only to a dev folder with an in-range id, refused when empty; rocketh reads no `package.json` and invents no default (ADR 0020 unchanged). The jolly-roger export step (the F32 spec's decision 4) reads the root `package.json` name and passes `--dev-chain-name "<name> (dev)"`. It builds on the decided F32 spec, which this spec needs in full for persistent mode (today rocketh 0.26.4 warns on an in-range id, exports the name `unknown` with an EMPTY RPC list, and throws when records meet another id; research R3.4).
 
 ### The tool and its Ethereum preset: section "Part 2" above
 
@@ -321,7 +321,7 @@ Tests: a held transaction and the history survive a node restart with the same i
 - Its rocketh dependency is this spec's too: a stored per-checkout id is an in-range id, so rocketh's dev-run rule, the `chains[31337]` bucket, the move-aside to `.previous` and the export's per-id URL all apply unchanged.
 - Its "one RPC URL per chain id" requirement (`?chainId=<id>` for an in-range id) still applies in persistent mode: after `localup reset` the SAME ports serve a NEW id, and MetaMask refuses a second network on an identical URL. Per-checkout ports make URLs distinct between checkouts; the query makes them distinct between a checkout's successive chains. When the gateway arrives (decision 5), `/<chainId>` replaces the query for gateway URLs.
 - Its decision 7(c) ("a persistent dev chain ... not (c) now") is superseded by this spec as an OPT-IN; its 7(a) (the genesis-change warning, first, default-on) is unchanged and still comes first.
-- Its decision 4 (the exported name carries the start time, a jolly-roger export step) composes with the rocketh companion: rocketh gives `<project> (dev)`, the jolly-roger step appends the id's time, e.g. `jolly-roger (dev) 11-30 22:34`, which also tells two checkouts of one project apart in the wallet.
+- Its decision 4 (the exported name carries the start time, a jolly-roger export step) composes with the rocketh companion: the jolly-roger step passes `<project> (dev)` to rocketh's `--dev-chain-name` (rocketh reads no `package.json`, see "rocketh: its own spec") and appends the id's time, e.g. `jolly-roger (dev) 11-30 22:34`, which also tells two checkouts of one project apart in the wallet.
 
 ## Order of steps
 
