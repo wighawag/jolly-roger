@@ -110,11 +110,36 @@ describe('rewrite', () => {
 			`import {page} from '$app/state';`,
 			`import {x} from '$libs/thing';`,
 			`import {y} from '$uikit';`,
-			`a $lib outside quotes`,
+			`a regex's \\$lib/shadcn and a word$lib`,
 			`import {z} from '$app-specific/sub';`,
 		].join('\n');
 		expect(rewrite(untouched, exists)).toEqual({
 			content: untouched,
+			unresolved: [],
+		});
+	});
+
+	it('rewrites the aliases written bare, in prose and mid-string', () => {
+		const isDirectory = (alias: string, subpath: string) =>
+			alias === '$lib' && subpath === 'shadcn';
+		expect(
+			rewrite(
+				[
+					'it(`keeps $lib/shadcn out of core/`, () => {});',
+					'`these import $lib/shadcn from core/. Import it from $ui instead`',
+					'// see $lib/kit/paths.',
+					'(and $lib, with $ui/button, or $app-specific)',
+				].join('\n'),
+				exists,
+				isDirectory,
+			),
+		).toEqual({
+			content: [
+				'it(`keeps #lib/shadcn out of core/`, () => {});',
+				'`these import #lib/shadcn from core/. Import it from #ui instead`',
+				'// see #lib/kit/paths.ts.',
+				'(and #lib, with #ui/button/index.ts, or #app-specific)',
+			].join('\n'),
 			unresolved: [],
 		});
 	});

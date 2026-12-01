@@ -25,6 +25,8 @@
  * specifier starting with one of the aliases, directly after a quote or a
  * backtick and ending at the next one. So imports, `import()` and prose in
  * backticks are all rewritten, which keeps the docs saying what the code does.
+ * Then, beyond `sv`, the same aliases written bare (in prose, or mid-string in
+ * a message), so no text is left naming a specifier that no longer resolves.
  * A subpath with no extension gets the one of the file that exists, tried in
  * `sv`'s order (`.ts`, `.js`, `/index.ts`, `/index.js`); a subpath ending in
  * `.js` whose file is `.ts` is given `.ts`, since an app's sources are `.ts`
@@ -33,7 +35,8 @@
  * naming a directory (in prose: `$lib/kit`, `$lib/core/`) is kept as it is.
  *
  * Only files git tracks under `web/` with `.ts`, `.js`, `.svelte` or `.md` are
- * read (so never `node_modules`, a build or a generated file). A file
+ * read (so never `node_modules`, a build or a generated file), but for
+ * `web/svelte.config.js`, whose `alias` keys are names the merge deletes. A file
  * containing `@subpath-imports-ignore-file` is skipped: the test of this
  * script, whose fixtures are the old specifiers on purpose. Running it twice
  * changes nothing the second time.
@@ -48,13 +51,13 @@
  * `--target '$ui=web/src/lib/conquest-repaint'`. It prints each file it
  * rewrote (or would) and each specifier it could not resolve, and exits 0.
  */
-import { execFileSync } from "node:child_process";
-import { existsSync, readFileSync, statSync, writeFileSync } from "node:fs";
-import { join, resolve } from "node:path";
-import { fileURLToPath } from "node:url";
+import {execFileSync} from 'node:child_process';
+import {existsSync, readFileSync, statSync, writeFileSync} from 'node:fs';
+import {join, resolve} from 'node:path';
+import {fileURLToPath} from 'node:url';
 
 /** The marker that keeps a file out of the rewrite. */
-export const IGNORE_MARKER = "@subpath-imports-ignore-file";
+export const IGNORE_MARKER = '@subpath-imports-ignore-file';
 
 /**
  * The aliases, each with the subpath import it becomes and whether it takes a
@@ -62,19 +65,19 @@ export const IGNORE_MARKER = "@subpath-imports-ignore-file";
  * @type {ReadonlyArray<{from: string, to: string, subpaths: boolean}>}
  */
 export const ALIASES = [
-  { from: "$lib", to: "#lib", subpaths: true },
-  { from: "$ui", to: "#ui", subpaths: true },
-  { from: "$app-specific", to: "#app-specific", subpaths: false },
+	{from: '$lib', to: '#lib', subpaths: true},
+	{from: '$ui', to: '#ui', subpaths: true},
+	{from: '$app-specific', to: '#app-specific', subpaths: false},
 ];
 
 /** The directories the aliases point at, relative to the repo's root. */
 export const DEFAULT_TARGETS = {
-  $lib: "web/src/lib",
-  $ui: "web/src/lib/shadcn/ui",
+	$lib: 'web/src/lib',
+	$ui: 'web/src/lib/shadcn/ui',
 };
 
 /** Tried in this order on a subpath with no extension, as `sv` does. */
-const ENDINGS = [".ts", ".js", "/index.ts", "/index.js"];
+const ENDINGS = ['.ts', '.js', '/index.ts', '/index.js'];
 
 const EXTENSIONS = /\.(ts|js|svelte|md)$/;
 
@@ -85,7 +88,20 @@ const EXTENSIONS = /\.(ts|js|svelte|md)$/;
  * longer (`$uix`), hence the explicit end: a slash or the closing quote.
  */
 const SPECIFIER =
-  /(?<=['"`])(\$lib|\$ui|\$app-specific)(?:\/([^'"`\s]*))?(?=['"`])/g;
+	/(?<=['"`])(\$lib|\$ui|\$app-specific)(?:\/([^'"`\s]*))?(?=['"`])/g;
+
+/**
+ * The same alias written bare, in prose or inside a longer string (`these
+ * import $lib/shadcn from core/`, `// see $lib/kit/paths.ts.`), which `sv`
+ * leaves and which would then tell a reader the old specifier. Not after a
+ * word character, a backslash (a regex's `\$lib`), `$`, `#`, a quote (the rule
+ * above), `/`, `.` or `-`; its subpath is path characters ending in one that
+ * cannot be sentence punctuation, so a trailing `.` or `,` stays outside. Not
+ * before a `:`, which makes it an object key (`$ui: 'src/lib/...'` in a config
+ * shown in prose), not a specifier.
+ */
+const BARE =
+	/(?<![\w\\$#'"`/.-])(\$lib|\$ui|\$app-specific)(?:\/([\w.*@[\]/-]*[\w*\]/]))?(?![\w:-])/g;
 
 /**
  * The specifier a subpath becomes: its extension made the existing file's.
@@ -94,18 +110,16 @@ const SPECIFIER =
  * @returns {string | undefined} the subpath to write, or undefined if no file matches
  */
 export function withExtension(subpath, exists) {
-  if (/\.(ts|js|svelte|json|css|svg|png)$/.test(subpath) && exists(subpath)) {
-    return subpath;
-  }
-  if (subpath.endsWith(".js")) {
-    const ts = subpath.slice(0, -".js".length) + ".ts";
-    if (exists(ts)) return ts;
-    return undefined;
-  }
-  for (const ending of ENDINGS) {
-    if (exists(subpath + ending)) return subpath + ending;
-  }
-  return undefined;
+	if (exists(subpath)) return subpath;
+	if (subpath.endsWith('.js')) {
+		const ts = subpath.slice(0, -'.js'.length) + '.ts';
+		if (exists(ts)) return ts;
+		return undefined;
+	}
+	for (const ending of ENDINGS) {
+		if (exists(subpath + ending)) return subpath + ending;
+	}
+	return undefined;
 }
 
 /**
@@ -116,29 +130,26 @@ export function withExtension(subpath, exists) {
  * @returns {{content: string, unresolved: string[]}}
  */
 export function rewrite(content, exists, isDirectory = () => false) {
-  /** @type {string[]} */
-  const unresolved = [];
-  const out = content.replace(
-    SPECIFIER,
-    /** @param {string} match @param {string} alias @param {string | undefined} subpath */
-    (match, alias, subpath) => {
-      const spec = ALIASES.find((a) => a.from === alias);
-      if (!spec) return match;
-      if (subpath === undefined) return spec.to;
-      if (!spec.subpaths) return match; // `$app-specific/x` is not this tree's
-      // a directory, named in prose (`$lib/core/`): there is no file to find
-      if (subpath === "" || subpath.endsWith("/"))
-        return `${spec.to}/${subpath}`;
-      const resolved = withExtension(subpath, (p) => exists(alias, p));
-      if (resolved === undefined) {
-        // a directory with no index, named in prose (`$lib/kit`)
-        if (!isDirectory(alias, subpath)) unresolved.push(match);
-        return `${spec.to}/${subpath}`;
-      }
-      return `${spec.to}/${resolved}`;
-    },
-  );
-  return { content: out, unresolved };
+	/** @type {string[]} */
+	const unresolved = [];
+	/** @param {string} match @param {string} alias @param {string | undefined} subpath */
+	const replace = (match, alias, subpath) => {
+		const spec = ALIASES.find((a) => a.from === alias);
+		if (!spec) return match;
+		if (subpath === undefined) return spec.to;
+		if (!spec.subpaths) return match; // `$app-specific/x` is not this tree's
+		// a directory, named in prose (`$lib/core/`): there is no file to find
+		if (subpath === '' || subpath.endsWith('/')) return `${spec.to}/${subpath}`;
+		const resolved = withExtension(subpath, (p) => exists(alias, p));
+		if (resolved === undefined) {
+			// a directory with no index, named in prose (`$lib/kit`)
+			if (!isDirectory(alias, subpath)) unresolved.push(match);
+			return `${spec.to}/${subpath}`;
+		}
+		return `${spec.to}/${resolved}`;
+	};
+	const out = content.replace(SPECIFIER, replace).replace(BARE, replace);
+	return {content: out, unresolved};
 }
 
 /**
@@ -148,81 +159,84 @@ export function rewrite(content, exists, isDirectory = () => false) {
  * @returns {{changed: string[], unresolved: Array<{file: string, specifier: string}>}}
  */
 export function rewriteRepo(root, options = {}) {
-  const targets = { ...DEFAULT_TARGETS, ...(options.targets ?? {}) };
-  const files = execFileSync("git", ["ls-files", "-z", "--", "web"], {
-    cwd: root,
-    encoding: "utf8",
-  })
-    .split("\0")
-    .filter((f) => EXTENSIONS.test(f));
-  /** @param {string} alias @param {string} subpath */
-  const exists = (alias, subpath) => {
-    const dir = /** @type {Record<string, string>} */ (targets)[alias];
-    if (!dir) return false;
-    const path = join(root, dir, subpath);
-    return existsSync(path) && statSync(path).isFile();
-  };
-  /** @param {string} alias @param {string} subpath */
-  const isDirectory = (alias, subpath) => {
-    const dir = /** @type {Record<string, string>} */ (targets)[alias];
-    if (!dir) return false;
-    const path = join(root, dir, subpath);
-    return existsSync(path) && statSync(path).isDirectory();
-  };
-  /** @type {string[]} */
-  const changed = [];
-  /** @type {Array<{file: string, specifier: string}>} */
-  const unresolved = [];
-  for (const file of files) {
-    const path = join(root, file);
-    if (!existsSync(path)) continue; // deleted in the working tree
-    const before = readFileSync(path, "utf8");
-    if (before.includes(IGNORE_MARKER)) continue;
-    const after = rewrite(before, exists, isDirectory);
-    for (const specifier of after.unresolved)
-      unresolved.push({ file, specifier });
-    if (after.content !== before) {
-      changed.push(file);
-      if (!options.dryRun) writeFileSync(path, after.content);
-    }
-  }
-  return { changed, unresolved };
+	const targets = {...DEFAULT_TARGETS, ...(options.targets ?? {})};
+	const files = execFileSync('git', ['ls-files', '-z', '--', 'web'], {
+		cwd: root,
+		encoding: 'utf8',
+	})
+		.split('\0')
+		.filter((f) => EXTENSIONS.test(f));
+	/** @param {string} alias @param {string} subpath */
+	const exists = (alias, subpath) => {
+		const dir = /** @type {Record<string, string>} */ (targets)[alias];
+		if (!dir) return false;
+		const path = join(root, dir, subpath);
+		return existsSync(path) && statSync(path).isFile();
+	};
+	/** @param {string} alias @param {string} subpath */
+	const isDirectory = (alias, subpath) => {
+		const dir = /** @type {Record<string, string>} */ (targets)[alias];
+		if (!dir) return false;
+		const path = join(root, dir, subpath);
+		return existsSync(path) && statSync(path).isDirectory();
+	};
+	/** @type {string[]} */
+	const changed = [];
+	/** @type {Array<{file: string, specifier: string}>} */
+	const unresolved = [];
+	for (const file of files) {
+		const path = join(root, file);
+		if (!existsSync(path)) continue; // deleted in the working tree
+		const before = readFileSync(path, 'utf8');
+		if (before.includes(IGNORE_MARKER)) continue;
+		// SvelteKit 2's config, whose `alias` keys are names, not specifiers:
+		// SvelteKit 3 has no such file, and the merge of the stem's deletes it
+		if (file === 'web/svelte.config.js') continue;
+		const after = rewrite(before, exists, isDirectory);
+		for (const specifier of after.unresolved)
+			unresolved.push({file, specifier});
+		if (after.content !== before) {
+			changed.push(file);
+			if (!options.dryRun) writeFileSync(path, after.content);
+		}
+	}
+	return {changed, unresolved};
 }
 
 /** @param {string[]} argv */
 function parseArgs(argv) {
-  /** @type {Record<string, string>} */
-  const targets = {};
-  let dryRun = false;
-  for (let i = 0; i < argv.length; i++) {
-    const arg = argv[i];
-    if (arg === "--dry-run") dryRun = true;
-    else if (arg === "--target") {
-      const value = argv[++i] ?? "";
-      const at = value.indexOf("=");
-      if (at <= 0)
-        throw new Error(`--target wants <alias>=<dir>, got "${value}"`);
-      targets[value.slice(0, at)] = value.slice(at + 1);
-    } else throw new Error(`unknown argument "${arg}"`);
-  }
-  return { dryRun, targets };
+	/** @type {Record<string, string>} */
+	const targets = {};
+	let dryRun = false;
+	for (let i = 0; i < argv.length; i++) {
+		const arg = argv[i];
+		if (arg === '--dry-run') dryRun = true;
+		else if (arg === '--target') {
+			const value = argv[++i] ?? '';
+			const at = value.indexOf('=');
+			if (at <= 0)
+				throw new Error(`--target wants <alias>=<dir>, got "${value}"`);
+			targets[value.slice(0, at)] = value.slice(at + 1);
+		} else throw new Error(`unknown argument "${arg}"`);
+	}
+	return {dryRun, targets};
 }
 
 if (
-  process.argv[1] &&
-  resolve(process.argv[1]) === fileURLToPath(import.meta.url)
+	process.argv[1] &&
+	resolve(process.argv[1]) === fileURLToPath(import.meta.url)
 ) {
-  const { dryRun, targets } = parseArgs(process.argv.slice(2));
-  const { changed, unresolved } = rewriteRepo(process.cwd(), {
-    dryRun,
-    targets,
-  });
-  for (const file of changed)
-    console.log(`${dryRun ? "would rewrite" : "rewrote"} ${file}`);
-  for (const { file, specifier } of unresolved) {
-    console.warn(
-      `unresolved ${specifier} in ${file}: no file, left without an extension`,
-    );
-  }
-  console.log(`${changed.length} file(s), ${unresolved.length} unresolved`);
+	const {dryRun, targets} = parseArgs(process.argv.slice(2));
+	const {changed, unresolved} = rewriteRepo(process.cwd(), {
+		dryRun,
+		targets,
+	});
+	for (const file of changed)
+		console.log(`${dryRun ? 'would rewrite' : 'rewrote'} ${file}`);
+	for (const {file, specifier} of unresolved) {
+		console.warn(
+			`unresolved ${specifier} in ${file}: no file, left without an extension`,
+		);
+	}
+	console.log(`${changed.length} file(s), ${unresolved.length} unresolved`);
 }
