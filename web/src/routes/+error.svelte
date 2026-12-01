@@ -1,6 +1,6 @@
 <script lang="ts">
 	import {page} from '$app/state';
-	import {Button} from '$lib/shadcn/ui/button';
+	import {Button} from '#lib/shadcn/ui/button/index.js';
 </script>
 
 <!-- `min-h-full`, not `min-h-screen`: this renders INSIDE the layout's content

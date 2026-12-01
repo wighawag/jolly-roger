@@ -1,5 +1,5 @@
 <script lang="ts">
-	import {getAppContext} from '$lib';
+	import {getAppContext} from '#lib';
 	import {onMount} from 'svelte';
 	import {slide} from 'svelte/transition';
 	import {createTxObserverDebugController} from './tx-observer-debug-controller';

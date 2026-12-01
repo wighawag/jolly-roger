@@ -10,7 +10,7 @@
 	 * `[data-app-navbar]` on a real page, not this file.
 	 */
 	import type {Component} from 'svelte';
-	import SurfaceNavbar from '$lib/ui/navbar/SurfaceNavbar.svelte';
+	import SurfaceNavbar from '#lib/ui/navbar/SurfaceNavbar.svelte';
 
 	const {navbar}: {navbar?: Component} = $props();
 </script>

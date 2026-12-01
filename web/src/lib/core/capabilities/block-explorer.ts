@@ -1,5 +1,5 @@
 import {defineCapability} from './define';
-import type {BlockExplorer} from '$lib/core/utils/ethereum/blockExplorer';
+import type {BlockExplorer} from '#lib/core/utils/ethereum/blockExplorer.js';
 
 /**
  * The block explorer capability: where an address or a transaction links to.
@@ -8,7 +8,7 @@ import type {BlockExplorer} from '$lib/core/utils/ethereum/blockExplorer';
  * without it, and `linkTo="auto"` then resolves to no link (an explicit
  * `internal` still links, since it needs only the route). The app composes
  * its explorer from its chain and its configuration and provides it at the
- * root (jolly-roger: `$lib/index.ts` and routes/+layout.svelte).
+ * root (jolly-roger: `#lib/index.js` and routes/+layout.svelte).
  */
 const blockExplorerCapability =
 	defineCapability<BlockExplorer>('block-explorer');

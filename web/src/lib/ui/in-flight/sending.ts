@@ -1,5 +1,5 @@
 import {derived, readable, type Readable} from 'svelte/store';
-import type {InFlightState} from '$lib/core/transaction/in-flight-store';
+import type {InFlightState} from '#lib/core/transaction/in-flight-store.js';
 
 /**
  * What is being sent RIGHT NOW, for the indicator beside the browser's unload

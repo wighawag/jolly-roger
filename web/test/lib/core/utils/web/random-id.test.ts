@@ -1,5 +1,5 @@
 import {describe, it, expect, vi, afterEach} from 'vitest';
-import {randomId} from '$lib/core/utils/web/random-id';
+import {randomId} from '#lib/core/utils/web/random-id.js';
 
 // The point of this helper is the insecure-context case: a phone reaching the
 // dev server over a plain http LAN address, where `crypto.randomUUID` is not

@@ -1,17 +1,17 @@
 <script lang="ts">
-	import {Badge} from '$lib/shadcn/ui/badge';
+	import {Badge} from '#lib/shadcn/ui/badge/index.js';
 	import ClockIcon from '@lucide/svelte/icons/clock';
 	import CircleCheckIcon from '@lucide/svelte/icons/circle-check';
 	import TriangleAlertIcon from '@lucide/svelte/icons/triangle-alert';
 	import CircleXIcon from '@lucide/svelte/icons/circle-x';
 	import CircleQuestionMarkIcon from '@lucide/svelte/icons/circle-help';
-	import type {OnchainOperation} from '$lib/account/AccountData';
+	import type {OnchainOperation} from '#lib/account/AccountData.js';
 	import type {Readable} from 'svelte/store';
 	import {
 		getOperationName,
 		getOperationStatusInfo,
 		type OperationStatusKind,
-	} from '$lib/view/operation';
+	} from '#lib/view/operation.js';
 
 	interface Props {
 		operationStore: Readable<OnchainOperation | undefined>;

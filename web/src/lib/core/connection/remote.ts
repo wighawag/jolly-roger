@@ -1,4 +1,4 @@
-import {deployments} from '$lib/deployments-store';
+import {deployments} from '#lib/deployments-store.js';
 import {
 	createConnection,
 	type ConnectionStore,

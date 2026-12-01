@@ -1,7 +1,7 @@
 import {describe, it, expect, vi, beforeEach, afterEach} from 'vitest';
 import {get, writable} from 'svelte/store';
-import {createBalanceStore} from '$lib/core/connection/balance';
-import type {AccountStore} from '$lib/core/connection/types';
+import {createBalanceStore} from '#lib/core/connection/balance.js';
+import type {AccountStore} from '#lib/core/connection/types.js';
 import type {PublicClient} from 'viem';
 
 const ADDR_A = '0xaAaAaAaAaAaAaAaAaAaAaAaAaAaAaAaAaAaAaAaA' as const;

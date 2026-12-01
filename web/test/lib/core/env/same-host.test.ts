@@ -3,7 +3,7 @@ import {
 	isSameHostURL,
 	resolveSameHostURL,
 	resolveURLForThisPage,
-} from '$lib/core/env/same-host';
+} from '#lib/core/env/same-host.js';
 
 const page = {protocol: 'http:', hostname: '192.168.1.42'};
 

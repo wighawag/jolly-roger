@@ -12,7 +12,7 @@ import {greetingsProcessor} from './processor';
  */
 export const STREAM_FINALITY = 12;
 
-/** This app's word for its indexer's workers and databases (`$lib/indexer/worker-choice`). */
+/** This app's word for its indexer's workers and databases (`#lib/indexer/worker-choice.js`). */
 export const INDEXER_PREFIX = 'greetings';
 
 type AbiEntry = {readonly type: string; readonly name?: string};

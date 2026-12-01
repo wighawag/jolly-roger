@@ -1,9 +1,9 @@
 import {writable, type Readable} from 'svelte/store';
-import type {Context} from '$lib/context/types';
+import type {Context} from '#lib/context/types.js';
 import {
 	toTransactionIntent,
 	type ProjectableOperation,
-} from '$lib/account/operation-intent';
+} from '#lib/account/operation-intent.js';
 
 export type DebugEvent = {timestamp: number; type: string; data: string};
 
