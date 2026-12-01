@@ -25,8 +25,10 @@
  * specifier starting with one of the aliases, directly after a quote or a
  * backtick and ending at the next one. So imports, `import()` and prose in
  * backticks are all rewritten, which keeps the docs saying what the code does.
- * Then, beyond `sv`, the same aliases written bare (in prose, or mid-string in
- * a message), so no text is left naming a specifier that no longer resolves.
+ * Then, beyond `sv`, the same aliases written bare in PROSE (comments, the
+ * text of strings and template literals, Markdown outside code blocks), so no
+ * text is left naming a specifier that no longer resolves; never in code,
+ * where `$ui` and `$lib` are identifiers (`mapProse`).
  * A subpath with no extension gets the one of the file that exists, tried in
  * `sv`'s order (`.ts`, `.js`, `/index.ts`, `/index.js`); a subpath ending in
  * `.js` whose file is `.ts` is given `.ts`, since an app's sources are `.ts`
@@ -104,6 +106,153 @@ const BARE =
 	/(?<![\w\\$#'"`/.-])(\$lib|\$ui|\$app-specific)(?:\/([\w.*@[\]/-]*[\w*\]/]))?(?![\w:-])/g;
 
 /**
+ * Apply `fn` to the PROSE of `text` only, leaving its code as it is: in
+ * JavaScript and TypeScript the comments and the text of string and template
+ * literals (not a template's `${...}`), in a `.svelte` file the same inside its
+ * `<script>` blocks and the `<!-- -->` comments of its markup, in Markdown
+ * everything outside fenced code blocks.
+ *
+ * WHY. A bare alias is only ever prose: in code, `$ui` and `$lib` are
+ * identifiers (a Svelte store's value is conventionally `$ui`, as in
+ * `ui.subscribe(($ui) => ...)` or a template's `{$ui.x}`), and `#ui` there is a
+ * private name, a syntax error. The scan is a lexer's first pass, not a parser:
+ * a regex literal is recognised by what precedes its `/`, and anything it is
+ * unsure of is treated as code, which this leaves alone.
+ * @param {string} text
+ * @param {'code' | 'svelte' | 'md'} kind
+ * @param {(prose: string) => string} fn
+ * @returns {string}
+ */
+export function mapProse(text, kind, fn) {
+	if (kind === 'md') {
+		return text
+			.split(/(^```[^\n]*\n[\s\S]*?^```[^\n]*$)/m)
+			.map((part, i) => (i % 2 === 1 ? part : fn(part)))
+			.join('');
+	}
+	if (kind === 'svelte') {
+		return text
+			.split(/(<script\b[^>]*>[\s\S]*?<\/script\s*>)/)
+			.map((part, i) => {
+				if (i % 2 === 1) {
+					const open = part.indexOf('>') + 1;
+					const close = part.lastIndexOf('</script');
+					return (
+						part.slice(0, open) +
+						mapProse(part.slice(open, close), 'code', fn) +
+						part.slice(close)
+					);
+				}
+				return part.replace(/<!--[\s\S]*?-->/g, (comment) => fn(comment));
+			})
+			.join('');
+	}
+	let out = '';
+	let i = 0;
+	let start = 0; // where the current code run began
+	/** @type {number[]} brace depths of the `${` that opened each template expression */
+	const templates = [];
+	let depth = 0;
+	/** the last character of code that is not blank: says whether `/` opens a regex */
+	let last = '';
+	const flushCode = (to) => {
+		out += text.slice(start, to);
+	};
+	while (i < text.length) {
+		const c = text[i];
+		const next = text[i + 1];
+		if (c === '/' && next === '/') {
+			flushCode(i);
+			let end = text.indexOf('\n', i);
+			if (end < 0) end = text.length;
+			out += fn(text.slice(i, end));
+			i = start = end;
+			continue;
+		}
+		if (c === '/' && next === '*') {
+			flushCode(i);
+			let end = text.indexOf('*/', i + 2);
+			end = end < 0 ? text.length : end + 2;
+			out += fn(text.slice(i, end));
+			i = start = end;
+			continue;
+		}
+		if (c === '/' && (last === '' || /[(,=:[!&|?{};+\-*%<>~^]/.test(last))) {
+			// a regex literal: skip it whole, as code
+			let j = i + 1;
+			let inClass = false;
+			while (j < text.length && text[j] !== '\n') {
+				if (text[j] === '\\') j++;
+				else if (text[j] === '[') inClass = true;
+				else if (text[j] === ']') inClass = false;
+				else if (text[j] === '/' && !inClass) break;
+				j++;
+			}
+			i = j + 1;
+			last = '/';
+			continue;
+		}
+		if (c === "'" || c === '"' || c === '`') {
+			flushCode(i + 1);
+			let j = i + 1;
+			while (j < text.length && text[j] !== c) {
+				if (text[j] === '\\') j++;
+				else if (c === '`' && text[j] === '$' && text[j + 1] === '{') break;
+				else if (c !== '`' && text[j] === '\n') break;
+				j++;
+			}
+			out += fn(text.slice(i + 1, j));
+			if (c === '`' && text[j] === '$') {
+				templates.push(depth);
+				out += '${';
+				depth++;
+				i = start = j + 2;
+				last = '{';
+				continue;
+			}
+			i = start = j;
+			// the closing quote is code again
+			out += text.slice(j, j + 1);
+			i = start = j + 1;
+			last = c;
+			continue;
+		}
+		if (c === '{') depth++;
+		if (c === '}') {
+			depth--;
+			if (templates.length > 0 && templates[templates.length - 1] === depth) {
+				// back into the template's text
+				templates.pop();
+				flushCode(i + 1);
+				let j = i + 1;
+				while (j < text.length && text[j] !== '`') {
+					if (text[j] === '\\') j++;
+					else if (text[j] === '$' && text[j + 1] === '{') break;
+					j++;
+				}
+				out += fn(text.slice(i + 1, j));
+				if (text[j] === '$') {
+					templates.push(depth);
+					out += '${';
+					depth++;
+					i = start = j + 2;
+					last = '{';
+					continue;
+				}
+				out += text.slice(j, j + 1);
+				i = start = j + 1;
+				last = '`';
+				continue;
+			}
+		}
+		if (!/\s/.test(c)) last = c;
+		i++;
+	}
+	flushCode(text.length);
+	return out;
+}
+
+/**
  * The specifier a subpath becomes: its extension made the existing file's.
  * @param {string} subpath what follows the alias and its slash
  * @param {(subpath: string) => boolean} exists whether `<target>/<subpath>` is a file
@@ -127,9 +276,15 @@ export function withExtension(subpath, exists) {
  * @param {string} content
  * @param {(alias: string, subpath: string) => boolean} exists whether the alias' target has that file
  * @param {(alias: string, subpath: string) => boolean} [isDirectory] whether it has that directory
+ * @param {'code' | 'svelte' | 'md'} [kind] what the content is, which says where its prose is
  * @returns {{content: string, unresolved: string[]}}
  */
-export function rewrite(content, exists, isDirectory = () => false) {
+export function rewrite(
+	content,
+	exists,
+	isDirectory = () => false,
+	kind = 'code',
+) {
 	/** @type {string[]} */
 	const unresolved = [];
 	/** @param {string} match @param {string} alias @param {string | undefined} subpath */
@@ -148,7 +303,9 @@ export function rewrite(content, exists, isDirectory = () => false) {
 		}
 		return `${spec.to}/${resolved}`;
 	};
-	const out = content.replace(SPECIFIER, replace).replace(BARE, replace);
+	const out = mapProse(content.replace(SPECIFIER, replace), kind, (prose) =>
+		prose.replace(BARE, replace),
+	);
 	return {content: out, unresolved};
 }
 
@@ -192,7 +349,12 @@ export function rewriteRepo(root, options = {}) {
 		// SvelteKit 2's config, whose `alias` keys are names, not specifiers:
 		// SvelteKit 3 has no such file, and the merge of the stem's deletes it
 		if (file === 'web/svelte.config.js') continue;
-		const after = rewrite(before, exists, isDirectory);
+		const kind = file.endsWith('.md')
+			? 'md'
+			: file.endsWith('.svelte')
+				? 'svelte'
+				: 'code';
+		const after = rewrite(before, exists, isDirectory, kind);
 		for (const specifier of after.unresolved)
 			unresolved.push({file, specifier});
 		if (after.content !== before) {
