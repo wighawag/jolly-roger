@@ -1,10 +1,10 @@
 <script lang="ts">
-	import * as Modal from '$lib/core/ui/modal/index.js';
-	import {Button} from '$lib/shadcn/ui/button/index.js';
-	import {getAppContext} from '$lib';
+	import * as Modal from '#lib/core/ui/modal/index.js';
+	import {Button} from '#lib/shadcn/ui/button/index.js';
+	import {getAppContext} from '#lib';
 	import {formatGwei} from 'viem';
-	import type {GasPrice} from '$lib/core/connection/gasFee';
-	import type {GasReplacementPolicy} from '$lib/core/connection/gas-replacement';
+	import type {GasPrice} from '#lib/core/connection/gasFee.js';
+	import type {GasReplacementPolicy} from '#lib/core/connection/gas-replacement.js';
 	import {computeGasPricingModel, type GasOption} from './gas-pricing-model';
 
 	interface Props {

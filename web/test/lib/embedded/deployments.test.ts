@@ -4,7 +4,7 @@ import {APP_CONTRACT} from '../app-world';
 import {
 	createEmbeddedDeployments,
 	expectedContractNames,
-} from '$lib/embedded/deployments';
+} from '#lib/embedded/deployments.js';
 
 const record = (address: `0x${string}`) => ({address, abi: [] as const});
 
@@ -67,7 +67,7 @@ describe('the deployment records of the world in the tab', () => {
 
 // ---------------------------------------------------------------------------
 
-import {restoreIsCoherent} from '$lib/embedded';
+import {restoreIsCoherent} from '#lib/embedded/index.js';
 
 describe('whether a restored world is still a world', () => {
 	const chainAt = (blockNumber: number) => ({

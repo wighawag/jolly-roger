@@ -1,14 +1,14 @@
 import {describe, it, expect, afterEach} from 'vitest';
 import {get, type Readable} from 'svelte/store';
 import {mnemonicToAccount} from 'viem/accounts';
-import {startEmbeddedNode} from '$lib/embedded/node';
-import {createEmbeddedDeployments} from '$lib/embedded/deployments';
-import {embeddedConnectionFactory} from '$lib/embedded/world';
+import {startEmbeddedNode} from '#lib/embedded/node.js';
+import {createEmbeddedDeployments} from '#lib/embedded/deployments.js';
+import {embeddedConnectionFactory} from '#lib/embedded/world.js';
 import {
 	announceEmbeddedWallet,
 	type EmbeddedWallet,
-} from '$lib/embedded/wallet';
-import type {EIP1193ProviderLike} from '$lib/embedded/types';
+} from '#lib/embedded/wallet.js';
+import type {EIP1193ProviderLike} from '#lib/embedded/types.js';
 
 // `.svelte.` infix: the `client` project, a real headless chromium, because the
 // burner keeps its mnemonic in localStorage and the connection persists its

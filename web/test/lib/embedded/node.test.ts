@@ -1,7 +1,7 @@
 import {describe, it, expect, afterEach} from 'vitest';
 import {createWalletClient, custom, parseEther, toHex} from 'viem';
 import {privateKeyToAccount} from 'viem/accounts';
-import {startEmbeddedNode, type EmbeddedNode} from '$lib/embedded/node';
+import {startEmbeddedNode, type EmbeddedNode} from '#lib/embedded/node.js';
 
 // No `.svelte.` infix: the `server` project, in node, where webevm's core runs.
 //

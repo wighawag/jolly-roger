@@ -6,20 +6,20 @@ import {
 	type EmbeddedWorld,
 	type EmbeddedWorldSpec,
 	type ProvisionParams,
-} from '$lib/embedded';
-import type {ProvisionResult} from '$lib/embedded/world';
-import {mintChainId, rememberChainId} from '$lib/embedded/chain-id';
-import {startEmbeddedNode} from '$lib/embedded/node';
-import {offlineWorldNode} from '$lib/offline-node';
-import type {Context} from '$lib/context/types';
+} from '#lib/embedded/index.js';
+import type {ProvisionResult} from '#lib/embedded/world.js';
+import {mintChainId, rememberChainId} from '#lib/embedded/chain-id.js';
+import {startEmbeddedNode} from '#lib/embedded/node.js';
+import {offlineWorldNode} from '#lib/offline-node.js';
+import type {Context} from '#lib/context/types.js';
 
 /**
  * AN OFFLINE WORLD'S BOOT, THE HALF EVERY APP'S IS THE SAME: open the world,
  * keep its boot, and connect its wallet.
  *
- * `$lib/embedded` is the mechanism (a chain in the tab, a deploy on it, a
+ * `#lib/embedded/index.js` is the mechanism (a chain in the tab, a deploy on it, a
  * connection to it) and knows nothing of this app's worker or of where a
- * browser remembers its world. `$lib/offline` is the app's composition: WHICH
+ * browser remembers its world. `#lib/offline.js` is the app's composition: WHICH
  * scripts, WHICH accounts, what a player is given. This module is between the
  * two, and it exists because every app built from this template wrote it again:
  * the same opener, the same memo, the same connect, copied into each game's
@@ -111,7 +111,7 @@ export const OFFLINE_CHAIN_TIMING = {averageBlockTimeMs: 1000, finality: 0};
  * chain and persisting the pending transactions are not two decisions.
  *
  * The id is minted once and remembered under `chainIdKey`, because it is what
- * keys everything the player keeps (see `$lib/embedded/chain-id`); on an
+ * keys everything the player keeps (see `#lib/embedded/chain-id.js`); on an
  * incoherent restore a new one is minted and remembered there instead.
  */
 export async function openOfflineWorld(
@@ -150,7 +150,7 @@ async function openAt(
 	// the real node opens the same database: disposed, every request it was
 	// sent settled, and its Worker terminated (`released`). It only reads, so
 	// nothing of it could be saved over the real node's chain anyway; waiting
-	// is what makes that a fact rather than an argument. See `$lib/offline-node`.
+	// is what makes that a fact rather than an argument. See `#lib/offline-node.js`.
 	const db = `offline-world-chain:${chainId}`;
 	const probeNode = offlineWorldNode({db});
 	const probe = await startEmbeddedNode({
@@ -192,7 +192,7 @@ async function openAt(
 			? {expectedContracts: [...deployment.expectedContracts]}
 			: {}),
 		// IN A WORKER whenever there is one, with its IndexedDB persistence built
-		// inside it; on this thread otherwise. See `$lib/offline-node`.
+		// inside it; on this thread otherwise. See `#lib/offline-node.js`.
 		createNode: worldNode.createNode,
 		persistence: worldNode.persistence,
 		deploymentStore,

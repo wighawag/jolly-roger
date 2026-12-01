@@ -2,7 +2,7 @@ import {writable} from 'svelte/store';
 import type {AbiFunction, PublicClient} from 'viem';
 import {getContractFunctions} from '../../../contracts/lib/utils';
 import {findContractByAddress, isContract, type ContractInfo} from '../utils';
-import {deployments} from '$lib/deployments-store';
+import {deployments} from '#lib/deployments-store.js';
 
 export interface AddressDataState {
 	balance: bigint;

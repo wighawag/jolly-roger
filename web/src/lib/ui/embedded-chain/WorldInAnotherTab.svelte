@@ -3,7 +3,7 @@
 	world, and the two ways on from there.
 
 	ONE COPY FOR EVERY WORLD-OWNING ROUTE, which is why it is a component rather
-	than markup in a route. The rule it renders is `$lib/embedded/claim`'s and is
+	than markup in a route. The rule it renders is `#lib/embedded/claim.js`'s and is
 	the same for every app; a copy per route would be the same three states
 	drifting apart one wording at a time.
 
@@ -17,9 +17,9 @@
 	a demo should meet, QA F8). A game whose players know it as a world says so.
 -->
 <script lang="ts">
-	import type {WorldClaim} from '$lib/embedded/claim';
-	import {Button} from '$lib/shadcn/ui/button/index.js';
-	import {Spinner} from '$lib/shadcn/ui/spinner';
+	import type {WorldClaim} from '#lib/embedded/claim.js';
+	import {Button} from '#lib/shadcn/ui/button/index.js';
+	import {Spinner} from '#lib/shadcn/ui/spinner/index.js';
 
 	const {
 		claim,

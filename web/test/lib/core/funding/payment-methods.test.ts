@@ -1,5 +1,5 @@
 import {describe, it, expect} from 'vitest';
-import {availablePaymentMethods, paymentMethods} from '$lib/core/funding';
+import {availablePaymentMethods, paymentMethods} from '#lib/core/funding/index.js';
 
 /**
  * Nothing on this branch imports `core/funding`; see the header of

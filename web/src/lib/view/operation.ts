@@ -1,4 +1,4 @@
-import type {OnchainOperation} from '$lib/account/AccountData';
+import type {OnchainOperation} from '#lib/account/AccountData.js';
 import type {TransactionIntentState} from '@etherkit/tx-observer';
 
 export type BadgeVariant = 'default' | 'secondary' | 'destructive' | 'outline';

@@ -1,14 +1,14 @@
 <script lang="ts">
-	import {getAppContext, params} from '$lib';
-	import ConnectionFlow from '$lib/core/connection/ConnectionFlow.svelte';
-	import {DebugOperations} from '$lib/ui/debug';
-	import {PendingOperationModal} from '$lib/ui/pending-operation';
-	import TxObserverDebugOverlay from '$lib/debug/TxObserverDebugOverlay.svelte';
+	import {getAppContext, params} from '#lib';
+	import ConnectionFlow from '#lib/core/connection/ConnectionFlow.svelte';
+	import {DebugOperations} from '#lib/ui/debug/index.js';
+	import {PendingOperationModal} from '#lib/ui/pending-operation/index.js';
+	import TxObserverDebugOverlay from '#lib/debug/TxObserverDebugOverlay.svelte';
 
-	import InsufficientFundsModal from '$lib/core/transaction/InsufficientFundsModal.svelte';
-	import AccountCannotSendModal from '$lib/core/transaction/AccountCannotSendModal.svelte';
-	import ErrorDetailsModal from '$lib/core/transaction/ErrorDetailsModal.svelte';
-	import InFlightRequestsModal from '$lib/core/transaction/InFlightRequestsModal.svelte';
+	import InsufficientFundsModal from '#lib/core/transaction/InsufficientFundsModal.svelte';
+	import AccountCannotSendModal from '#lib/core/transaction/AccountCannotSendModal.svelte';
+	import ErrorDetailsModal from '#lib/core/transaction/ErrorDetailsModal.svelte';
+	import InFlightRequestsModal from '#lib/core/transaction/InFlightRequestsModal.svelte';
 
 	const {connection, inFlight} = getAppContext();
 </script>

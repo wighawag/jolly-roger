@@ -1,6 +1,6 @@
 import {writable, get as getStore} from 'svelte/store';
-import type {DeploymentsStore, TypedDeployments} from '$lib/deployments-store';
-import buildTimeDeployments from '$lib/deployments';
+import type {DeploymentsStore, TypedDeployments} from '#lib/deployments-store.js';
+import buildTimeDeployments from '#lib/deployments';
 
 /**
  * THE DEPLOYMENT RECORDS OF THE WORLD IN THE TAB, as a `DeploymentsStore`.

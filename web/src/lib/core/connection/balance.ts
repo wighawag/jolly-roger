@@ -1,4 +1,4 @@
-import type {AccountStore} from '$lib/core/connection/types';
+import type {AccountStore} from '#lib/core/connection/types.js';
 import type {PublicClient} from 'viem';
 import {
 	createPollingStore,

@@ -1,4 +1,4 @@
-import {deployments} from '$lib/deployments-store';
+import {deployments} from '#lib/deployments-store.js';
 import {
 	createConnection,
 	type ConnectionStore,
@@ -380,7 +380,7 @@ export function establishRemoteConnection(options: {
 	/**
 	 * The records this connection describes, when they are not the build's:
 	 * the same chain with the game at another address (a table for a fixed
-	 * set of players, `$lib/game/lobby/table`). Defaults to the build's.
+	 * set of players, `#lib/game/lobby/table`). Defaults to the build's.
 	 */
 	deployments?: DeploymentsStore;
 }): EstablishedConnection {
@@ -423,7 +423,7 @@ export function establishRemoteConnection(options: {
  * This is `establishRemoteConnection` with the two world-shaped facts taken
  * out: WHICH chain, and WHICH deployment records. It was extracted for the
  * second implementation of `ConnectionFactory` (an embedded chain, see
- * `$lib/embedded`), and extraction rather than a second copy is the whole
+ * `#lib/embedded/index.js`), and extraction rather than a second copy is the whole
  * point - the fault injection, the two derived stores and the exact shape of
  * `EstablishedConnection` are things every world must get identically, or the
  * app behaves differently depending on which world it is pointed at.

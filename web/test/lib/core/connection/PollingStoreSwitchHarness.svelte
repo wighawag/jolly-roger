@@ -1,5 +1,5 @@
 <script lang="ts">
-	import type {PollingStore} from '$lib/core/connection/polling-store';
+	import type {PollingStore} from '#lib/core/connection/polling-store.js';
 
 	// The shape of mandalas' `/wallet` page (QA F33, F34): a polling store
 	// picked by a derived key, its value AND its status both read in the

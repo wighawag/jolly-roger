@@ -1,12 +1,12 @@
 <script lang="ts">
-	import Address from '$lib/core/ui/ethereum/Address.svelte';
-	import EthereumAvatar from '$lib/core/ui/ethereum/EthereumAvatar.svelte';
-	import {Button} from '$lib/core/ui/button';
+	import Address from '#lib/core/ui/ethereum/Address.svelte';
+	import EthereumAvatar from '#lib/core/ui/ethereum/EthereumAvatar.svelte';
+	import {Button} from '#lib/core/ui/button/index.js';
 	import type {
 		AnyConnectionStore,
 		UnderlyingEthereumProvider,
 	} from '@etherplay/connect';
-	import * as Modal from '$lib/core/ui/modal/index.js';
+	import * as Modal from '#lib/core/ui/modal/index.js';
 	import BasicModal from '../ui/modal/basic-modal.svelte';
 	import NoWalletFlow from './NoWalletFlow.svelte';
 	import {
@@ -31,7 +31,7 @@
 	import {connectionFailureView} from './refusal';
 	import {addressUnavailableView} from './address-unavailable';
 	import {untrack} from 'svelte';
-	import {dev, getAppContext} from '$lib';
+	import {dev, getAppContext} from '#lib';
 
 	interface Props {
 		connection: AnyConnectionStore<UnderlyingEthereumProvider>;

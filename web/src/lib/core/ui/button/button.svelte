@@ -1,11 +1,11 @@
 <script lang="ts">
-	import {Button as KitButton} from '$ui/button';
+	import {Button as KitButton} from '#ui/button/index.js';
 	import type {Snippet} from 'svelte';
 
 	/**
 	 * The button `core/` uses.
 	 *
-	 * A shim over whatever `$ui` resolves to, existing for one reason: it is the
+	 * A shim over whatever `#ui` resolves to, existing for one reason: it is the
 	 * only widely-used thing `core/` takes from the UI kit (ten call sites here
 	 * against one each for card, alert, avatar, spinner and popover). Without it,
 	 * repainting `core/` means touching ten files; with it, one.

@@ -5,7 +5,7 @@ import {test, expect, describe} from '../fixtures/test';
 // touches the suite's chain: the world is the tab's.
 //
 // WHAT IT PINS, beside the demo itself. The world connects its own wallet AT
-// BOOT (`$lib/offline-world`'s `connectTheWorld`), so its connection has
+// BOOT (`#lib/offline-world.js`'s `connectTheWorld`), so its connection has
 // reached the app's target step before the player does anything. And it sends
 // through that connection with no dialog to answer: on a branch that signs in
 // and holds a local signer, the world signs in and authorises its key itself,
@@ -16,7 +16,7 @@ const MESSAGE_PENDING = '[data-testid="message-pending"]';
 const CHAIN_ID = '[data-testid="offline-chain-id"]';
 
 /**
- * The world's connection, read off the console handle `$lib/offline` installs
+ * The world's connection, read off the console handle `#lib/offline.js` installs
  * (`globalThis.offlineWorld`): whether it is at the step the app targets.
  * Runs in the page.
  */
@@ -86,7 +86,7 @@ describe('Offline demo - a chain in this tab', () => {
 		// A failed send's toast offers "Details", which opens the error details
 		// of the context the page runs in: here the WORLD's. The overlays in the
 		// layout are bound to the app's context, so before the world mounted its
-		// own (`$lib/context/InWorld.svelte`) the button did nothing (QA F5).
+		// own (`#lib/context/InWorld.svelte`) the button did nothing (QA F5).
 		await page.goto('/offline-demo');
 		await expect
 			.poll(() => page.evaluate(worldIsAtItsTarget), {timeout: 90_000})

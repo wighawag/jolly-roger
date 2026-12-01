@@ -1,6 +1,6 @@
 import {BaseError} from 'viem';
-import {messageOf} from '$lib/core/utils/format/error';
-import {bigIntReplacer} from '$lib/core/utils/format/json';
+import {messageOf} from '#lib/core/utils/format/error.js';
+import {bigIntReplacer} from '#lib/core/utils/format/json.js';
 import {isInsufficientFundsFailure} from './insufficient-funds-failure';
 
 /**
