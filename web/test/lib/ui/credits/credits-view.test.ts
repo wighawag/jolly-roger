@@ -4,9 +4,9 @@ import {
 	signerAccountOf,
 	type CreditsViewInput,
 	type SignerAccount,
-} from '$lib/ui/credits/credits-view';
-import type {CreditsConfig} from '$lib/core/connection/credits';
-import type {BalanceValue} from '$lib/core/connection/balance';
+} from '#lib/ui/credits/credits-view.js';
+import type {CreditsConfig} from '#lib/core/connection/credits.js';
+import type {BalanceValue} from '#lib/core/connection/balance.js';
 import type {Connection, UnderlyingEthereumProvider} from '@etherplay/connect';
 
 const SIGNER = '0x00000000000000000000000000000000000000aA' as const;

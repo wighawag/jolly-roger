@@ -1,15 +1,15 @@
 <script lang="ts">
-	import * as Modal from '$lib/core/ui/modal/index.js';
-	import {Button} from '$lib/shadcn/ui/button/index.js';
-	import {Spinner} from '$lib/shadcn/ui/spinner/index.js';
-	import Address from '$lib/core/ui/ethereum/Address.svelte';
+	import * as Modal from '#lib/core/ui/modal/index.js';
+	import {Button} from '#lib/shadcn/ui/button/index.js';
+	import {Spinner} from '#lib/shadcn/ui/spinner/index.js';
+	import Address from '#lib/core/ui/ethereum/Address.svelte';
 	import AlertTriangleIcon from '@lucide/svelte/icons/alert-triangle';
 	import CoinsIcon from '@lucide/svelte/icons/coins';
 	import KeyRoundIcon from '@lucide/svelte/icons/key-round';
-	import {faucetConfigured} from '$lib/core/ui/faucet/index.js';
-	import {useFaucet} from '$lib/core/capabilities';
-	import {getAppContext} from '$lib';
-	import {deployments} from '$lib/deployments-store';
+	import {faucetConfigured} from '#lib/core/ui/faucet/index.js';
+	import {useFaucet} from '#lib/core/capabilities/index.js';
+	import {getAppContext} from '#lib';
+	import {deployments} from '#lib/deployments-store.js';
 
 	// Offered only when the app provides a faucet with an API or a link.
 	const hasFaucet = faucetConfigured(useFaucet());

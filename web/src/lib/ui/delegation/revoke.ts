@@ -1,12 +1,12 @@
 import {get} from 'svelte/store';
-import {isUserRejectionError} from '$lib/core/transaction';
+import {isUserRejectionError} from '#lib/core/transaction/index.js';
 import {
 	txErrorDetails,
 	txErrorSummary,
-} from '$lib/core/transaction/tx-error-summary';
-import {formatAmount, spendableBalance} from '$lib/core/funding/funding-math';
-import {REGISTRATION_GAS} from '$lib/ui/credits/top-up-flow';
-import type {Context} from '$lib/context/types';
+} from '#lib/core/transaction/tx-error-summary.js';
+import {formatAmount, spendableBalance} from '#lib/core/funding/funding-math.js';
+import {REGISTRATION_GAS} from '#lib/ui/credits/top-up-flow.js';
+import type {Context} from '#lib/context/types.js';
 import type {SignerGrant} from './grant';
 
 export type RevokeResult =

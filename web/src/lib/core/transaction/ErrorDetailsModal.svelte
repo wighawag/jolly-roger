@@ -1,9 +1,9 @@
 <script lang="ts">
-	import * as Modal from '$lib/core/ui/modal/index.js';
-	import {Button} from '$lib/core/ui/button';
+	import * as Modal from '#lib/core/ui/modal/index.js';
+	import {Button} from '#lib/core/ui/button/index.js';
 	import CopyIcon from '@lucide/svelte/icons/copy';
 	import CheckIcon from '@lucide/svelte/icons/check';
-	import {getAppContext} from '$lib';
+	import {getAppContext} from '#lib';
 
 	const {errorDetails} = getAppContext();
 

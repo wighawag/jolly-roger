@@ -1,6 +1,6 @@
 <script lang="ts">
-	import {getAppContext} from '$lib';
-	import Button from '$lib/shadcn/ui/button/button.svelte';
+	import {getAppContext} from '#lib';
+	import Button from '#lib/shadcn/ui/button/button.svelte';
 	import AlertTriangleIcon from '@lucide/svelte/icons/triangle-alert';
 
 	const {nonceCache} = getAppContext();
