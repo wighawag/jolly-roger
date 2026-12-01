@@ -1,6 +1,6 @@
 import {get, writable} from 'svelte/store';
 import type {Readable} from 'svelte/store';
-import initialDeployments from '#lib/deployments';
+import initialDeployments from '#lib/deployments.js';
 
 // ============================================================================
 // Types - Centralized here to avoid HMR cascade from type changes
@@ -173,7 +173,7 @@ function requiresFullReload(
 
 if (import.meta.hot) {
 	// Accept updates to the deployments.ts file
-	import.meta.hot.accept('#lib/deployments', (newModule) => {
+	import.meta.hot.accept('#lib/deployments.js', (newModule) => {
 		if (newModule?.default) {
 			const newDeployments = newModule.default as TypedDeployments;
 
