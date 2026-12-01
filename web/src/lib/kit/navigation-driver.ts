@@ -38,7 +38,35 @@ export type KitNavigationDriver = NavigationDriver & {
 export function createKitNavigationDriver(): KitNavigationDriver {
 	let notifyChanged: (() => void) | undefined;
 
+	// THE ENTRY A PUSH OR REPLACE MAKES, until SvelteKit has made it.
+	//
+	// The service pushes and reads back in the same tick (`pushEphemeral`, then
+	// `sync`), and 2.x's `pushState` wrote history synchronously. Kit 3's shallow
+	// `goto` awaits the router before it writes anything, so reading the
+	// browser there gave the entry we were leaving: an overlay judged out of the
+	// URL, closed the moment it opened. So `read` answers with the entry asked
+	// for until the `goto` settles, then the browser again (the same entry,
+	// or the old one if the router refused it), and says so through `notify`.
+	let pending: NavigationLocation | undefined;
+	// And one at a time, in the order asked: a traversal queued behind a push
+	// must not run before it, or it pops past the entry it meant to pop.
+	let queue: Promise<unknown> = Promise.resolve();
+
+	function enqueue(step: () => unknown, expected?: NavigationLocation) {
+		if (expected) pending = expected;
+		queue = queue
+			.then(step)
+			.catch((error) => {
+				console.error('[navigation] shallow navigation failed', error);
+			})
+			.finally(() => {
+				if (expected && pending === expected) pending = undefined;
+				if (expected) notifyChanged?.();
+			});
+	}
+
 	function read(): NavigationLocation {
+		if (pending) return {url: new URL(pending.url), token: pending.token};
 		const state = page.state as NavigationState | undefined;
 		return {
 			// `window.location`, NOT `page.url`.
@@ -65,19 +93,26 @@ export function createKitNavigationDriver(): KitNavigationDriver {
 		read,
 
 		push(url, state) {
-			void goto(url, {shallow: true, state: state as App.PageState});
-		},
-
-		replace(url, state) {
-			void goto(url, {
-				shallow: true,
-				replace: true,
-				state: state as App.PageState,
+			enqueue(() => goto(url, {shallow: true, state: state as App.PageState}), {
+				url: new URL(url),
+				token: state.overlayToken,
 			});
 		},
 
+		replace(url, state) {
+			enqueue(
+				() =>
+					goto(url, {
+						shallow: true,
+						replace: true,
+						state: state as App.PageState,
+					}),
+				{url: new URL(url), token: state.overlayToken},
+			);
+		},
+
 		go(delta) {
-			history.go(-delta);
+			enqueue(() => history.go(-delta));
 		},
 
 		start(notify) {
