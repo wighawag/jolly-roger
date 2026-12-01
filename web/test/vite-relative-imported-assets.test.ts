@@ -51,6 +51,16 @@ describe('relativiseImportedAssets', () => {
 		);
 	});
 
+	it('rewrites a url() in a style attribute, an imported image as a background', () => {
+		const html = page(
+			'../',
+			`<div style="background-image: image-set(url('/_app/immutable/assets/a.avif') type('image/avif') 1x, url(/_app/immutable/assets/b.png) 2x); color: red"></div>`,
+		);
+		expect(relativiseImportedAssets(html)).toContain(
+			`style="background-image: image-set(url('../_app/immutable/assets/a.avif') type('image/avif') 1x, url(../_app/immutable/assets/b.png) 2x); color: red"`,
+		);
+	});
+
 	it('leaves every other URL alone, and a page with no relative prefix untouched', () => {
 		const other =
 			'<img src="/images/x.png"><a href="https://example.com/_app/immutable/x"></a><img src="./_app/immutable/assets/ok.png">';
