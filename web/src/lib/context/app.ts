@@ -10,8 +10,8 @@ import {
 } from '#lib/onchain/indexer/counts.js';
 import type {EIP1193Provider} from 'viem';
 import {derived, type Readable} from 'svelte/store';
-// three optional services a deployment configures, declared dynamic
-// (`./app.env.ts`), read through the app's one door to the environment
+// three optional services a deployment configures (`./app.env.ts`), read
+// through the app's one door to the environment
 import * as env from '#lib/kit/env.js';
 import {resolveURLForThisPage} from '#lib/core/env/same-host.js';
 import {
