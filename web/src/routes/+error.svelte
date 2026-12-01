@@ -1,6 +1,7 @@
 <script lang="ts">
 	import {page} from '$app/state';
 	import {Button} from '#lib/shadcn/ui/button/index.js';
+	import {route} from '#lib';
 </script>
 
 <!-- `min-h-full`, not `min-h-screen`: this renders INSIDE the layout's content
@@ -30,7 +31,9 @@
 			{page.error?.message || 'An unexpected error occurred'}
 		</p>
 		<div class="flex flex-wrap justify-center gap-4">
-			<Button href="/">Go Home</Button>
+			<!-- through route(): a literal "/" leaves the app for the host's root on
+			     a path gateway (`/ipfs/<cid>/`), and this page renders at any depth -->
+			<Button href={route('/')}>Go Home</Button>
 			<Button variant="outline" onclick={() => window.location.reload()}>
 				Try Again
 			</Button>

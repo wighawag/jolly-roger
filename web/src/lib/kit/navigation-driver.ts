@@ -1,4 +1,4 @@
-import {pushState, replaceState} from '$app/navigation';
+import {goto} from '$app/navigation';
 import {page} from '$app/state';
 import type {
 	NavigationDriver,
@@ -14,9 +14,12 @@ import type {
  * the framework is a matter of writing another driver rather than auditing the
  * whole tree. See `#lib/kit/README.md`.
  *
- * `pushState`/`replaceState` are SvelteKit's shallow routing: they create or
- * rewrite a history entry WITHOUT navigating, so an overlay never re-runs
- * `load`, and `pushState(sameUrl, ...)` leaves the URL byte-for-byte identical.
+ * `goto(url, {shallow: true, state})` is SvelteKit's shallow routing (Kit 3's
+ * form of the deprecated `pushState`, `replace: true` that of `replaceState`):
+ * it creates or rewrites a history entry WITHOUT navigating, so an overlay
+ * never re-runs `load`, and a shallow `goto(sameUrl, ...)` leaves the URL
+ * byte-for-byte identical. Unlike `pushState`, it runs the navigation hooks,
+ * which is why `attachesAfter` below exists.
  */
 export type KitNavigationDriver = NavigationDriver & {
 	/**
@@ -41,10 +44,10 @@ export function createKitNavigationDriver(): KitNavigationDriver {
 			// `window.location`, NOT `page.url`.
 			//
 			// Shallow routing changes the address bar without navigating: SvelteKit's
-			// `pushState` calls `history.pushState` and assigns `page.state`, and
-			// deliberately leaves `page.url` on the route the page is still showing
-			// (client.js: `history.pushState(opts, '', resolve_url(url))` then
-			// `page.state = state`). Reading `page.url` therefore reported the URL
+			// shallow `goto` calls `history.pushState` and assigns `page.state` (and
+			// `page.shallow`), and deliberately leaves `page.url` on the route the
+			// page is still showing (client.js, `update_state`). Reading `page.url`
+			// therefore reported the URL
 			// WITHOUT the param we had just added, so a content overlay was judged
 			// absent from the URL and closed the instant it opened: the address bar
 			// changed and no modal appeared.
@@ -62,11 +65,15 @@ export function createKitNavigationDriver(): KitNavigationDriver {
 		read,
 
 		push(url, state) {
-			pushState(url, state as App.PageState);
+			void goto(url, {shallow: true, state: state as App.PageState});
 		},
 
 		replace(url, state) {
-			replaceState(url, state as App.PageState);
+			void goto(url, {
+				shallow: true,
+				replace: true,
+				state: state as App.PageState,
+			});
 		},
 
 		go(delta) {
@@ -118,4 +125,15 @@ export function createKitNavigationDriver(): KitNavigationDriver {
 			notifyChanged?.();
 		},
 	};
+}
+
+/**
+ * Whether an `afterNavigate` should attach the driver: after a real navigation
+ * (the initial `enter` among them), never after a shallow one. Kit 3's shallow
+ * `goto` runs the navigation hooks, which 2.x's `pushState` did not, and only
+ * an attached driver makes shallow navigations, so a shallow one has nothing
+ * to attach; `KitNavigation.svelte` says so rather than relying on that.
+ */
+export function attachesAfter(navigation: {shallow: boolean}): boolean {
+	return !navigation.shallow;
 }
