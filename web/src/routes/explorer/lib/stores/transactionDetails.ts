@@ -5,7 +5,7 @@ import {
 	type DecodedTransactionData,
 } from '../services/transactionDecoder';
 import {decodeLogs, type DecodedEvent} from '../utils';
-import {deployments} from '$lib/deployments-store';
+import {deployments} from '#lib/deployments-store.js';
 
 export interface TransactionDetailsState {
 	tx: Transaction | null;

@@ -11,7 +11,7 @@ import {goto} from '$app/navigation';
  * URL and left the page it was on. A URL outside the app is loaded as a
  * document, which is all a browser can do with it.
  *
- * Never called for the page already shown: `$lib/core/service-worker` checks.
+ * Never called for the page already shown: `#lib/core/service-worker/index.js` checks.
  */
 export function openFromNotification(url: string): void {
 	if (new URL(url, location.href).origin !== location.origin) {

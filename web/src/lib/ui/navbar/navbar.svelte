@@ -1,25 +1,25 @@
 <script lang="ts">
-	import {getAppContext, route} from '$lib';
-	import {MAIN_PAGE} from '$app-specific';
-	import Button, {buttonVariants} from '$lib/shadcn/ui/button/button.svelte';
+	import {getAppContext, route} from '#lib';
+	import {MAIN_PAGE} from '#app-specific';
+	import Button, {buttonVariants} from '#lib/shadcn/ui/button/button.svelte';
 	import EthereumAvatar from '../../core/ui/ethereum/EthereumAvatar.svelte';
-	import {Spinner} from '$lib/shadcn/ui/spinner/index.js';
-	import * as Drawer from '$lib/shadcn/ui/drawer/index.js';
-	import * as Collapsible from '$lib/shadcn/ui/collapsible/index.js';
+	import {Spinner} from '#lib/shadcn/ui/spinner/index.js';
+	import * as Drawer from '#lib/shadcn/ui/drawer/index.js';
+	import * as Collapsible from '#lib/shadcn/ui/collapsible/index.js';
 	import Address from '../../core/ui/ethereum/Address.svelte';
-	import Badge from '$lib/shadcn/ui/badge/badge.svelte';
-	import {formatBalance} from '$lib/core/utils/format/balance';
-	import {countPendingOperations} from '$lib/view/operation';
-	import {createSendingPulse} from '$lib/ui/in-flight/sending';
-	import {effectiveGasPrice} from '$lib/core/connection/gasFee';
-	import {FaucetButton, faucetConfigured} from '$lib/core/ui/faucet/index.js';
-	import {useFaucet} from '$lib/core/capabilities';
+	import Badge from '#lib/shadcn/ui/badge/badge.svelte';
+	import {formatBalance} from '#lib/core/utils/format/balance.js';
+	import {countPendingOperations} from '#lib/view/operation.js';
+	import {createSendingPulse} from '#lib/ui/in-flight/sending.js';
+	import {effectiveGasPrice} from '#lib/core/connection/gasFee.js';
+	import {FaucetButton, faucetConfigured} from '#lib/core/ui/faucet/index.js';
+	import {useFaucet} from '#lib/core/capabilities/index.js';
 	import MenuIcon from '@lucide/svelte/icons/menu';
 	import MessageCircleIcon from '@lucide/svelte/icons/message-circle';
 	import ChevronDownIcon from '@lucide/svelte/icons/chevron-down';
 	import AlertCircleIcon from '@lucide/svelte/icons/circle-alert';
 	import RefreshCwIcon from '@lucide/svelte/icons/refresh-cw';
-	import GitIcon from '$lib/icons/GitIcon.svelte';
+	import GitIcon from '#lib/icons/GitIcon.svelte';
 	import {navbarMenuPrompt} from './overlays';
 
 	// Offered only when the app provides a faucet with an API or a link.
@@ -55,7 +55,7 @@
 
 	// A transaction being handed over RIGHT NOW, which is the window before it
 	// becomes an operation the badge below can count. Wordless and immediate on
-	// purpose: see the two-surface note in $lib/ui/in-flight/sending.ts. This is
+	// purpose: see the two-surface note in #lib/ui/in-flight/sending.js. This is
 	// the rung that is on screen whenever the unload guard is armed, so it must
 	// not be delayed AND must not be hidden by a connection step: it is rendered
 	// outside the connected/disconnected branch below for that reason.
@@ -334,7 +334,7 @@
 				     milliseconds and announcing every one of those is noise. That does
 				     mean a screen reader gets NOTHING for a quick dispatch, not a
 				     quieter version of it; the concession is spelled out in
-				     $lib/ui/in-flight/sending.ts. -->
+				     #lib/ui/in-flight/sending.js. -->
 				<span
 					data-testid="sending-transaction"
 					aria-hidden="true"

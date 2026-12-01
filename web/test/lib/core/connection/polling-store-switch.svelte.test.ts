@@ -4,7 +4,7 @@ import {flushSync} from 'svelte';
 import {
 	createPollingStore,
 	type PollingStore,
-} from '$lib/core/connection/polling-store';
+} from '#lib/core/connection/polling-store.js';
 import Harness from './PollingStoreSwitchHarness.svelte';
 
 /**

@@ -1,8 +1,8 @@
 import {describe, it, expect} from 'vitest';
 import {render} from 'vitest-browser-svelte';
 
-import Address from '$lib/core/ui/ethereum/Address.svelte';
-import {createBlockExplorer} from '$lib/core/utils/ethereum/blockExplorer';
+import Address from '#lib/core/ui/ethereum/Address.svelte';
+import {createBlockExplorer} from '#lib/core/utils/ethereum/blockExplorer.js';
 import WithBlockExplorer from './WithBlockExplorer.svelte';
 
 const etherscan = {

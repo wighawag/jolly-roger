@@ -1,7 +1,7 @@
 <script lang="ts">
 	// THE REAL SCALE, not a copy of it, so renumbering app.css is caught here.
 	import '../../../../../src/app.css';
-	import * as Modal from '$lib/core/ui/modal/index.js';
+	import * as Modal from '#lib/core/ui/modal/index.js';
 
 	/**
 	 * The shape of the bug: a SYSTEM modal, and a modal opened FROM it that is

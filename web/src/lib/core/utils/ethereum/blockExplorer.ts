@@ -4,7 +4,7 @@
  *
  * Pure functions of a chain and a flag: nothing here reads the environment or
  * the deployments, so `core/ui/ethereum/` copies into any app. The app composes
- * its `BlockExplorer` (jolly-roger in `$lib/index.ts`) and provides it as a
+ * its `BlockExplorer` (jolly-roger in `#lib/index.js`) and provides it as a
  * capability (`provideBlockExplorer`); a component rendered with none provided
  * resolves `linkTo="auto"` to no link.
  */

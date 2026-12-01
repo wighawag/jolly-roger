@@ -1,6 +1,6 @@
-import type {AugmentedChainInfo} from '$lib/core/connection/types.js';
-import type {TypedDeployments} from '$lib/deployments-store.js';
-import {operationScope} from '$app-specific';
+import type {AugmentedChainInfo} from '#lib/core/connection/types.js';
+import type {TypedDeployments} from '#lib/deployments-store.js';
+import {operationScope} from '#app-specific';
 
 // ============================================================================
 // Default configuration values
@@ -62,7 +62,7 @@ export function resolveAppConfig(chain: AugmentedChainInfo): ResolvedAppConfig {
  *
  * Local operations belong to a specific deployment, so the storage key
  * includes one contract's address. Which contract is app-specific, so the app
- * names it, in `operationScope` in its own module (`$app-specific`), and this file
+ * names it, in `operationScope` in its own module (`#app-specific`), and this file
  * names no contract.
  */
 export function operationScopeAddress(

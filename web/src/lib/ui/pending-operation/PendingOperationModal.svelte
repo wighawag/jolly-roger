@@ -1,15 +1,15 @@
 <script lang="ts">
-	import {getAppContext} from '$lib';
-	import * as Modal from '$lib/core/ui/modal/index.js';
-	import {Button} from '$lib/shadcn/ui/button/index.js';
-	import {Badge} from '$lib/shadcn/ui/badge/index.js';
-	import {Spinner} from '$lib/shadcn/ui/spinner/index.js';
+	import {getAppContext} from '#lib';
+	import * as Modal from '#lib/core/ui/modal/index.js';
+	import {Button} from '#lib/shadcn/ui/button/index.js';
+	import {Badge} from '#lib/shadcn/ui/badge/index.js';
+	import {Spinner} from '#lib/shadcn/ui/spinner/index.js';
 	import OperationDetailsView from './OperationDetailsView.svelte';
 	import TransactionAttemptsList from './TransactionAttemptsList.svelte';
 	import GasPricingForm from './GasPricingForm.svelte';
 	import ConfirmDismissDialog from './ConfirmDismissDialog.svelte';
 	import ConfirmCancelDialog from './ConfirmCancelDialog.svelte';
-	import type {GasPrice} from '$lib/core/connection/gasFee';
+	import type {GasPrice} from '#lib/core/connection/gasFee.js';
 	import {
 		cancelConfirmPrompt,
 		dismissConfirmPrompt,

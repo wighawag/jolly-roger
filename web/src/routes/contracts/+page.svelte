@@ -1,15 +1,15 @@
 <script lang="ts">
-	import DefaultHead from '$lib/metadata/DefaultHead.svelte';
-	import {getAppContext} from '$lib';
+	import DefaultHead from '#lib/metadata/DefaultHead.svelte';
+	import {getAppContext} from '#lib';
 	import {
 		Root as Tabs,
 		Content as TabsContent,
 		List as TabsList,
 		Trigger as TabsTrigger,
-	} from '$lib/shadcn/ui/tabs';
-	import * as Select from '$lib/shadcn/ui/select';
-	import * as Empty from '$lib/shadcn/ui/empty';
-	import * as Separator from '$lib/shadcn/ui/separator';
+	} from '#lib/shadcn/ui/tabs/index.js';
+	import * as Select from '#lib/shadcn/ui/select/index.js';
+	import * as Empty from '#lib/shadcn/ui/empty/index.js';
+	import * as Separator from '#lib/shadcn/ui/separator/index.js';
 	import FileCodeIcon from '@lucide/svelte/icons/file-code';
 	import ContractFunction from './components/ContractFunction.svelte';
 	import {
@@ -17,7 +17,7 @@
 		getFunctionSignature,
 		isViewFunction,
 	} from './lib/utils';
-	import Address from '$lib/core/ui/ethereum/Address.svelte';
+	import Address from '#lib/core/ui/ethereum/Address.svelte';
 
 	let {
 		publicClient,

@@ -1,8 +1,8 @@
 <script lang="ts">
 	import { Popover as PopoverPrimitive } from "bits-ui";
 	import PopoverPortal from "./popover-portal.svelte";
-	import { POPOVER_LAYER } from "$lib/core/ui/layers";
-	import { cn, type WithoutChildrenOrChild } from "$lib/shadcn/utils.js";
+	import { POPOVER_LAYER } from "#lib/core/ui/layers.js";
+	import { cn, type WithoutChildrenOrChild } from "#lib/shadcn/utils.js";
 	import type { ComponentProps } from "svelte";
 
 	let {

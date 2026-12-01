@@ -1,11 +1,11 @@
 <script lang="ts">
 	import { Drawer as DrawerPrimitive } from "vaul-svelte";
 	import DrawerPortal from "./drawer-portal.svelte";
-	import { DRAWER_LAYER } from "$lib/core/ui/layers";
+	import { DRAWER_LAYER } from "#lib/core/ui/layers.js";
 	import DrawerOverlay from "./drawer-overlay.svelte";
-	import { cn } from "$lib/shadcn/utils.js";
+	import { cn } from "#lib/shadcn/utils.js";
 	import type { ComponentProps } from "svelte";
-	import type { WithoutChildrenOrChild } from "$lib/shadcn/utils.js";
+	import type { WithoutChildrenOrChild } from "#lib/shadcn/utils.js";
 
 	let {
 		ref = $bindable(null),
