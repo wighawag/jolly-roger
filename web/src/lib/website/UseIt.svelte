@@ -1,5 +1,5 @@
 <script lang="ts">
-	import {CopyCommand} from '$lib/core/ui/copy-command';
+	import {CopyCommand} from '#lib/core/ui/copy-command/index.js';
 </script>
 
 <!-- Use It Section -->

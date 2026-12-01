@@ -1,6 +1,6 @@
 import {describe, it, expect} from 'vitest';
-import {resolveAppConfig} from '$lib/context/config';
-import type {AugmentedChainInfo} from '$lib/core/connection/types';
+import {resolveAppConfig} from '#lib/context/config.js';
+import type {AugmentedChainInfo} from '#lib/core/connection/types.js';
 
 // Minimal chain stub: resolveAppConfig only reads `.properties`.
 const chainWith = (properties?: Record<string, unknown>): AugmentedChainInfo =>

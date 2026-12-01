@@ -1,5 +1,5 @@
 import {describe, it, expect, vi} from 'vitest';
-import {createConnector, combineTeardowns} from '$lib/account/connector';
+import {createConnector, combineTeardowns} from '#lib/account/connector.js';
 
 describe('createConnector', () => {
 	it('runs setup on connect and its teardown on disconnect', () => {

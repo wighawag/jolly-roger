@@ -1,7 +1,7 @@
 import {describe, it, expect} from 'vitest';
 import {readFileSync} from 'node:fs';
 import {fileURLToPath} from 'node:url';
-import {CHROME} from '$lib/ui/chrome';
+import {CHROME} from '#lib/ui/chrome.js';
 
 const web = (path: string) =>
 	fileURLToPath(new URL(`../../../${path}`, import.meta.url));

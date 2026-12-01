@@ -1,13 +1,13 @@
 <script lang="ts">
 	import DefaultHead from '../../lib/metadata/DefaultHead.svelte';
-	import {Button} from '$lib/shadcn/ui/button';
-	import {CopyCommand} from '$lib/core/ui/copy-command';
+	import {Button} from '#lib/shadcn/ui/button/index.js';
+	import {CopyCommand} from '#lib/core/ui/copy-command/index.js';
 	import GlobeIcon from '@lucide/svelte/icons/globe';
 	import HeartIcon from '@lucide/svelte/icons/heart';
 	import CodeIcon from '@lucide/svelte/icons/code';
 	import UsersIcon from '@lucide/svelte/icons/users';
-	import TwitterIcon from '$lib/icons/TwitterIcon.svelte';
-	import GithubIcon from '$lib/icons/GithubIcon.svelte';
+	import TwitterIcon from '#lib/icons/TwitterIcon.svelte';
+	import GithubIcon from '#lib/icons/GithubIcon.svelte';
 </script>
 
 <DefaultHead title={'About - Jolly Roger'} />

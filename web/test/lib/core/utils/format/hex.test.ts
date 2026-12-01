@@ -1,5 +1,5 @@
 import {describe, it, expect} from 'vitest';
-import {truncateHex} from '$lib/core/utils/format/hex';
+import {truncateHex} from '#lib/core/utils/format/hex.js';
 
 const ADDRESS = '0x1234567890abcdef1234567890abcdef12345678';
 const HASH =

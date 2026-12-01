@@ -1,7 +1,7 @@
 import {describe, it, expect, vi, beforeEach, afterEach} from 'vitest';
 import {writable} from 'svelte/store';
-import {startTxObserverLoop} from '$lib/core/tx-observer';
-import type {TabLeaderService} from '$lib/core/tab-leader';
+import {startTxObserverLoop} from '#lib/core/tx-observer/index.js';
+import type {TabLeaderService} from '#lib/core/tab-leader/index.js';
 import type {TransactionObserver} from '@etherkit/tx-observer';
 
 /**

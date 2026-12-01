@@ -1,5 +1,5 @@
 import {defineCapability} from './define';
-import type {Faucet} from '$lib/core/ui/faucet/faucet';
+import type {Faucet} from '#lib/core/ui/faucet/faucet.js';
 
 /**
  * The faucet capability: where an empty account can be funded from.
@@ -7,7 +7,7 @@ import type {Faucet} from '$lib/core/ui/faucet/faucet';
  * Optional (no fallback), like the block explorer: without it no faucet is
  * offered (`faucetConfigured(useFaucet())` is false). The app composes its
  * faucet from its configuration and provides it at the root (jolly-roger:
- * `$lib/index.ts` and routes/+layout.svelte).
+ * `#lib/index.js` and routes/+layout.svelte).
  */
 const faucetCapability = defineCapability<Faucet>('faucet');
 

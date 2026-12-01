@@ -1,6 +1,6 @@
 <script lang="ts">
 	import TransactionView from '../components/TransactionView.svelte';
-	import {getAppContext} from '$lib';
+	import {getAppContext} from '#lib';
 	import {createHexLocationParamStore} from '../lib/location-param';
 
 	const {navigation} = getAppContext();

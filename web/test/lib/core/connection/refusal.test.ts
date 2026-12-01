@@ -9,7 +9,7 @@ import {
 	isUserDecision,
 	refusalExplanation,
 	restingRefusal,
-} from '$lib/core/connection/refusal';
+} from '#lib/core/connection/refusal.js';
 
 /**
  * The two refusal payloads, exactly as the WALLET HOST posts them.

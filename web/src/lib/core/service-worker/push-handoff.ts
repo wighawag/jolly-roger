@@ -18,7 +18,7 @@ import {writable, type Readable} from 'svelte/store';
  * implemented here rather than imported from `@missiv/common`: the format is
  * generic, and nothing at the root depends on missiv.
  *
- * WHAT THE APP DOES WITH IT (`src/hooks.client.ts`, `$lib/push-handoffs.ts`):
+ * WHAT THE APP DOES WITH IT (`src/hooks.client.ts`, `#lib/push-handoffs.js`):
  * on load, before SvelteKit's router and the app read the URL, and on every
  * `popstate` and `hashchange` (a fragment navigation of a tab already open,
  * listened to in the capture phase, before the router's), the hand-off is
