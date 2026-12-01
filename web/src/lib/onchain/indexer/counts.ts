@@ -11,13 +11,13 @@ import {
 	createIndexed,
 	type IndexedStore,
 	type IndexerHost,
-} from '$lib/indexer/indexed';
-import {indexerWorkerFor} from '$lib/indexer/worker-choice';
+} from '#lib/indexer/indexed.js';
+import {indexerWorkerFor} from '#lib/indexer/worker-choice.js';
 import type {
 	MessageView,
 	ViewStateStore,
 	ViewStateValue,
-} from '$lib/view/index';
+} from '#lib/view/index.js';
 import {countsFollower, type GreetingCounts} from './queries';
 import {
 	INDEXER_PREFIX,

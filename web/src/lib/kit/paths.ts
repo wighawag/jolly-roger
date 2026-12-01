@@ -4,7 +4,7 @@ import {
 	urlWith,
 	type PathResolver,
 	type RouteHandlerOptions,
-} from '$lib/core/utils/web/path';
+} from '#lib/core/utils/web/path.js';
 
 /**
  * SvelteKit's answer to "where is this app actually deployed".

@@ -1,34 +1,34 @@
 import type {Account, CustomTransport} from 'viem';
 import type {Readable} from 'svelte/store';
-import type {BalanceStore} from '$lib/core/connection/balance';
-import type {GasFeeStore} from '$lib/core/connection/gasFee';
-import type {RpcHealthStore} from '$lib/core/connection/rpcHealth';
-import type {NonceCacheStore} from '$lib/core/connection/nonce-cache-store';
-import type {OfflineStore} from '$lib/core/connection/offline';
+import type {BalanceStore} from '#lib/core/connection/balance.js';
+import type {GasFeeStore} from '#lib/core/connection/gasFee.js';
+import type {RpcHealthStore} from '#lib/core/connection/rpcHealth.js';
+import type {NonceCacheStore} from '#lib/core/connection/nonce-cache-store.js';
+import type {OfflineStore} from '#lib/core/connection/offline.js';
 import type {
 	AccountStore,
 	ChainConnection,
 	ChainInfo,
 	DeploymentsStore,
 	TypedPublicClient,
-} from '$lib/core/connection/types';
-import type {ExecutorStore} from '$lib/core/connection/executor';
-import type {SenderRegistry} from '$lib/core/connection/senders';
-import type {TxSource} from '$lib/core/connection/tx-source';
+} from '#lib/core/connection/types.js';
+import type {ExecutorStore} from '#lib/core/connection/executor.js';
+import type {SenderRegistry} from '#lib/core/connection/senders.js';
+import type {TxSource} from '#lib/core/connection/tx-source.js';
 import type {TrackedWalletClientAutoPopulate} from '@etherkit/viem-tx-tracker';
 import type {
 	MultiAccountDataStore,
 	TransactionMetadata,
-} from '$lib/account/AccountData';
-import type {AppMembers} from '$app-specific';
-import type {ClockStore} from '$lib/core/clock';
+} from '#lib/account/AccountData.js';
+import type {AppMembers} from '#app-specific';
+import type {ClockStore} from '#lib/core/clock/index.js';
 import type {TransactionObserver} from '@etherkit/tx-observer';
-import type {BalanceCheckStore} from '$lib/core/transaction/balance-check-store';
-import type {AccountCannotSendStore} from '$lib/core/transaction/account-cannot-send-store';
-import type {ErrorDetailsStore} from '$lib/core/transaction/error-details-store';
-import type {InFlightLedger} from '$lib/core/transaction/in-flight-store';
-import type {NavigationService} from '$lib/core/navigation';
-import type {OverlayRegistry} from '$lib/core/ui/overlay';
+import type {BalanceCheckStore} from '#lib/core/transaction/balance-check-store.js';
+import type {AccountCannotSendStore} from '#lib/core/transaction/account-cannot-send-store.js';
+import type {ErrorDetailsStore} from '#lib/core/transaction/error-details-store.js';
+import type {InFlightLedger} from '#lib/core/transaction/in-flight-store.js';
+import type {NavigationService} from '#lib/core/navigation/index.js';
+import type {OverlayRegistry} from '#lib/core/ui/overlay/index.js';
 
 /**
  * TrackedWalletClient with chain info from deployments.
@@ -62,7 +62,7 @@ export type TxObserverDebugStore = Readable<TxObserverDebugState>;
 /**
  * The app context: the framework's members, and the app's.
  *
- * The app's half is `AppMembers` from `$app-specific` (see svelte.config.js), so
+ * The app's half is `AppMembers` from `#app-specific` (see svelte.config.js), so
  * this file names no app type: a framework file reading `Context` compiles
  * against whichever app the alias points at, and the app's own code still sees
  * its members fully typed. It used to name the greeting demo's two stores here,
@@ -167,7 +167,7 @@ export type CoreContext = {
 	inFlight: InFlightLedger;
 	/**
 	 * Where the app is, and the history entries it owns. Inert until the
-	 * framework adapter (`$lib/kit`) attaches a driver in the browser, so this is
+	 * framework adapter (`#lib/kit`) attaches a driver in the browser, so this is
 	 * constructible on the server like everything else here (ADR-0002).
 	 */
 	navigation: NavigationService;

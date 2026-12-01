@@ -18,7 +18,7 @@
  * document load) and answers `NotificationClickAck` on that port. Only when no
  * tab is open does the worker open one, and only when the tab does not answer
  * in time (a page from an older build, which does not listen) does it navigate
- * that tab the old way. The page side is `$lib/core/service-worker`.
+ * that tab the old way. The page side is `#lib/core/service-worker/index.js`.
  *
  * NO IMPORT: the service worker bundles this file, and nothing of the app may
  * reach it.

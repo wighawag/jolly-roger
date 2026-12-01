@@ -1,5 +1,5 @@
 <script lang="ts" module>
-	import {cn} from '$lib/core/utils/tailwind';
+	import {cn} from '#lib/core/utils/tailwind/index.js';
 	import type {HTMLInputAttributes} from 'svelte/elements';
 	import {type VariantProps, tv} from 'tailwind-variants';
 
@@ -57,9 +57,9 @@
 	import LoaderCircleIcon from '@lucide/svelte/icons/loader-circle';
 	import CheckCircleIcon from '@lucide/svelte/icons/check-circle';
 	import AlertCircleIcon from '@lucide/svelte/icons/alert-circle';
-	import {truncateHex} from '$lib/core/utils/format';
+	import {truncateHex} from '#lib/core/utils/format/index.js';
 	import {isENSName} from './address-input';
-	import {useENS} from '$lib/core/capabilities';
+	import {useENS} from '#lib/core/capabilities/index.js';
 	import {createAddressResolverStore} from './address-resolver';
 	import ImgBlockie from './ImgBlockie.svelte';
 	import Address from './Address.svelte';

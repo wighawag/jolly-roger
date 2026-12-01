@@ -6,7 +6,7 @@ import {getParamsFromURL, queryStringifyNoArray} from './url.js';
  *
  * Injected rather than imported, because the answer belongs to the framework
  * (SvelteKit's `resolve()` from `$app/paths`) and this module must not name
- * one. `$lib/kit/paths.ts` supplies the real thing; see src/lib/kit/README.md.
+ * one. `#lib/kit/paths.js` supplies the real thing; see src/lib/kit/README.md.
  */
 export type PathResolver = (path: string) => string;
 
@@ -184,7 +184,7 @@ export function createRouteHandler<T extends readonly string[]>(
  * Use `route()` for navigation paths instead.
  *
  * Takes its resolver, for the reason {@link PathResolver} gives. Callers in the
- * app import the pre-bound version from `$lib/kit/paths`.
+ * app import the pre-bound version from `#lib/kit/paths.js`.
  *
  * @param p - The path to resolve
  * @param hash - Optional hash to append

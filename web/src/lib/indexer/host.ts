@@ -7,12 +7,12 @@
  *
  * ```ts
  * // the app's indexer.worker.ts
- * import {hostLiveIndexer} from '$lib/indexer/host';
+ * import {hostLiveIndexer} from '#lib/indexer/host.js';
  * import {myProcessor} from './processor';
  * hostLiveIndexer({processor: myProcessor, databasePrefix: 'myapp', finality: 12});
  *
  * // the app's indexer.world.worker.ts
- * import {hostWorldIndexer} from '$lib/indexer/host';
+ * import {hostWorldIndexer} from '#lib/indexer/host.js';
  * import {myProcessor} from './processor';
  * hostWorldIndexer({processor: myProcessor});
  * ```
