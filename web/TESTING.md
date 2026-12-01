@@ -197,12 +197,12 @@ leave wallet-connect / tx-submission / funds-modal flows to E2E.
 
 ```typescript
 // test/lib/core/ui/ethereum/Address.svelte.test.ts
-import {describe, it, expect, vi} from 'vitest';
+import {describe, it, expect} from 'vitest';
 import {render} from 'vitest-browser-svelte';
 
-// SvelteKit's generated `$env/*` modules are not available in the raw browser
-// test runtime. If the component (or its import chain) reads them, stub them:
-vi.mock('$env/dynamic/public', () => ({env: {}}));
+// The public environment needs no stub: the `client` project resolves
+// `$app/env/public` to `test/lib/kit/env-public.ts`, the values a dev build
+// reads from the same `.env` files (see vite.config.ts).
 // What the app root provides (the route, ENS, the block explorer) is a
 // capability: a test renders the component without it, or under a wrapper
 // that provides it (see `WithBlockExplorer.svelte` beside this test).
