@@ -20,12 +20,14 @@ Each tier owns one concern. The shared core services (`route()` and its `globalQ
 
 - `template-svelte` renders notifications with a scoped `<style>` block of plain CSS.
 - `template-svelte-tailwind` renders the same thing with tailwind utility classes.
-- `template-svelte-shadcn` renders it with shadcn `Card` and `Button`, via `NotificationCard` / `NotificationOverlay`.
+- `template-svelte-shadcn` renders it with shadcn `Card` and `Button`, via `NotificationCard`.
 
 ## What this tier adds
 
 - `src/lib/shadcn/` the vendored shadcn-svelte kit (`ui/` components plus `utils.ts` exporting `cn`).
-- `components.json` so the `shadcn-svelte` CLI can add further components into `$lib/shadcn`.
+- `components.json` so the `shadcn-svelte` CLI can add further components into `#lib/shadcn`.
+- The `#ui/*` subpath import in `web/package.json`, through which `core/` reaches the kit (see `src/lib/core/ui/README.md`).
+- `src/lib/shadcn/ui/sheet/`, shadcn's sheet, portalled to the drawer layer like the drawer.
 - `src/lib/core/utils/tailwind/index.ts` a second `cn` entry point, kept so downstream code that imports it kept working.
 - The shadcn theme layer in `src/app.css`: the `dark` custom variant, the `:root` / `.dark` token sets, `@theme inline`, and the base layer.
 - The shadcn presentation of the notification components, and of `VersionAndInstallNotfications`.
@@ -47,7 +49,7 @@ cd web
 npx shadcn-svelte@latest add <component>
 ```
 
-They land in `src/lib/shadcn/ui/` per the aliases in `components.json`.
+They land in `src/lib/shadcn/ui/` per the aliases in `components.json`, importing through `#lib` (shadcn-svelte 1.8 and later reads it from `web/package.json`'s `imports`; an older CLI does not). A component that portals (its `*-content.svelte`) must send its portal to a declared overlay layer, as the dialog, drawer, popover, select and sheet do: `test/lib/core/ui/layers.test.ts` fails otherwise.
 
 ## Developing
 
