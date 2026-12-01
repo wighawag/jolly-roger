@@ -24,7 +24,7 @@ import {
 	PUBLIC_USE_BURNER_WALLET,
 	PUBLIC_WALLET_HOST,
 	PUBLIC_IMPERSONATE_ADDRESSES,
-} from '$env/static/public';
+} from '#lib/kit/env.js';
 import {burnerOverride} from '#lib';
 import {resolveBurnerWallet} from './burner.js';
 import {
