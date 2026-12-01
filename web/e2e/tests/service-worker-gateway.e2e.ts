@@ -145,19 +145,15 @@ test('on a path gateway, everything stays under the CID: the page, the worker an
 	const precached = await cachedURLs(page);
 	expect(precached.filter((u) => !u.startsWith(base))).toEqual([]);
 
-	// A check for a new deployment (`_app/version.json`), when one is made,
-	// is made under the CID too.
-	const version = page
-		.waitForResponse((r) => r.url().endsWith('/version.json'), {
-			timeout: 5_000,
-		})
-		.catch(() => undefined);
+	// SvelteKit 3 checks for a new deployment (`_app/version.json`) when the
+	// window regains focus, whatever `version.pollInterval` says: under the CID.
+	const version = page.waitForResponse((r) =>
+		r.url().endsWith('/version.json'),
+	);
 	await page.evaluate(() => window.dispatchEvent(new Event('focus')));
 	const versionResponse = await version;
-	if (versionResponse) {
-		expect(versionResponse.url()).toBe(`${base}_app/version.json`);
-		expect(versionResponse.status()).toBe(200);
-	}
+	expect(versionResponse.url()).toBe(`${base}_app/version.json`);
+	expect(versionResponse.status()).toBe(200);
 
 	expect(outside).toEqual([]);
 	expect(problems).toEqual([]);
