@@ -14,13 +14,15 @@ The `bg-*` and `text-*` classes resolve to variables, so a theme owns them. The 
 
 ## The `#ui` alias
 
-`svelte.config.js` maps `#ui` to `src/lib/shadcn/ui`. Point it somewhere else and `core/` is painted by that instead:
+`web/package.json` maps `#ui/*` to `src/lib/shadcn/ui/*` (a subpath import, which SvelteKit 3 asks for instead of its `alias` option). Point it somewhere else and `core/` is painted by that instead:
 
-```js
-alias: {
-  $ui: 'src/lib/game-ui',
+```json
+"imports": {
+  "#ui/*": "./src/lib/game-ui/*"
 }
 ```
+
+It resolves to the same place the shadcn CLI writes (see `components.json`), so `shadcn-svelte add` keeps working untouched. App code (`src/routes`, `src/lib/ui`) is deliberately NOT routed through here: an app owns its own look already, and the point of the alias is that the INHERITED part speaks a narrow vocabulary somebody else can implement.
 
 Nothing under `core/` needs editing. That is the whole point: `core/` is the part you inherit and should not have to fork to change how it looks.
 
@@ -28,8 +30,8 @@ Nothing under `core/` needs editing. That is the whole point: `core/` is the par
 
 This is the contract, and it is short because the widely-used part is wrapped. Everything below is what `core/` imports through `#ui`:
 
-| import                          | used for                                                                                                       | notes                                                                                                                                                                                                                 |
-| ------------------------------- | -------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| import                                   | used for                                                                                                       | notes                                                                                                                                                                                                                 |
+| ---------------------------------------- | -------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `#ui/button/index.js` -> `{Button}`      | every action in `core/`                                                                                        | reached only through `core/ui/button`, so **you implement one component, not ten call sites**                                                                                                                         |
 | `#ui/dialog/index.js` -> `* as Dialog`   | `Root`, `Content`, and `Portal`, `Title`, `Description`, `Header`, `Footer`, `Overlay` re-exported as they are | reached only through `core/ui/modal`, see the warning below. `Content` takes `portalProps`, `showCloseButton` and bits-ui's dialog props (focus and dismiss handlers), and must forward them: those are the behaviour |
 | `#ui/card/index.js` -> `* as Card`       | `Root`, `Title`, `Description`                                                                                 | one call site                                                                                                                                                                                                         |
