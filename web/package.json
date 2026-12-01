@@ -3,6 +3,10 @@
 	"private": true,
 	"version": "0.0.1",
 	"type": "module",
+	"imports": {
+		"#lib": "./src/lib/index.ts",
+		"#lib/*": "./src/lib/*"
+	},
 	"devDependencies": {
 		"@playwright/test": "^1.62.1",
 		"@sveltejs/adapter-static": "^3.0.11",
