@@ -1,7 +1,7 @@
 <script lang="ts">
 	import '../app.css';
 
-	import {version} from '$app/environment';
+	import {version} from '$app/env';
 	import {
 		serviceWorker,
 		notifications,
@@ -30,7 +30,7 @@
 	import SendingIndicator from '#lib/ui/in-flight/SendingIndicator.svelte';
 	import {sendingIndicatorSlot} from '#lib/ui/in-flight/sending.js';
 	import {createENSService} from '#lib/core/ens/index.js';
-	import {PUBLIC_ENS_NODE_URL} from '$env/static/public';
+	import {PUBLIC_ENS_NODE_URL} from '#lib/kit/env.js';
 	import {Toaster} from '#lib/shadcn/ui/sonner/index.js';
 	import AcrossPages from '#lib/context/AcrossPages.svelte';
 	import AppShell from '#lib/core/ui/AppShell.svelte';
@@ -79,7 +79,8 @@
 	// ENS is optional: provide it only when an ENS RPC is configured. An empty
 	// PUBLIC_ENS_NODE_URL disables ENS entirely (useENS() then returns undefined
 	// and all ENS-aware components stay inert).
-	if (PUBLIC_ENS_NODE_URL) provideENS(createENSService());
+	if (PUBLIC_ENS_NODE_URL)
+		provideENS(createENSService({nodeURL: PUBLIC_ENS_NODE_URL}));
 	provideBlockExplorer(blockExplorer);
 	provideFaucet(faucet);
 	// After <ModeWatcher>'s own onMount (a child mounts first): see core/theme.
@@ -175,7 +176,11 @@
 {/snippet}
 
 {#snippet progressLayer()}
-	<NavigationProgress isNavigating={() => !!navigating.to} />
+	<!-- not a shallow navigation (an overlay's history entry), which Kit 3 reports
+	     through `navigating` too and 2.x's pushState did not: nothing loads -->
+	<NavigationProgress
+		isNavigating={() => !!navigating.to && !navigating.shallow}
+	/>
 	<!-- HERE RATHER THAN IN THE TOAST LAYER, which is where it started. A system
 	     modal (the wallet-action prompt) sits above the toast layer and dims what
 	     is under its backdrop, so the one sentence explaining what leaving the

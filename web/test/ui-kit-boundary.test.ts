@@ -5,7 +5,7 @@ import {execFileSync} from 'node:child_process';
 /**
  * `core/` reaches the UI kit only through `#ui`, never through `#lib/shadcn`.
  *
- * The rule (see src/lib/core/ui/README.md): `svelte.config.js` maps `#ui` to a
+ * The rule (see src/lib/core/ui/README.md): `package.json` maps `#ui/*` to a
  * directory, and pointing it somewhere else repaints `core/` without editing
  * it. That promise holds only while EVERY kit import in `core/` goes through
  * the alias. One file that names `#lib/shadcn` directly is one component the
@@ -50,7 +50,7 @@ function stripComments(source: string): string {
 }
 
 /** `#lib/shadcn/...`, or a relative path climbing out of `core/` into it. */
-const KIT_BYPASS = /['"](?:\$lib\/shadcn|(?:\.\.\/)+shadcn)(?:\/|['"])/;
+const KIT_BYPASS = /['"](?:#lib\/shadcn|(?:\.\.\/)+shadcn)(?:\/|['"])/;
 
 function bypassesUiAlias(source: string): boolean {
 	return KIT_BYPASS.test(stripComments(source));
@@ -70,7 +70,7 @@ describe('ui kit boundary', () => {
 		expect(files.length).toBeGreaterThan(0);
 		expect(
 			files.some((path) =>
-				/from ['"]\$ui\//.test(readFileSync(`${root}${path}`, 'utf8')),
+				/from ['"]#ui\//.test(readFileSync(`${root}${path}`, 'utf8')),
 			),
 		).toBe(true);
 	});
@@ -82,12 +82,16 @@ describe('ui kit boundary', () => {
 		expect(bypassesUiAlias(`import {cn} from "../../shadcn/utils.js";`)).toBe(
 			true,
 		);
-		expect(bypassesUiAlias(`import {Button} from '#ui/button/index.js';`)).toBe(false);
+		expect(bypassesUiAlias(`import {Button} from '#ui/button/index.js';`)).toBe(
+			false,
+		);
 		expect(
 			bypassesUiAlias(`// see #lib/shadcn/ui/dialog/dialog-content.svelte`),
 		).toBe(false);
 		expect(
-			bypassesUiAlias(`<!-- '#lib/shadcn/ui/dialog/index.js' owns the default -->`),
+			bypassesUiAlias(
+				`<!-- '#lib/shadcn/ui/dialog/index.js' owns the default -->`,
+			),
 		).toBe(false);
 	});
 

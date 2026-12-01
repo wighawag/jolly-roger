@@ -1,5 +1,6 @@
 <script lang="ts">
 	import {Button} from '#lib/shadcn/ui/button/index.js';
+	import {route} from '#lib';
 
 	const {data} = $props();
 </script>
@@ -70,7 +71,9 @@
 		</div>
 
 		<div class="mt-8">
-			<Button href="/" variant="ghost">← Back to Home</Button>
+			<!-- through route(): a literal "/" leaves the app for the host's root on
+			     a path gateway (`/ipfs/<cid>/`) -->
+			<Button href={route('/')} variant="ghost">← Back to Home</Button>
 		</div>
 	</div>
 </div>
