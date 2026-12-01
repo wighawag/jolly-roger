@@ -1,10 +1,10 @@
 <script lang="ts">
-	import {Blockie} from '$lib/core/utils/ethereum/blockie';
-	import * as Avatar from '$ui/avatar';
-	import * as Popover from '$ui/popover';
+	import {Blockie} from '#lib/core/utils/ethereum/blockie.js';
+	import * as Avatar from '#ui/avatar/index.js';
+	import * as Popover from '#ui/popover/index.js';
 	import Address from './Address.svelte';
 	import type {HTMLImgAttributes} from 'svelte/elements';
-	import {useENS} from '$lib/core/capabilities';
+	import {useENS} from '#lib/core/capabilities/index.js';
 	import {createENSNameStore, createENSAvatarStore} from './ens';
 
 	interface EthereumAvatarProps extends HTMLImgAttributes {

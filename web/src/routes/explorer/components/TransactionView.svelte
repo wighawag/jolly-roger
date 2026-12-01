@@ -1,16 +1,16 @@
 <script lang="ts">
 	// Decoded arguments carry bigints for every uint/int parameter, and
 	// JSON.stringify throws on one. See core/utils/format/json.
-	import {bigIntReplacer} from '$lib/core/utils/format/json';
-	import DefaultHead from '$lib/metadata/DefaultHead.svelte';
-	import {getAppContext} from '$lib';
-	import {deployments} from '$lib/deployments-store';
-	import * as Card from '$lib/shadcn/ui/card';
-	import * as Alert from '$lib/shadcn/ui/alert';
-	import * as Separator from '$lib/shadcn/ui/separator';
-	import {Button} from '$lib/shadcn/ui/button';
-	import {Spinner} from '$lib/shadcn/ui/spinner/index.js';
-	import * as Empty from '$lib/shadcn/ui/empty';
+	import {bigIntReplacer} from '#lib/core/utils/format/json.js';
+	import DefaultHead from '#lib/metadata/DefaultHead.svelte';
+	import {getAppContext} from '#lib';
+	import {deployments} from '#lib/deployments-store.js';
+	import * as Card from '#lib/shadcn/ui/card/index.js';
+	import * as Alert from '#lib/shadcn/ui/alert/index.js';
+	import * as Separator from '#lib/shadcn/ui/separator/index.js';
+	import {Button} from '#lib/shadcn/ui/button/index.js';
+	import {Spinner} from '#lib/shadcn/ui/spinner/index.js';
+	import * as Empty from '#lib/shadcn/ui/empty/index.js';
 	import ArrowLeftIcon from '@lucide/svelte/icons/arrow-left';
 	import CheckCircleIcon from '@lucide/svelte/icons/check-circle';
 	import XCircleIcon from '@lucide/svelte/icons/x-circle';
@@ -18,8 +18,8 @@
 	import HashIcon from '@lucide/svelte/icons/hash';
 	import AlertTriangleIcon from '@lucide/svelte/icons/alert-triangle';
 	import ExternalLinkIcon from '@lucide/svelte/icons/external-link';
-	import Address from '$lib/core/ui/ethereum/Address.svelte';
-	import TransactionHash from '$lib/core/ui/ethereum/TransactionHash.svelte';
+	import Address from '#lib/core/ui/ethereum/Address.svelte';
+	import TransactionHash from '#lib/core/ui/ethereum/TransactionHash.svelte';
 	import {formatGwei} from 'viem';
 	import {
 		formatGas,
@@ -31,7 +31,7 @@
 		formatTimestamp,
 		getEip1559FeeInfo,
 	} from '../lib/utils';
-	import {useBlockExplorer} from '$lib/core/capabilities';
+	import {useBlockExplorer} from '#lib/core/capabilities/index.js';
 	import {getTransactionDetailsStore} from '../lib/stores/transactionDetails';
 	import {transactionHeadline} from '../lib/services/transactionDecoder';
 

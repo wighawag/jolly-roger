@@ -1,10 +1,10 @@
 import {get, writable, type Readable} from 'svelte/store';
-import {isRegistered, type DelegationStore} from '$lib/onchain/delegation';
-import type {TopUpFlow} from '$lib/ui/credits/top-up-flow';
+import {isRegistered, type DelegationStore} from '#lib/onchain/delegation.js';
+import type {TopUpFlow} from '#lib/ui/credits/top-up-flow.js';
 import type {
 	ConfirmationRequest,
 	ConfirmationStore,
-} from '$lib/core/ui/confirm/confirmation';
+} from '#lib/core/ui/confirm/confirmation.js';
 
 /**
  * Getting past "this browser may not act for you yet", without losing what the

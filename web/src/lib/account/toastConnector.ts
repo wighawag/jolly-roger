@@ -5,9 +5,9 @@ import type {
 } from './AccountData';
 import {toast} from 'svelte-sonner';
 import type {TransactionIntentState} from '@etherkit/tx-observer';
-import {subscribeToAccountDataMap} from '$lib/core/utils/data/account-data-subscription';
-import {pendingOperationOverlay} from '$lib/ui/pending-operation';
-import type {OverlayRegistry} from '$lib/core/ui/overlay';
+import {subscribeToAccountDataMap} from '#lib/core/utils/data/account-data-subscription.js';
+import {pendingOperationOverlay} from '#lib/ui/pending-operation/index.js';
+import type {OverlayRegistry} from '#lib/core/ui/overlay/index.js';
 import {createConnector} from './connector';
 
 /**

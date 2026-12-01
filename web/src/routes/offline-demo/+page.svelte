@@ -1,11 +1,11 @@
 <script lang="ts">
 	import {onMount} from 'svelte';
 	import DefaultHead from '../../lib/metadata/DefaultHead.svelte';
-	import Context from '$lib/context/Context.svelte';
-	import InWorld from '$lib/context/InWorld.svelte';
-	import {Spinner} from '$lib/shadcn/ui/spinner';
+	import Context from '#lib/context/Context.svelte';
+	import InWorld from '#lib/context/InWorld.svelte';
+	import {Spinner} from '#lib/shadcn/ui/spinner/index.js';
 	import AlertCircleIcon from '@lucide/svelte/icons/alert-circle';
-	import {route} from '$lib';
+	import {route} from '#lib';
 	import {
 		enterOfflineWorld,
 		offlineWorld,
@@ -13,14 +13,14 @@
 		offlineWorldReset,
 		startAFreshOfflineWorld,
 		takeTheOfflineWorldOver,
-	} from '$lib/offline';
-	import WorldInAnotherTab from '$lib/ui/embedded-chain/WorldInAnotherTab.svelte';
-	import StartAFreshChain from '$lib/ui/embedded-chain/StartAFreshChain.svelte';
+	} from '#lib/offline.js';
+	import WorldInAnotherTab from '#lib/ui/embedded-chain/WorldInAnotherTab.svelte';
+	import StartAFreshChain from '#lib/ui/embedded-chain/StartAFreshChain.svelte';
 	import Demo from '../demo/+page.svelte';
 
 	// THE ROUTE IS THE CHOOSING AND NOTHING ELSE. Booting a chain, running a
-	// deploy and handing the player a wallet are all in `$lib/offline`, which
-	// is in turn composition over `$lib/embedded`. A descendant of this
+	// deploy and handing the player a wallet are all in `#lib/offline.js`, which
+	// is in turn composition over `#lib/embedded/index.js`. A descendant of this
 	// template deletes the demo routes it inherits, so anything world-building
 	// written in this file would be thrown away by the repos that most want it.
 	//
@@ -45,7 +45,7 @@
 {:else if $offlineWorldReset.step === 'Resetting'}
 	<!-- AND THE RESET BEFORE THE WORLD, for the same reason: rendering this in
 	     its place is what unmounts the world before it is stopped and forgotten.
-	     The page then reloads into a fresh chain (see `$lib/embedded/reset`). -->
+	     The page then reloads into a fresh chain (see `#lib/embedded/reset.js`). -->
 	<div
 		data-testid="starting-fresh-chain"
 		class="container mx-auto flex max-w-2xl flex-col items-center gap-3 px-4 py-24 text-center"
@@ -62,7 +62,7 @@
 	     AND THE CHROME ABOVE IS THE APP'S BY CHOICE, which is what this comment
 	     used to call a bug. It is now a decision this route is entitled to make,
 	     and there are two cases to be in (see ADR-0009 on the `work` branch, and
-	     `$lib/ui/chrome`). The test is not whether a world is embedded or full
+	     `#lib/ui/chrome.js`). The test is not whether a world is embedded or full
 	     screen: it is whether the chrome's CLAIMS REMAIN TRUE of the surface the
 	     player is looking at.
 
@@ -81,7 +81,7 @@
 	     the first consumer of this mechanism lives. -->
 	<Context context={$offlineWorld.context}>
 		<!-- IN THE USER'S WORDS: "world" is the code's term (ADR-0009,
-		     `$lib/embedded`), not one a visitor should meet (QA F8). -->
+		     `#lib/embedded/index.js`), not one a visitor should meet (QA F8). -->
 		<div
 			data-testid="offline-demo-banner"
 			class="border-b border-dashed border-muted-foreground/40 bg-muted/40 px-4 py-2 text-center text-sm"
@@ -126,7 +126,7 @@
 		     to accept. -->
 		<Demo />
 		<!-- The app-wide overlays, bound to THIS world's context: the ones in the
-		     layout speak for the app's. See `$lib/context/InWorld.svelte`. -->
+		     layout speak for the app's. See `#lib/context/InWorld.svelte`. -->
 		<InWorld />
 	</Context>
 {:else if $offlineWorld.step === 'Failed'}

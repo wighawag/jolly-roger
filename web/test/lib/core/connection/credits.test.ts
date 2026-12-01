@@ -5,7 +5,7 @@ import {
 	resolveCreditsConfig,
 	toCredits,
 	topUpAmount,
-} from '$lib/core/connection/credits';
+} from '#lib/core/connection/credits.js';
 
 const GWEI = 1_000_000_000n;
 

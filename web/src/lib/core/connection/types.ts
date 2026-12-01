@@ -24,14 +24,14 @@ export type {
 	BlockExplorerConfig,
 	KnownChainProperties,
 	JSONValue,
-} from '$lib/deployments-store';
+} from '#lib/deployments-store.js';
 
 // Import type for local use
 import type {
 	TypedDeployments,
 	ChainInfo,
 	DeploymentsStore,
-} from '$lib/deployments-store';
+} from '#lib/deployments-store.js';
 
 // ============================================================================
 // Signer and Account Types

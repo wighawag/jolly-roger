@@ -7,7 +7,7 @@ import type {
 // permission the app declares has to be known BEFORE the connection is built.
 // Aliased so the name the rest of this function uses keeps coming from the
 // connection, which is where every other consumer gets it.
-import {deployments as deploymentsStore} from '$lib/deployments-store';
+import {deployments as deploymentsStore} from '#lib/deployments-store.js';
 import {createWalletClient, custom, http} from 'viem';
 import {privateKeyToAccount} from 'viem/accounts';
 import {
@@ -17,30 +17,30 @@ import {
 	type Readable,
 	type Writable,
 } from 'svelte/store';
-import {createAccountData} from '$lib/account/AccountData.js';
-import type {TransactionMetadata} from '$lib/account/AccountData.js';
-import {establishRemoteConnection} from '$lib/core/connection';
+import {createAccountData} from '#lib/account/AccountData.js';
+import type {TransactionMetadata} from '#lib/account/AccountData.js';
+import {establishRemoteConnection} from '#lib/core/connection/index.js';
 import {
 	createPaymentRail,
 	payerAddressOf,
-} from '$lib/core/connection/remote.js';
-import {createBalanceStore} from '$lib/core/connection/balance';
-import {createGasFeeStore} from '$lib/core/connection/gasFee';
-import {createRpcHealthStore} from '$lib/core/connection/rpcHealth';
-import {createOfflineStore} from '$lib/core/connection/offline';
-import {createClockStore} from '$lib/core/clock';
-import {createDelegationState} from '$lib/onchain/delegation.js';
-import {createDelegationCheckStore} from '$lib/ui/delegation/delegation-check.js';
-import {createConfirmation} from '$lib/core/ui/confirm/confirmation.js';
+} from '#lib/core/connection/remote.js';
+import {createBalanceStore} from '#lib/core/connection/balance.js';
+import {createGasFeeStore} from '#lib/core/connection/gasFee.js';
+import {createRpcHealthStore} from '#lib/core/connection/rpcHealth.js';
+import {createOfflineStore} from '#lib/core/connection/offline.js';
+import {createClockStore} from '#lib/core/clock/index.js';
+import {createDelegationState} from '#lib/onchain/delegation.js';
+import {createDelegationCheckStore} from '#lib/ui/delegation/delegation-check.js';
+import {createConfirmation} from '#lib/core/ui/confirm/confirmation.js';
 import {createTransactionObserver} from '@etherkit/tx-observer';
-import {createTabLeaderService} from '$lib/core/tab-leader';
+import {createTabLeaderService} from '#lib/core/tab-leader/index.js';
 import {createTrackedWalletClient} from '@etherkit/viem-tx-tracker';
 import {
 	createTrackedWalletConnector,
 	createTransactionObserverConnector,
 	createOnchainStateRefreshConnector,
-} from '$lib/account/connectors.js';
-import {createToastConnector} from '$lib/account/toastConnector.js';
+} from '#lib/account/connectors.js';
+import {createToastConnector} from '#lib/account/toastConnector.js';
 import {initBurnerWallet} from '@etherkit/burner-wallet';
 import {
 	PUBLIC_NODE_URL,
@@ -49,55 +49,55 @@ import {
 	PUBLIC_WALLET_HOST,
 	PUBLIC_IMPERSONATE_ADDRESSES,
 } from '$env/static/public';
-import {faucetConfigured} from '$lib/core/ui/faucet/index.js';
-import {createTopUpFlow} from '$lib/ui/credits/top-up-flow.js';
-import type {SignerGrant} from '$lib/ui/delegation/grant.js';
-import {burnerOverride, faucet} from '$lib';
+import {faucetConfigured} from '#lib/core/ui/faucet/index.js';
+import {createTopUpFlow} from '#lib/ui/credits/top-up-flow.js';
+import type {SignerGrant} from '#lib/ui/delegation/grant.js';
+import {burnerOverride, faucet} from '#lib';
 import {resolveBurnerWallet} from './burner.js';
 import {
 	resolveConnectionConfig,
 	TARGET_STEP,
-} from '$lib/core/connection/mode.js';
-import {resolveSignerRpc} from '$lib/core/connection/signer-rpc.js';
-import {resolveAppRpcUrl} from '$lib/core/connection/rpc-config.js';
+} from '#lib/core/connection/mode.js';
+import {resolveSignerRpc} from '#lib/core/connection/signer-rpc.js';
+import {resolveAppRpcUrl} from '#lib/core/connection/rpc-config.js';
 import {
 	createNonceCacheStore,
 	inactiveNonceCacheStore,
-} from '$lib/core/connection/nonce-cache-store.js';
+} from '#lib/core/connection/nonce-cache-store.js';
 import {
 	createExecutor,
 	memoiseSignerClient,
 	type ExecutorStore,
-} from '$lib/core/connection/executor.js';
+} from '#lib/core/connection/executor.js';
 import {createSenderRegistry} from './sender-registry.js';
 import {
 	walletIdentityOf,
 	type TxSource,
-} from '$lib/core/connection/tx-source.js';
-import type {SenderRegistry} from '$lib/core/connection/senders.js';
-import {ensureCanSignAs} from '$lib/core/connection/ensure-can-sign.js';
-import {nodeNonceReader} from '$lib/core/connection/nonce-cache.js';
+} from '#lib/core/connection/tx-source.js';
+import type {SenderRegistry} from '#lib/core/connection/senders.js';
+import {ensureCanSignAs} from '#lib/core/connection/ensure-can-sign.js';
+import {nodeNonceReader} from '#lib/core/connection/nonce-cache.js';
 import {
 	createInFlightLedger,
 	ephemeralStorage,
-} from '$lib/core/transaction/in-flight-store.js';
-import {guardDispatch} from '$lib/core/transaction/dispatch-guard.js';
+} from '#lib/core/transaction/in-flight-store.js';
+import {guardDispatch} from '#lib/core/transaction/dispatch-guard.js';
 import {
 	currentPageOrigin,
 	isSameHostURL,
 	resolveURLForThisPage,
-} from '$lib/core/env/same-host.js';
-import {startInFlightTracking} from '$lib/core/transaction/in-flight-tracking.js';
-import {createRecordedNonceReader} from '$lib/account/recorded-nonces.js';
-import {createAccountCannotSendStore} from '$lib/core/transaction/account-cannot-send-store.js';
-import {createErrorDetailsStore} from '$lib/core/transaction/error-details-store.js';
+} from '#lib/core/env/same-host.js';
+import {startInFlightTracking} from '#lib/core/transaction/in-flight-tracking.js';
+import {createRecordedNonceReader} from '#lib/account/recorded-nonces.js';
+import {createAccountCannotSendStore} from '#lib/core/transaction/account-cannot-send-store.js';
+import {createErrorDetailsStore} from '#lib/core/transaction/error-details-store.js';
 import type {
 	AugmentedChainInfo,
 	EstablishedConnection,
-} from '$lib/core/connection/types.js';
-import {createBalanceCheckStore} from '$lib/core/transaction/balance-check-store.js';
-import {createNavigationService} from '$lib/core/navigation/index.js';
-import {createOverlayRegistry} from '$lib/core/ui/overlay/index.js';
+} from '#lib/core/connection/types.js';
+import {createBalanceCheckStore} from '#lib/core/transaction/balance-check-store.js';
+import {createNavigationService} from '#lib/core/navigation/index.js';
+import {createOverlayRegistry} from '#lib/core/ui/overlay/index.js';
 import {
 	borrowTabNavigation,
 	lendTabNavigation,
@@ -109,9 +109,9 @@ import {
 	delegationRegistryAddress,
 	type ResolvedAppConfig,
 } from './config.js';
-import {startTxObserverLoop} from '$lib/core/tx-observer';
-import type {PollingStatus} from '$lib/core/connection/polling-store';
-import {parseImpersonateAddresses} from '$lib/dev-accounts.js';
+import {startTxObserverLoop} from '#lib/core/tx-observer/index.js';
+import type {PollingStatus} from '#lib/core/connection/polling-store.js';
+import {parseImpersonateAddresses} from '#lib/dev-accounts.js';
 
 /**
  * What `core.ts` hands the app's half, and what it expects back.
@@ -196,7 +196,7 @@ export type CoreServices = {
  * demo's compiles it unedited. The app's members keep their full types anyway:
  * the context is `CoreContext` plus whatever the app returns (see
  * `createCoreContext`), and `Context` reads them from the app's module through
- * the `$app-specific` alias (see svelte.config.js and `./types.ts`). A store that
+ * the `#app-specific` alias (see svelte.config.js and `./types.ts`). A store that
  * falls short of this is a compile error where the app is handed to core.
  */
 export type AppContext = {
@@ -1043,7 +1043,7 @@ function buildNavigation(params: {
 	// NAVIGATION AND OVERLAYS
 	// ----------------------------------------------------------------------------
 
-	// Inert until `$lib/kit` attaches a driver in the browser, so both are
+	// Inert until `#lib/kit` attaches a driver in the browser, so both are
 	// constructible on the server (ADR-0002). The registry follows the service, so
 	// closing view overlays on a route change is decided in one place rather than
 	// by each feature. See ADR-0004 (`work` branch).
@@ -1559,7 +1559,7 @@ export function createCoreContext<App extends AppContext>(params: {
 			confirmation,
 		},
 		{
-			// The app's faucet, as `$lib/index.ts` composes it (and the layout
+			// The app's faucet, as `#lib/index.js` composes it (and the layout
 			// provides it to the faucet's components).
 			faucetApi: faucet.api(),
 			faucetLink: faucet.link() ?? '',

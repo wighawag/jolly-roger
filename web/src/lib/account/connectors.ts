@@ -1,10 +1,10 @@
 import type {Account, Chain, Transport} from 'viem';
 import type {TrackedWalletClientType} from '@etherkit/viem-tx-tracker';
 import type {MultiAccountDataStore, TransactionMetadata} from './AccountData';
-import type {TxSource} from '$lib/core/connection/tx-source';
+import type {TxSource} from '#lib/core/connection/tx-source.js';
 import type {TransactionObserver} from '@etherkit/tx-observer';
-import {hookTxObserverToAccountData} from '$lib/core/utils/data/synqable-transactions';
-import type {ExecutorStore} from '$lib/core/connection/executor';
+import {hookTxObserverToAccountData} from '#lib/core/utils/data/synqable-transactions.js';
+import type {ExecutorStore} from '#lib/core/connection/executor.js';
 import {createConnector, combineTeardowns} from './connector';
 import {toTransactionIntent} from './operation-intent';
 

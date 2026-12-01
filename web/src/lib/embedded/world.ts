@@ -1,6 +1,6 @@
-import {establishConnectionOn} from '$lib/core/connection/remote';
-import type {ConnectionFactory} from '$lib/context/index';
-import type {DeploymentsStore} from '$lib/deployments-store';
+import {establishConnectionOn} from '#lib/core/connection/remote.js';
+import type {ConnectionFactory} from '#lib/context/index.js';
+import type {DeploymentsStore} from '#lib/deployments-store.js';
 import {startEmbeddedNode, type StartEmbeddedNodeParams} from './node.js';
 import {deployWorldContracts} from './deploy.js';
 import {

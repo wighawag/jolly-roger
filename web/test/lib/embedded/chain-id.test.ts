@@ -6,7 +6,7 @@ import {
 	MIN_EMBEDDED_CHAIN_ID,
 	MAX_EMBEDDED_CHAIN_ID,
 	MAX_CHAIN_ID,
-} from '$lib/embedded/chain-id';
+} from '#lib/embedded/chain-id.js';
 
 function fakeStorage(initial?: Record<string, string>) {
 	const map = new Map(Object.entries(initial ?? {}));

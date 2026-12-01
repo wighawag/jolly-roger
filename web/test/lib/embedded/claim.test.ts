@@ -5,7 +5,7 @@ import {
 	createWorldClaim,
 	letGoOfWorld,
 	type WorldClaim,
-} from '$lib/embedded/claim';
+} from '#lib/embedded/claim.js';
 
 /**
  * ONE TAB PER WORLD, on Node's own `navigator.locks` and `BroadcastChannel`.

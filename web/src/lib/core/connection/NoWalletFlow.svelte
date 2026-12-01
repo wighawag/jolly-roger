@@ -1,8 +1,8 @@
 <script lang="ts">
 	import {onMount} from 'svelte';
-	import {Button} from '$lib/core/ui/button';
-	import * as Modal from '$lib/core/ui/modal/index.js';
-	import BasicModal from '$lib/core/ui/modal/basic-modal.svelte';
+	import {Button} from '#lib/core/ui/button/index.js';
+	import * as Modal from '#lib/core/ui/modal/index.js';
+	import BasicModal from '#lib/core/ui/modal/basic-modal.svelte';
 	import DownloadIcon from '@lucide/svelte/icons/download';
 	import ExternalLinkIcon from '@lucide/svelte/icons/external-link';
 	import SmartphoneIcon from '@lucide/svelte/icons/smartphone';

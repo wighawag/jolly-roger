@@ -1,6 +1,6 @@
 import type {BalanceCheckState} from './balance-check-store';
-import type {BalanceStore} from '$lib/core/connection/balance';
-import {sameAddress} from '$lib/core/utils/ethereum/address';
+import type {BalanceStore} from '#lib/core/connection/balance.js';
+import {sameAddress} from '#lib/core/utils/ethereum/address.js';
 
 /**
  * WHICH KIND OF ACCOUNT is short, which is the question this modal turns on.

@@ -1,9 +1,9 @@
 import {get} from 'svelte/store';
-import {isRegistered} from '$lib/onchain/delegation';
+import {isRegistered} from '#lib/onchain/delegation.js';
 import {registrationRequest} from './registration';
 import {delegationAccountOf, submitRegistration} from './register-delegate';
-import {topUpCeiling} from '$lib/ui/credits/top-up-flow';
-import type {Context} from '$lib/context/types';
+import {topUpCeiling} from '#lib/ui/credits/top-up-flow.js';
+import type {Context} from '#lib/context/types.js';
 
 /**
  * AUTHORISE THE KEY THIS BROWSER ACTS WITH, INSTEAD OF ASKING.
@@ -14,7 +14,7 @@ import type {Context} from '$lib/context/types';
  * where that question has exactly one possible answer, and a question with one
  * possible answer is not consent, it is a gate.
  *
- * THE CALLER THAT HAS ONE IS AN OFFLINE WORLD (`$lib/offline`). Its account is
+ * THE CALLER THAT HAS ONE IS AN OFFLINE WORLD (`#lib/offline.js`). Its account is
  * a wallet the world generated, on a chain in the tab, holding money the world
  * invented; registering this browser's signer as a delegate of that account,
  * and funding it, has the same wallet as payer and payee. Nobody is being asked
@@ -23,7 +23,7 @@ import type {Context} from '$lib/context/types';
  * WHY IT CANNOT HAPPEN IN THE WORLD'S PROVISIONING. The signer is derived in the
  * tab from the wallet SIGNATURE sign-in asks for, which happens after the
  * deploy, after the context, and after provisioning has returned; so this runs
- * once the world has signed in (`$lib/offline-world`'s `connectTheWorld`),
+ * once the world has signed in (`#lib/offline-world.js`'s `connectTheWorld`),
  * which is the first moment there is an address to register.
  *
  * THE SAME TWO FUNCTIONS THE DIALOG WOULD HAVE USED, deliberately.
@@ -41,7 +41,7 @@ import type {Context} from '$lib/context/types';
  * would answer the same (`direct` comes first precisely to collapse this case);
  * it is not consulted only because there is nothing here to choose between.
  *
- * Moved up from template-commit-reveal's `$lib/game/acquire/authorise.ts`,
+ * Moved up from template-commit-reveal's `#lib/game/acquire/authorise.ts`,
  * where an offline game's world first needed it, with its game's words made
  * this app's.
  */

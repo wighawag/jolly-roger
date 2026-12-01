@@ -3,8 +3,8 @@ import {readable, get} from 'svelte/store';
 import {
 	establishConnectionOn,
 	establishRemoteConnection,
-} from '$lib/core/connection/remote';
-import {deployments, type DeploymentsStore} from '$lib/deployments-store';
+} from '#lib/core/connection/remote.js';
+import {deployments, type DeploymentsStore} from '#lib/deployments-store.js';
 
 // No `.svelte.` infix: the server project. A connection is constructible off
 // the browser (ADR-0002), and nothing here connects.

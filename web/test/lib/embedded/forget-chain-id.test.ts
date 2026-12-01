@@ -1,5 +1,5 @@
 import {describe, it, expect} from 'vitest';
-import {forgetChainId, rememberChainId} from '$lib/embedded/chain-id';
+import {forgetChainId, rememberChainId} from '#lib/embedded/chain-id.js';
 
 /** A `localStorage`, listable, as much of it as forgetting uses. */
 function listableStorage(initial?: Record<string, string>) {

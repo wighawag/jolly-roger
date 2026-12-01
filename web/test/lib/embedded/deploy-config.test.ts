@@ -1,5 +1,5 @@
 import {describe, it, expect} from 'vitest';
-import {composeWorldConfig} from '$lib/embedded/deploy';
+import {composeWorldConfig} from '#lib/embedded/deploy.js';
 
 const appConfig = {
 	accounts: {deployer: {default: 0}, admin: {default: 0}},

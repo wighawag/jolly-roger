@@ -1,6 +1,6 @@
 import {describe, it, expect} from 'vitest';
 import {get} from 'svelte/store';
-import type {ConfirmationState} from '$lib/core/ui/confirm/confirmation';
+import type {ConfirmationState} from '#lib/core/ui/confirm/confirmation.js';
 import {makeConfirmation} from './make-confirmation';
 
 /**

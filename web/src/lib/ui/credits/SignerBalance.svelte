@@ -1,8 +1,8 @@
 <script lang="ts">
-	import {getAppContext} from '$lib';
-	import {Button} from '$lib/shadcn/ui/button/index.js';
-	import {Spinner} from '$lib/shadcn/ui/spinner/index.js';
-	import Address from '$lib/core/ui/ethereum/Address.svelte';
+	import {getAppContext} from '#lib';
+	import {Button} from '#lib/shadcn/ui/button/index.js';
+	import {Spinner} from '#lib/shadcn/ui/spinner/index.js';
+	import Address from '#lib/core/ui/ethereum/Address.svelte';
 	import AlertCircleIcon from '@lucide/svelte/icons/circle-alert';
 	import type {CreditsView} from './credits-view';
 
