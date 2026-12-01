@@ -2,8 +2,8 @@ import {describe, expect, it} from 'vitest';
 import {get, writable} from 'svelte/store';
 import {generatePrivateKey, privateKeyToAccount} from 'viem/accounts';
 import {deriveKeySet} from 'delegated-identity';
-import {messagingAccount, messagingConfig} from '$lib/messaging/sources.js';
-import type {ConnectionLike} from '$lib/push/sources.js';
+import {messagingAccount, messagingConfig} from '#lib/messaging/sources.js';
+import type {ConnectionLike} from '#lib/push/sources.js';
 
 describe('messagingConfig', () => {
 	it('is undefined when PUBLIC_MISSIV is unset: messaging is not configured', () => {

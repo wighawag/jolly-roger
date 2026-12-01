@@ -1,5 +1,5 @@
 import {derived, get, readable, writable, type Readable} from 'svelte/store';
-import {shortAddress} from '$lib/core/utils/ethereum/address';
+import {shortAddress} from '#lib/core/utils/ethereum/address.js';
 import {
 	canDismissConnection,
 	walletAutoApproves,

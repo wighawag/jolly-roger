@@ -9,8 +9,8 @@ import {
 	roomAuthorToMessage,
 	createMessagingPanel,
 	inboxOf,
-} from '$lib/messaging/panel.js';
-import type {MessagingServices} from '$lib/messaging/messaging.js';
+} from '#lib/messaging/panel.js';
+import type {MessagingServices} from '#lib/messaging/messaging.js';
 import {getConversationID} from '@missiv/common';
 
 const ME = '0x00000000000000000000000000000000000000aa';

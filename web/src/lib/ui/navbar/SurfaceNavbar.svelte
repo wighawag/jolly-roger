@@ -38,7 +38,7 @@
 		 * The surface's own navbar, from its `surfaceChrome` declaration, or
 		 * `undefined` when it declared none. Zero-prop and self-gating: it is
 		 * rendered OUTSIDE every route subtree, so it reads app-scoped modules
-		 * rather than a context the page provides. See `$lib/ui/chrome`.
+		 * rather than a context the page provides. See `#lib/ui/chrome.js`.
 		 */
 		navbar?: Component;
 		/** This app's own navbar, wired by whoever composes the app. */

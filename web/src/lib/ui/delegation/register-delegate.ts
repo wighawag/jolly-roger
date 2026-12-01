@@ -5,17 +5,17 @@ import type {
 	UnderlyingEthereumProvider,
 } from '@etherplay/connect';
 import type {Account} from 'viem';
-import {isUserRejectionError} from '$lib/core/transaction';
-import {walletAutoApproves} from '$lib/core/connection/connection-flow';
+import {isUserRejectionError} from '#lib/core/transaction/index.js';
+import {walletAutoApproves} from '#lib/core/connection/connection-flow.js';
 import {
 	causeChain,
 	revertedErrorNames,
 	textOf,
-} from '$lib/core/transaction/error-chain';
+} from '#lib/core/transaction/error-chain.js';
 import {
 	txErrorDetails,
 	txErrorSummary,
-} from '$lib/core/transaction/tx-error-summary';
+} from '#lib/core/transaction/tx-error-summary.js';
 import {
 	credentialState,
 	sameAddress,

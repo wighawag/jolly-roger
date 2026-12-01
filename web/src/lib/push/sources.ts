@@ -22,7 +22,7 @@ import {
 	originPublicKeyPublicationMessage,
 	type KeySet,
 } from 'delegated-identity';
-import type {ServiceWorkerState} from '$lib/core/service-worker';
+import type {ServiceWorkerState} from '#lib/core/service-worker/index.js';
 import type {
 	NotificationsConfig,
 	NotifiedAccount,
@@ -134,7 +134,7 @@ export function serviceWorkerReady(
  * will come. `registers` is whether this page registers the worker at all (the
  * rule is `src/routes/+layout.ts`'s: always, but in dev only with
  * `PUBLIC_ENABLE_SW_IN_DEV=true`), so `false` is `'off-in-dev'`; `state` is the
- * app's `serviceWorker` store (`$lib`), whose failed or skipped registration is
+ * app's `serviceWorker` store (`#lib`), whose failed or skipped registration is
  * `'unavailable'`, or `'failed-in-dev'` for a failed one in `dev` (a module
  * worker there, which Firefox refuses). Anything else waits for `ready`, which
  * never settles where no worker registers: that wait is what read as "sign in"

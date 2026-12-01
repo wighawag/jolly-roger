@@ -4,8 +4,8 @@
 -->
 <script lang="ts">
 	import type {Component} from 'svelte';
-	import {provideBlockExplorer} from '$lib/core/capabilities';
-	import type {BlockExplorer} from '$lib/core/utils/ethereum/blockExplorer';
+	import {provideBlockExplorer} from '#lib/core/capabilities/index.js';
+	import type {BlockExplorer} from '#lib/core/utils/ethereum/blockExplorer.js';
 
 	let {
 		explorer,

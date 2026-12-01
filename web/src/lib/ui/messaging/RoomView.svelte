@@ -1,14 +1,14 @@
 <script lang="ts">
 	// The domain's chat room: missiv's room store rendered, readable by anyone,
 	// written once the account is registered (the room logs it in).
-	import {Spinner} from '$lib/shadcn/ui/spinner';
-	import {Button} from '$lib/shadcn/ui/button';
+	import {Spinner} from '#lib/shadcn/ui/spinner/index.js';
+	import {Button} from '#lib/shadcn/ui/button/index.js';
 	import MailIcon from '@lucide/svelte/icons/mail';
-	import Address from '$lib/core/ui/ethereum/Address.svelte';
+	import Address from '#lib/core/ui/ethereum/Address.svelte';
 	import Composer from './Composer.svelte';
 	import Join from './Join.svelte';
-	import {createComposer, roomAuthorToMessage} from '$lib/messaging/panel';
-	import type {Messaging, Room} from '$lib/messaging/messaging';
+	import {createComposer, roomAuthorToMessage} from '#lib/messaging/panel.js';
+	import type {Messaging, Room} from '#lib/messaging/messaging.js';
 
 	let {room, messaging}: {room: Room; messaging: Messaging} = $props();
 

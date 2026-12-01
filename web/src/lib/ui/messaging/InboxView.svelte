@@ -1,10 +1,10 @@
 <script lang="ts">
 	// The account's direct conversations, as the panel's inbox lists them.
-	import {Spinner} from '$lib/shadcn/ui/spinner';
-	import {Badge} from '$lib/shadcn/ui/badge';
-	import Address from '$lib/core/ui/ethereum/Address.svelte';
-	import EthereumAvatar from '$lib/core/ui/ethereum/EthereumAvatar.svelte';
-	import type {Inbox, MessagingPanel} from '$lib/messaging/panel';
+	import {Spinner} from '#lib/shadcn/ui/spinner/index.js';
+	import {Badge} from '#lib/shadcn/ui/badge/index.js';
+	import Address from '#lib/core/ui/ethereum/Address.svelte';
+	import EthereumAvatar from '#lib/core/ui/ethereum/EthereumAvatar.svelte';
+	import type {Inbox, MessagingPanel} from '#lib/messaging/panel.js';
 	import type {Readable} from 'svelte/store';
 
 	let {inbox, panel}: {inbox: Readable<Inbox>; panel: MessagingPanel} =

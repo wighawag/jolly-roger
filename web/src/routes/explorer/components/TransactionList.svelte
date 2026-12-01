@@ -1,16 +1,16 @@
 <script lang="ts">
-	import * as Card from '$lib/shadcn/ui/card';
-	import * as Alert from '$lib/shadcn/ui/alert';
-	import * as Separator from '$lib/shadcn/ui/separator';
-	import {Spinner} from '$lib/shadcn/ui/spinner/index.js';
-	import * as Empty from '$lib/shadcn/ui/empty';
-	import {Button} from '$lib/shadcn/ui/button';
+	import * as Card from '#lib/shadcn/ui/card/index.js';
+	import * as Alert from '#lib/shadcn/ui/alert/index.js';
+	import * as Separator from '#lib/shadcn/ui/separator/index.js';
+	import {Spinner} from '#lib/shadcn/ui/spinner/index.js';
+	import * as Empty from '#lib/shadcn/ui/empty/index.js';
+	import {Button} from '#lib/shadcn/ui/button/index.js';
 	import RefreshCwIcon from '@lucide/svelte/icons/refresh-cw';
 	import ClockIcon from '@lucide/svelte/icons/clock';
 	import HashIcon from '@lucide/svelte/icons/hash';
 	import {PUBLIC_EXPLORER_BLOCK_INDEX_ENABLED} from '$env/static/public';
 	import {getTransactionListStore} from '../lib/stores/transactionList';
-	import {getAppContext} from '$lib';
+	import {getAppContext} from '#lib';
 	import TransactionItem from './TransactionItem.svelte';
 
 	interface Props {

@@ -1,5 +1,5 @@
 <script lang="ts">
-	import * as Dialog from '$ui/dialog/index.js';
+	import * as Dialog from '#ui/dialog/index.js';
 	import {MODAL_LAYER, SYSTEM_LAYER} from '../layers.js';
 	import {type Snippet} from 'svelte';
 

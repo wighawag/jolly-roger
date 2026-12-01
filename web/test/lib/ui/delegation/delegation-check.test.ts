@@ -3,11 +3,11 @@ import {get, writable} from 'svelte/store';
 import {
 	createDelegationCheckStore,
 	NotRegisteredError,
-} from '$lib/ui/delegation/delegation-check';
-import {type ConfirmationState} from '$lib/core/ui/confirm/confirmation';
+} from '#lib/ui/delegation/delegation-check.js';
+import {type ConfirmationState} from '#lib/core/ui/confirm/confirmation.js';
 import {makeConfirmation} from '../../core/ui/confirm/make-confirmation';
-import type {TopUpFlow} from '$lib/ui/credits/top-up-flow';
-import type {DelegationStore} from '$lib/onchain/delegation';
+import type {TopUpFlow} from '#lib/ui/credits/top-up-flow.js';
+import type {DelegationStore} from '#lib/onchain/delegation.js';
 
 const SIGNER = '0x00000000000000000000000000000000000000aA' as const;
 

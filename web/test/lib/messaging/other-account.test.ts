@@ -5,8 +5,8 @@ import {get, writable} from 'svelte/store';
 import {
 	createOtherAccountNotices,
 	otherAccountNotice,
-} from '$lib/messaging/other-account';
-import {createNotificationsService} from '$lib/core/notifications';
+} from '#lib/messaging/other-account.js';
+import {createNotificationsService} from '#lib/core/notifications/index.js';
 
 const ALICE = '0x1111111111111111111111111111111111111111';
 const BOB = '0x2222222222222222222222222222222222222222';

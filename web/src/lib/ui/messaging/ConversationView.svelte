@@ -3,16 +3,16 @@
 	// (someone wrote first) is shown with accept and block; a message is sent
 	// encrypted to the other's verified key, or, only when asked, as an
 	// introduction in clear to someone who has not joined yet.
-	import {Button} from '$lib/shadcn/ui/button';
-	import {Spinner} from '$lib/shadcn/ui/spinner';
-	import Address from '$lib/core/ui/ethereum/Address.svelte';
+	import {Button} from '#lib/shadcn/ui/button/index.js';
+	import {Spinner} from '#lib/shadcn/ui/spinner/index.js';
+	import Address from '#lib/core/ui/ethereum/Address.svelte';
 	import ArrowLeftIcon from '@lucide/svelte/icons/arrow-left';
 	import Composer from './Composer.svelte';
 	import {
 		createComposer,
 		type ConversationView,
 		type MessagingPanel,
-	} from '$lib/messaging/panel';
+	} from '#lib/messaging/panel.js';
 
 	let {view, panel}: {view: ConversationView; panel: MessagingPanel} = $props();
 

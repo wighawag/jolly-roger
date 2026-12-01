@@ -1,14 +1,14 @@
 <script lang="ts">
 	import {goto} from '$app/navigation';
-	import DefaultHead from '$lib/metadata/DefaultHead.svelte';
-	import * as Card from '$lib/shadcn/ui/card';
-	import * as Separator from '$lib/shadcn/ui/separator';
-	import {Input} from '$lib/shadcn/ui/input';
-	import {Button} from '$lib/shadcn/ui/button';
+	import DefaultHead from '#lib/metadata/DefaultHead.svelte';
+	import * as Card from '#lib/shadcn/ui/card/index.js';
+	import * as Separator from '#lib/shadcn/ui/separator/index.js';
+	import {Input} from '#lib/shadcn/ui/input/index.js';
+	import {Button} from '#lib/shadcn/ui/button/index.js';
 	import SearchIcon from '@lucide/svelte/icons/search';
 	import TransactionList from './components/TransactionList.svelte';
 	import {classifySearchInput} from './lib/utils';
-	import {route} from '$lib';
+	import {route} from '#lib';
 
 	let inputValue = $state('');
 

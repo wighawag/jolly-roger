@@ -1,11 +1,11 @@
 <script lang="ts">
-	// A message box: renders a composer ($lib/messaging/panel) and submits to it.
+	// A message box: renders a composer (#lib/messaging/panel.js) and submits to it.
 	// The text is this box's own; sending and its failure are the composer's.
-	import {Button} from '$lib/shadcn/ui/button';
-	import {Input} from '$lib/shadcn/ui/input';
-	import {Spinner} from '$lib/shadcn/ui/spinner';
+	import {Button} from '#lib/shadcn/ui/button/index.js';
+	import {Input} from '#lib/shadcn/ui/input/index.js';
+	import {Spinner} from '#lib/shadcn/ui/spinner/index.js';
 	import SendIcon from '@lucide/svelte/icons/send';
-	import type {Composer} from '$lib/messaging/panel';
+	import type {Composer} from '#lib/messaging/panel.js';
 
 	let {
 		composer,

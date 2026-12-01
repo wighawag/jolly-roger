@@ -3,7 +3,7 @@ import {
 	createBlockExplorer,
 	resolveLinkTo,
 	type ExplorerChainInfo,
-} from '$lib/core/utils/ethereum/blockExplorer';
+} from '#lib/core/utils/ethereum/blockExplorer.js';
 
 const etherscan: ExplorerChainInfo = {
 	blockExplorers: {default: {name: 'Etherscan', url: 'https://etherscan.io'}},

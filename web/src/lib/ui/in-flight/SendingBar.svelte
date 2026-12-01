@@ -6,10 +6,10 @@
 	// the floating placement rather than this one. `SendingIndicator` takes the
 	// ledger as a PROP because the floating copy renders outside `<Context>` and
 	// has no app context to ask; here we are inside it, so this asks. And the
-	// placement decision belongs to `$lib` (see `SendingIndicatorPlacement`), so
+	// placement decision belongs to `#lib` (see `SendingIndicatorPlacement`), so
 	// the gate lives with the component that would otherwise render in the wrong
 	// slot, not in the shell that would then have to know about it.
-	import {getAppContext, sendingIndicator} from '$lib';
+	import {getAppContext, sendingIndicator} from '#lib';
 	import SendingIndicator from './SendingIndicator.svelte';
 	import {sendingIndicatorSlot} from './sending';
 
