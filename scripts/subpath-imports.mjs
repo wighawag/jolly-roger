@@ -105,19 +105,53 @@ const SPECIFIER =
 const BARE =
 	/(?<![\w\\$#'"`/.-])(\$lib|\$ui|\$app-specific)(?:\/([\w.*@[\]/-]*[\w*\]/]))?(?![\w:-])/g;
 
+/** After these, a `/` starts a regex literal, not a division. */
+const KEYWORDS_BEFORE_REGEX = new Set([
+	'return',
+	'typeof',
+	'case',
+	'in',
+	'of',
+	'void',
+	'await',
+	'yield',
+	'delete',
+	'instanceof',
+	'new',
+	'throw',
+	'else',
+	'do',
+]);
+
+/**
+ * The identifier ending right before `at` (blanks skipped), or '' if the
+ * code before it ends in anything else.
+ * @param {string} text
+ * @param {number} at
+ */
+function wordBefore(text, at) {
+	let end = at;
+	while (end > 0 && /\s/.test(text[end - 1])) end--;
+	let begin = end;
+	while (begin > 0 && /[\w$]/.test(text[begin - 1])) begin--;
+	return text.slice(begin, end);
+}
+
 /**
  * Apply `fn` to the PROSE of `text` only, leaving its code as it is: in
  * JavaScript and TypeScript the comments and the text of string and template
  * literals (not a template's `${...}`), in a `.svelte` file the same inside its
  * `<script>` blocks and the `<!-- -->` comments of its markup, in Markdown
- * everything outside fenced code blocks.
+ * everything outside code blocks (fenced by ``` or ~~~, or indented).
  *
  * WHY. A bare alias is only ever prose: in code, `$ui` and `$lib` are
  * identifiers (a Svelte store's value is conventionally `$ui`, as in
  * `ui.subscribe(($ui) => ...)` or a template's `{$ui.x}`), and `#ui` there is a
  * private name, a syntax error. The scan is a lexer's first pass, not a parser:
- * a regex literal is recognised by what precedes its `/`, and anything it is
- * unsure of is treated as code, which this leaves alone.
+ * a regex literal is recognised by what precedes its `/` (a punctuator, or a
+ * keyword such as `return` or `typeof`), and what it is unsure of is treated as
+ * code, which this leaves alone: a quoted string that does not close on its
+ * line, and in Markdown any fenced or indented block.
  * @param {string} text
  * @param {'code' | 'svelte' | 'md'} kind
  * @param {(prose: string) => string} fn
@@ -125,10 +159,35 @@ const BARE =
  */
 export function mapProse(text, kind, fn) {
 	if (kind === 'md') {
+		// line by line: a fenced block (``` or ~~~, closed by a fence of the same
+		// character at least as long) and an indented line (4 spaces or a tab,
+		// an indented code block, or a list's nested content, left alone either
+		// way) are code
+		/** @type {{char: string, length: number} | undefined} */
+		let fence;
 		return text
-			.split(/(^```[^\n]*\n[\s\S]*?^```[^\n]*$)/m)
-			.map((part, i) => (i % 2 === 1 ? part : fn(part)))
-			.join('');
+			.split('\n')
+			.map((line) => {
+				const marker = /^ {0,3}(`{3,}|~{3,})/.exec(line);
+				if (fence) {
+					if (
+						marker &&
+						marker[1][0] === fence.char &&
+						marker[1].length >= fence.length &&
+						/^ {0,3}[`~]+\s*$/.test(line)
+					) {
+						fence = undefined;
+					}
+					return line;
+				}
+				if (marker) {
+					fence = {char: marker[1][0], length: marker[1].length};
+					return line;
+				}
+				if (/^( {4}|\t)/.test(line)) return line;
+				return fn(line);
+			})
+			.join('\n');
 	}
 	if (kind === 'svelte') {
 		return text
@@ -178,7 +237,12 @@ export function mapProse(text, kind, fn) {
 			i = start = end;
 			continue;
 		}
-		if (c === '/' && (last === '' || /[(,=:[!&|?{};+\-*%<>~^]/.test(last))) {
+		if (
+			c === '/' &&
+			(last === '' ||
+				/[(,=:[!&|?{};+\-*%<>~^]/.test(last) ||
+				KEYWORDS_BEFORE_REGEX.has(wordBefore(text, i)))
+		) {
 			// a regex literal: skip it whole, as code
 			let j = i + 1;
 			let inClass = false;
@@ -201,6 +265,15 @@ export function mapProse(text, kind, fn) {
 				else if (c === '`' && text[j] === '$' && text[j + 1] === '{') break;
 				else if (c !== '`' && text[j] === '\n') break;
 				j++;
+			}
+			if (c !== '`' && (j >= text.length || text[j] === '\n')) {
+				// a quote that does not close on its line is not a string this
+				// scan understands (a quote in a regex it did not recognise, say):
+				// the rest of the line is code, left as it is
+				out += text.slice(i + 1, j);
+				i = start = j;
+				last = c;
+				continue;
 			}
 			out += fn(text.slice(i + 1, j));
 			if (c === '`' && text[j] === '$') {

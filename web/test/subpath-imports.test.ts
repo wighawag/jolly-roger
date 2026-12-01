@@ -172,11 +172,59 @@ describe('rewrite', () => {
 		);
 	});
 
+	it('reads a regex after a keyword as code, quotes and all', () => {
+		for (const keyword of [
+			'return',
+			'typeof',
+			'case',
+			'in',
+			'of',
+			'void',
+			'await',
+			'yield',
+			'delete',
+			'instanceof',
+			'new',
+			'throw',
+			'else',
+			'do',
+		]) {
+			const code = `${keyword} /'/.test(s) ? $ui : $lib; // $lib/kit/paths`;
+			expect(rewrite(code, exists).content).toBe(
+				`${keyword} /'/.test(s) ? $ui : $lib; // #lib/kit/paths.ts`,
+			);
+		}
+	});
+
+	it('leaves code alone after a quote that does not close on its line', () => {
+		// a regex the scan cannot tell from a division: `x = a /'/; f($ui)`
+		const code =
+			"const r = (a) /'/.test(s) ? $ui : $lib;\nconst t = '$ui is prose';";
+		expect(rewrite(code, exists).content).toBe(
+			"const r = (a) /'/.test(s) ? $ui : $lib;\nconst t = '#ui is prose';",
+		);
+	});
+
 	it('rewrites Markdown prose but not its code blocks', () => {
-		const md =
-			'use $lib/kit/paths\n```ts\nui.subscribe(($ui) => $ui.x);\n```\n';
+		const md = [
+			'use $lib/kit/paths',
+			'```ts',
+			'ui.subscribe(($ui) => $ui.x);',
+			'```',
+			'~~~ts',
+			'const b = $ui.y;',
+			'```',
+			'still code: $lib.z',
+			'~~~',
+			'',
+			'    const c = $ui.z;',
+			'\tconst d = $lib.w;',
+			'and $lib/kit/paths again',
+		].join('\n');
 		expect(rewrite(md, exists, () => false, 'md').content).toBe(
-			'use #lib/kit/paths.ts\n```ts\nui.subscribe(($ui) => $ui.x);\n```\n',
+			md
+				.replace('use $lib/kit/paths', 'use #lib/kit/paths.ts')
+				.replace('and $lib/kit/paths again', 'and #lib/kit/paths.ts again'),
 		);
 	});
 
