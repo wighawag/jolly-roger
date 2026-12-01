@@ -1,4 +1,4 @@
-import {test, expect, type Browser} from '@playwright/test';
+import {test, expect, type Browser, type Page} from '@playwright/test';
 import {PLAIN_URL} from '../ports';
 import webConfig from '../../src/web-config.json' with {type: 'json'};
 
@@ -26,11 +26,36 @@ import webConfig from '../../src/web-config.json' with {type: 'json'};
 const theme = ((webConfig as {theme?: string}).theme ?? 'dark') as
 	'dark' | 'light' | 'system';
 
-async function htmlIsDark(
+/**
+ * How long the expected class may take to land after `load`. It lands about
+ * 70 ms after `load` on Kit 2 and Kit 3 alike, but Kit 3 hydrates later than
+ * two animation frames after `load`, which is when this test used to read it
+ * (flaky on Kit 3: 3 or 4 loads in 20). A few seconds: enough for a slow CI
+ * box, not enough to hide a theme that never lands.
+ */
+const LANDS_WITHIN_MS = 5_000;
+
+function nextTwoFrames(page: Page): Promise<unknown> {
+	return page.evaluate(
+		() =>
+			new Promise((resolve) =>
+				requestAnimationFrame(() => requestAnimationFrame(resolve)),
+			),
+	);
+}
+
+function htmlIsDark(page: Page): Promise<boolean> {
+	return page.evaluate(() =>
+		document.documentElement.classList.contains('dark'),
+	);
+}
+
+async function expectHtmlDark(
 	browser: Browser,
 	colorScheme: 'light' | 'dark',
 	storedMode: string | null,
-): Promise<boolean> {
+	expected: boolean,
+): Promise<void> {
 	const context = await browser.newContext({colorScheme});
 	if (storedMode !== null) {
 		await context.addInitScript((mode) => {
@@ -41,17 +66,15 @@ async function htmlIsDark(
 		const page = await context.newPage();
 		await page.goto(`${PLAIN_URL}/`);
 		await page.waitForLoadState('load');
-		// mode-watcher applies the mode on mount, in an animation frame, so let
-		// any client-side correction land before reading the result.
-		await page.evaluate(
-			() =>
-				new Promise((resolve) =>
-					requestAnimationFrame(() => requestAnimationFrame(resolve)),
-				),
-		);
-		return await page.evaluate(() =>
-			document.documentElement.classList.contains('dark'),
-		);
+		// mode-watcher applies the mode on mount, once the app has hydrated,
+		// which is not at a fixed point after `load`: wait for the class.
+		await expect
+			.poll(() => htmlIsDark(page), {timeout: LANDS_WITHIN_MS})
+			.toBe(expected);
+		// Then it stays: no later client-side correction (mode-watcher works in
+		// an animation frame) takes it back.
+		await nextTwoFrames(page);
+		expect(await htmlIsDark(page)).toBe(expected);
 	} finally {
 		await context.close();
 	}
@@ -66,7 +89,7 @@ for (const preference of ['light', 'dark'] as const) {
 		test(`theme "${theme}", browser prefers ${preference}, ${storage}: html is ${expected ? 'dark' : 'light'}`, async ({
 			browser,
 		}) => {
-			expect(await htmlIsDark(browser, preference, storedMode)).toBe(expected);
+			await expectHtmlDark(browser, preference, storedMode, expected);
 		});
 	}
 }
