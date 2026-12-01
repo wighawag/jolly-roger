@@ -1,0 +1,89 @@
+// The imported assets of a prerendered page made relative to it
+// (vite.relative-imported-assets.ts), as `paths.relative` makes SvelteKit's
+// own links: an asset a component imports is otherwise absolute in the
+// prerendered HTML (sveltejs/kit#9569), which leaves a path gateway's CID.
+import {mkdtempSync, mkdirSync, readFileSync, writeFileSync} from 'node:fs';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
+import {describe, expect, it} from 'vitest';
+import {
+	pagePrefix,
+	relativeImportedAssets,
+	relativiseImportedAssets,
+} from '../vite.relative-imported-assets';
+
+const page = (prefix: string, body: string) =>
+	`<head><link rel="modulepreload" href="${prefix}_app/immutable/entry/start.abc.js"></head><body>${body}</body>`;
+
+describe('pagePrefix', () => {
+	it("reads the page's prefix from SvelteKit's link to its client entry", () => {
+		expect(pagePrefix(page('./', ''))).toBe('./');
+		expect(pagePrefix(page('../../', ''))).toBe('../../');
+	});
+
+	it('is undefined where that link is absolute (the SPA fallback) or absent', () => {
+		expect(pagePrefix(page('/', ''))).toBeUndefined();
+		expect(pagePrefix('<p>no entry</p>')).toBeUndefined();
+	});
+});
+
+describe('relativiseImportedAssets', () => {
+	it('makes an imported asset in src, href and poster relative to the page', () => {
+		const html = page(
+			'../',
+			'<img src="/_app/immutable/assets/a.png"><a href="/_app/immutable/assets/b.pdf"></a><video poster="/_app/immutable/assets/c.jpg"></video>',
+		);
+		expect(relativiseImportedAssets(html)).toBe(
+			page(
+				'../',
+				'<img src="../_app/immutable/assets/a.png"><a href="../_app/immutable/assets/b.pdf"></a><video poster="../_app/immutable/assets/c.jpg"></video>',
+			),
+		);
+	});
+
+	it('rewrites every candidate of a srcset, keeping its descriptors', () => {
+		const html = page(
+			'./',
+			'<source srcset="/_app/immutable/assets/a.avif 1343w, /_app/immutable/assets/b.avif 2686w">',
+		);
+		expect(relativiseImportedAssets(html)).toContain(
+			'srcset="./_app/immutable/assets/a.avif 1343w, ./_app/immutable/assets/b.avif 2686w"',
+		);
+	});
+
+	it('leaves every other URL alone, and a page with no relative prefix untouched', () => {
+		const other =
+			'<img src="/images/x.png"><a href="https://example.com/_app/immutable/x"></a><img src="./_app/immutable/assets/ok.png">';
+		expect(relativiseImportedAssets(page('../', other))).toBe(
+			page('../', other),
+		);
+		const fallback = page('/', '<img src="/_app/immutable/assets/a.png">');
+		expect(relativiseImportedAssets(fallback)).toBe(fallback);
+	});
+});
+
+describe('relativeImportedAssets', () => {
+	it("rewrites the built pages once SvelteKit's adapter has written them", async () => {
+		const dir = mkdtempSync(join(tmpdir(), 'relative-imported-assets-'));
+		mkdirSync(join(dir, 'blog'));
+		writeFileSync(
+			join(dir, 'blog', 'index.html'),
+			page('../', '<img src="/_app/immutable/assets/a.png">'),
+		);
+		writeFileSync(join(dir, 'not-html.js'), '"/_app/immutable/assets/a.png"');
+		const plugin = relativeImportedAssets({dir});
+		expect(plugin.apply).toBe('build');
+		const hook = plugin.buildApp as {
+			order: string;
+			handler: () => Promise<void>;
+		};
+		expect(hook.order).toBe('post');
+		await hook.handler();
+		expect(readFileSync(join(dir, 'blog', 'index.html'), 'utf8')).toContain(
+			'src="../_app/immutable/assets/a.png"',
+		);
+		expect(readFileSync(join(dir, 'not-html.js'), 'utf8')).toBe(
+			'"/_app/immutable/assets/a.png"',
+		);
+	});
+});
