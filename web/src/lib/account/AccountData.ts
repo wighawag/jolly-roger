@@ -38,7 +38,7 @@ import {
 } from './added-fields';
 import {createAccountDataLifecycle} from './lifecycle';
 import {createDurableWrite} from './durable-write';
-import {PUBLIC_OPERATION_RETENTION_DAYS} from '$env/static/public';
+import {PUBLIC_OPERATION_RETENTION_DAYS} from '#lib/kit/env.js';
 import {getAddress} from 'viem';
 
 /**

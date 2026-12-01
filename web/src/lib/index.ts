@@ -24,12 +24,12 @@ import {createNotificationsService} from './core/notifications';
 import {createContext} from 'svelte';
 import type {Context} from './context/types';
 import type {SendingIndicatorPlacement} from './ui/in-flight/sending';
-import {env} from '$env/dynamic/public';
+import * as env from '#lib/kit/env.js';
 import {
 	PUBLIC_USE_INTERNAL_EXPLORER,
 	PUBLIC_FAUCET_API,
 	PUBLIC_FAUCET_LINK,
-} from '$env/static/public';
+} from '#lib/kit/env.js';
 import {deployments, type AugmentedChainInfo} from './deployments-store';
 import {createBlockExplorer} from './core/utils/ethereum/blockExplorer';
 import {createFaucet} from './core/ui/faucet/faucet';
@@ -136,7 +136,7 @@ export const sendingIndicator: SendingIndicatorPlacement = 'floating';
  * `block-explorer` capability, so `core/ui/ethereum/` knows neither the
  * environment nor the deployments. Reading at each call follows HMR and a
  * moved deployments store, and keeps this module's import free of reads (a
- * test that mocks `$env/static/public` without this variable still imports it).
+ * test that mocks `#lib/kit/env.js` without this variable still imports it).
  */
 export const blockExplorer = createBlockExplorer({
 	// Augmented: `blockExplorers` is optional there, and a generated chain that
