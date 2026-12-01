@@ -5,12 +5,12 @@ import {resolve} from 'node:path';
 /**
  * Every alias in `svelte.config.js` names a path that exists.
  *
- * Two aliases are where a descendant plugs in: `$ui` (which kit paints
- * `core/`) and `$app-specific` (which app the framework is composed with). A
+ * Two aliases are where a descendant plugs in: `#ui` (which kit paints
+ * `core/`) and `#app-specific` (which app the framework is composed with). A
  * descendant points each at its own module, and a merge from upstream can
  * point it back at a path the descendant deleted long ago, in a hunk that
  * merges CLEANLY. That happened in the first trial cascade of the app slot
- * into reveal-or-die: `$app-specific` arrived aimed at the template's
+ * into reveal-or-die: `#app-specific` arrived aimed at the template's
  * `src/lib/placement/game.ts`, a directory that game had deleted, with no
  * conflict reported.
  *
@@ -20,7 +20,7 @@ import {resolve} from 'node:path';
  * a "cannot find module" that points away from the config line that caused it.
  * This test names the line.
  *
- * It lives HERE, where `$app-specific` is introduced, so every descendant
+ * It lives HERE, where `#app-specific` is introduced, so every descendant
  * inherits it with the alias. Its import of the config is the real one, not a
  * parse of the file, so it reads what SvelteKit reads.
  */
@@ -43,8 +43,8 @@ describe('svelte.config.js aliases', () => {
 		// Guards the guard: an empty or unreadable alias map would make the test
 		// below pass without checking anything.
 		const names = Object.keys(await aliases());
-		expect(names).toContain('$ui');
-		expect(names).toContain('$app-specific');
+		expect(names).toContain('#ui');
+		expect(names).toContain('#app-specific');
 	});
 
 	it('points every alias at a path that exists', async () => {

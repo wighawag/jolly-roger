@@ -15,9 +15,9 @@ import {
 	spendableBalance,
 	topUpCeiling,
 	type TopUpFlowDeps,
-} from '$lib/ui/credits/top-up-flow';
-import type {CreditsConfig} from '$lib/core/connection/credits';
-import {type ConfirmationState} from '$lib/core/ui/confirm/confirmation';
+} from '#lib/ui/credits/top-up-flow.js';
+import type {CreditsConfig} from '#lib/core/connection/credits.js';
+import {type ConfirmationState} from '#lib/core/ui/confirm/confirmation.js';
 import {makeConfirmation} from '../../core/ui/confirm/make-confirmation';
 
 const SIGNER = '0x00000000000000000000000000000000000000aA' as const;

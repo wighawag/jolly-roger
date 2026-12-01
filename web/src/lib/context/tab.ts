@@ -1,5 +1,5 @@
-import type {NavigationService} from '$lib/core/navigation/index.js';
-import type {OverlayRegistry} from '$lib/core/ui/overlay/index.js';
+import type {NavigationService} from '#lib/core/navigation/index.js';
+import type {OverlayRegistry} from '#lib/core/ui/overlay/index.js';
 
 /**
  * THE TAB'S NAVIGATION, lent by the app's own context to every other context
@@ -7,7 +7,7 @@ import type {OverlayRegistry} from '$lib/core/ui/overlay/index.js';
  * `./core.ts`).
  *
  * WHAT WENT WRONG WITHOUT IT. Every context built its own navigation service,
- * and only the app's ever gets a driver (`$lib/kit`'s `KitNavigation`, mounted
+ * and only the app's ever gets a driver (`#lib/kit`'s `KitNavigation`, mounted
  * once in the layout). A world's context was therefore inert: an overlay it
  * opened pushed no history entry, so the back gesture meant to close it left
  * the page, which for a world in the tab throws the world away; its unload

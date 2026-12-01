@@ -2,12 +2,12 @@
 // app's own notifications, as being for that account.
 import {describe, expect, it} from 'vitest';
 import {get, writable} from 'svelte/store';
-import {createNotificationsService} from '$lib/core/notifications';
+import {createNotificationsService} from '#lib/core/notifications/index.js';
 import {
 	createRecipientLabels,
 	labelled,
 	recipientOfPosted,
-} from '$lib/push/recipient-label';
+} from '#lib/push/recipient-label.js';
 
 const ALICE = '0x1111111111111111111111111111111111111111';
 const BOB = '0x2222222222222222222222222222222222222222';

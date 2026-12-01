@@ -1,11 +1,11 @@
 import {formatGwei, parseGwei} from 'viem';
-import type {GasPrice} from '$lib/core/connection/gasFee';
+import type {GasPrice} from '#lib/core/connection/gasFee.js';
 import {
 	bumpForReplacement,
 	isValidReplacement,
 	minReplacementFee,
 	type GasReplacementPolicy,
-} from '$lib/core/connection/gas-replacement';
+} from '#lib/core/connection/gas-replacement.js';
 
 export type GasOption = 'slow' | 'average' | 'fast' | 'custom';
 

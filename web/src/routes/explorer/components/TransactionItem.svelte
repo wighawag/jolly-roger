@@ -1,13 +1,13 @@
 <script lang="ts">
 	import {goto} from '$app/navigation';
-	import * as Card from '$lib/shadcn/ui/card';
+	import * as Card from '#lib/shadcn/ui/card/index.js';
 	import CheckCircleIcon from '@lucide/svelte/icons/check-circle';
 	import XCircleIcon from '@lucide/svelte/icons/x-circle';
 	import LoaderIcon from '@lucide/svelte/icons/loader';
 	import FileTextIcon from '@lucide/svelte/icons/file-text';
 	import ZapIcon from '@lucide/svelte/icons/zap';
-	import Address from '$lib/core/ui/ethereum/Address.svelte';
-	import TransactionHash from '$lib/core/ui/ethereum/TransactionHash.svelte';
+	import Address from '#lib/core/ui/ethereum/Address.svelte';
+	import TransactionHash from '#lib/core/ui/ethereum/TransactionHash.svelte';
 	import type {PublicClient, Transaction, TransactionReceipt} from 'viem';
 	import {formatGwei} from 'viem';
 	import {
@@ -17,8 +17,8 @@
 	} from '../lib/services/transactionDecoder';
 	import {loadTransactionItemData} from '../lib/services/transactionItem';
 	import {formatTimestamp, formatValue, getEip1559FeeInfo} from '../lib/utils';
-	import {route} from '$lib';
-	import {deployments} from '$lib/deployments-store';
+	import {route} from '#lib';
+	import {deployments} from '#lib/deployments-store.js';
 
 	interface Props {
 		tx: Transaction;

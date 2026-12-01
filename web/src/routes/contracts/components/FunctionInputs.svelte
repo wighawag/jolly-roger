@@ -1,9 +1,9 @@
 <script lang="ts">
 	import type {AbiParameter} from 'viem';
-	import Label from '$lib/shadcn/ui/label/label.svelte';
-	import Input from '$lib/shadcn/ui/input/input.svelte';
-	import AddressInput from '$lib/core/ui/ethereum/AddressInput.svelte';
-	import * as Alert from '$lib/shadcn/ui/alert';
+	import Label from '#lib/shadcn/ui/label/label.svelte';
+	import Input from '#lib/shadcn/ui/input/input.svelte';
+	import AddressInput from '#lib/core/ui/ethereum/AddressInput.svelte';
+	import * as Alert from '#lib/shadcn/ui/alert/index.js';
 	import CircleAlertIcon from '@lucide/svelte/icons/circle-alert';
 	import {
 		getInputFieldType,

@@ -1,5 +1,5 @@
 import type {Component} from 'svelte';
-import {chromeBar, type ChromeBar} from '$lib/core/ui/chrome';
+import {chromeBar, type ChromeBar} from '#lib/core/ui/chrome.js';
 import SendingBar from './in-flight/SendingBar.svelte';
 import OfflineBanner from './offline/OfflineBanner.svelte';
 import NonceCacheBanner from './nonce-cache/NonceCacheBanner.svelte';

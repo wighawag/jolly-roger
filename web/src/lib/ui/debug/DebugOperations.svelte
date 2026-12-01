@@ -1,10 +1,10 @@
 <script lang="ts">
-	import {getAppContext} from '$lib';
-	import {Badge} from '$lib/shadcn/ui/badge';
+	import {getAppContext} from '#lib';
+	import {Badge} from '#lib/shadcn/ui/badge/index.js';
 	import ChevronUpIcon from '@lucide/svelte/icons/chevron-up';
 	import ChevronDownIcon from '@lucide/svelte/icons/chevron-down';
 	import DebugOperationItem from './DebugOperationItem.svelte';
-	import {sortOperationIdsDescending} from '$lib/view/operation';
+	import {sortOperationIdsDescending} from '#lib/view/operation.js';
 
 	const {accountData} = getAppContext();
 

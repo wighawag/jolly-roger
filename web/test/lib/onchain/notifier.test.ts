@@ -20,7 +20,7 @@ import {
 	greetingNotification,
 	greetingTriggers,
 	NEW_GREETING,
-} from '$lib/onchain/notifier/greetings.js';
+} from '#lib/onchain/notifier/greetings.js';
 
 const APP = 'https://greetings.example';
 const REGISTRY = '0x0000000000000000000000000000000000000001';

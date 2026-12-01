@@ -2,7 +2,7 @@
 // account, the configuration from the environment, the worker's registration.
 import {describe, expect, it} from 'vitest';
 import {get, writable} from 'svelte/store';
-import type {ServiceWorkerState} from '$lib/core/service-worker';
+import type {ServiceWorkerState} from '#lib/core/service-worker/index.js';
 import {
 	notificationsConfig,
 	notifiedAccount,
@@ -10,7 +10,7 @@ import {
 	pushServiceWorker,
 	publicationSigner,
 	type ConnectionLike,
-} from '$lib/push/sources.js';
+} from '#lib/push/sources.js';
 import {
 	deriveKeySet,
 	originPublicKeyPublicationMessage,

@@ -10,7 +10,7 @@
  * Each is the published package, configured here: `createNodeServer` from
  * @push-notification/cli, the `etherfold` command, and `createNodeService`
  * from @etherfold/platform-nodejs-triggers with the app's own trigger
- * definitions (`$lib/onchain/notifier/greetings`), bundled in. One thing is
+ * definitions (`#lib/onchain/notifier/greetings.js`), bundled in. One thing is
  * added, which is why this is not the services' own commands: a RECORDING push
  * sender when NOTIFIER_PUSH_RECORDING is set (the e2e): a push is kept, not
  * sent to the browser's push service, and listed at `GET /recorded`, so a test
@@ -44,7 +44,7 @@ import {
 	delegatedIdentityVerifier,
 	pushAction,
 } from '@etherfold/platform-nodejs-triggers';
-import {greetingTriggers} from '$lib/onchain/notifier/greetings';
+import {greetingTriggers} from '#lib/onchain/notifier/greetings.js';
 import {waitForServer} from './wait-for-server';
 
 const here = path.dirname(fileURLToPath(import.meta.url)); // notifier/.generated

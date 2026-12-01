@@ -1,23 +1,23 @@
 import {
 	createOnchainState,
 	type OnchainStateStore,
-} from '$lib/onchain/state.js';
-import {createViewState} from '$lib/view/index.js';
+} from '#lib/onchain/state.js';
+import {createViewState} from '#lib/view/index.js';
 import {
 	createGreetingCounts,
 	withGreetingCounts,
 	type CountedViewStateStore,
-} from '$lib/onchain/indexer/counts.js';
+} from '#lib/onchain/indexer/counts.js';
 import type {EIP1193Provider} from 'viem';
 import {derived, type Readable} from 'svelte/store';
 // dynamic, not static: three optional services a deployment configures (and
 // a test of the context mocks only the static variables it knows)
 import {env} from '$env/dynamic/public';
-import {resolveURLForThisPage} from '$lib/core/env/same-host.js';
+import {resolveURLForThisPage} from '#lib/core/env/same-host.js';
 import {
 	createNotifications,
 	type Notifications,
-} from '$lib/push/notifications.js';
+} from '#lib/push/notifications.js';
 import {
 	notificationsConfig,
 	notifiedAccount,
@@ -25,12 +25,12 @@ import {
 	publicationSigner,
 	type ConnectionLike,
 	type PublicationSigning,
-} from '$lib/push/sources.js';
-import {NEW_GREETING} from '$lib/onchain/notifier/greetings.js';
-import {serviceWorker as appServiceWorker, pushRecipients} from '$lib';
-import type {TypedDeployments} from '$lib/deployments-store.js';
+} from '#lib/push/sources.js';
+import {NEW_GREETING} from '#lib/onchain/notifier/greetings.js';
+import {serviceWorker as appServiceWorker, pushRecipients} from '#lib';
+import type {TypedDeployments} from '#lib/deployments-store.js';
 import type {CoreServices} from './core.js';
-import type {SignerGrant} from '$lib/ui/delegation/grant.js';
+import type {SignerGrant} from '#lib/ui/delegation/grant.js';
 
 /**
  * WHAT THIS APP'S BROWSER KEY IS FOR, in this app's own words.
@@ -71,8 +71,8 @@ export const SIGNER_GRANT: SignerGrant = {action: 'post greetings'};
  * health then need the app's chain reads. Two passes in one direction, rather
  * than a cycle. See the injection point in `core.ts`.
  *
- * REACHED THROUGH THE `$app-specific` ALIAS, never by path (see svelte.config.js).
- * The framework imports `$app-specific`, so an app whose half lives elsewhere (a
+ * REACHED THROUGH THE `#app-specific` ALIAS, never by path (see svelte.config.js).
+ * The framework imports `#app-specific`, so an app whose half lives elsewhere (a
  * game keeps it beside its own code) points the alias there and no framework
  * file is edited. What the alias must provide is what this module exports:
  * `createAppContext`, `AppMembers`, `SIGNER_GRANT`, `operationScope`,
@@ -103,7 +103,7 @@ export function createAppContext(core: CoreServices): AppMembers {
 
 	// THE INDEXER (`with/indexer`), BESIDE the poll above, never instead of it:
 	// how many greetings each account has sent, folded in a worker
-	// (`$lib/onchain/indexer`), laid over the view as an optional field.
+	// (`#lib/onchain/indexer`), laid over the view as an optional field.
 	const greetingCounts = createGreetingCounts({
 		provider: connection.provider as unknown as EIP1193Provider,
 		deployments: deployments.get(),
@@ -129,9 +129,9 @@ export function createAppContext(core: CoreServices): AppMembers {
 	// PUSH NOTIFICATIONS (`with/push-notifications`): "notify me of new
 	// greetings", this device registered at the push server and the account's
 	// trigger at the trigger service, both proven by the key set connect
-	// derives for this app (`$lib/push`, README.push-notifications.md). With
+	// derives for this app (`#lib/push`, README.push-notifications.md). With
 	// either service unset it says notifications are not configured.
-	// the BUILD's mode, as +layout.ts reads it (`$app/environment`), not `$lib`'s
+	// the BUILD's mode, as +layout.ts reads it (`$app/environment`), not `#lib`'s
 	// `dev`, which a `?dev` query sets too
 	const dev = import.meta.env.DEV;
 	const signedInAccount = notifiedAccount(
@@ -181,7 +181,7 @@ export function createAppContext(core: CoreServices): AppMembers {
  * THE APP'S MAIN PAGE, named once for the inherited chrome that links to it:
  * the navbar's link (`name`) and the home page's button (`homeLink`), both to
  * `route`. Here it is the greetings demo. A descendant renames or moves its
- * main page HERE, in its own `$app-specific` module, and edits no shared file.
+ * main page HERE, in its own `#app-specific` module, and edits no shared file.
  * The e2e suites name the same page in `MAIN_PAGE` of `web/e2e/routes.ts`; a
  * descendant changes both.
  */
@@ -193,7 +193,7 @@ export const MAIN_PAGE = {
 
 /**
  * What this app adds to the app context. `Context` (see `./types.ts`) is the
- * framework's members plus these, read through `$app-specific`, so the framework
+ * framework's members plus these, read through `#app-specific`, so the framework
  * names no type of this app's.
  *
  * Core reads `onchainState` for refreshes and RPC health, and states what it

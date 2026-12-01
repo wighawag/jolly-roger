@@ -6,7 +6,7 @@ import {
 	formatValue,
 	toPlainJson,
 	truncateHex,
-} from '$lib/core/utils/format';
+} from '#lib/core/utils/format/index.js';
 
 export {formatGas, formatGasPrice, formatValue};
 

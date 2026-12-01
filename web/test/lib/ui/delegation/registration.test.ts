@@ -9,7 +9,7 @@ import {
 	sameAddress,
 	signsOnDemand,
 	type CredentialState,
-} from '$lib/ui/delegation/registration';
+} from '#lib/ui/delegation/registration.js';
 
 const OWNER = '0x00000000000000000000000000000000000000dD' as const;
 const SIGNER = '0x00000000000000000000000000000000000000aA' as const;

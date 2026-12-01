@@ -13,15 +13,15 @@ import {
 	type EntityProcessor,
 } from '@etherfold/processor-entities';
 import {deployInProcess} from 'jolly-roger-contracts/utils/in-process-chain.js';
-import {createIndexed, type IndexedValue} from '$lib/indexer/indexed';
+import {createIndexed, type IndexedValue} from '#lib/indexer/indexed.js';
 import {
 	StateQueryError,
 	type StateFollowerSpec,
 	type StateRead,
-} from '$lib/indexer/follower';
+} from '#lib/indexer/follower.js';
 
 /**
- * THE INDEXED STORE (`$lib/indexer/indexed.ts`), on a host on this thread
+ * THE INDEXED STORE (`#lib/indexer/indexed.js`), on a host on this thread
  * folding the repo's own GreetingsRegistry: a toy processor counting every
  * greeting, so this file holds the store to the chain and not to the app's
  * processor (that is `test/lib/onchain/indexer.test.ts`).

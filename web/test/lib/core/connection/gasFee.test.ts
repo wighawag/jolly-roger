@@ -1,6 +1,6 @@
 import {describe, it, expect, vi, beforeEach, afterEach} from 'vitest';
 import {get} from 'svelte/store';
-import {createGasFeeStore} from '$lib/core/connection/gasFee';
+import {createGasFeeStore} from '#lib/core/connection/gasFee.js';
 import type {PublicClient} from 'viem';
 
 function activate<T>(store: {subscribe: (r: (v: T) => void) => () => void}) {
