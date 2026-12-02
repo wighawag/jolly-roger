@@ -92,10 +92,10 @@ describe('the notifier data reset (pnpm start)', () => {
 		// a live session is attached to (its chain is still running), a new one
 		// is reset first
 		expect(root.scripts.zellij).toMatch(
-			/zellij-launcher a .*\|\| pnpm zellij:new$/,
+			/^node dev\/session\.mjs attach \|\| pnpm zellij:new$/,
 		);
 		expect(root.scripts['zellij:new']).toMatch(
-			/^pnpm --filter \.\/web notifier:reset && expand-vars zellij -n dev\/zellij\.kdl /,
+			/^pnpm --filter \.\/web notifier:reset && node dev\/session\.mjs new dev\/zellij\.kdl$/,
 		);
 		const web = JSON.parse(
 			readFileSync(
