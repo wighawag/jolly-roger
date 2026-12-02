@@ -13,6 +13,7 @@ const code = (path: string) => read(path).replace(/<!--[\s\S]*?-->/g, '');
 const BAR_SOURCES = [
 	'src/lib/ui/in-flight/SendingIndicator.svelte',
 	'src/lib/ui/offline/OfflineBanner.svelte',
+	'src/lib/ui/chain-reset/ChainResetBanner.svelte',
 	'src/lib/ui/nonce-cache/NonceCacheBanner.svelte',
 	'src/lib/ui/rpc-health/RpcHealthBanner.svelte',
 ];

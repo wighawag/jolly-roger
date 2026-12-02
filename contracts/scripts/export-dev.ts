@@ -75,4 +75,9 @@ const result = spawnSync(
 	[cli, ...args, ...devChainNameArgs(name)],
 	{stdio: 'inherit'},
 );
+if (result.error) {
+	console.error(
+		`export-dev: could not run rocketh-export (${cli}): ${result.error.message}`,
+	);
+}
 process.exit(result.status ?? 1);
