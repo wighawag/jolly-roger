@@ -56,6 +56,15 @@ REPO_DIR="$(cd "$SCRIPT_DIR/.." && pwd)"
 # cannot reach the build; the fixtures refuse to run if it is set.
 export PUBLIC_IMPERSONATE_ADDRESSES=
 
+# THE DEV CHAIN ID, pinned, for the same reason: a developer's
+# contracts/.env.local may say DEV_CHAIN_ID=fresh (a new chain id on every node
+# start, see the README), and exported shell env outranks it. Empty means 31337,
+# so a default run is deterministic. E2E_DEV_CHAIN_ID runs on another id instead
+# (`pnpm test:e2e:dev-chain-id`), and playwright.config.ts then runs only the
+# suite written for it (e2e/tests/dev-chain-id.e2e.ts).
+export E2E_DEV_CHAIN_ID="${E2E_DEV_CHAIN_ID:-}"
+export DEV_CHAIN_ID="$E2E_DEV_CHAIN_ID"
+
 # A run happens in a THROWAWAY GIT WORKTREE, never in the developer's checkout.
 #
 # The suite needs to compile, deploy to its own chain, export the deployment and

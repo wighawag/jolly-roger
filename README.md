@@ -240,6 +240,14 @@ Runs everything locally:
 - Web development server
 - Svelte type checking
 
+### A local chain restarts empty, and browser wallets do not notice
+
+Every `pnpm start` (and every restart of the `local node` pane) is a NEW chain under the same chain id, 31337. MetaMask and Rabby cache nonces per chain id, so after a restart they sign with a nonce the new chain has not reached and the transaction never mines. The burner wallet (the default) asks the node for every nonce and is not affected.
+
+- **The default**: when a browser wallet is connected and the chain was reset since you last saw it, the app says so before you send ("This dev chain was reset"), with the remedy: in MetaMask, Settings, Advanced, "Clear activity tab data"; in another wallet, its option to reset or clear the account's pending transactions. "Got it" hides it until the next reset.
+- **A fresh chain id on every start** (opt-in): put `DEV_CHAIN_ID=fresh` in `contracts/.env.local`. Each start of the node then picks a new id in rocketh's local dev range (`31337` followed by the seconds since 2026-01-01 UTC), so the wallet meets a chain it has no history for. Everything else follows the node: the deploy (the previous records are moved to `contracts/deployments/localhost/.previous/`), the export, the app (a full reload), the faucet. The cost, per restart: the wallet asks to add the network and to connect the site again, and keeps every old network in its list. Each one is named after the project and its start time (`jolly-roger (dev) 12-02 09:41`) and has its own RPC URL (`...:8545/?chainId=<id>`). Remove old ones in MetaMask from the network picker (the network's menu, "Delete"), in Rabby from its list of custom networks.
+- `DEV_CHAIN_ID` also takes `31337`, `1337` or an id in that range; anything else is refused, so a typo cannot give the dev node a real network's id. The e2e suite pins it empty (31337); `pnpm --filter ./web test:e2e:dev-chain-id` runs a smoke test on `313370000000001`.
+
 ### `pnpm attach <network>` - Attach to Existing Deployment
 
 Use when you have contracts already deployed and want to develop the frontend:
@@ -397,12 +405,13 @@ const abi = deployments.contracts.GreetingsRegistry.abi;
 
 ### Contracts (`contracts/`)
 
-| Variable                 | Description                                   |
-| ------------------------ | --------------------------------------------- |
-| `ETH_NODE_URI_<network>` | RPC endpoint for the network                  |
-| `MNEMONIC_<network>`     | Mnemonic for account derivation               |
-| `MNEMONIC`               | Fallback mnemonic if network-specific not set |
-| `ETHERSCAN_API_KEY`      | API key for contract verification             |
+| Variable                 | Description                                                                                                                                                             |
+| ------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `ETH_NODE_URI_<network>` | RPC endpoint for the network                                                                                                                                            |
+| `MNEMONIC_<network>`     | Mnemonic for account derivation                                                                                                                                         |
+| `MNEMONIC`               | Fallback mnemonic if network-specific not set                                                                                                                           |
+| `ETHERSCAN_API_KEY`      | API key for contract verification                                                                                                                                       |
+| `DEV_CHAIN_ID`           | The local dev node's chain id: unset (31337), `31337`, `1337`, an id in rocketh's local dev range, or `fresh` (a new one per start; see "A local chain restarts empty") |
 
 Set `SECRET` as the value to use Hardhat's secret store:
 
