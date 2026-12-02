@@ -49,35 +49,35 @@ importers:
         specifier: ^3.0.9
         version: 3.0.9(hardhat@3.21.0)(viem@2.55.19(typescript@6.0.3)(zod@3.25.76))
       '@rocketh/deploy':
-        specifier: ^0.22.5
-        version: 0.22.5(typescript@6.0.3)(zod@3.25.76)
+        specifier: ^0.22.6
+        version: 0.22.6(typescript@6.0.3)(zod@3.25.76)
       '@rocketh/doc':
-        specifier: ^0.19.34
-        version: 0.19.34(@rocketh/node@0.22.5(rocketh@0.26.4(typescript@6.0.3)(zod@3.25.76))(typescript@6.0.3)(zod@3.25.76))(typescript@6.0.3)(zod@3.25.76)
+        specifier: ^0.19.35
+        version: 0.19.35(@rocketh/node@0.23.0(rocketh@0.27.0(typescript@6.0.3)(zod@3.25.76))(typescript@6.0.3)(zod@3.25.76))(typescript@6.0.3)(zod@3.25.76)
       '@rocketh/export':
-        specifier: ^0.20.5
-        version: 0.20.5(@rocketh/node@0.22.5(rocketh@0.26.4(typescript@6.0.3)(zod@3.25.76))(typescript@6.0.3)(zod@3.25.76))(rocketh@0.26.4(typescript@6.0.3)(zod@3.25.76))(typescript@6.0.3)(zod@3.25.76)
+        specifier: ^0.22.0
+        version: 0.22.0(@rocketh/node@0.23.0(rocketh@0.27.0(typescript@6.0.3)(zod@3.25.76))(typescript@6.0.3)(zod@3.25.76))(rocketh@0.27.0(typescript@6.0.3)(zod@3.25.76))(typescript@6.0.3)(zod@3.25.76)
       '@rocketh/node':
-        specifier: ^0.22.5
-        version: 0.22.5(rocketh@0.26.4(typescript@6.0.3)(zod@3.25.76))(typescript@6.0.3)(zod@3.25.76)
+        specifier: ^0.23.0
+        version: 0.23.0(rocketh@0.27.0(typescript@6.0.3)(zod@3.25.76))(typescript@6.0.3)(zod@3.25.76)
       '@rocketh/proxy':
-        specifier: ^0.21.6
-        version: 0.21.6(typescript@6.0.3)(zod@3.25.76)
+        specifier: ^0.22.1
+        version: 0.22.1(typescript@6.0.3)(zod@3.25.76)
       '@rocketh/read-execute':
-        specifier: ^0.23.1
-        version: 0.23.1(typescript@6.0.3)(zod@3.25.76)
+        specifier: ^0.23.2
+        version: 0.23.2(typescript@6.0.3)(zod@3.25.76)
       '@rocketh/router':
-        specifier: ^0.21.0
-        version: 0.21.0(typescript@6.0.3)(zod@3.25.76)
+        specifier: ^0.21.1
+        version: 0.21.1(typescript@6.0.3)(zod@3.25.76)
       '@rocketh/signer':
-        specifier: ^0.20.4
-        version: 0.20.4(typescript@6.0.3)(zod@3.25.76)
-      '@rocketh/verifier':
-        specifier: ^0.19.34
-        version: 0.19.34(@rocketh/node@0.22.5(rocketh@0.26.4(typescript@6.0.3)(zod@3.25.76))(typescript@6.0.3)(zod@3.25.76))(typescript@6.0.3)(zod@3.25.76)
-      '@rocketh/viem':
         specifier: ^0.20.5
-        version: 0.20.5(typescript@6.0.3)(viem@2.55.19(typescript@6.0.3)(zod@3.25.76))(zod@3.25.76)
+        version: 0.20.5(typescript@6.0.3)(zod@3.25.76)
+      '@rocketh/verifier':
+        specifier: ^0.19.35
+        version: 0.19.35(@rocketh/node@0.23.0(rocketh@0.27.0(typescript@6.0.3)(zod@3.25.76))(typescript@6.0.3)(zod@3.25.76))(typescript@6.0.3)(zod@3.25.76)
+      '@rocketh/viem':
+        specifier: ^0.20.6
+        version: 0.20.6(typescript@6.0.3)(viem@2.55.19(typescript@6.0.3)(zod@3.25.76))(zod@3.25.76)
       '@types/node':
         specifier: ^26.2.0
         version: 26.2.0
@@ -91,8 +91,8 @@ importers:
         specifier: ^0.1.0
         version: 0.1.0
       faucet-server:
-        specifier: ^0.2.0
-        version: 0.2.0(@libsql/core@0.17.4)(hono@4.13.3)(typescript@6.0.3)(zod@3.25.76)
+        specifier: ^0.3.0
+        version: 0.3.0(@libsql/core@0.17.4)(hono@4.13.3)(typescript@6.0.3)(zod@3.25.76)
       forge-std:
         specifier: github:foundry-rs/forge-std#v1.9.4
         version: https://codeload.github.com/foundry-rs/forge-std/tar.gz/1eea5bae12ae557d589f9f0f0edae2faa47cb262
@@ -100,8 +100,8 @@ importers:
         specifier: ^3.18.0
         version: 3.21.0
       hardhat-deploy:
-        specifier: ^2.4.0
-        version: 2.4.0(@rocketh/node@0.22.5(rocketh@0.26.4(typescript@6.0.3)(zod@3.25.76))(typescript@6.0.3)(zod@3.25.76))(hardhat@3.21.0)(rocketh@0.26.4(typescript@6.0.3)(zod@3.25.76))
+        specifier: ^2.5.0
+        version: 2.5.0(@rocketh/node@0.23.0(rocketh@0.27.0(typescript@6.0.3)(zod@3.25.76))(typescript@6.0.3)(zod@3.25.76))(hardhat@3.21.0)(rocketh@0.27.0(typescript@6.0.3)(zod@3.25.76))
       hardhat-external-artifacts:
         specifier: ^0.0.6
         version: 0.0.6(hardhat@3.21.0)(typescript@6.0.3)(zod@3.25.76)
@@ -118,8 +118,8 @@ importers:
         specifier: ^0.0.8
         version: 0.0.8(@libsql/core@0.17.4)(hono@4.13.3)(typescript@6.0.3)(zod@3.25.76)
       rocketh:
-        specifier: ^0.26.4
-        version: 0.26.4(typescript@6.0.3)(zod@3.25.76)
+        specifier: ^0.27.0
+        version: 0.27.0(typescript@6.0.3)(zod@3.25.76)
       set-defaults:
         specifier: ^0.0.5
         version: 0.0.5
@@ -1076,51 +1076,51 @@ packages:
   '@polka/url@1.0.0-next.29':
     resolution: {integrity: sha512-wwQAWhWSuHaag8c4q/KN/vCoeOJYshAIvMQwD4GpSb3OiZklFfvAgmj0VCBBImRpuF/aFgIRzllXlVX93Jevww==}
 
-  '@rocketh/core@0.26.1':
-    resolution: {integrity: sha512-nvq4J8n0bV0TKECt26ZvMeQ5ZIv59xXjGmGGWoZucx4pG7sjOilcUF5eGY8txr7zoD5jYSa+6okkHEiBMFTVXw==}
+  '@rocketh/core@0.27.0':
+    resolution: {integrity: sha512-SnLwykZs5j1R65WFX+IQdCkwZk3vdE+ytI6JicgRBAeHhFPqUT0KyRQ5NFlHtSxA5UVKMZPgo8UZ8d1mbUKe1g==}
 
-  '@rocketh/deploy@0.22.5':
-    resolution: {integrity: sha512-cSs7kAKrfJ/ycmF3GNmyrvpk4rK82Laiq+IfcA/cYp/89BISvJA7w15CdaxU59nF1sttE6NEy345z+VN6V2vag==}
+  '@rocketh/deploy@0.22.6':
+    resolution: {integrity: sha512-wm4QG/ubYVy/5QIuyJHpfET/DeP67LEZByfMyaqejnDF9tB2Qib7ZrxoxnGTGqD+31eN9LcFShd4gEEnz3fMYw==}
 
-  '@rocketh/doc@0.19.34':
-    resolution: {integrity: sha512-tEpOvOtTZO5N7HRrCXBSt3Rk9NtOLOa8rO01XalNby1HLU7VdYc9d2Qp7UezpG36gI0YRvvOx22Nxb8H9Zclog==}
+  '@rocketh/doc@0.19.35':
+    resolution: {integrity: sha512-leDYzSgCDQv0jfg7Iw/6wibZG2WjMCKxoBRV33f5AAzpdFP8x3CLL7GLyrN3X8n3zKt2ysyO2zQa8rfaIzkwiA==}
     hasBin: true
     peerDependencies:
-      '@rocketh/node': ^0.22.4
+      '@rocketh/node': ^0.23.0
 
-  '@rocketh/export@0.20.5':
-    resolution: {integrity: sha512-Hc5SDbKDZGsv/v0DgOGccVsfVdJKEPHH2BNsj2vv6JC3noXZ7o7H5stNxo4qHR3waBMf7oDMff+O7jkOdN2qxA==}
+  '@rocketh/export@0.22.0':
+    resolution: {integrity: sha512-wkqNaIA16veYIqIEtZEQptJru3fm0T1tuq9sIATyxQWLY2jsHzwqmsUofQg1nznGh1PlluSWWLjB0P1EZyMXDg==}
     hasBin: true
     peerDependencies:
-      '@rocketh/node': ^0.22.4
-      rocketh: ^0.26.2
+      '@rocketh/node': ^0.23.0
+      rocketh: ^0.27.0
 
-  '@rocketh/node@0.22.5':
-    resolution: {integrity: sha512-lDM1hGQoITkR69u0KlXTsV0Vm3R0KaErcmPQnBIGyc7sEN8k/5PS73oMJ6XuqlBXrQGwg8JNXVpknjW04r5Fag==}
+  '@rocketh/node@0.23.0':
+    resolution: {integrity: sha512-AJIQEaX2+VgxN2XFn48of9+O2YQhSXFDauH8XrU9Xg7Kkp5dmpJQtqnMCt4l4pom0OHRJx19YrcNjc5qXayHtQ==}
     hasBin: true
     peerDependencies:
-      rocketh: ^0.26.3
+      rocketh: ^0.27.0
 
-  '@rocketh/proxy@0.21.6':
-    resolution: {integrity: sha512-6bpX5wJa4hOy6OPWiSzakPOnmMTFuqjdFDDdaWsMRxcyej1HS/sPdcgVDf5Kk19l2mk3XmqWTdKTFoi2ZZ+2MQ==}
+  '@rocketh/proxy@0.22.1':
+    resolution: {integrity: sha512-hshE4pdtPC7PhFFUVSRhANGI3YkGid6lKqdK1Knzt0kgEPCNL2FxDAEok2HST6bhZtVSfoDWBMog96Kwl56hvg==}
 
-  '@rocketh/read-execute@0.23.1':
-    resolution: {integrity: sha512-3PGg1R38hCkSLbMIFpaocgxaJX1QSwiopFUuAu7agfLGVtMwB9tExupKt7+uKftDThnHf2EnSxIZsCfUhKG2jA==}
+  '@rocketh/read-execute@0.23.2':
+    resolution: {integrity: sha512-PW0XWzyKuCaBp2FZ6qvuaY7d9AZt79xIabSNKMMXLjU8a4gSnumzYa0mV9Jfuo+vaBvhhY2jrImZquZ+MlmDLQ==}
 
-  '@rocketh/router@0.21.0':
-    resolution: {integrity: sha512-KgkIeFYhDeOqsSaGfXTuVN5yDUN3dqLdfZA5jpDyvbEtIn8guDDOheGeMHYaOKkAtGVooVNs/tWQUAM+NPij4w==}
+  '@rocketh/router@0.21.1':
+    resolution: {integrity: sha512-bVRctG0gBj5VvpTRIvgHEt4IHcuSasLTx37IX9pmWZrmzBQvTTj3/84NdCAzsqOa61cFR6YNwSgOohpErCtFmw==}
 
-  '@rocketh/signer@0.20.4':
-    resolution: {integrity: sha512-7+T2f6Irl25uceex/H7DpbWIRDou0PUdAgeJE09odT8nlgwqNCco9AhWjusOLOk9Ijeko1SVogu8Wr2AMDrIFA==}
+  '@rocketh/signer@0.20.5':
+    resolution: {integrity: sha512-nftW1hTY5voOM6GzruHrkA7GFyAa8UyfC2gfCZ6BZ8odgugPtvXgFllrUskuB77krFej3vNLAmM7CqeMgSY3tw==}
 
-  '@rocketh/verifier@0.19.34':
-    resolution: {integrity: sha512-0hexusPb6ETP/acTPay7VOXYLYds4nn4beGESDx/QxW8dPKwX3Ck4nx1k7sVuuYxlYj/ZY/nUanjJ4V7/tcMQw==}
+  '@rocketh/verifier@0.19.35':
+    resolution: {integrity: sha512-evag4ZSeXMx5bvh3XEbijEOULcRBPcOD/CuwLKHZ5rNgVMWArVAiEeMWYOqGWA3UX5mAjLH5PO6WOVRMwx0VuA==}
     hasBin: true
     peerDependencies:
-      '@rocketh/node': ^0.22.4
+      '@rocketh/node': ^0.23.0
 
-  '@rocketh/viem@0.20.5':
-    resolution: {integrity: sha512-Tu+weWrdLR/zR2RkB4IYufXSAQPRDk/g3L6NNMxmEIZvCyfRGymRiymuhHbx/shQz9xkPbqT6oDE1ugyBkbqAg==}
+  '@rocketh/viem@0.20.6':
+    resolution: {integrity: sha512-9css/mGkyGCkb/kbuNWe42IXiFBsA6YXCGhtTmNaihFELDHiD90ehL5QoqqA1TN1K+koYOHYpfOIzQOIl6V68g==}
     peerDependencies:
       viem: ^2.45.0
 
@@ -1737,6 +1737,10 @@ packages:
     resolution: {integrity: sha512-GopVGCpVS1UKH75VKHGuQFqS1Gusej0z4FyQkPdwjil2gNIv+LNsqBlboOzpJFZKVT95GkCyWJbBSdFEFUWI2A==}
     engines: {node: '>=12'}
 
+  dotenv-expand@12.0.3:
+    resolution: {integrity: sha512-uc47g4b+4k/M/SeaW1y4OApx+mtLWl92l5LMPP0GNXctZqELk+YGgOPIIC5elYmUH4OuoK3JLhuRUYegeySiFA==}
+    engines: {node: '>=12'}
+
   dotenv@16.6.1:
     resolution: {integrity: sha512-uBq4egWHTcTt33a72vpSG0z3HnPuIl6NqYcTrKEg2azoEyl2hpW0zqlxysq2pK9HlDIHyHyakeYaYnSAwd8bow==}
     engines: {node: '>=12'}
@@ -1848,11 +1852,11 @@ packages:
   faucet-client@0.1.0:
     resolution: {integrity: sha512-nWIsHPNsXGucV6vS4sMYzPQyA2+tHdEUDDc+JT2Zcs2sF1UyTotkCcWMwuLdTyWV1ZoFhC8x/uEN6qH/KNWX1A==}
 
-  faucet-server-app@0.2.0:
-    resolution: {integrity: sha512-0HTRPTRa+KeGNSq9J4FQuQcxNX03qrRXl2JHLTd/U0+2h4U6tYCQTO0cHq1ZAQFYUJ/cE4VkgzHs5P/S2DftJA==}
+  faucet-server-app@0.3.0:
+    resolution: {integrity: sha512-WN+XnH3sCZqmNkRoSI16FwMIWIgnVKnhyTuKrAU4ell1hNdZ1F9emSLv2CJnShpdiLzBXBDw6futl7TWYac62Q==}
 
-  faucet-server@0.2.0:
-    resolution: {integrity: sha512-gXVEiVQ/6fEy9ymsC/o5dZ2UgTSGpm4JgTuoQm+7eZxocHuk7N4eS1LV6EgoIJeOIDTRYshPwGoVbMA9H2sW2A==}
+  faucet-server@0.3.0:
+    resolution: {integrity: sha512-0hKAuz8eamY9debIpvgZuOomQ3W0E2Gm0MvVIDfqj49Lf1arS4j1H8FaCQ+PENshqL8AoMmsThvCjbv5EjmEow==}
     hasBin: true
 
   fdir@6.5.0:
@@ -1926,14 +1930,14 @@ packages:
     engines: {node: '>=0.4.7'}
     hasBin: true
 
-  hardhat-deploy@2.4.0:
-    resolution: {integrity: sha512-tKVi9blTrId3Pnoj8Xh78gqp5vh2DYo5ytYr+JZ2ZWRhckEl7sujROZSlMWApJT3ks1P+YirtT0W3E7q5pp3RA==}
+  hardhat-deploy@2.5.0:
+    resolution: {integrity: sha512-40Z0FvMceVVCQCtckOY3K0jJrdp9JKDJqiOCPW3XKkhyIFmPFB4KIKJqwUaO/xs4eav2pAnfcUh/Xafq/1imEw==}
     engines: {node: '>=22.0.0'}
     hasBin: true
     peerDependencies:
-      '@rocketh/node': ^0.22.5
+      '@rocketh/node': ^0.23.0
       hardhat: ^3.6.0
-      rocketh: ^0.26.3
+      rocketh: ^0.27.0
 
   hardhat-external-artifacts@0.0.6:
     resolution: {integrity: sha512-Xj6Mn/K19bMG8m2dIYxO5LiQH/qRm7GeKTI6nqliGRfXbo8Arxnql9oSl9OexAHd4JeM59giMQt2a7gR2HLdfg==}
@@ -2047,12 +2051,12 @@ packages:
     resolution: {integrity: sha512-ShaNPPzgUi+iGj9bsQ0TPRm6MuOcPpc1NklL0/IzJsvB0OdHwWoPhmeTVR5z0oC3zzLebrojozo/nt8d2XTZbQ==}
     hasBin: true
 
-  ldenv@0.5.0:
-    resolution: {integrity: sha512-EEnQ/izQfmIit0jo59NK2lrBuWZ04poObg37+/Chre8p3FEIKNumXoJtvNTC+/stgCiCmSnn0Pd5yfd1zEtufA==}
-    hasBin: true
-
   ldenv@0.6.0:
     resolution: {integrity: sha512-3k5fC5/ZszgMKV3CBDpn5HucU/hyILk9MXUpOXO350sJB5SbS7KVX+HSnXazV8srboWr3b9cdS3f84QPOQTPfg==}
+    hasBin: true
+
+  ldenv@0.7.0:
+    resolution: {integrity: sha512-IszUSBxl9yQPibUjVQvXrjsRiNLc6sZ8jXxmqbrmhrROpOfq977AV2A+VZd6vAjwKTQKVxwF7027GHEVi1pUbg==}
     hasBin: true
 
   libsql@0.5.29:
@@ -2529,8 +2533,8 @@ packages:
   rfdc@1.4.1:
     resolution: {integrity: sha512-q1b3N5QkRUWUl7iyylaaj3kOpIT0N2i9MqIEQXP73GVsN9cw3fdx8X63cEmWhJGi2PPCF23Ijp7ktmd39rawIA==}
 
-  rocketh@0.26.4:
-    resolution: {integrity: sha512-FwINPMy/Wigj40SMTt/hMnq1YbDlmR02qIdNpDSOk2VrADxzapu/Ef9LeWwaWdmTQ/mjlKnru7VwxD4DqGEacg==}
+  rocketh@0.27.0:
+    resolution: {integrity: sha512-sC6tvjJje0/TYs/v3y9x4Wt06TkUGe3GBTAhmwhDtuySxRdDoyFKH8cE64ob0WpI1b/hypOicGrMYlntuquSgw==}
     engines: {node: '>=22.0.0'}
 
   rolldown@1.2.5:
@@ -3694,7 +3698,7 @@ snapshots:
 
   '@polka/url@1.0.0-next.29': {}
 
-  '@rocketh/core@0.26.1(typescript@6.0.3)(zod@3.25.76)':
+  '@rocketh/core@0.27.0(typescript@6.0.3)(zod@3.25.76)':
     dependencies:
       abitype: 1.3.0(typescript@6.0.3)(zod@3.25.76)
       eip-1193: 0.7.4
@@ -3706,9 +3710,9 @@ snapshots:
       - utf-8-validate
       - zod
 
-  '@rocketh/deploy@0.22.5(typescript@6.0.3)(zod@3.25.76)':
+  '@rocketh/deploy@0.22.6(typescript@6.0.3)(zod@3.25.76)':
     dependencies:
-      '@rocketh/core': 0.26.1(typescript@6.0.3)(zod@3.25.76)
+      '@rocketh/core': 0.27.0(typescript@6.0.3)(zod@3.25.76)
       abitype: 1.3.0(typescript@6.0.3)(zod@3.25.76)
       eip-1193: 0.7.4
       named-logs: 0.4.1
@@ -3719,10 +3723,10 @@ snapshots:
       - utf-8-validate
       - zod
 
-  '@rocketh/doc@0.19.34(@rocketh/node@0.22.5(rocketh@0.26.4(typescript@6.0.3)(zod@3.25.76))(typescript@6.0.3)(zod@3.25.76))(typescript@6.0.3)(zod@3.25.76)':
+  '@rocketh/doc@0.19.35(@rocketh/node@0.23.0(rocketh@0.27.0(typescript@6.0.3)(zod@3.25.76))(typescript@6.0.3)(zod@3.25.76))(typescript@6.0.3)(zod@3.25.76)':
     dependencies:
-      '@rocketh/core': 0.26.1(typescript@6.0.3)(zod@3.25.76)
-      '@rocketh/node': 0.22.5(rocketh@0.26.4(typescript@6.0.3)(zod@3.25.76))(typescript@6.0.3)(zod@3.25.76)
+      '@rocketh/core': 0.27.0(typescript@6.0.3)(zod@3.25.76)
+      '@rocketh/node': 0.23.0(rocketh@0.27.0(typescript@6.0.3)(zod@3.25.76))(typescript@6.0.3)(zod@3.25.76)
       '@types/fs-extra': 11.0.4
       abitype: 1.3.0(typescript@6.0.3)(zod@3.25.76)
       commander: 15.0.0
@@ -3735,11 +3739,11 @@ snapshots:
       - utf-8-validate
       - zod
 
-  '@rocketh/export@0.20.5(@rocketh/node@0.22.5(rocketh@0.26.4(typescript@6.0.3)(zod@3.25.76))(typescript@6.0.3)(zod@3.25.76))(rocketh@0.26.4(typescript@6.0.3)(zod@3.25.76))(typescript@6.0.3)(zod@3.25.76)':
+  '@rocketh/export@0.22.0(@rocketh/node@0.23.0(rocketh@0.27.0(typescript@6.0.3)(zod@3.25.76))(typescript@6.0.3)(zod@3.25.76))(rocketh@0.27.0(typescript@6.0.3)(zod@3.25.76))(typescript@6.0.3)(zod@3.25.76)':
     dependencies:
       '@eip-1193/jsonrpc-provider': 0.6.0
-      '@rocketh/core': 0.26.1(typescript@6.0.3)(zod@3.25.76)
-      '@rocketh/node': 0.22.5(rocketh@0.26.4(typescript@6.0.3)(zod@3.25.76))(typescript@6.0.3)(zod@3.25.76)
+      '@rocketh/core': 0.27.0(typescript@6.0.3)(zod@3.25.76)
+      '@rocketh/node': 0.23.0(rocketh@0.27.0(typescript@6.0.3)(zod@3.25.76))(typescript@6.0.3)(zod@3.25.76)
       '@types/fs-extra': 11.0.4
       abitype: 1.3.0(typescript@6.0.3)(zod@3.25.76)
       chalk: 6.0.0
@@ -3747,16 +3751,16 @@ snapshots:
       eip-1193: 0.7.4
       fs-extra: 11.4.0
       named-logs: 0.4.1
-      rocketh: 0.26.4(typescript@6.0.3)(zod@3.25.76)
+      rocketh: 0.27.0(typescript@6.0.3)(zod@3.25.76)
     transitivePeerDependencies:
       - bufferutil
       - typescript
       - utf-8-validate
       - zod
 
-  '@rocketh/node@0.22.5(rocketh@0.26.4(typescript@6.0.3)(zod@3.25.76))(typescript@6.0.3)(zod@3.25.76)':
+  '@rocketh/node@0.23.0(rocketh@0.27.0(typescript@6.0.3)(zod@3.25.76))(typescript@6.0.3)(zod@3.25.76)':
     dependencies:
-      '@rocketh/core': 0.26.1(typescript@6.0.3)(zod@3.25.76)
+      '@rocketh/core': 0.27.0(typescript@6.0.3)(zod@3.25.76)
       '@types/prompts': 2.4.9
       change-case: 5.4.4
       commander: 15.0.0
@@ -3765,7 +3769,7 @@ snapshots:
       named-logs: 0.4.1
       named-logs-console: 0.5.1
       prompts: 2.4.2
-      rocketh: 0.26.4(typescript@6.0.3)(zod@3.25.76)
+      rocketh: 0.27.0(typescript@6.0.3)(zod@3.25.76)
       tsx: 4.23.12
       viem: 2.55.19(typescript@6.0.3)(zod@3.25.76)
     transitivePeerDependencies:
@@ -3774,11 +3778,11 @@ snapshots:
       - utf-8-validate
       - zod
 
-  '@rocketh/proxy@0.21.6(typescript@6.0.3)(zod@3.25.76)':
+  '@rocketh/proxy@0.22.1(typescript@6.0.3)(zod@3.25.76)':
     dependencies:
-      '@rocketh/core': 0.26.1(typescript@6.0.3)(zod@3.25.76)
-      '@rocketh/deploy': 0.22.5(typescript@6.0.3)(zod@3.25.76)
-      '@rocketh/read-execute': 0.23.1(typescript@6.0.3)(zod@3.25.76)
+      '@rocketh/core': 0.27.0(typescript@6.0.3)(zod@3.25.76)
+      '@rocketh/deploy': 0.22.6(typescript@6.0.3)(zod@3.25.76)
+      '@rocketh/read-execute': 0.23.2(typescript@6.0.3)(zod@3.25.76)
       abitype: 1.3.0(typescript@6.0.3)(zod@3.25.76)
       eip-1193: 0.7.4
       named-logs: 0.4.1
@@ -3789,9 +3793,9 @@ snapshots:
       - utf-8-validate
       - zod
 
-  '@rocketh/read-execute@0.23.1(typescript@6.0.3)(zod@3.25.76)':
+  '@rocketh/read-execute@0.23.2(typescript@6.0.3)(zod@3.25.76)':
     dependencies:
-      '@rocketh/core': 0.26.1(typescript@6.0.3)(zod@3.25.76)
+      '@rocketh/core': 0.27.0(typescript@6.0.3)(zod@3.25.76)
       abitype: 1.3.0(typescript@6.0.3)(zod@3.25.76)
       eip-1193: 0.7.4
       named-logs: 0.4.1
@@ -3802,10 +3806,10 @@ snapshots:
       - utf-8-validate
       - zod
 
-  '@rocketh/router@0.21.0(typescript@6.0.3)(zod@3.25.76)':
+  '@rocketh/router@0.21.1(typescript@6.0.3)(zod@3.25.76)':
     dependencies:
-      '@rocketh/core': 0.26.1(typescript@6.0.3)(zod@3.25.76)
-      '@rocketh/deploy': 0.22.5(typescript@6.0.3)(zod@3.25.76)
+      '@rocketh/core': 0.27.0(typescript@6.0.3)(zod@3.25.76)
+      '@rocketh/deploy': 0.22.6(typescript@6.0.3)(zod@3.25.76)
       abitype: 1.3.0(typescript@6.0.3)(zod@3.25.76)
       eip-1193: 0.7.4
       named-logs: 0.4.1
@@ -3817,10 +3821,10 @@ snapshots:
       - utf-8-validate
       - zod
 
-  '@rocketh/signer@0.20.4(typescript@6.0.3)(zod@3.25.76)':
+  '@rocketh/signer@0.20.5(typescript@6.0.3)(zod@3.25.76)':
     dependencies:
       '@eip-1193/signer': 0.4.1(typescript@6.0.3)(zod@3.25.76)
-      '@rocketh/core': 0.26.1(typescript@6.0.3)(zod@3.25.76)
+      '@rocketh/core': 0.27.0(typescript@6.0.3)(zod@3.25.76)
       eip-1193: 0.7.4
     transitivePeerDependencies:
       - bufferutil
@@ -3828,10 +3832,10 @@ snapshots:
       - utf-8-validate
       - zod
 
-  '@rocketh/verifier@0.19.34(@rocketh/node@0.22.5(rocketh@0.26.4(typescript@6.0.3)(zod@3.25.76))(typescript@6.0.3)(zod@3.25.76))(typescript@6.0.3)(zod@3.25.76)':
+  '@rocketh/verifier@0.19.35(@rocketh/node@0.23.0(rocketh@0.27.0(typescript@6.0.3)(zod@3.25.76))(typescript@6.0.3)(zod@3.25.76))(typescript@6.0.3)(zod@3.25.76)':
     dependencies:
-      '@rocketh/core': 0.26.1(typescript@6.0.3)(zod@3.25.76)
-      '@rocketh/node': 0.22.5(rocketh@0.26.4(typescript@6.0.3)(zod@3.25.76))(typescript@6.0.3)(zod@3.25.76)
+      '@rocketh/core': 0.27.0(typescript@6.0.3)(zod@3.25.76)
+      '@rocketh/node': 0.23.0(rocketh@0.27.0(typescript@6.0.3)(zod@3.25.76))(typescript@6.0.3)(zod@3.25.76)
       '@types/fs-extra': 11.0.4
       '@types/qs': 6.15.1
       chalk: 6.0.0
@@ -3845,9 +3849,9 @@ snapshots:
       - utf-8-validate
       - zod
 
-  '@rocketh/viem@0.20.5(typescript@6.0.3)(viem@2.55.19(typescript@6.0.3)(zod@3.25.76))(zod@3.25.76)':
+  '@rocketh/viem@0.20.6(typescript@6.0.3)(viem@2.55.19(typescript@6.0.3)(zod@3.25.76))(zod@3.25.76)':
     dependencies:
-      '@rocketh/core': 0.26.1(typescript@6.0.3)(zod@3.25.76)
+      '@rocketh/core': 0.27.0(typescript@6.0.3)(zod@3.25.76)
       abitype: 1.3.0(typescript@6.0.3)(zod@3.25.76)
       eip-1193: 0.7.4
       named-logs: 0.4.1
@@ -4405,6 +4409,10 @@ snapshots:
 
   dotenv-expand@10.0.0: {}
 
+  dotenv-expand@12.0.3:
+    dependencies:
+      dotenv: 16.6.1
+
   dotenv@16.6.1: {}
 
   dunder-proto@1.0.1:
@@ -4547,7 +4555,7 @@ snapshots:
 
   faucet-client@0.1.0: {}
 
-  faucet-server-app@0.2.0(typescript@6.0.3)(zod@3.25.76):
+  faucet-server-app@0.3.0(typescript@6.0.3)(zod@3.25.76):
     dependencies:
       hono: 4.13.3
       named-logs: 0.4.1
@@ -4559,13 +4567,13 @@ snapshots:
       - utf-8-validate
       - zod
 
-  faucet-server@0.2.0(@libsql/core@0.17.4)(hono@4.13.3)(typescript@6.0.3)(zod@3.25.76):
+  faucet-server@0.3.0(@libsql/core@0.17.4)(hono@4.13.3)(typescript@6.0.3)(zod@3.25.76):
     dependencies:
       '@hono/node-server': 2.1.1(hono@4.13.3)
       '@libsql/client': 0.17.4
       commander: 14.0.3
-      faucet-server-app: 0.2.0(typescript@6.0.3)(zod@3.25.76)
-      ldenv: 0.5.0
+      faucet-server-app: 0.3.0(typescript@6.0.3)(zod@3.25.76)
+      ldenv: 0.7.0
       named-logs-context: 0.1.1
       remote-sql-libsql: 0.0.7(@libsql/core@0.17.4)
     transitivePeerDependencies:
@@ -4645,15 +4653,15 @@ snapshots:
     optionalDependencies:
       uglify-js: 3.19.3
 
-  hardhat-deploy@2.4.0(@rocketh/node@0.22.5(rocketh@0.26.4(typescript@6.0.3)(zod@3.25.76))(typescript@6.0.3)(zod@3.25.76))(hardhat@3.21.0)(rocketh@0.26.4(typescript@6.0.3)(zod@3.25.76)):
+  hardhat-deploy@2.5.0(@rocketh/node@0.23.0(rocketh@0.27.0(typescript@6.0.3)(zod@3.25.76))(typescript@6.0.3)(zod@3.25.76))(hardhat@3.21.0)(rocketh@0.27.0(typescript@6.0.3)(zod@3.25.76)):
     dependencies:
       '@nomicfoundation/hardhat-zod-utils': 3.0.6(zod@3.25.76)
-      '@rocketh/node': 0.22.5(rocketh@0.26.4(typescript@6.0.3)(zod@3.25.76))(typescript@6.0.3)(zod@3.25.76)
+      '@rocketh/node': 0.23.0(rocketh@0.27.0(typescript@6.0.3)(zod@3.25.76))(typescript@6.0.3)(zod@3.25.76)
       commander: 15.0.0
       hardhat: 3.21.0
       named-logs: 0.4.1
       named-logs-console: 0.5.1
-      rocketh: 0.26.4(typescript@6.0.3)(zod@3.25.76)
+      rocketh: 0.27.0(typescript@6.0.3)(zod@3.25.76)
       zod: 3.25.76
 
   hardhat-external-artifacts@0.0.6(hardhat@3.21.0)(typescript@6.0.3)(zod@3.25.76):
@@ -4792,7 +4800,7 @@ snapshots:
       dotenv: 16.6.1
       dotenv-expand: 10.0.0
 
-  ldenv@0.5.0:
+  ldenv@0.6.0:
     dependencies:
       '@parcel/watcher': 2.6.0
       cross-spawn: 7.0.6
@@ -4800,12 +4808,12 @@ snapshots:
       dotenv-expand: 10.0.0
       lodash-es: 4.18.1
 
-  ldenv@0.6.0:
+  ldenv@0.7.0:
     dependencies:
       '@parcel/watcher': 2.6.0
       cross-spawn: 7.0.6
       dotenv: 16.6.1
-      dotenv-expand: 10.0.0
+      dotenv-expand: 12.0.3
       lodash-es: 4.18.1
 
   libsql@0.5.29:
@@ -5196,10 +5204,10 @@ snapshots:
 
   rfdc@1.4.1: {}
 
-  rocketh@0.26.4(typescript@6.0.3)(zod@3.25.76):
+  rocketh@0.27.0(typescript@6.0.3)(zod@3.25.76):
     dependencies:
       '@eip-1193/jsonrpc-provider': 0.6.0
-      '@rocketh/core': 0.26.1(typescript@6.0.3)(zod@3.25.76)
+      '@rocketh/core': 0.27.0(typescript@6.0.3)(zod@3.25.76)
       abitype: 1.3.0(typescript@6.0.3)(zod@3.25.76)
       change-case: 5.4.4
       eip-1193: 0.7.4
