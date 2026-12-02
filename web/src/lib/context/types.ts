@@ -4,6 +4,7 @@ import type {BalanceStore} from '#lib/core/connection/balance.js';
 import type {GasFeeStore} from '#lib/core/connection/gasFee.js';
 import type {RpcHealthStore} from '#lib/core/connection/rpcHealth.js';
 import type {NonceCacheStore} from '#lib/core/connection/nonce-cache-store.js';
+import type {ChainResetStore} from '#lib/core/connection/chain-reset.js';
 import type {OfflineStore} from '#lib/core/connection/offline.js';
 import type {
 	AccountStore,
@@ -98,6 +99,13 @@ export type CoreContext = {
 	 * banner telling the user to reset/clear the account in their wallet.
 	 */
 	nonceCache: NonceCacheStore;
+	/**
+	 * A local dev chain reset under the same chain id (its genesis changed since
+	 * this browser last saw it), for a notice shown BEFORE a browser wallet signs
+	 * with its stale cached nonce. Only on a local dev id and only to a wallet
+	 * that prompts; acknowledged once per reset. See core/connection/chain-reset.
+	 */
+	chainReset: ChainResetStore;
 	/** Refresh every chain read (onchain state, gas, balances) at once. */
 	refreshChainData: () => void;
 	/**
