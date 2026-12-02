@@ -80,14 +80,18 @@ function write(storage: GenesisStorage, key: string, value: string): boolean {
 /**
  * A browser wallet is in use (chosen, past the picker) and it prompts its
  * user. A hosted account (email, social) is not a wallet with a nonce cache of
- * its own, so it does not count.
+ * its own, so it does not count. On the wallet picker (`WalletToChoose`, also
+ * where a failed connect rests) no wallet is named yet, and the user may still
+ * pick the burner, so nothing is said there either.
  */
 function promptingWalletInUse(state: ConnectionStateSnapshot): boolean {
 	if (
 		state.step === undefined ||
 		state.step === 'Idle' ||
 		state.step === 'MechanismToChoose' ||
-		state.mechanism?.type !== 'wallet'
+		state.step === 'WalletToChoose' ||
+		state.mechanism?.type !== 'wallet' ||
+		(state.mechanism.name === undefined && state.wallet === undefined)
 	) {
 		return false;
 	}
