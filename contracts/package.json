@@ -55,7 +55,7 @@
 	"scripts": {
 		"prepare": "set-defaults .vscode && pnpm compile",
 		"---------------------- INTERNAL ----------------------": "",
-		":deploy:dev+export": "expand-vars pnpm hardhat --network $MODE deploy --no-compile --skip-prompts && expand-vars rocketh-export -e $MODE",
+		":deploy:dev+export": "expand-vars pnpm hardhat --network $MODE deploy --no-compile --skip-prompts && expand-vars tsx scripts/export-dev.ts -e $MODE",
 		"---------------------- DEV ---------------------- ": "",
 		"node:local": "ldenv -d localhost hardhat --network local node",
 		"node:purgatory": "purgatory --port 8545 --reset-db --db purgatory.db",
