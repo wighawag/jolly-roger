@@ -100,6 +100,16 @@ describe('createChainResetStore', () => {
 		expect(get(store).show).toBe(false);
 	});
 
+	it('does not show it on the wallet picker, before a wallet is named', () => {
+		// WalletToChoose: the mechanism is a wallet with no name yet, which is
+		// also where a failed connect rests; the user may yet pick the burner.
+		const {store} = setup({
+			stored: OLD,
+			connection: {step: 'WalletToChoose', mechanism: {type: 'wallet'}},
+		});
+		expect(get(store).show).toBe(false);
+	});
+
 	it('does not show it for an account that is not a browser wallet', () => {
 		// A hosted account (email, social) has no wallet-side nonce cache.
 		const {store} = setup({
