@@ -44,9 +44,11 @@ const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
  * @param {string} key
  */
 export function readEnvValue(text, key) {
+	/** @type {string | undefined} */
 	let found;
 	for (const line of text.split(/\r?\n/)) {
-		const match = /^\s*(?:export\s+)?([A-Za-z_][A-Za-z0-9_]*)\s*=\s*(.*?)\s*$/.exec(line);
+		const match =
+			/^\s*(?:export\s+)?([A-Za-z_][A-Za-z0-9_]*)\s*=\s*(.*?)\s*$/.exec(line);
 		if (!match || match[1] !== key) continue;
 		const value = match[2];
 		const quoted = /^(['"])(.*)\1$/.exec(value);
@@ -69,7 +71,9 @@ export function sessionName({env, localupEnv, packageName, suffix}) {
 	if (suffix === undefined) return base;
 	const mode = env.MODE;
 	if (!mode) {
-		throw new Error(`--suffix ${suffix} names <session>-${suffix}-<MODE>, and MODE is not set`);
+		throw new Error(
+			`--suffix ${suffix} names <session>-${suffix}-<MODE>, and MODE is not set`,
+		);
 	}
 	return `${base}-${suffix}-${mode}`;
 }
@@ -90,13 +94,16 @@ export function parseArgs(argv) {
 	}
 	const [verb, layout, ...rest] = args;
 	if (verb === 'new') {
-		if (!layout || rest.length > 0) throw new Error('usage: session.mjs new <layout.kdl> [--suffix <name>]');
+		if (!layout || rest.length > 0)
+			throw new Error('usage: session.mjs new <layout.kdl> [--suffix <name>]');
 		return {verb, layout, suffix};
 	}
 	if ((verb === 'attach' || verb === 'stop') && layout === undefined) {
 		return {verb, suffix};
 	}
-	throw new Error('usage: session.mjs attach|new <layout.kdl>|stop [--suffix <name>]');
+	throw new Error(
+		'usage: session.mjs attach|new <layout.kdl>|stop [--suffix <name>]',
+	);
 }
 
 /**
@@ -114,6 +121,7 @@ export function commandFor({verb, layout}, session, bins) {
 			// root script.
 			return {command: bins.node, args: [bins.zellijLauncher, 'a', session]};
 		case 'new':
+			if (!layout) throw new Error('new needs a layout');
 			return {command: 'zellij', args: ['-n', layout, '-s', session]};
 		case 'stop':
 			return {command: 'zellij', args: ['kill-session', session]};
@@ -126,7 +134,10 @@ function zellijLauncherBin() {
 	const require = createRequire(join(ROOT, 'package.json'));
 	const manifestPath = require.resolve('zellij-launcher/package.json');
 	const manifest = JSON.parse(readFileSync(manifestPath, 'utf8'));
-	const bin = typeof manifest.bin === 'string' ? manifest.bin : manifest.bin['zellij-launcher'];
+	const bin =
+		typeof manifest.bin === 'string'
+			? manifest.bin
+			: manifest.bin['zellij-launcher'];
 	return join(dirname(manifestPath), bin);
 }
 
@@ -135,21 +146,25 @@ function main() {
 	try {
 		args = parseArgs(process.argv.slice(2));
 	} catch (error) {
-		console.error(error.message);
+		console.error(error instanceof Error ? error.message : error);
 		process.exit(2);
 	}
 	const localupFile = join(ROOT, '.localup', 'env');
-	const packageName = JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8')).name;
+	const packageName = JSON.parse(
+		readFileSync(join(ROOT, 'package.json'), 'utf8'),
+	).name;
 	let session;
 	try {
 		session = sessionName({
 			env: process.env,
-			localupEnv: existsSync(localupFile) ? readFileSync(localupFile, 'utf8') : undefined,
+			localupEnv: existsSync(localupFile)
+				? readFileSync(localupFile, 'utf8')
+				: undefined,
 			packageName,
 			suffix: args.suffix,
 		});
 	} catch (error) {
-		console.error(error.message);
+		console.error(error instanceof Error ? error.message : error);
 		process.exit(2);
 	}
 	const {command, args: commandArgs} = commandFor(args, session, {
@@ -164,6 +179,9 @@ function main() {
 	process.exit(done.status ?? 1);
 }
 
-if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+if (
+	process.argv[1] &&
+	resolve(process.argv[1]) === fileURLToPath(import.meta.url)
+) {
 	main();
 }

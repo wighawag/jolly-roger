@@ -1,7 +1,6 @@
 import {spawnSync} from 'node:child_process';
 import {fileURLToPath} from 'node:url';
 import {describe, expect, it} from 'vitest';
-// @ts-expect-error a plain .mjs script, untyped
 import {checkDevPorts, parsePortsFile} from '../../scripts/check-dev-ports.mjs';
 
 /**
@@ -13,7 +12,8 @@ import {checkDevPorts, parsePortsFile} from '../../scripts/check-dev-ports.mjs';
  */
 const ROOT = fileURLToPath(new URL('../../', import.meta.url));
 
-const PORTS = 'PORT_RPC=8545\nPORT_NODE=8546\n# the faucet\nPORT_FAUCET=34010\n\nPORT_WEB=5173\n';
+const PORTS =
+	'PORT_RPC=8545\nPORT_NODE=8546\n# the faucet\nPORT_FAUCET=34010\n\nPORT_WEB=5173\n';
 
 function check(files: Record<string, string>): string[] {
 	return checkDevPorts({
@@ -53,7 +53,9 @@ describe('dev/ports.env format', () => {
 	it('refuses a port out of range and a name declared twice', () => {
 		expect(parsePortsFile('PORT_RPC=0\n').problems).toHaveLength(1);
 		expect(parsePortsFile('PORT_RPC=65536\n').problems).toHaveLength(1);
-		expect(parsePortsFile('PORT_RPC=8545\nPORT_RPC=8546\n').problems).toHaveLength(1);
+		expect(
+			parsePortsFile('PORT_RPC=8545\nPORT_RPC=8546\n').problems,
+		).toHaveLength(1);
 	});
 
 	it('is required', () => {
@@ -70,10 +72,13 @@ describe('every port name is declared', () => {
 				'dev/ports.env': PORTS,
 				'contracts/.env':
 					'ENV_EXTRA_FILES=../dev/ports.env,../.localup/env\nETH_NODE_URI_localhost="http://127.0.0.1:${PORT_RPC}"\n',
-				'web/.env.localhost': 'PUBLIC_NODE_URL="//:${PORT_RPC}"\nPUBLIC_FAUCET_LINK="//:$PORT_FAUCET"\n',
+				'web/.env.localhost':
+					'PUBLIC_NODE_URL="//:${PORT_RPC}"\nPUBLIC_FAUCET_LINK="//:$PORT_FAUCET"\n',
 				'contracts/package.json': scripts({
-					'node:local': 'ldenv -d localhost hardhat --network local node --port @@PORT_NODE',
-					'node:purgatory': 'ldenv purgatory --port @@PORT_RPC --rpc-url http://localhost:@@PORT_NODE',
+					'node:local':
+						'ldenv -d localhost hardhat --network local node --port @@PORT_NODE',
+					'node:purgatory':
+						'ldenv purgatory --port @@PORT_RPC --rpc-url http://localhost:@@PORT_NODE',
 					fuzd: 'ldenv fuzd --chain 31337=http://127.0.0.1:@@PORT_RPC@:#finality=1',
 					export: 'ldenv rocketh-export -e @@MODE @@',
 				}),
@@ -87,7 +92,8 @@ describe('every port name is declared', () => {
 			'web/.env': 'PUBLIC_X="//:${PORT_OTHER}"\n',
 			'web/package.json': scripts({dev: 'ldenv serve --port @@SERVICE_PORT'}),
 			'dev/docker-compose.yml': "ports:\n  - '${PORT_IPFS:-5001}:5001'\n",
-			'web/notifier/serve.ts': 'const port = Number(env.NOTIFIER_PUSH_PORT ?? 34005);\n',
+			'web/notifier/serve.ts':
+				'const port = Number(env.NOTIFIER_PUSH_PORT ?? 34005);\n',
 		});
 		expect(problems).toEqual([
 			expect.stringContaining('web/.env: PORT_OTHER'),
@@ -112,8 +118,10 @@ describe('every port name is declared', () => {
 		expect(
 			check({
 				'dev/ports.env': PORTS,
-				'scripts/run-e2e-tests.sh': 'NOTIFIER_PUSH_PORT="${E2E_NOTIFIER_PUSH_PORT:-34105}"\n',
-				'web/playwright.config.ts': 'const PORT = Number(env.E2E_PORT || 4173);\n',
+				'scripts/run-e2e-tests.sh':
+					'NOTIFIER_PUSH_PORT="${E2E_NOTIFIER_PUSH_PORT:-34105}"\n',
+				'web/playwright.config.ts':
+					'const PORT = Number(env.E2E_PORT || 4173);\n',
 				'web/e2e/fixtures/x.ts': 'env.SOME_PORT ?? 1;\n',
 				'web/test/x.test.ts': 'env.SOME_PORT ?? 1;\n',
 				'web/src/lib/x.ts': 'env.SOME_PORT ?? 1;\n',
@@ -128,24 +136,34 @@ describe('defaults kept outside ldenv equal dev/ports.env', () => {
 		expect(
 			check({
 				'dev/ports.env': ports,
-				'web/notifier/serve.ts': "const a = Number(process.env.NOTIFIER_PUSH_PORT ?? '34005');\n",
+				'web/notifier/serve.ts':
+					"const a = Number(process.env.NOTIFIER_PUSH_PORT ?? '34005');\n",
 			}),
 		).toEqual([]);
 		expect(
 			check({
 				'dev/ports.env': ports,
-				'web/notifier/serve.ts': 'const a = Number(env.NOTIFIER_PUSH_PORT || 34006);\n',
+				'web/notifier/serve.ts':
+					'const a = Number(env.NOTIFIER_PUSH_PORT || 34006);\n',
 			}),
-		).toEqual([expect.stringContaining('defaults to 34006, dev/ports.env says 34005')]);
+		).toEqual([
+			expect.stringContaining('defaults to 34006, dev/ports.env says 34005'),
+		]);
 	});
 
 	it('holds a compose default to the declared value', () => {
 		const ports = `${PORTS}PORT_IPFS=5001\n`;
 		expect(
-			check({'dev/ports.env': ports, 'dev/docker-compose.yml': "- '${PORT_IPFS:-5001}:5001'\n"}),
+			check({
+				'dev/ports.env': ports,
+				'dev/docker-compose.yml': "- '${PORT_IPFS:-5001}:5001'\n",
+			}),
 		).toEqual([]);
 		expect(
-			check({'dev/ports.env': ports, 'dev/docker-compose.yml': "- '${PORT_IPFS:-5002}:5001'\n"}),
+			check({
+				'dev/ports.env': ports,
+				'dev/docker-compose.yml': "- '${PORT_IPFS:-5002}:5001'\n",
+			}),
 		).toEqual([expect.stringContaining('defaults to 5002')]);
 	});
 });
@@ -156,18 +174,24 @@ describe('no inline default where ldenv resolves the name', () => {
 			check({
 				'dev/ports.env': PORTS,
 				'contracts/.env': 'URL="http://127.0.0.1:${PORT_RPC:-8545}"\n',
-				'contracts/package.json': scripts({faucet: 'ldenv faucet --port @@PORT_FAUCET@:34010@:'}),
+				'contracts/package.json': scripts({
+					faucet: 'ldenv faucet --port @@PORT_FAUCET@:34010@:',
+				}),
 			}),
 		).toEqual([
-			expect.stringContaining('contracts/.env: ${PORT_RPC:-8545} gives PORT_RPC an inline default'),
-			expect.stringContaining('contracts/package.json: @@PORT_FAUCET@:34010@: gives'),
+			expect.stringContaining(
+				'contracts/.env: ${PORT_RPC:-8545} gives PORT_RPC an inline default',
+			),
+			expect.stringContaining(
+				'contracts/package.json: @@PORT_FAUCET@:34010@: gives',
+			),
 		]);
 	});
 
 	it('flags a .env file defining a declared name, which never applies', () => {
-		expect(check({'dev/ports.env': PORTS, 'web/.env': 'PORT_WEB=3000\n'})).toEqual([
-			expect.stringContaining('web/.env: defines PORT_WEB'),
-		]);
+		expect(
+			check({'dev/ports.env': PORTS, 'web/.env': 'PORT_WEB=3000\n'}),
+		).toEqual([expect.stringContaining('web/.env: defines PORT_WEB')]);
 	});
 });
 
