@@ -11,6 +11,7 @@ import {
 	addForkConfiguration,
 	addNetworksFromEnv,
 	addNetworksFromKnownList,
+	localDevChainId,
 } from 'hardhat-deploy/helpers';
 
 const config: HardhatUserConfig = {
@@ -72,6 +73,16 @@ const config: HardhatUserConfig = {
 						local: {
 							type: 'edr-simulated',
 							chainType: 'l1',
+							// The dev node's chain id, from DEV_CHAIN_ID: unset or
+							// empty keeps 31337; `fresh` gives a new id in rocketh's
+							// local dev range on every start, so a browser wallet
+							// meets a chain it has no stale nonce for (see the
+							// README, "A fresh chain id on every start"). Anything
+							// but a dev id is refused, so a typo cannot give the dev
+							// node a real network's id. Read on every load of this
+							// file, but only `node:local` uses this network: the
+							// deploy reads the id from the node.
+							chainId: localDevChainId(),
 							accounts: {
 								mnemonic: process.env.MNEMONIC || undefined,
 							},
