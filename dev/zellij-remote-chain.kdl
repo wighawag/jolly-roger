@@ -15,7 +15,7 @@ layout {
 		pane name="watch and compile" command="pnpm"  {
 			args "contracts:compile:watch"
 		}
-		pane name="watch and deploy 2 " command="ldenv"  {
+		pane name="watch and deploy 2 " command="ldrun"  {
 			args "pnpm" "contracts:deploy:watch" "@@MODE" "--ts" "../web/src/lib/deployments.ts"
 		}
 		pane name="watch and build typescript" command="pnpm"  {
