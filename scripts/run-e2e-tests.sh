@@ -44,6 +44,22 @@ export PUBLIC_CHAIN_INFO_NODE_URL="$RPC_URL"
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_DIR="$(cd "$SCRIPT_DIR/.." && pwd)"
 
+# NONE OF THE DEV STACK'S OWN VALUES. `localup` never exports what it allocates
+# (it writes .localup/env, which the throwaway worktree below does not have),
+# but a shell may still carry one set by hand, and a process value outranks
+# every file in ldenv. So the run starts without the tool's variables and
+# without any name dev/ports.env declares, read from the file so that a branch
+# adding a port changes nothing here: dev/ports.env's values then apply, and
+# this script's own E2E_* ports where it passes them. DEV_CHAIN_ID is pinned
+# below instead.
+unset DEV_NODE STATE_DIR DEV_SESSION
+while IFS='=' read -r name _; do
+    case "$name" in
+        '' | \#*) ;;
+        *) unset "$name" ;;
+    esac
+done < "$REPO_DIR/dev/ports.env"
+
 # NO IMPERSONATED ACCOUNTS in the e2e run, for the build and the fixtures alike.
 #
 # PUBLIC_IMPERSONATE_ADDRESSES is the app's env: a dev convenience
@@ -358,8 +374,10 @@ if node_is_up; then
 else
     echo -e "${GREEN}📦 Starting Hardhat node on ${RPC_URL}...${NC}"
     cd "$CONTRACTS_DIR"
-    # --port must be passed through, otherwise the node always binds 8545 while
-    # everything else follows E2E_RPC_PORT.
+    # The port goes in as PORT_NODE, which `node:local` reads (@@PORT_NODE):
+    # otherwise the node binds dev/ports.env's port while everything else
+    # follows E2E_RPC_PORT. Not as an appended --port, which hardhat would get
+    # twice.
     # `setsid` gives the node its own process group, so cleanup can kill the
     # whole tree (wrapper + real hardhat process) without the group ever
     # containing this script.
@@ -368,7 +386,7 @@ else
     # interleaves with the test report, and on shutdown the node's own pnpm
     # wrapper prints "ELIFECYCLE Command failed" as it is killed - which reads
     # like the run failed even when every test passed and the script exits 0.
-    setsid pnpm run node:local --port "$RPC_PORT" >"$NODE_LOG" 2>&1 &
+    PORT_NODE="$RPC_PORT" setsid pnpm run node:local >"$NODE_LOG" 2>&1 &
     NODE_PID=$!
 
     # Resolve the group the node actually landed in. Guard against ever

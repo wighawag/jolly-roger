@@ -14,10 +14,10 @@ layout {
 
 	pane split_direction="vertical" {
 		pane name="local node" command="pnpm"  {
-			args "contracts:node:local" "--port" "8546"
+			args "contracts:node:local"
 		}
 		pane name="purgatory" command="pnpm"  {
-			args "contracts:node:purgatory" "--rpc-url" "http://localhost:8546"
+			args "contracts:node:purgatory"
 		}
 		pane name="faucet" command="pnpm"  {
 			args "contracts:faucet"
