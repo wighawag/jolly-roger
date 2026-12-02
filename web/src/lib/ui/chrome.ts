@@ -3,6 +3,7 @@ import {chromeBar, type ChromeBar} from '#lib/core/ui/chrome.js';
 import SendingBar from './in-flight/SendingBar.svelte';
 import OfflineBanner from './offline/OfflineBanner.svelte';
 import NonceCacheBanner from './nonce-cache/NonceCacheBanner.svelte';
+import ChainResetBanner from './chain-reset/ChainResetBanner.svelte';
 import RpcHealthBanner from './rpc-health/RpcHealthBanner.svelte';
 
 /**
@@ -26,7 +27,7 @@ export const CHROME = [
 		'sending',
 		SendingBar,
 		'A dispatch being awaited, when the app chose the in-flow placement. ' +
-			'First because it is the most transient of the four, so it reads as ' +
+			'First because it is the most transient of the five, so it reads as ' +
 			'the newest thing to have happened.',
 	),
 	chromeBar(
@@ -36,6 +37,13 @@ export const CHROME = [
 			'them: an offline device has no working RPC either, and two bars ' +
 			'saying so is one bar too many (RpcHealthBanner suppresses itself ' +
 			'while this one is up).',
+	),
+	chromeBar(
+		'chain-reset',
+		ChainResetBanner,
+		'A local dev chain was reset under the same id, and a wallet that ' +
+			'caches nonces is connected: said before the first send, so it sits ' +
+			'above the bar that explains a send already stuck.',
 	),
 	chromeBar(
 		'nonce-cache',
