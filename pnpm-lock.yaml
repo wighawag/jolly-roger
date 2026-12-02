@@ -171,8 +171,8 @@ importers:
         specifier: ^1.62.1
         version: 1.62.1
       '@rocketh/web':
-        specifier: ^0.19.34
-        version: 0.19.34(rocketh@0.27.0(typescript@6.0.3)(zod@4.4.3))(typescript@6.0.3)(zod@4.4.3)
+        specifier: ^0.20.0
+        version: 0.20.0(rocketh@0.27.0(typescript@6.0.3)(zod@4.4.3))(typescript@6.0.3)(zod@4.4.3)
       '@sveltejs/adapter-static':
         specifier: ^4.0.1
         version: 4.0.1(@sveltejs/kit@3.4.1(@sveltejs/vite-plugin-svelte@7.3.0(svelte@5.59.2)(vite@8.2.4(@types/node@26.2.0)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.12)))(svelte@5.59.2)(typescript@6.0.3)(vite@8.2.4(@types/node@26.2.0)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.12)))
@@ -1130,9 +1130,6 @@ packages:
   '@polka/url@1.0.0-next.29':
     resolution: {integrity: sha512-wwQAWhWSuHaag8c4q/KN/vCoeOJYshAIvMQwD4GpSb3OiZklFfvAgmj0VCBBImRpuF/aFgIRzllXlVX93Jevww==}
 
-  '@rocketh/core@0.26.1':
-    resolution: {integrity: sha512-nvq4J8n0bV0TKECt26ZvMeQ5ZIv59xXjGmGGWoZucx4pG7sjOilcUF5eGY8txr7zoD5jYSa+6okkHEiBMFTVXw==}
-
   '@rocketh/core@0.27.0':
     resolution: {integrity: sha512-SnLwykZs5j1R65WFX+IQdCkwZk3vdE+ytI6JicgRBAeHhFPqUT0KyRQ5NFlHtSxA5UVKMZPgo8UZ8d1mbUKe1g==}
 
@@ -1181,10 +1178,10 @@ packages:
     peerDependencies:
       viem: ^2.45.0
 
-  '@rocketh/web@0.19.34':
-    resolution: {integrity: sha512-r4ycodLNNhi10L275TRRlPXz8bJe8W2OrzDhtWyAyQ/Ld65EqNgdUtNeO2RUG+Su+F9D67XGT3e2L9MS7MPr8g==}
+  '@rocketh/web@0.20.0':
+    resolution: {integrity: sha512-5nQKKSrZKB2ZG5TcpxaMzkedbV16oHzFLh3xpeE85I6tvx/yK2o0zYOXalxaHFhVgEl8zYcqQO7jZF091BjHvQ==}
     peerDependencies:
-      rocketh: ^0.26.4
+      rocketh: ^0.27.0
 
   '@rolldown/binding-android-arm-eabi@1.2.5':
     resolution: {integrity: sha512-DLe/i+l8ynIBY7XEQ191TeZvCoowIGa18R+dIV30GW7DiOtp74i/xX8hs8GUjW5ARV7VZuie3d6AumSmCwbeRA==}
@@ -3881,18 +3878,6 @@ snapshots:
 
   '@polka/url@1.0.0-next.29': {}
 
-  '@rocketh/core@0.26.1(typescript@6.0.3)(zod@4.4.3)':
-    dependencies:
-      abitype: 1.3.0(typescript@6.0.3)(zod@4.4.3)
-      eip-1193: 0.7.4
-      named-logs: 0.4.1
-      viem: 2.55.19(typescript@6.0.3)(zod@4.4.3)
-    transitivePeerDependencies:
-      - bufferutil
-      - typescript
-      - utf-8-validate
-      - zod
-
   '@rocketh/core@0.27.0(typescript@6.0.3)(zod@3.25.76)':
     dependencies:
       abitype: 1.3.0(typescript@6.0.3)(zod@3.25.76)
@@ -4069,9 +4054,9 @@ snapshots:
       - utf-8-validate
       - zod
 
-  '@rocketh/web@0.19.34(rocketh@0.27.0(typescript@6.0.3)(zod@4.4.3))(typescript@6.0.3)(zod@4.4.3)':
+  '@rocketh/web@0.20.0(rocketh@0.27.0(typescript@6.0.3)(zod@4.4.3))(typescript@6.0.3)(zod@4.4.3)':
     dependencies:
-      '@rocketh/core': 0.26.1(typescript@6.0.3)(zod@4.4.3)
+      '@rocketh/core': 0.27.0(typescript@6.0.3)(zod@4.4.3)
       rocketh: 0.27.0(typescript@6.0.3)(zod@4.4.3)
     transitivePeerDependencies:
       - bufferutil
