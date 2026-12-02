@@ -56,7 +56,10 @@ export const PORTS_FILE = 'dev/ports.env';
 const NAME = '[A-Z_][A-Z0-9_]*';
 const PORT_NAME = /^(?:PORT_[A-Z0-9_]+|[A-Z0-9_]+_PORT)$/;
 
-/** Is `name` a port name this check governs? */
+/**
+ * Is `name` a port name this check governs?
+ * @param {string} name
+ */
 export function isPortName(name) {
 	return PORT_NAME.test(name) && !name.startsWith('E2E_');
 }
@@ -67,7 +70,9 @@ export function isPortName(name) {
  * @returns {{ports: Map<string, number>, problems: string[]}}
  */
 export function parsePortsFile(content) {
+	/** @type {Map<string, number>} */
 	const ports = new Map();
+	/** @type {string[]} */
 	const problems = [];
 	const lines = content.split(/\r?\n/);
 	lines.forEach((line, index) => {
@@ -95,14 +100,17 @@ export function parsePortsFile(content) {
 	return {ports, problems};
 }
 
+/** @param {string} file */
 function isEnvFile(file) {
 	return basename(file).startsWith('.env') && !file.endsWith('.local');
 }
 
+/** @param {string} file */
 function isComposeFile(file) {
 	return /(^|[-_.])compose[^/]*\.ya?ml$/.test(basename(file));
 }
 
+/** @param {string} file */
 function isServiceCode(file) {
 	if (!/\.(?:[cm]?js|ts)$/.test(file)) return false;
 	if (file.startsWith('web/src/')) return false;
@@ -126,13 +134,17 @@ export function checkDevPorts({files, read}) {
 	}
 	const {ports, problems} = parsePortsFile(read(PORTS_FILE));
 
+	/** @type {(file: string, name: string, how: string) => boolean} */
 	const undeclared = (file, name, how) => {
 		if (isPortName(name) && !ports.has(name)) {
-			problems.push(`${file}: ${name} (${how}) is not declared in ${PORTS_FILE}`);
+			problems.push(
+				`${file}: ${name} (${how}) is not declared in ${PORTS_FILE}`,
+			);
 			return true;
 		}
 		return false;
 	};
+	/** @type {(file: string, name: string, value: string, how: string) => void} */
 	const differs = (file, name, value, how) => {
 		const declared = ports.get(name);
 		if (declared !== undefined && Number(value) !== declared) {
@@ -141,6 +153,7 @@ export function checkDevPorts({files, read}) {
 			);
 		}
 	};
+	/** @type {(file: string, name: string, text: string) => void} */
 	const inlineDefault = (file, name, text) => {
 		if (ports.has(name)) {
 			problems.push(
@@ -150,18 +163,27 @@ export function checkDevPorts({files, read}) {
 	};
 
 	// `${X}`, `${X:-d}`, `${X-d}`, `$X`, in a .env value or a script.
+	/** @type {(file: string, text: string, options: {defaultsAllowed: boolean}) => void} */
 	const references = (file, text, {defaultsAllowed}) => {
 		const braced = new RegExp(`\\$\\{(${NAME})(?:(:?[-=+?])([^}]*))?\\}`, 'g');
 		for (const match of text.matchAll(braced)) {
 			const [whole, name, operator, value] = match;
 			if (undeclared(file, name, whole)) continue;
-			if (operator && (operator === '-' || operator === ':-' || operator === '=' || operator === ':=')) {
-				if (defaultsAllowed) differs(file, name, value, 'the compose default of');
+			if (
+				operator &&
+				(operator === '-' ||
+					operator === ':-' ||
+					operator === '=' ||
+					operator === ':=')
+			) {
+				if (defaultsAllowed)
+					differs(file, name, value, 'the compose default of');
 				else inlineDefault(file, name, whole);
 			}
 		}
 		const bare = new RegExp(`\\$(${NAME})`, 'g');
-		for (const [whole, name] of text.matchAll(bare)) undeclared(file, name, whole);
+		for (const [whole, name] of text.matchAll(bare))
+			undeclared(file, name, whole);
 	};
 
 	for (const file of files) {
@@ -170,7 +192,9 @@ export function checkDevPorts({files, read}) {
 			const content = read(file);
 			for (const line of content.split(/\r?\n/)) {
 				if (line.trim().startsWith('#')) continue;
-				const definition = new RegExp(`^\\s*(?:export\\s+)?(${NAME})\\s*=`).exec(line);
+				const definition = new RegExp(
+					`^\\s*(?:export\\s+)?(${NAME})\\s*=`,
+				).exec(line);
 				if (definition && ports.has(definition[1])) {
 					problems.push(
 						`${file}: defines ${definition[1]}, which ${PORTS_FILE} outranks (ENV_EXTRA_FILES), so this line never applies; set it in .env.local or in ${PORTS_FILE}`,
@@ -181,6 +205,7 @@ export function checkDevPorts({files, read}) {
 				references(file, line, {defaultsAllowed: false});
 			}
 		} else if (basename(file) === 'package.json') {
+			/** @type {Record<string, unknown>} */
 			let scripts;
 			try {
 				scripts = JSON.parse(read(file)).scripts ?? {};
@@ -218,6 +243,7 @@ export function checkDevPorts({files, read}) {
 	return problems;
 }
 
+/** @param {string} root */
 function trackedFiles(root) {
 	return execFileSync('git', ['ls-files', '-z'], {cwd: root, encoding: 'utf8'})
 		.split('\0')
