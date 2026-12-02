@@ -12,7 +12,7 @@
  *
  * ## The session's name
  *
- * `DEV_SESSION` when the process environment sets it, else `DEV_SESSION` from
+ * `DEV_SESSION` when the process environment sets it (not empty), else from
  * `.localup/env` (written by `localup start`, one session per checkout, so two
  * checkouts of this project run side by side), else the root package's name
  * (today's name, with no localup). `--suffix <name>` names a session of its own
@@ -63,7 +63,8 @@ export function readEnvValue(text, key) {
  *   `localupEnv` is the content of `.localup/env` when it exists
  */
 export function sessionName({env, localupEnv, packageName, suffix}) {
-	let base = env.DEV_SESSION;
+	// An empty value names nothing, so it is passed over like an unset one.
+	let base = env.DEV_SESSION || undefined;
 	if (base === undefined && localupEnv !== undefined) {
 		base = readEnvValue(localupEnv, 'DEV_SESSION');
 	}
