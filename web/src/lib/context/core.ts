@@ -39,6 +39,10 @@ import {
 	createNonceCacheStore,
 	inactiveNonceCacheStore,
 } from '#lib/core/connection/nonce-cache-store.js';
+import {
+	createChainResetStore,
+	inactiveChainResetStore,
+} from '#lib/core/connection/chain-reset.js';
 import {createExecutor} from '#lib/core/connection/executor.js';
 import {
 	walletIdentityOf,
@@ -939,6 +943,21 @@ export function createCoreContext<App extends AppContext>(params: {
 				})
 			: inactiveNonceCacheStore;
 
+	// A local dev chain reset under the same id (its genesis changed since the
+	// last visit), said BEFORE a browser wallet signs with its stale cached
+	// nonce. Not gated on a dev build: a production build pointed at a local
+	// chain (the e2e's, a LAN box's) meets resets too, and the store itself only
+	// speaks on a local dev chain id and to a wallet that prompts. See
+	// core/connection/chain-reset.
+	const chainReset =
+		typeof localStorage !== 'undefined'
+			? createChainResetStore({
+					storage: localStorage,
+					chain,
+					connection,
+				})
+			: inactiveChainResetStore;
+
 	// Refresh every chain read at once. Used by Retry actions and the health
 	// banner so a single click heals the whole health picture, not just one store.
 	const refreshChainData = () => {
@@ -953,6 +972,7 @@ export function createCoreContext<App extends AppContext>(params: {
 		accountBalance,
 		rpcHealth,
 		nonceCache,
+		chainReset,
 		refreshChainData,
 		hasAppRpc,
 		canReadChain,
