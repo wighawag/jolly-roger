@@ -449,7 +449,7 @@ else
     # the pnpm wrapper's death rattle otherwise interleave with the test report.
     # The banner is worth reading when a sign-in fails to deliver, since it
     # names the exact origin the app must have been built with.
-    setsid pnpm wallet-host --port "$WALLET_HOST_PORT" >"$WALLET_HOST_LOG" 2>&1 &
+    PORT_WALLET_HOST="$WALLET_HOST_PORT" setsid pnpm wallet-host >"$WALLET_HOST_LOG" 2>&1 &
     WALLET_HOST_PID=$!
 
     OWN_PGID="$(ps -o pgid= -p $$ 2>/dev/null | tr -d ' ')"
