@@ -38,7 +38,7 @@
 		"ipfs-gateway-emulator": "^5.1.0",
 		"jolly-roger-contracts": "workspace:*",
 		"json-stable-stringify": "^1.3.0",
-		"ldenv": "^0.6.0",
+		"ldenv": "^0.7.0",
 		"mode-watcher": "^1.1.0",
 		"named-logs": "^0.4.1",
 		"observator": "^0.3.0",
@@ -69,7 +69,7 @@
 	"scripts": {
 		"prepare": "pnpm generate-pwa-icons && svelte-kit sync",
 		"generate-pwa-icons-and-tags": "pwag static/icon.png src/web-config.json",
-		"dev": "ldenv -d localhost -w vite dev --host @@",
+		"dev": "ldenv -d localhost -w vite dev --host --port @@PORT_WEB @@",
 		"build": "ldenv vite build @@",
 		"preview": "vite preview",
 		"check": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json && tsc -p src/service-worker/tsconfig.json --noEmit",
