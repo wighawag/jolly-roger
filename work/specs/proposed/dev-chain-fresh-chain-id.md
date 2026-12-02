@@ -1,7 +1,7 @@
 ---
 title: A dev chain that starts with a fresh chain id, so browser wallets stop sending stale nonces
 type: prd
-status: proposed
+status: implemented
 created: 2026-11-29
 revised: 2026-11-30 (after a review of both F32 specs, verdict: rework)
 from: the human, during the template-tree QA baseline (finding F32, while testing mandalas)
@@ -9,6 +9,7 @@ touches: jolly-roger main (dev stack, contracts config, faucet pane, e2e script,
 builds-on: rocketh `work/specs/proposed/dev-chain-with-a-fresh-chain-id.md` (rocketh PR #309; rocketh's part: a dev run follows the node's id, moves the old dev records aside on an id change, exports real chain info, the id range in `rocketh`, `localDevChainId()` and a `rocketh-dev-chain-id` bin in `@rocketh/node`, re-exported by `hardhat-deploy/helpers`); `work/notes/ideas/genesis-hash-nonce-cache-detector.md`
 decided: 2026-11-30 (the human: "I agree", to the QA session's proposed answers; every recommendation accepted, see Decisions)
 measured: 2026-11-30 (question 8 done by the human, MetaMask end to end, Rabby partly; verdict and the new requirement below)
+implemented: 2026-12-02 (local-dev plan step LD9, jolly-roger main and its cascade; see work/tasks/done/dev-chain-fresh-chain-id.md and docs/plans/local-dev.md)
 ---
 
 # PRD: A dev chain with a fresh chain id

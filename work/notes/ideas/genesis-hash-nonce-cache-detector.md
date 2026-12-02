@@ -15,6 +15,8 @@ building it and validated against Rabby in the standalone repro
 
 ## 1. A wallet-agnostic, proactive genesis-hash detector
 
+**Built 2026-12-02** (F32's 7(a), local-dev step LD9): `web/src/lib/core/connection/chain-reset.ts` and the `chain-reset` chrome bar, see `work/tasks/done/dev-chain-fresh-chain-id.md`. Section 2 below is still open.
+
 The current detection is reactive: it flags a stale wallet only via the
 broadcast-tx nonce (`isStrandedNonce`) after a tx is sent, or via a pre-send
 poll that does not work for all wallets.
