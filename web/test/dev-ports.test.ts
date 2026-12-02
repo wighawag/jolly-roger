@@ -193,7 +193,9 @@ describe('no inline default where ldenv resolves the name', () => {
 			expect.stringContaining(
 				'contracts/package.json: @@{PORT_FAUCET:-34010} gives',
 			),
-			expect.stringContaining('contracts/package.json: @@{PORT_NODE-8546} gives'),
+			expect.stringContaining(
+				'contracts/package.json: @@{PORT_NODE-8546} gives',
+			),
 		]);
 	});
 
