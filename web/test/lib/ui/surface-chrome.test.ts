@@ -34,7 +34,7 @@ import ASurfacesOwnNavbar from './ASurfacesOwnNavbar.svelte';
  */
 describe('which chrome a surface gets', () => {
 	// A bar that is nobody's, so an assertion about it cannot accidentally be
-	// satisfied by one of the app's four. Its component is beside the point - a
+	// satisfied by one of the app's five. Its component is beside the point - a
 	// bar is identified here by name, never rendered.
 	const aBarOfItsOwn = chromeBar(
 		'a-surfaces-own-bar',
