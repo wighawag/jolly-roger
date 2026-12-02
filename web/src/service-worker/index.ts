@@ -182,7 +182,11 @@ async function getResponse(event: FetchEvent): Promise<Response> {
 	//  that is, if query param are used as config
 	//  we could then do: const normalizedUrl = normalizeUrl(event.request.url);
 	const keepAlive: KeepAlive = (promise) => event.waitUntil(promise);
-	const response = await cachedResponse(caches, request).then((cache) => {
+	const response = await cachedResponse(
+		caches,
+		request,
+		sw.location.origin,
+	).then((cache) => {
 		// The order matters !
 		const patterns = [onlineFirst, onlineOnly, cacheFirst, cacheOnly];
 
