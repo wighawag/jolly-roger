@@ -7,7 +7,7 @@
  *
  * `dev/ports.env` is the single source of the dev stack's port names and their
  * values (`PORT_RPC=8545`, one per line). Every package's `.env` loads it
- * through ldenv's `ENV_EXTRA_FILES=../dev/ports.env,../.localup/env`, so a
+ * through ldenv's `LDENV_EXTRA_FILES=../dev/ports.env,../.localup/env`, so a
  * `.env` value writes `${PORT_RPC}` and a script argument `@@PORT_RPC`, with NO
  * inline default: without `localup` the committed value applies (today's port),
  * with it `.localup/env` (the second file) overrides it per checkout, and a
@@ -32,9 +32,13 @@
  *   - a default that differs from the declared value: a code `?? <n>` / `|| <n>`
  *     or a compose `${X:-<n>}`;
  *   - an inline default on a declared name where ldenv resolves it (`${X:-d}`
- *     in a `.env*` file or a script, `@@X@:d@:` in a script), which would hide
- *     a missing `dev/ports.env`; and a `.env*` file DEFINING a declared name,
- *     which the extra files outrank, so the line would never apply.
+ *     in a `.env*` file or a script, `@@{X:-d}` or `@@{X-d}` in a script),
+ *     which would hide a missing `dev/ports.env`; and a `.env*` file DEFINING a
+ *     declared name, which the extra files outrank, so the line would never
+ *     apply;
+ *   - an `@@X@:` left from ldenv 0.7 (its default and suffix forms): ldenv 0.8
+ *     ends the name at the `@` and passes `@:...` on as literal text, so the
+ *     argument would silently be wrong.
  *
  * Out of scope on purpose: `E2E_*` names (the e2e harness's own ports, set by
  * its script) and shell scripts (`scripts/run-e2e-tests.sh` gives the services
@@ -197,7 +201,7 @@ export function checkDevPorts({files, read}) {
 				).exec(line);
 				if (definition && ports.has(definition[1])) {
 					problems.push(
-						`${file}: defines ${definition[1]}, which ${PORTS_FILE} outranks (ENV_EXTRA_FILES), so this line never applies; set it in .env.local or in ${PORTS_FILE}`,
+						`${file}: defines ${definition[1]}, which ${PORTS_FILE} outranks (LDENV_EXTRA_FILES), so this line never applies; set it in .env.local or in ${PORTS_FILE}`,
 					);
 				} else if (definition) {
 					undeclared(file, definition[1], 'defined here');
@@ -215,13 +219,16 @@ export function checkDevPorts({files, read}) {
 			for (const script of Object.values(scripts)) {
 				if (typeof script !== 'string') continue;
 				references(file, script, {defaultsAllowed: false});
-				const ats = /@@([A-Za-z0-9_,:]+)((?:@:[^@\s"]*){0,2})/g;
-				for (const [whole, names, tail] of script.matchAll(ats)) {
-					const hasDefault = (tail.match(/@:/g) ?? []).length === 2;
-					for (const name of names.split(',')) {
-						if (name.includes(':')) continue; // a composed name (`X_:MODE:`)
+				for (const reference of atReferences(script)) {
+					if (reference.legacy) {
+						problems.push(
+							`${file}: ${reference.text}@: is an ldenv 0.7 form, which ldenv 0.8 passes on as literal text; write @@{NAME:-default} for a default, @@NAME then the text for a suffix`,
+						);
+					}
+					for (const name of reference.names) {
+						if (name.includes('@@')) continue; // a built name (`X_@@MODE`)
 						if (undeclared(file, name, `@@${name}`)) continue;
-						if (hasDefault) inlineDefault(file, name, whole);
+						if (reference.hasDefault) inlineDefault(file, name, reference.text);
 					}
 				}
 			}
@@ -241,6 +248,77 @@ export function checkDevPorts({files, read}) {
 		}
 	}
 	return problems;
+}
+
+/**
+ * The `@@` references of a script, as ldenv 0.8 reads them: `@@NAME` (the name
+ * ends at the first character that cannot be in one), and `@@{...}`, a list of
+ * names (each possibly built from nested references) then an optional
+ * `:-default` or `-default`. The lone `@@` slot is not a reference.
+ * @param {string} script
+ * @returns {{text: string, names: string[], hasDefault: boolean, legacy: boolean}[]}
+ */
+export function atReferences(script) {
+	/** @type {{text: string, names: string[], hasDefault: boolean, legacy: boolean}[]} */
+	const references = [];
+	let index = 0;
+	while ((index = script.indexOf('@@', index)) !== -1) {
+		const start = index;
+		if (script[index + 2] === '{') {
+			// the matching `}`, nested `@@{` counted
+			let depth = 1;
+			let end = index + 3;
+			while (end < script.length && depth > 0) {
+				if (script.startsWith('@@{', end)) {
+					depth++;
+					end += 3;
+				} else {
+					if (script[end] === '}') depth--;
+					end++;
+				}
+			}
+			const body = script.slice(index + 3, end - 1);
+			// the name list runs to the first top-level `:-` or `-`
+			let cut = body.length;
+			let hasDefault = false;
+			for (let i = 0, nested = 0; i < body.length; i++) {
+				if (body.startsWith('@@{', i)) nested++;
+				else if (body[i] === '}' && nested > 0) nested--;
+				else if (nested === 0 && body[i] === '-') {
+					cut = body[i - 1] === ':' ? i - 1 : i;
+					hasDefault = true;
+					break;
+				}
+			}
+			const names = body
+				.slice(0, cut)
+				.split(',')
+				.map((name) => name.trim())
+				.filter((name) => name !== '');
+			references.push({
+				text: script.slice(start, end),
+				names,
+				hasDefault,
+				legacy: false,
+			});
+			index = end;
+			continue;
+		}
+		const match = /^[A-Za-z_][A-Za-z0-9_]*/.exec(script.slice(index + 2));
+		if (!match) {
+			index += 2; // the slot, or not a reference
+			continue;
+		}
+		const end = index + 2 + match[0].length;
+		references.push({
+			text: script.slice(start, end),
+			names: [match[0]],
+			hasDefault: false,
+			legacy: script.startsWith('@:', end),
+		});
+		index = end;
+	}
+	return references;
 }
 
 /** @param {string} root */
