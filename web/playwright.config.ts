@@ -108,22 +108,37 @@ export default defineConfig({
 		timeout: 20000,
 	},
 
-	// Configure projects for major browsers
-	projects: [
-		{
-			name: 'chromium',
-			use: {...devices['Desktop Chrome']},
-		},
-		// Uncomment to add more browsers
-		// {
-		// 	name: 'firefox',
-		// 	use: {...devices['Desktop Firefox']},
-		// },
-		// {
-		// 	name: 'webkit',
-		// 	use: {...devices['Desktop Safari']},
-		// },
-	],
+	// Configure projects for major browsers.
+	//
+	// A run that sets E2E_DEV_CHAIN_ID (scripts/run-e2e-tests.sh then starts its
+	// node on that id; see `test:e2e:dev-chain-id`) runs ONLY the suite written
+	// for a fresh chain id: every other suite has already run on 31337, and a
+	// second full run per id would double the cost. The default run leaves that
+	// suite out.
+	projects: env.E2E_DEV_CHAIN_ID
+		? [
+				{
+					name: 'dev-chain-id',
+					testMatch: '**/dev-chain-id.e2e.ts',
+					use: {...devices['Desktop Chrome']},
+				},
+			]
+		: [
+				{
+					name: 'chromium',
+					testIgnore: '**/dev-chain-id.e2e.ts',
+					use: {...devices['Desktop Chrome']},
+				},
+				// Uncomment to add more browsers
+				// {
+				// 	name: 'firefox',
+				// 	use: {...devices['Desktop Firefox']},
+				// },
+				// {
+				// 	name: 'webkit',
+				// 	use: {...devices['Desktop Safari']},
+				// },
+			],
 
 	// Web server configuration
 	// NOTE: reuseExistingServer is false to ensure Playwright always starts a fresh
