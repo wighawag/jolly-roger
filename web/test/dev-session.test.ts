@@ -56,6 +56,16 @@ describe('the session name', () => {
 		).toBe('mine');
 	});
 
+	it('passes over an empty process value, which names nothing', () => {
+		expect(
+			sessionName({
+				env: {DEV_SESSION: ''},
+				localupEnv: LOCALUP_ENV,
+				packageName: 'jolly-roger',
+			}),
+		).toBe('jolly-roger-main-7068');
+	});
+
 	it('names the attach and remote-chain sessions <session>-<suffix>-<MODE>', () => {
 		expect(
 			sessionName({
