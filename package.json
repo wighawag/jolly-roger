@@ -10,7 +10,8 @@
   "devDependencies": {
     "jolly-roger-contracts": "workspace:*",
     "expand-vars": "^0.1.0",
-    "ldenv": "^0.6.0",
+    "ldenv": "^0.7.0",
+    "localup": "^0.1.0",
     "set-defaults": "^0.0.5",
     "syncpack": "^15.3.3",
     "zellij-launcher": "^0.0.1"
@@ -51,15 +52,15 @@
     "build": "ldenv --git -d localhost pnpm contracts:build @@MODE ~~ pnpm web:build @@MODE ~~ @@",
     "serve": "pnpm run --filter ./web serve",
     "---------------------- WEB USING EXISTING DEPLOYMENT ----------------------": "",
-    "zellij-attach": "expand-vars zellij-launcher a $npm_package_name-attach-$MODE || expand-vars zellij -n dev/zellij-attach.kdl -s $npm_package_name-attach-$MODE",
+    "zellij-attach": "node dev/session.mjs attach --suffix attach || node dev/session.mjs new dev/zellij-attach.kdl --suffix attach",
     "attach": "ldenv -d localhost pnpm contracts:export @@MODE --ts ../web/src/lib/deployments.ts ~~ pnpm run zellij-attach ~~ @@",
     "---------------------- FULL AGAINST AN EXISTING NETWORK WITH LOCAL SERVICES ----------------------": "",
-    "zellij-remote-chain": "expand-vars zellij-launcher a $npm_package_name-remote-chain-$MODE || expand-vars zellij -n dev/zellij-remote-chain.kdl -s $npm_package_name-remote-chain-$MODE",
+    "zellij-remote-chain": "node dev/session.mjs attach --suffix remote-chain || node dev/session.mjs new dev/zellij-remote-chain.kdl --suffix remote-chain",
     "remote-chain": "ldenv -d localhost pnpm run zellij-remote-chain @@",
     "---------------------- RUN FULL LOCAL SETUP ----------------------": "",
-    "zellij": "expand-vars zellij-launcher a $npm_package_name || pnpm zellij:new",
-    "zellij:new": "pnpm --filter ./web notifier:reset && expand-vars zellij -n dev/zellij.kdl -s $npm_package_name",
-    "stop": "expand-vars zellij kill-session $npm_package_name",
+    "zellij": "node dev/session.mjs attach || pnpm zellij:new",
+    "zellij:new": "pnpm --filter ./web notifier:reset && node dev/session.mjs new dev/zellij.kdl",
+    "stop": "node dev/session.mjs stop",
     "start": "pnpm zellij"
   }
 }
