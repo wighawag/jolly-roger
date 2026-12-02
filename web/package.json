@@ -64,7 +64,7 @@
 		"prepare": "pnpm generate-pwa-icons && svelte-kit sync",
 		"generate-pwa-icons-and-tags": "pwag static/icon.png src/web-config.json",
 		"dev": "ldenv -d localhost -w vite dev --host --port @@PORT_WEB @@",
-		"wallet-host": "dev-wallet-host --port ${PUBLIC_WALLET_HOST_PORT:-50000}",
+		"wallet-host": "ldenv dev-wallet-host --port @@PORT_WALLET_HOST",
 		"build": "ldenv vite build @@",
 		"preview": "vite preview",
 		"check": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json && tsc -p src/service-worker/tsconfig.json --noEmit",
