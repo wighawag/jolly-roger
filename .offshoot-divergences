@@ -145,6 +145,6 @@ pnpm-lock.yaml                                         the wallet host's package
 dev/zellij.kdl                                         the wallet host in the dev layout
 scripts/run-e2e-tests.sh                               the e2e starts the wallet host beside the chain and the app
 web/.env                                               the wallet host's URL and the hosted sign-in's variables
-web/package.json                                       the hosted sign-in's packages
+web/package.json                                       the hosted sign-in's packages, and the wallet host's script (on @@PORT_WALLET_HOST through ldenv)
 web/playwright.config.ts                               two workers feeding the node, and the workers note corrected
 web/e2e/tests/delegation.e2e.ts                        the delegation flow with a hosted account among the sign-in choices
