@@ -192,6 +192,7 @@ web/src/routes/demo/lib/NotifyMe.svelte               a second line once notific
 web/notifier/serve.ts                                  a fourth service, missiv, its direct messages pushed through the push server, which accepts missiv's token for this app
 web/notifier/keys.mjs                                  the dev stack's missiv token at the push server
 dev/zellij.kdl                                         a fourth notifier pane: missiv on Node.js
+dev/ports.env                                          missiv's port, NOTIFIER_MISSIV_PORT
 web/.env                                               PUBLIC_MISSIV, empty: messaging not configured
 web/.env.localhost                                     the dev stack's missiv, same-host
 scripts/run-e2e-tests.sh                               missiv started with the notifier for the run (its own port, its pushes to the recording push server), the app built against it
