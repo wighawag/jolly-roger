@@ -30,6 +30,16 @@ const POOL_SIZE = (
 	) as {poolSize: number}
 ).poolSize;
 
+/**
+ * Suites that run in a Playwright run OF THEIR OWN, never beside another file:
+ * `dev-chain-id.e2e.ts` is the only test of the `dev-chain-id` project, which
+ * playwright.config.ts defines only for a run on a fresh chain id, and that run
+ * includes nothing else. They cannot race anyone for a nonce, so they keep the
+ * default account instead of taking one from a pool every node sizes for its
+ * own suites.
+ */
+const RUNS_ALONE = new Set(['dev-chain-id.e2e.ts']);
+
 /** `test.use({walletAccountIndex: 2})`, or the default of 0 when absent. */
 function claimedIndex(source: string): number {
 	const match = source.match(/walletAccountIndex:\s*(\d+)/);
@@ -45,7 +55,8 @@ describe('e2e wallet account claims', () => {
 	const files = readdirSync(E2E_DIR)
 		.filter((name) => name.endsWith('.e2e.ts'))
 		.map((name) => ({name, source: readFileSync(join(E2E_DIR, name), 'utf8')}))
-		.filter(({source}) => sendsTransactions(source));
+		.filter(({source}) => sendsTransactions(source))
+		.filter(({name}) => !RUNS_ALONE.has(name));
 
 	it('finds the transaction-sending suites', () => {
 		// Guards the guard: a rename that broke the detection above would make
