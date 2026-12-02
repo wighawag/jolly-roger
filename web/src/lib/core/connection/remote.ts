@@ -8,6 +8,7 @@ import {
 import {derived} from 'svelte/store';
 import {createPublicClient, createWalletClient, custom} from 'viem';
 import {createRpcFaultFlag, wrapProviderWithFault} from './rpc-fault';
+import {chainRpcUrlForWallet} from './chain-rpc-url';
 import type {TargetStep} from './mode';
 import type {
 	Account,
@@ -304,14 +305,22 @@ export function establishRemoteConnection(options: {
 	// `rpcUrls.default.http` is a valid, supported state: when no RPC is baked in
 	// (and no PUBLIC_NODE_URL is set) the connection falls back to the user's
 	// wallet provider (prioritizeWalletProvider), so this is never an error.
-	const chainInfo: ChainInfo = options.chainInfoNodeURL
+	//
+	// The override gets the export's per-id rule back (`?chainId=<id>` for a
+	// fresh dev chain id, see ./chain-rpc-url): replacing the URL would drop it,
+	// and a wallet refuses a second network on a URL another one uses.
+	const chainInfoNodeURL = chainRpcUrlForWallet(
+		options.chainInfoNodeURL,
+		currentDeployments.chain.id,
+	);
+	const chainInfo: ChainInfo = chainInfoNodeURL
 		? ({
 				...currentDeployments.chain,
 				rpcUrls: {
 					...currentDeployments.chain.rpcUrls,
 					default: {
 						...currentDeployments.chain.rpcUrls.default,
-						http: [options.chainInfoNodeURL],
+						http: [chainInfoNodeURL],
 					},
 				},
 			} as ChainInfo)
