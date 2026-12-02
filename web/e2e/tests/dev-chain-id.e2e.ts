@@ -1,3 +1,4 @@
+import {randomBytes} from 'node:crypto';
 import {test, expect, describe, fundAddressViaHardhat} from '../fixtures/test';
 
 /**
@@ -85,11 +86,13 @@ describe('a dev chain on a fresh chain id', () => {
 		expect(receipt.status).toBe('success');
 	});
 
-	test('the faucet pays on the id', async ({connectedPage}) => {
+	test('the faucet pays on the id', async ({page}) => {
 		test.skip(!FAUCET_URL, 'this e2e runs no faucet (no E2E_FAUCET_URL)');
-		const page = connectedPage;
-		const {account} = await readFacts(page);
-		expect(account).toBeTruthy();
+		await page.goto('/');
+		await readFacts(page);
+		// A fresh, empty address: the faucet pays only accounts that hold
+		// nothing, and the connected fixtures fund theirs.
+		const account = `0x${randomBytes(20).toString('hex')}`;
 
 		const response = await fetch(new URL('/api/claim', FAUCET_URL), {
 			method: 'POST',
