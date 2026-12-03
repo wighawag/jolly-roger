@@ -48,10 +48,16 @@ describe('dev/localup.json', () => {
 
 	it('sets no name of dev/ports.env or of the core', () => {
 		const {ports} = parsePortsFile(read('dev/ports.env'));
-		const taken = new Set([...ports.keys(), 'DEV_SESSION', 'STATE_DIR']);
+		const taken = new Set([
+			...ports.keys(),
+			'DEV_SESSION',
+			'STATE_DIR',
+			'LOCALUP_MODE',
+		]);
 		for (const mode of Object.values<any>(config.modes ?? {})) {
 			for (const name of Object.keys(mode.env ?? {})) {
 				expect(taken.has(name), name).toBe(false);
+				expect(name.startsWith('LDENV_'), name).toBe(false);
 			}
 		}
 	});
@@ -79,6 +85,7 @@ describe('the node, purgatory and the faucet', () => {
 	it('gives anvil its extra arguments, none the launcher refuses', () => {
 		const value = envLine(contractsEnv, 'ANVIL_ARGS');
 		expect(value).toBeDefined();
+		const args = value!.split(/[\s"]+/).filter((arg) => arg.length > 0);
 		for (const flag of [
 			'--port',
 			'--chain-id',
@@ -86,7 +93,15 @@ describe('the node, purgatory and the faucet', () => {
 			'--load-state',
 			'--dump-state',
 		]) {
-			expect(value!.split(/[\s"]+/)).not.toContain(flag);
+			expect(
+				args.filter((arg) => arg === flag || arg.startsWith(`${flag}=`)),
+				flag,
+			).toEqual([]);
 		}
+		// -p, also attached (-p8545)
+		expect(
+			args.filter((arg) => arg.startsWith('-p') && !arg.startsWith('--')),
+			'-p',
+		).toEqual([]);
 	});
 });
