@@ -10,7 +10,8 @@
 //   node notifier/build.mjs [deployment]   (default: localhost; or NOTIFIER_DEPLOYMENT)
 //
 // It waits for the deployment to exist, so a dev pane can start before the
-// contracts are deployed.
+// contracts are deployed, and, given NOTIFIER_RPC_URL (the dev panes run it
+// through ldenv), for the deployment of the chain that node runs.
 import {build} from 'esbuild';
 import {
 	existsSync,
@@ -21,6 +22,7 @@ import {
 } from 'node:fs';
 import path from 'node:path';
 import {fileURLToPath, pathToFileURL} from 'node:url';
+import {waitForCurrentDeployment} from './current-deployment.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const web = path.join(here, '..');
@@ -41,6 +43,16 @@ if (!existsSync(registryFile)) {
 	while (!existsSync(registryFile)) {
 		await new Promise((resolve) => setTimeout(resolve, 1000));
 	}
+}
+// and, when the node is known (the dev panes, through ldenv), for the
+// deployment of the chain it runs, not the previous chain's (current-deployment.mjs)
+if (process.env.NOTIFIER_RPC_URL) {
+	const chainFile = path.join(deployments, '.chain');
+	await waitForCurrentDeployment(process.env.NOTIFIER_RPC_URL, () =>
+		existsSync(registryFile) && existsSync(chainFile)
+			? JSON.parse(readFileSync(chainFile, 'utf8'))
+			: undefined,
+	);
 }
 mkdirSync(out, {recursive: true});
 
