@@ -13,7 +13,11 @@ import {
 import {tmpdir} from 'node:os';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
-import {keepData, resetNotifierData} from '../../notifier/reset-data.mjs';
+import {
+	keepData,
+	resetForStart,
+	resetNotifierData,
+} from '../../notifier/reset-data.mjs';
 
 const dirs: string[] = [];
 function dataDir(files: string[]) {
@@ -73,6 +77,40 @@ describe('the notifier data reset (pnpm start)', () => {
 		});
 	});
 
+	it('wipes the data folder on a start without localup, as today', () => {
+		const dir = dataDir(['greetings.db', 'push.db']);
+		expect(resetForStart({}, dir)).toEqual({
+			perGeneration: false,
+			dir,
+			kept: false,
+			removed: ['greetings.db', 'push.db'],
+		});
+	});
+
+	it('wipes nothing under localup: a generation starts empty by itself (LD13)', () => {
+		const dir = dataDir(['greetings.db', 'push.db']);
+		const state = dataDir([]);
+		expect(resetForStart({STATE_DIR: state}, dir)).toEqual({
+			perGeneration: true,
+			dir: path.join(state, 'notifier'),
+			kept: true,
+			removed: [],
+		});
+		expect(existsSync(path.join(dir, 'greetings.db'))).toBe(true);
+	});
+
+	it('wipes NOTIFIER_DATA, which outranks STATE_DIR', () => {
+		const dir = dataDir(['triggers.db']);
+		expect(
+			resetForStart({NOTIFIER_DATA: dir, STATE_DIR: dataDir([])}, 'unused'),
+		).toEqual({
+			perGeneration: false,
+			dir,
+			kept: false,
+			removed: ['triggers.db'],
+		});
+	});
+
 	it('reads NOTIFIER_KEEP_DATA as a flag', () => {
 		expect(keepData(undefined)).toBe(false);
 		expect(keepData('')).toBe(false);
@@ -103,7 +141,11 @@ describe('the notifier data reset (pnpm start)', () => {
 				'utf8',
 			),
 		);
-		expect(web.scripts['notifier:reset']).toBe('node notifier/reset-data.mjs');
+		// through ldenv, so it sees localup's STATE_DIR (.localup/env) and leaves
+		// the per-generation state alone (LD13)
+		expect(web.scripts['notifier:reset']).toBe(
+			'ldenv -d localhost node notifier/reset-data.mjs',
+		);
 		const layout = readFileSync(
 			fileURLToPath(new URL('../../../dev/zellij.kdl', import.meta.url)),
 			'utf8',
