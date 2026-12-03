@@ -58,9 +58,10 @@
  * Not dev ports, so left alone: a URL on another host (`ethereum.local:8545` is
  * the LAN box's node, `ETH_NODE_URI_lan`), and the `.env.<mode>` files of
  * modes the dev stack does not run (`web/.env.lan`, `.env.sepolia`). A
- * deliberate fixed port carries a marker on its line or the line above,
- * `dev-ports: fixed <reason>` in a comment, the reason required (JSON has no
- * comments, so a script cannot be marked: take its port from `dev/ports.env`).
+ * deliberate fixed port carries a marker on its line or on a comment-only
+ * line above, `dev-ports: fixed <reason>` in a comment, the reason required
+ * (JSON has no comments, so a script cannot be marked: take its port from
+ * `dev/ports.env`).
  *
  * The `@@` grammar is ldenv 0.8's (the repository is on ^0.8.1). ldenv 0.9
  * adds `@@{X:+text}`, `@@{X==a,b:+text}`, `@@?` and `@@*`: moving to it means
@@ -186,7 +187,8 @@ export function fixedPorts(text, bare) {
  */
 function marker(lines, index) {
 	const above = lines[index - 1];
-	const comment = above !== undefined && /^\s*(?:#|\/\/|\*|\/\*)/.test(above);
+	const comment =
+		above !== undefined && /^\s*(?:#(?:\s|$)|\/\/|\*|\/\*)/.test(above);
 	for (const line of [lines[index], comment ? above : undefined]) {
 		const match = line === undefined ? null : MARKER.exec(line);
 		if (!match) continue;
