@@ -114,6 +114,19 @@ Things the Phase 1 workers found that change the spec's Phase 2 steps. A Phase 2
 
 - **localup-ethereum and localup 0.1.1 (LD11, 2026-12-03), for LD12.** Both tools exec-replace themselves on Linux and macOS (localup becomes `pnpm start`, the launcher becomes the node), so `.localup/lock.json` stays after a stop (taken over by the next start). Persistent mode refuses anvil older than 1.10, and telemaque's (system and nixpkgs) is 1.7.1: see LD11's "As built" for the tarball. Both packages were published 2026-12-03 around 15:55 UTC: a pnpm 11 install before about 2026-12-04 16:00 UTC meets `minimumReleaseAge` (the template pins pnpm 10.28.1, which has none).
 
+- **ldenv 0.10 (2026-12-03, `ldenv/shell-quoting`; decided by the human, h_pXM-IxFv and h_OWbY9MmS), for the next step that touches ldenv (LD12 if it can, else LD15 at the latest).** This supersedes the "QUOTE an `@@{A,B}` list" advice of the ldenv 0.8 note above. ldenv 0.10.0 (main bf0d4d7, tag v0.10.0, on npm since about 16:27 UTC) makes every form shell-safe without quotes. Why: pnpm runs scripts with `sh`, which is bash on macOS and NixOS, and bash brace-expands `{a,b}`. What changed:
+  - Lists inside `@@{...}` are separated by `/`: `@@{A/B}`, `@@{MODE==a/b:+t}`. A `,` in a list is an error in 0.10, even quoted.
+  - The 0.9 markers became `@@~` (drop) and `@@...` (split).
+  - ldenv stops (exit 2) on an unquoted comma inside `@@{...}` in a `package.json` script. Such a comma is now only legal in a default or text, which must be quoted.
+  - Details: ldenv `spec/shell-safe-syntax.md`, `spec/ldenv.md` 5.2.
+
+  What the tree needs:
+  - **stratagems** `indexer/package.json` `index` (3f78e1b4): `-n "@@{ETH_NODE_URI_@@MODE,ETH_NODE_URI:-}"` becomes `-n @@{ETH_NODE_URI_@@MODE/ETH_NODE_URI:-}`, together with ldenv ^0.10.0 in every package that has ldenv. 0.10 rejects the current quoted form, and 0.8/0.9 reject the `/` form, so change the script and the version in one commit.
+  - Every other node (origin heads measured 2026-12-03): no `@@{..,..}` list, `@@?` or `@@*`. bleeps' `@@{MODE:-}` and stratagems' `@@{BLOCK_TIME:-5}` are unaffected. Moving the tree to ^0.10.0 is optional but keeps it on one ldenv.
+  - The method: `node ~/dev/github/wighawag/ldenv/scripts/migrate-0.10.mjs <repo> --dry-run`, then without `--dry-run`. It rewrites lists to `/` and `@@?`/`@@*` to the new markers, and drops quotes that only protected a list comma. Run it on a 0.10 ldenv checkout (main bf0d4d7 or later).
+  - The port check (`scripts/check-dev-ports.mjs`) parses ldenv 0.8 forms (its header names the 0.9 ones as a later move): teach it `/` lists and the new markers (test first).
+  - Outside the tree, for whoever migrates them: catacombs (indexer `serve` and `index`, root `indexer:index`) and etherfold (packages/cli `test:manual`) are still on ldenv 0.7. ldenv's `scripts/migrate-0.8.mjs` now writes `/` lists, so migrate them straight to ^0.10.0.
+
 ## The relay: how Phase 2 runs from here (decided 2026-12-02)
 
 The human, 2026-12-02, in `orchestrator:local-dev`'s session: "We are reaching full context, I wonder if instead of an orchestrator session like now, we use a ralph loop so each session know how to create the next, but if a session is in need of human it should still ask". So from LD10's end on, there is no orchestrator: each step's session does ONE step, records it in this plan, and spawns the next session with the prompt below. Every human gate is still the session's own `human_ask` (origin human only; no standing approval in Phase 2).
