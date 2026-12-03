@@ -520,7 +520,9 @@ for port in "$NOTIFIER_PUSH_PORT" "$NOTIFIER_INDEXER_PORT" "$NOTIFIER_TRIGGERS_P
     fi
 done
 cd "$WEB_DIR"
-node notifier/build.mjs localhost
+# the run's own node: build.mjs waits for the deployment of the chain
+# NOTIFIER_RPC_URL runs, which a value left in the shell must not name
+NOTIFIER_RPC_URL="$RPC_URL" node notifier/build.mjs localhost
 # a throwaway VAPID pair: the suite stubs the browser's subscription and the
 # push server records instead of sending, so no push service ever sees it
 VAPID_KEYS="$(node -e '
