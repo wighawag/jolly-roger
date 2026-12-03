@@ -329,7 +329,8 @@ describe('no fixed dev port that localup cannot move', () => {
 		expect(
 			check({
 				'dev/ports.env': PORTS,
-				'.env': '# dev-ports: fixed, LD13 moves it\nIPFS_URL=http://127.0.0.1:5001\n',
+				'.env':
+					'# dev-ports: fixed, LD13 moves it\nIPFS_URL=http://127.0.0.1:5001\n',
 				'web/.env.localhost':
 					'PUBLIC_SUBGRAPH_URL="//:8000/x" # dev-ports: fixed, LD13 moves it\n',
 				'dev/docker-compose.yml':
