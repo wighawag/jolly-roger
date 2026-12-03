@@ -21,6 +21,9 @@ importers:
         specifier: ^0.8.1
         version: 0.8.1
       localup:
+        specifier: ^0.1.1
+        version: 0.1.1
+      localup-ethereum:
         specifier: ^0.1.0
         version: 0.1.0
       set-defaults:
@@ -114,8 +117,8 @@ importers:
         specifier: ^2.4.1
         version: 2.4.1(prettier@3.9.6)
       purgatory:
-        specifier: ^0.0.8
-        version: 0.0.8(@libsql/core@0.17.4)(hono@4.13.3)(typescript@6.0.3)(zod@3.25.76)
+        specifier: ^0.1.1
+        version: 0.1.1
       rocketh:
         specifier: ^0.27.0
         version: 0.27.0(typescript@6.0.3)(zod@3.25.76)
@@ -2225,8 +2228,13 @@ packages:
     resolution: {integrity: sha512-WkUDrojuJs0xkgGf2udWxa3yGBRxPtxUkB79i6aCZLRgc7PM8fZe9TosfPDcvEpQZbuFASnHYmRLBLUbmLOIIA==}
     engines: {node: '>= 12.0.0'}
 
-  localup@0.1.0:
-    resolution: {integrity: sha512-OTONah8lAqTUIEH3isfmVqbSBOXKjyxs2nuFr+Vluhe2KsjR6NXY4598gL/RTc+siaHnBzGV8nEKKzdZbEOJFg==}
+  localup-ethereum@0.1.0:
+    resolution: {integrity: sha512-hUiZWKozErtDsjdx4hUciMj/bg0hmSIFQu1PWqIPt6wNUkCncKtztvZW7J6ABSGuVn6srguEQZnDOKl9TPc0OA==}
+    engines: {node: '>=20'}
+    hasBin: true
+
+  localup@0.1.1:
+    resolution: {integrity: sha512-AlKimxm2WNVl7JeGTkI5pon/cJn6/l/fC7YlKw4rOTWyf52OLEEW9eW3I3GtA5W/9WMm4gjdZ77N1c8FlnY1Mw==}
     engines: {node: '>=20'}
     hasBin: true
 
@@ -2505,11 +2513,34 @@ packages:
     resolution: {integrity: sha512-cJ+oHTW1VAEa8cJslgmUZrc+sjRKgAKl3Zyse6+PV38hZe/V6Z14TbCuXcan9F9ghlz4QrFr2c92TNF82UkYHA==}
     engines: {node: '>=10'}
 
-  purgatory-core@0.0.7:
-    resolution: {integrity: sha512-hSdU4jmfZNWwL0sMsj2odqP2ORTJeUJOe68lQtqEioZxocrPOY72fpqTiITxwJvKEuUhS5f31OoUxFitiQAkEw==}
+  purgatory-darwin-arm64@0.1.1:
+    resolution: {integrity: sha512-s+I8jJMKSquL9lya+O+1Ygx0cJ3+vdG33g3TwqeLhiG/eiEDUW/ZRgGjoP8hIJ+pUtcPtDBkRsb+cjxUoiNgxQ==}
+    cpu: [arm64]
+    os: [darwin]
 
-  purgatory@0.0.8:
-    resolution: {integrity: sha512-a/3jj6y9PUmpZSs1c22Lg/0Lv7uR6Iyulkx6zN8YAVi7oMv84MBNZatyFQPgL9XIIzI+lSdCYfSNlyJTJWLJkQ==}
+  purgatory-darwin-x64@0.1.1:
+    resolution: {integrity: sha512-ZR+qb3t5nvQq5+9/KnJf3usx8JW4X4L1IQc8WLgoLXNBxX/tg1lrT3iIi5gsxyMR3T1/qeS37HHdQrlR8BRYSQ==}
+    cpu: [x64]
+    os: [darwin]
+
+  purgatory-linux-arm64@0.1.1:
+    resolution: {integrity: sha512-rowuGrPjJSHv8KwciE1kKMdxQs8BlapsK60Z2Vmi7K4IZ8EsHJKLDJ7o4J86BzK/0vBO022F05jysZrLE4G9dg==}
+    cpu: [arm64]
+    os: [linux]
+
+  purgatory-linux-x64@0.1.1:
+    resolution: {integrity: sha512-MbSQAx60Vcy/k4mX0tduco1WU5I5IrC0APHb0t7ZJqZkIdn1q8tc48N+RyHiUcGe6HZQ3D9vwhnCaJ9XOQtZ/Q==}
+    cpu: [x64]
+    os: [linux]
+
+  purgatory-windows-x64@0.1.1:
+    resolution: {integrity: sha512-eRICBTfTCuBijom8uoJZ+dxPkAlQAQOsTrpdFvU+CplBlgGfX18Xy01SC217DrTc0cwyS9tI2THnt5YeLB1fjA==}
+    cpu: [x64]
+    os: [win32]
+
+  purgatory@0.1.1:
+    resolution: {integrity: sha512-4F/heiZpqthr6bTYvIJ1MeSIcUykFqimpRY3kiMwjrmO6PBiBTYWKQQYT/m8vd7moMkOK0s5FQh65tmqewY7IA==}
+    engines: {node: '>=18'}
     hasBin: true
 
   pwag@0.8.0:
@@ -4976,7 +5007,9 @@ snapshots:
       lightningcss-win32-arm64-msvc: 1.33.0
       lightningcss-win32-x64-msvc: 1.33.0
 
-  localup@0.1.0: {}
+  localup-ethereum@0.1.0: {}
+
+  localup@0.1.1: {}
 
   locate-character@3.0.0: {}
 
@@ -5186,34 +5219,28 @@ snapshots:
 
   proxy-from-env@2.1.0: {}
 
-  purgatory-core@0.0.7(typescript@6.0.3)(zod@3.25.76):
-    dependencies:
-      hono: 4.13.3
-      named-logs: 0.4.1
-      remote-sql: 0.0.7
-      viem: 2.55.19(typescript@6.0.3)(zod@3.25.76)
-    transitivePeerDependencies:
-      - bufferutil
-      - typescript
-      - utf-8-validate
-      - zod
+  purgatory-darwin-arm64@0.1.1:
+    optional: true
 
-  purgatory@0.0.8(@libsql/core@0.17.4)(hono@4.13.3)(typescript@6.0.3)(zod@3.25.76):
-    dependencies:
-      '@hono/node-server': 2.1.1(hono@4.13.3)
-      '@libsql/client': 0.17.4
-      commander: 14.0.3
-      ldenv: 0.3.16
-      named-logs-context: 0.1.1
-      purgatory-core: 0.0.7(typescript@6.0.3)(zod@3.25.76)
-      remote-sql-libsql: 0.0.7(@libsql/core@0.17.4)
-    transitivePeerDependencies:
-      - '@libsql/core'
-      - bufferutil
-      - hono
-      - typescript
-      - utf-8-validate
-      - zod
+  purgatory-darwin-x64@0.1.1:
+    optional: true
+
+  purgatory-linux-arm64@0.1.1:
+    optional: true
+
+  purgatory-linux-x64@0.1.1:
+    optional: true
+
+  purgatory-windows-x64@0.1.1:
+    optional: true
+
+  purgatory@0.1.1:
+    optionalDependencies:
+      purgatory-darwin-arm64: 0.1.1
+      purgatory-darwin-x64: 0.1.1
+      purgatory-linux-arm64: 0.1.1
+      purgatory-linux-x64: 0.1.1
+      purgatory-windows-x64: 0.1.1
 
   pwag@0.8.0(@types/node@26.2.0):
     dependencies:
