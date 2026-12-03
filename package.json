@@ -4,13 +4,13 @@
   "private": true,
   "type": "module",
   "lan": {
-    "pnpmDepsHash": "sha256-MeP7Rdq5iwtEAmESMAvhlcE1JkDGscnUsaCxtffOvbo="
+    "pnpmDepsHash": "sha256-JuNWCkPqfaImnfE8iKVP1220fXRTMMqYzvKaQDQYfr8="
   },
   "packageManager": "pnpm@10.28.1",
   "devDependencies": {
     "jolly-roger-contracts": "workspace:*",
     "expand-vars": "^0.1.0",
-    "ldenv": "^0.7.0",
+    "ldenv": "^0.8.1",
     "localup": "^0.1.0",
     "set-defaults": "^0.0.5",
     "syncpack": "^15.3.3",
