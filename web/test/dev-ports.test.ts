@@ -248,6 +248,173 @@ describe('no inline default where ldenv resolves the name', () => {
 	});
 });
 
+describe('no fixed dev port that localup cannot move', () => {
+	it('flags a port in a zellij pane, any .kdl file, args and command', () => {
+		expect(
+			check({
+				'dev/ports.env': PORTS,
+				'dev/zellij.kdl': [
+					'layout {',
+					'\tpane name="node 8546" command="pnpm" {',
+					'\t\targs "node:local" "--port" "8546"',
+					'\t}',
+					'\tpane command="pnpm" {',
+					'\t\targs "x" "--url" "http://localhost:9000"',
+					'\t}',
+					'\t// args "--port" "1234"',
+					'}',
+				].join('\n'),
+				'contracts/zellij.kdl':
+					'pane command="faucet" {\n\targs "--port=4000" "34010"\n}\n',
+			}),
+		).toEqual([
+			expect.stringContaining('dev/zellij.kdl:3: --port 8546'),
+			expect.stringContaining('dev/zellij.kdl:6: localhost:9000'),
+			expect.stringContaining('contracts/zellij.kdl:2: --port 4000'),
+			expect.stringContaining('contracts/zellij.kdl:2: 34010'),
+		]);
+	});
+
+	it('flags a port in a package.json script', () => {
+		expect(
+			check({
+				'dev/ports.env': PORTS,
+				'web/package.json': scripts({
+					preview: 'vite preview --port 4173',
+					wait: 'wait-on http://127.0.0.1:8545',
+					dev: 'ldenv vite --port @@PORT_WEB --strictPort 5173',
+					serve: 'ipfs-emulator --only -d build -p 8080',
+					lan: 'ldenv x --rpc http://ethereum.local:8545 --chain 31337',
+				}),
+			}),
+		).toEqual([
+			expect.stringContaining('web/package.json: script preview: --port 4173'),
+			expect.stringContaining('web/package.json: script wait: 127.0.0.1:8545'),
+			expect.stringContaining('web/package.json: script dev: 5173'),
+		]);
+	});
+
+	it('flags a loopback URL port in a dev .env file and a compose file', () => {
+		expect(
+			check({
+				'dev/ports.env': PORTS,
+				'.env': 'GRAPH_NODE_GRAPHQL=127.0.0.1:8000\n# URL=http://localhost:1\n',
+				'web/.env.localhost': 'PUBLIC_SUBGRAPH_URL="//:8000/subgraphs"\n',
+				'web/.env': 'PUBLIC_X="http://[::1]:7000"\nBLOCK_TIME=8545\n',
+				'dev/docker-compose.yml':
+					"ethereum: 'localhost:http://127.0.0.1:8546'\nports:\n  - '5001:5001'\n",
+			}),
+		).toEqual([
+			expect.stringContaining('.env:1: 127.0.0.1:8000'),
+			expect.stringContaining('web/.env.localhost:1: //:8000'),
+			expect.stringContaining('web/.env:1: [::1]:7000'),
+			expect.stringContaining('dev/docker-compose.yml:1: 127.0.0.1:8546'),
+		]);
+	});
+
+	it('leaves the LAN box alone: a non-loopback host, a non-dev mode file', () => {
+		expect(
+			check({
+				'dev/ports.env': PORTS,
+				'contracts/.env': 'ETH_NODE_URI_lan="http://ethereum.local:8545"\n',
+				'web/.env.lan': 'PUBLIC_NODE_URL="//:8545"\n',
+				'web/.env.sepolia': 'PUBLIC_X="http://localhost:8545"\n',
+				'contracts/rocketh/config.ts':
+					"rpcUrls: {default: {http: ['http://ethereum.local:8545']}},\n",
+			}),
+		).toEqual([]);
+	});
+
+	it('accepts a deliberate one marked `dev-ports: fixed <reason>`', () => {
+		expect(
+			check({
+				'dev/ports.env': PORTS,
+				'.env':
+					'# dev-ports: fixed, LD13 moves it\nIPFS_URL=http://127.0.0.1:5001\n',
+				'web/.env.localhost':
+					'PUBLIC_SUBGRAPH_URL="//:8000/x" # dev-ports: fixed, LD13 moves it\n',
+				'dev/docker-compose.yml':
+					"# dev-ports: fixed, LD13 moves it\nethereum: 'localhost:http://127.0.0.1:8546'\n",
+				'dev/zellij.kdl':
+					'pane command="graph" {\n\t// dev-ports: fixed, its own image\n\targs "--port" "8020"\n}\n',
+			}),
+		).toEqual([]);
+		expect(
+			check({
+				'dev/ports.env': PORTS,
+				'.env': '# dev-ports: fixed\nIPFS_URL=http://127.0.0.1:5001\n',
+			}),
+		).toEqual([expect.stringContaining('a marker needs its reason')]);
+	});
+});
+
+describe('a port in a code default is set where ldenv loads the service', () => {
+	const SERVE = [
+		"const APP_ORIGIN = env.NOTIFIER_APP_ORIGIN ?? 'http://localhost:5173';",
+		"const RPC_URL = env.NOTIFIER_RPC_URL ?? 'http://127.0.0.1:8545';",
+		"const DOC = env.DOC_URL ?? 'https://example.com:443/doc';",
+		'const N = Number(env.RPC_NUMBER ?? 8545);',
+	].join('\n');
+
+	it('fails naming the variable when no loaded .env sets it', () => {
+		expect(
+			check({
+				'dev/ports.env': PORTS,
+				'web/package.json': scripts({}),
+				'web/.env': 'NOTIFIER_APP_ORIGIN="http://localhost:${PORT_WEB}"\n',
+				'contracts/.env': 'NOTIFIER_RPC_URL="http://127.0.0.1:${PORT_RPC}"\n',
+				'web/notifier/serve.ts': SERVE,
+			}),
+		).toEqual([
+			expect.stringContaining(
+				'web/notifier/serve.ts:2: env.NOTIFIER_RPC_URL falls back to http://127.0.0.1:8545',
+			),
+			expect.stringContaining(
+				'web/notifier/serve.ts:4: env.RPC_NUMBER falls back to 8545',
+			),
+		]);
+	});
+
+	it('passes when the package .env or .env.localhost sets it', () => {
+		expect(
+			check({
+				'dev/ports.env': PORTS,
+				'web/package.json': scripts({}),
+				'web/.env': 'NOTIFIER_APP_ORIGIN="http://localhost:${PORT_WEB}"\n',
+				'web/.env.localhost':
+					'NOTIFIER_RPC_URL="http://127.0.0.1:${PORT_RPC}"\nRPC_NUMBER=$PORT_RPC\n',
+				'web/notifier/serve.ts': SERVE,
+			}),
+		).toEqual([]);
+	});
+
+	it("passes when the package's LDENV_BASE_FOLDER .env sets it", () => {
+		const generate =
+			"ETHEREUM_NODE: process.env.BOOKING_SERVICE_ETHEREUM_NODE || 'http://127.0.0.1:8545',\n";
+		expect(
+			check({
+				'dev/ports.env': PORTS,
+				'booking-service/package.json': scripts({}),
+				'booking-service/.env': 'LDENV_BASE_FOLDER=..\n',
+				'.env': 'BOOKING_SERVICE_ETHEREUM_NODE=http://127.0.0.1:${PORT_RPC}\n',
+				'booking-service/generate.cjs': generate,
+			}),
+		).toEqual([]);
+		expect(
+			check({
+				'dev/ports.env': PORTS,
+				'booking-service/package.json': scripts({}),
+				'.env': 'BOOKING_SERVICE_ETHEREUM_NODE=http://127.0.0.1:${PORT_RPC}\n',
+				'booking-service/generate.cjs': generate,
+			}),
+		).toEqual([
+			expect.stringContaining(
+				'booking-service/generate.cjs:1: env.BOOKING_SERVICE_ETHEREUM_NODE falls back',
+			),
+		]);
+	});
+});
+
 describe('this repository', () => {
 	it('declares every port it uses in dev/ports.env', () => {
 		const done = spawnSync('node', [`${ROOT}scripts/check-dev-ports.mjs`], {
