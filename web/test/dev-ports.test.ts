@@ -210,6 +210,22 @@ describe('no inline default where ldenv resolves the name', () => {
 		).toEqual([expect.stringContaining('web/package.json: WEB_PORT')]);
 	});
 
+	it('checks the references nested in a template, its default included', () => {
+		expect(
+			check({
+				'dev/ports.env': PORTS,
+				'web/package.json': scripts({
+					a: 'ldenv x --url @@{URL:-http://localhost:@@OTHER_PORT}',
+					b: 'ldenv x --port @@{SET_PORT:-@@{PORT_RPC:-8545}}',
+				}),
+			}),
+		).toEqual([
+			expect.stringContaining('web/package.json: OTHER_PORT'),
+			expect.stringContaining('web/package.json: SET_PORT'),
+			expect.stringContaining('web/package.json: @@{PORT_RPC:-8545} gives'),
+		]);
+	});
+
 	it("flags ldenv 0.7's @: forms, which ldenv 0.8 reads as literal text", () => {
 		expect(
 			check({
