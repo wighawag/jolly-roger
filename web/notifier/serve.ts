@@ -226,7 +226,7 @@ async function servePush() {
  */
 async function serveMissiv() {
 	const {app, injectWebSocket} = await createMissivServer({
-		db: `file:${path.join(DATA, 'missiv.db')}`,
+		db: `file:${dataFile(DATA.service('missiv'), 'missiv.db')}`,
 		env: {
 			SESSION_SECRET:
 				env.NOTIFIER_MISSIV_SESSION_SECRET ??
