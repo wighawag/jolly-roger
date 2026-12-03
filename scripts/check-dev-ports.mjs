@@ -183,12 +183,15 @@ export function fixedPorts(text, bare) {
  * also cover the next one)?
  * @param {string[]} lines
  * @param {number} index
+ * @param {boolean} hashComments `#` starts a comment (a `.env` or compose
+ *   file); in code and `.kdl` files it does not (`#field` is code)
  * @returns {'none' | 'marked' | 'no-reason'}
  */
-function marker(lines, index) {
+function marker(lines, index, hashComments) {
 	const above = lines[index - 1];
 	const comment =
-		above !== undefined && /^\s*(?:#(?:\s|$)|\/\/|\*|\/\*)/.test(above);
+		above !== undefined &&
+		(hashComments ? /^\s*(?:#|\/\/)/ : /^\s*(?:\/\/|\*|\/\*)/).test(above);
 	for (const line of [lines[index], comment ? above : undefined]) {
 		const match = line === undefined ? null : MARKER.exec(line);
 		if (!match) continue;
@@ -268,7 +271,7 @@ export function checkDevPorts({files, read}) {
 	const fixed = (file, lines, index, found) => {
 		if (found.length === 0) return;
 		const where = `${file}:${index + 1}`;
-		const marked = marker(lines, index);
+		const marked = marker(lines, index, isEnvFile(file) || isComposeFile(file));
 		if (marked === 'marked') return;
 		if (marked === 'no-reason') {
 			problems.push(
@@ -422,7 +425,7 @@ export function checkDevPorts({files, read}) {
 				if (setForService(file, name)) continue;
 				const index = content.slice(0, match.index).split('\n').length - 1;
 				if (/^\s*(?:\/\/|\*|\/\*)/.test(lines[index])) continue; // a comment
-				const marked = marker(lines, index);
+				const marked = marker(lines, index, false);
 				if (marked === 'marked') continue;
 				if (marked === 'no-reason') {
 					problems.push(
