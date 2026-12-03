@@ -17,7 +17,7 @@
  * checkouts of this project run side by side), else the root package's name
  * (today's name, with no localup). `--suffix <name>` names a session of its own
  * beside it, `<session>-<name>-<MODE>`, MODE taken from the environment as the
- * root `attach` and `remote-chain` scripts' ldenv sets it.
+ * root `attach` and `remote-chain` scripts' ldrun sets it.
  *
  * ## Why a script, and why it reads one value only
  *

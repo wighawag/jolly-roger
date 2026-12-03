@@ -250,7 +250,7 @@ Every `pnpm start` (and every restart of the `local node` pane) is a NEW chain u
 
 ### Ports, and several checkouts at once
 
-The dev stack's ports are declared once, in `dev/ports.env`: `PORT_RPC` (purgatory, 8545, the endpoint wallets, the app and deploys use), `PORT_NODE` (the node behind it, 8546), `PORT_FAUCET` (34010) and `PORT_WEB` (vite, 5173). Every package's `.env` loads that file through ldenv (`ENV_EXTRA_FILES=../dev/ports.env,../.localup/env`), so a `.env` value writes `${PORT_RPC}` and a script `@@PORT_RPC`, never with a default of its own; `web/test/dev-ports.test.ts` checks that every port the repo uses is declared there. To move a port for yourself, set it in the package's `.env.local` (`contracts/.env.local` and `web/.env.local` for the stack's two packages).
+The dev stack's ports are declared once, in `dev/ports.env`: `PORT_RPC` (purgatory, 8545, the endpoint wallets, the app and deploys use), `PORT_NODE` (the node behind it, 8546), `PORT_FAUCET` (34010) and `PORT_WEB` (vite, 5173). Every package's `.env` loads that file through ldenv (`LDENV_EXTRA_FILES=../dev/ports.env,../.localup/env`), so a `.env` value writes `${PORT_RPC}` and a script `@@PORT_RPC`, never with a default of its own; `web/test/dev-ports.test.ts` checks that every port the repo uses is declared there. To move a port for yourself, set it in the package's `.env.local` (`contracts/.env.local` and `web/.env.local` for the stack's two packages).
 
 To run two projects, or two checkouts of one project, side by side, start the stack with [localup](https://github.com/wighawag/localup) instead (a devDependency, so `pnpm localup ...`): `pnpm localup start` gives this checkout its own block of ports, its own zellij session and a state directory, writes them to `.localup/env` (ignored by git, read by every package through the line above) and runs `pnpm start`. `pnpm stop`, `pnpm contracts:deploy` or `pnpm web:dev` typed in any terminal of that checkout then use the same ports and session; `pnpm localup status` shows them, `pnpm localup stop` stops the stack. Nothing is exported to your shell. Without localup, `.localup/env` does not exist and every port is `dev/ports.env`'s.
 
@@ -410,6 +410,8 @@ const abi = deployments.contracts.GreetingsRegistry.abi;
 ```
 
 ## Environment Variables
+
+Each package loads its own environment with [ldenv](https://github.com/wighawag/ldenv) (0.8): in the package's folder, from lowest to highest priority, `.env`, the files its `.env` lists in `LDENV_EXTRA_FILES` (`dev/ports.env`, then `.localup/env`), `.env.local`, `.env.<mode>` and `.env.<mode>.local` (the `*.local` files are not committed); a variable set in your shell beats every file. The root has no `.env` and only forwards: its scripts (and the `remote-chain` layout) run the packages' scripts through `ldrun`, which takes the same command line as ldenv (the mode after a final `@@`, `-d localhost`, `~~`) but loads no file, so a command gets the same values from the root (`pnpm contracts:deploy sepolia`) as inside its package (`cd contracts && pnpm run deploy sepolia`). A script passes a value as an argument with `@@NAME` (`@@{NAME:-default}` for one with a default).
 
 ### Contracts (`contracts/`)
 
