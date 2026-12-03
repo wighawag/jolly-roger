@@ -301,7 +301,9 @@ export function atReferences(script) {
 				hasDefault,
 				legacy: false,
 			});
-			index = end;
+			// on into the template: a reference nested in it (a built name's part,
+			// a default) is a reference of its own
+			index = start + 3;
 			continue;
 		}
 		const match = /^[A-Za-z_][A-Za-z0-9_]*/.exec(script.slice(index + 2));
