@@ -63,10 +63,11 @@ REPO_DIR="$(cd "$SCRIPT_DIR/.." && pwd)"
 # without any name dev/ports.env declares, read from the file so that a branch
 # adding a port changes nothing here: dev/ports.env's values then apply, and
 # this script's own E2E_* ports where it passes them. DEV_CHAIN_ID is pinned
-# below instead. Nor ldenv's own: LDENV_CONTEXT (set when this runs under an
-# ldenv or ldrun, it would fix the mode of every ldenv below) and
-# LDENV_EXTRA_FILES (set in a shell, it replaces the packages' extra files).
-unset DEV_NODE STATE_DIR DEV_SESSION LDENV_CONTEXT LDENV_EXTRA_FILES
+# below instead. Nor ldenv's own: LDENV_CONTEXT and MODE (set when this runs
+# under an ldenv or ldrun with a mode, they would give that mode to every ldenv
+# below, whose `-d localhost` yields to them) and LDENV_EXTRA_FILES (set in a
+# shell, it replaces the packages' extra files).
+unset DEV_NODE STATE_DIR DEV_SESSION LDENV_CONTEXT MODE LDENV_EXTRA_FILES
 while IFS='=' read -r name _; do
     case "$name" in
         '' | \#*) ;;
