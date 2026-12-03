@@ -39,7 +39,7 @@
 		"hardhat": "^3.18.0",
 		"hardhat-deploy": "^2.5.0",
 		"hardhat-external-artifacts": "^0.0.6",
-		"ldenv": "^0.8.0",
+		"ldenv": "^0.8.1",
 		"prettier": "^3.9.6",
 		"prettier-plugin-solidity": "^2.4.1",
 		"purgatory": "^0.0.8",
