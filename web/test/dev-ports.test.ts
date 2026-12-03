@@ -402,6 +402,20 @@ describe('a port in a code default is set where ldenv loads the service', () => 
 		]);
 	});
 
+	it('does not take a `#field` line above for a comment', () => {
+		expect(
+			check({
+				'dev/ports.env': PORTS,
+				'svc/x.ts': [
+					'#x = 1; // dev-ports: fixed, a demo',
+					"const A = env.A_URL ?? 'http://127.0.0.1:8545';",
+				].join('\n'),
+				'.env':
+					'#dev-ports: fixed, LD13 moves it\nIPFS_URL=http://127.0.0.1:5001\n',
+			}),
+		).toEqual([expect.stringContaining('svc/x.ts:2: env.A_URL falls back')]);
+	});
+
 	it("reads the package's .env.localhost for its LDENV_BASE_FOLDER", () => {
 		expect(
 			check({
