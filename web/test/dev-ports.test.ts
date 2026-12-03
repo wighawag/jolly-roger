@@ -348,7 +348,72 @@ describe('no fixed dev port that localup cannot move', () => {
 	});
 });
 
+describe('the literal rule, more forms', () => {
+	it('flags 0.0.0.0, tcp:, --port= in a script and a port on a command line', () => {
+		expect(
+			check({
+				'dev/ports.env': PORTS,
+				'web/package.json': scripts({
+					a: 'serve --host 0.0.0.0:3000',
+					b: 'wait-on tcp:8545',
+					c: 'vite --port=4000',
+				}),
+				'dev/zellij.kdl': 'pane command="anvil --port 9545" {\n}\n',
+			}),
+		).toEqual([
+			expect.stringContaining('script a: 0.0.0.0:3000'),
+			expect.stringContaining('script b: tcp:8545'),
+			expect.stringContaining('script c: --port 4000'),
+			expect.stringContaining('dev/zellij.kdl:1: --port 9545'),
+		]);
+	});
+
+	it('lets a marker on a line cover only that line', () => {
+		expect(
+			check({
+				'dev/ports.env': PORTS,
+				'.env':
+					'A=http://127.0.0.1:5001 # dev-ports: fixed, LD13 moves it\nB=http://127.0.0.1:8000\n',
+			}),
+		).toEqual([expect.stringContaining('.env:2: 127.0.0.1:8000')]);
+	});
+});
+
 describe('a port in a code default is set where ldenv loads the service', () => {
+	it('takes a marker with its reason, and skips comments', () => {
+		const code = (marker: string) =>
+			[
+				"// e.g. env.EXAMPLE_URL ?? 'http://localhost:8545'",
+				marker,
+				"const A = env.A_URL ?? 'http://localhost:8545';",
+				"const B = fooenv.B_URL ?? 'http://localhost:8545';",
+			].join('\n');
+		expect(
+			check({
+				'dev/ports.env': PORTS,
+				'svc/x.ts': code('// dev-ports: fixed, a demo'),
+			}),
+		).toEqual([]);
+		expect(
+			check({'dev/ports.env': PORTS, 'svc/x.ts': code('// dev-ports: fixed')}),
+		).toEqual([expect.stringContaining('a marker needs its reason')]);
+		expect(check({'dev/ports.env': PORTS, 'svc/x.ts': code('')})).toEqual([
+			expect.stringContaining('svc/x.ts:3: env.A_URL falls back'),
+		]);
+	});
+
+	it("reads the package's .env.localhost for its LDENV_BASE_FOLDER", () => {
+		expect(
+			check({
+				'dev/ports.env': PORTS,
+				'svc/package.json': scripts({}),
+				'svc/.env.localhost': 'LDENV_BASE_FOLDER=..\n',
+				'.env.localhost': 'A_URL=http://127.0.0.1:${PORT_RPC}\n',
+				'svc/x.ts': "const A = env.A_URL ?? 'http://localhost:8545';\n",
+			}),
+		).toEqual([]);
+	});
+
 	const SERVE = [
 		"const APP_ORIGIN = env.NOTIFIER_APP_ORIGIN ?? 'http://localhost:5173';",
 		"const RPC_URL = env.NOTIFIER_RPC_URL ?? 'http://127.0.0.1:8545';",
