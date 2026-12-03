@@ -46,6 +46,7 @@ import {
 } from '@etherfold/platform-nodejs-triggers';
 import {greetingTriggers} from '#lib/onchain/notifier/greetings.js';
 import {waitForServer} from './wait-for-server';
+import {notifierDataLayout} from './data-layout.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url)); // notifier/.generated
 const notifier = path.join(here, '..');
@@ -79,7 +80,9 @@ const RPC_URL = env.NOTIFIER_RPC_URL ?? 'http://127.0.0.1:8545';
 const PUSH_PORT = Number(env.NOTIFIER_PUSH_PORT ?? 34005);
 const INDEXER_PORT = Number(env.NOTIFIER_INDEXER_PORT ?? 34002);
 const TRIGGERS_PORT = Number(env.NOTIFIER_TRIGGERS_PORT ?? 34006);
-const DATA = env.NOTIFIER_DATA ?? path.join(notifier, '.data');
+// where the databases live: NOTIFIER_DATA, else localup's STATE_DIR (keyed by
+// service, and by the contract's address), else notifier/.data (data-layout.mjs)
+const DATA = notifierDataLayout(env, path.join(notifier, '.data'));
 const INTERVAL_MS = Number(env.NOTIFIER_INTERVAL_MS ?? 2000);
 const PUSH_TOKEN = env.NOTIFIER_PUSH_TOKEN ?? '';
 const INDEXER = 'greetings';
@@ -134,6 +137,20 @@ function listen(name: string, port: number, handler: Handler) {
 	return server;
 }
 
+/** `dir/name`, the folder made first (libsql does not make a missing one) */
+function dataFile(dir: string, name: string) {
+	mkdirSync(dir, {recursive: true});
+	return path.join(dir, name);
+}
+
+/** the indexer's and the trigger service's folder: GreetingsRegistry's own */
+function greetingsData() {
+	const source = JSON.parse(
+		readFileSync(path.join(here, 'source.json'), 'utf8'),
+	);
+	return DATA.contract('notifier', source.contracts[0].address);
+}
+
 const sha256Hex = (text: string) =>
 	createHash('sha256').update(text).digest('hex');
 
@@ -141,7 +158,9 @@ async function servePush() {
 	const recording = !!env.NOTIFIER_PUSH_RECORDING;
 	const recorded: {endpoint: string; payload: unknown; at: number}[] = [];
 	const app = await createNodeServer({
-		db: recording ? ':memory:' : `file:${path.join(DATA, 'push.db')}`,
+		db: recording
+			? ':memory:'
+			: `file:${dataFile(DATA.service('notifier'), 'push.db')}`,
 		env: {
 			VAPID_PUBLIC_KEY: required(
 				'NOTIFIER_VAPID_PUBLIC_KEY',
@@ -191,7 +210,7 @@ function serveIndexer(): ChildProcess {
 			'--store',
 			'sqlite',
 			'--db',
-			`file:${path.join(DATA, 'greetings.db')}`,
+			`file:${dataFile(greetingsData(), 'greetings.db')}`,
 			'-n',
 			RPC_URL,
 			'--port',
@@ -236,7 +255,7 @@ async function serveTriggers(signal: AbortSignal) {
 	const origin =
 		env.NOTIFIER_TRIGGERS_ORIGIN ?? `http://${HOST}:${TRIGGERS_PORT}`;
 	const config = defineConfig({
-		database: `file:${path.join(DATA, 'triggers.db')}`,
+		database: `file:${dataFile(greetingsData(), 'triggers.db')}`,
 		intervalMs: INTERVAL_MS,
 		apps: {
 			// the app's name, the prefix of its routes: `/greetings/subscriptions`, ...
@@ -281,7 +300,6 @@ async function serveTriggers(signal: AbortSignal) {
 }
 
 const which = process.argv[2] ?? 'all';
-mkdirSync(DATA, {recursive: true});
 const controller = new AbortController();
 const children: ChildProcess[] = [];
 for (const name of ['SIGINT', 'SIGTERM'] as const) {
