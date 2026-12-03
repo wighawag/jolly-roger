@@ -51,7 +51,9 @@
  *     or `.env.localhost` ldenv loads for that code sets X: its package's (the
  *     nearest folder up with a `package.json`), or the files of the folder that
  *     package names as `LDENV_BASE_FOLDER`. Without such a line the service
- *     runs on the fixed default whatever `localup` allocated.
+ *     runs on the fixed default whatever `localup` allocated. A bare number
+ *     default counts only when `dev/ports.env` declares it, and a name is a
+ *     port name only as `PORT_*` or `*_PORT`, so `env.PORT ?? 3000` passes.
  *
  * Not dev ports, so left alone: a URL on another host (`ethereum.local:8545` is
  * the LAN box's node, `ETH_NODE_URI_lan`), and the `.env.<mode>` files of
@@ -130,11 +132,11 @@ export function parsePortsFile(content) {
 
 /**
  * A loopback or page-relative URL's port: `//:8545`, `localhost:5173`,
- * `127.0.0.1:8546`, `0.0.0.0:80`, `[::1]:7000`. Another host is not the dev
- * stack (`ethereum.local:8545` is the LAN box).
+ * `127.0.0.1:8546`, `0.0.0.0:80`, `[::1]:7000`, and wait-on's `tcp:8545`.
+ * Another host is not the dev stack (`ethereum.local:8545` is the LAN box).
  */
 const LOOPBACK_URL_PORT =
-	/(?:\/\/|\blocalhost|\b127\.0\.0\.1|\b0\.0\.0\.0|\[::1\]):([0-9]{1,5})(?![0-9])/g;
+	/(?:\/\/|\blocalhost|\b127\.0\.0\.1|\b0\.0\.0\.0|\[::1\]|\btcp):([0-9]{1,5})(?![0-9])/g;
 const PORT_OPTION = /--port(?:=|["'\s]+)([0-9]+)(?![0-9])/g;
 const BARE_NUMBER = /(?<![0-9A-Za-z_.:/-])([0-9]+)(?![0-9A-Za-z_.])/g;
 const MARKER = /dev-ports:\s*fixed\b(.*)$/;
@@ -175,14 +177,17 @@ export function fixedPorts(text, bare) {
 }
 
 /**
- * Is line `index` of `lines` marked `dev-ports: fixed <reason>` (on it or on
- * the line above)?
+ * Is line `index` of `lines` marked `dev-ports: fixed <reason>`: on it, or on
+ * the line above when that line is only a comment (so a marked line does not
+ * also cover the next one)?
  * @param {string[]} lines
  * @param {number} index
  * @returns {'none' | 'marked' | 'no-reason'}
  */
 function marker(lines, index) {
-	for (const line of [lines[index], lines[index - 1]]) {
+	const above = lines[index - 1];
+	const comment = above !== undefined && /^\s*(?:#|\/\/|\*|\/\*)/.test(above);
+	for (const line of [lines[index], comment ? above : undefined]) {
 		const match = line === undefined ? null : MARKER.exec(line);
 		if (!match) continue;
 		return /[A-Za-z0-9]/.test(match[1]) ? 'marked' : 'no-reason';
@@ -398,7 +403,7 @@ export function checkDevPorts({files, read}) {
 			const content = read(file);
 			const lines = content.split(/\r?\n/);
 			const reads = new RegExp(
-				`(?:process\\.)?env(?:\\.(${NAME})|\\[['"](${NAME})['"]\\])(?:\\s*(?:\\?\\?|\\|\\|)\\s*(?:(['"\`])([^'"\`\\n]*)\\3|([0-9]+)\\b))?`,
+				`(?<![\\w$])(?:process\\.)?env(?:\\.(${NAME})|\\[['"](${NAME})['"]\\])(?:\\s*(?:\\?\\?|\\|\\|)\\s*(?:(['"\`])([^'"\`\\n]*)\\3|([0-9]+)\\b))?`,
 				'g',
 			);
 			for (const match of content.matchAll(reads)) {
@@ -414,7 +419,15 @@ export function checkDevPorts({files, read}) {
 				if (fixedPorts(fallback, declared).length === 0) continue;
 				if (setForService(file, name)) continue;
 				const index = content.slice(0, match.index).split('\n').length - 1;
-				if (marker(lines, index) === 'marked') continue;
+				if (/^\s*(?:\/\/|\*|\/\*)/.test(lines[index])) continue; // a comment
+				const marked = marker(lines, index);
+				if (marked === 'marked') continue;
+				if (marked === 'no-reason') {
+					problems.push(
+						`${file}:${index + 1}: env.${name} falls back to ${fallback}, marked dev-ports: fixed without a reason; a marker needs its reason (dev-ports: fixed, <why>)`,
+					);
+					continue;
+				}
 				problems.push(
 					`${file}:${index + 1}: env.${name} falls back to ${fallback}, a fixed port localup cannot move, and no .env or .env.localhost ldenv loads for it sets ${name}; set it there from ${PORTS_FILE} (\${PORT_...})`,
 				);
