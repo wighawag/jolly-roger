@@ -38,7 +38,31 @@
  *     apply;
  *   - an `@@X@:` left from ldenv 0.7 (its default and suffix forms): ldenv 0.8
  *     ends the name at the `@` and passes `@:...` on as literal text, so the
- *     argument would silently be wrong.
+ *     argument would silently be wrong;
+ *   - a FIXED port, one `localup` cannot move: `--port <n>` (or `--port=<n>`)
+ *     and a URL port on a loopback or page-relative host (`localhost`,
+ *     `127.0.0.1`, `0.0.0.0`, `[::1]`, `//:`), whatever the number, in a zellij
+ *     pane's `args` or `command` (every tracked `.kdl` file), a `package.json`
+ *     script, a compose file and the dev stack's `.env` files (`.env`,
+ *     `.env.localhost`); in pane arguments and scripts also a bare number
+ *     `dev/ports.env` declares;
+ *   - a service-code default holding a port (`env.X ?? 'http://127.0.0.1:8545'`,
+ *     `env.X || 8545`) for a name X that is not a port name, unless the `.env`
+ *     or `.env.localhost` ldenv loads for that code sets X: its package's (the
+ *     nearest folder up with a `package.json`), or the files of the folder that
+ *     package names as `LDENV_BASE_FOLDER`. Without such a line the service
+ *     runs on the fixed default whatever `localup` allocated.
+ *
+ * Not dev ports, so left alone: a URL on another host (`ethereum.local:8545` is
+ * the LAN box's node, `ETH_NODE_URI_lan`), and the `.env.<mode>` files of
+ * modes the dev stack does not run (`web/.env.lan`, `.env.sepolia`). A
+ * deliberate fixed port carries a marker on its line or the line above,
+ * `dev-ports: fixed <reason>` in a comment, the reason required (JSON has no
+ * comments, so a script cannot be marked: take its port from `dev/ports.env`).
+ *
+ * The `@@` grammar is ldenv 0.8's (the repository is on ^0.8.1). ldenv 0.9
+ * adds `@@{X:+text}`, `@@{X==a,b:+text}`, `@@?` and `@@*`: moving to it means
+ * teaching `atReferences` those forms first.
  *
  * Out of scope on purpose: `E2E_*` names (the e2e harness's own ports, set by
  * its script) and shell scripts (`scripts/run-e2e-tests.sh` gives the services
@@ -52,7 +76,7 @@
  */
 import {execFileSync} from 'node:child_process';
 import {existsSync, readFileSync} from 'node:fs';
-import {basename, join} from 'node:path';
+import {basename, join, posix} from 'node:path';
 import {fileURLToPath} from 'node:url';
 
 export const PORTS_FILE = 'dev/ports.env';
@@ -102,6 +126,73 @@ export function parsePortsFile(content) {
 		ports.set(name, port);
 	});
 	return {ports, problems};
+}
+
+/**
+ * A loopback or page-relative URL's port: `//:8545`, `localhost:5173`,
+ * `127.0.0.1:8546`, `0.0.0.0:80`, `[::1]:7000`. Another host is not the dev
+ * stack (`ethereum.local:8545` is the LAN box).
+ */
+const LOOPBACK_URL_PORT =
+	/(?:\/\/|\blocalhost|\b127\.0\.0\.1|\b0\.0\.0\.0|\[::1\]):([0-9]{1,5})(?![0-9])/g;
+const PORT_OPTION = /--port(?:=|["'\s]+)([0-9]+)(?![0-9])/g;
+const BARE_NUMBER = /(?<![0-9A-Za-z_.:/-])([0-9]+)(?![0-9A-Za-z_.])/g;
+const MARKER = /dev-ports:\s*fixed\b(.*)$/;
+
+/**
+ * The fixed ports written in `text`: `--port <n>`, a loopback URL's port, and,
+ * when `bare` is given, a number standing alone that it holds.
+ * @param {string} text
+ * @param {Set<number>} [bare] the declared ports, flagged when they stand alone
+ * @returns {string[]} each as written (`--port <n>` normalised), in order
+ */
+export function fixedPorts(text, bare) {
+	/** @type {{at: number, end: number, text: string}[]} */
+	const found = [];
+	for (const match of text.matchAll(PORT_OPTION)) {
+		found.push({
+			at: match.index,
+			end: match.index + match[0].length,
+			text: `--port ${match[1]}`,
+		});
+	}
+	for (const match of text.matchAll(LOOPBACK_URL_PORT)) {
+		found.push({
+			at: match.index,
+			end: match.index + match[0].length,
+			text: match[0],
+		});
+	}
+	if (bare) {
+		for (const match of text.matchAll(BARE_NUMBER)) {
+			const at = match.index;
+			if (!bare.has(Number(match[1]))) continue;
+			if (found.some((f) => at >= f.at && at < f.end)) continue;
+			found.push({at, end: at + match[0].length, text: match[0]});
+		}
+	}
+	return found.sort((a, b) => a.at - b.at).map((f) => f.text);
+}
+
+/**
+ * Is line `index` of `lines` marked `dev-ports: fixed <reason>` (on it or on
+ * the line above)?
+ * @param {string[]} lines
+ * @param {number} index
+ * @returns {'none' | 'marked' | 'no-reason'}
+ */
+function marker(lines, index) {
+	for (const line of [lines[index], lines[index - 1]]) {
+		const match = line === undefined ? null : MARKER.exec(line);
+		if (!match) continue;
+		return /[A-Za-z0-9]/.test(match[1]) ? 'marked' : 'no-reason';
+	}
+	return 'none';
+}
+
+/** @param {string} file the dev stack's `.env` files: no mode, or `localhost` */
+function isDevEnvFile(file) {
+	return basename(file) === '.env' || basename(file) === '.env.localhost';
 }
 
 /** @param {string} file */
@@ -166,6 +257,53 @@ export function checkDevPorts({files, read}) {
 		}
 	};
 
+	/** @type {(file: string, lines: string[], index: number, found: string[]) => void} */
+	const fixed = (file, lines, index, found) => {
+		if (found.length === 0) return;
+		const where = `${file}:${index + 1}`;
+		const marked = marker(lines, index);
+		if (marked === 'marked') return;
+		if (marked === 'no-reason') {
+			problems.push(
+				`${where}: ${found.join(', ')} is marked dev-ports: fixed without a reason; a marker needs its reason (dev-ports: fixed, <why>)`,
+			);
+			return;
+		}
+		for (const port of found) {
+			problems.push(
+				`${where}: ${port} is a fixed port localup cannot move; take it from ${PORTS_FILE} (a name, @@NAME or \${NAME}), or mark the line "dev-ports: fixed <reason>" if it is meant`,
+			);
+		}
+	};
+	const declared = new Set(ports.values());
+	const fileSet = new Set(files);
+
+	/**
+	 * Does the `.env` or `.env.localhost` ldenv loads for `file` (its package's,
+	 * or its package's `LDENV_BASE_FOLDER`'s) set `name`?
+	 * @type {(file: string, name: string) => boolean}
+	 */
+	const setForService = (file, name) => {
+		let dir = posix.dirname(file);
+		while (dir !== '.' && !fileSet.has(`${dir}/package.json`))
+			dir = posix.dirname(dir);
+		const folders = [dir];
+		const envFiles = (/** @type {string} */ folder) =>
+			['.env', '.env.localhost']
+				.map((env) => posix.join(folder, env))
+				.filter((env) => fileSet.has(env));
+		for (const env of envFiles(dir)) {
+			const base = /^\s*LDENV_BASE_FOLDER\s*=\s*["']?([^"'\s#]+)/m.exec(
+				read(env),
+			);
+			if (base) folders.push(posix.join(dir, base[1]));
+		}
+		const defines = new RegExp(`^\\s*(?:export\\s+)?${name}\\s*=`, 'm');
+		return folders.some((folder) =>
+			envFiles(folder).some((env) => defines.test(read(env))),
+		);
+	};
+
 	// `${X}`, `${X:-d}`, `${X-d}`, `$X`, in a .env value or a script.
 	/** @type {(file: string, text: string, options: {defaultsAllowed: boolean}) => void} */
 	const references = (file, text, {defaultsAllowed}) => {
@@ -192,10 +330,21 @@ export function checkDevPorts({files, read}) {
 
 	for (const file of files) {
 		if (file === PORTS_FILE) continue;
+		if (file.endsWith('.kdl')) {
+			const lines = read(file).split(/\r?\n/);
+			lines.forEach((line, index) => {
+				if (line.trim().startsWith('//')) return;
+				if (!/\b(?:args|command)\b/.test(line)) return;
+				const text = line.replace(/\bname="[^"]*"/g, '');
+				fixed(file, lines, index, fixedPorts(text, declared));
+			});
+		}
 		if (isEnvFile(file)) {
 			const content = read(file);
-			for (const line of content.split(/\r?\n/)) {
+			const lines = content.split(/\r?\n/);
+			for (const [index, line] of lines.entries()) {
 				if (line.trim().startsWith('#')) continue;
+				if (isDevEnvFile(file)) fixed(file, lines, index, fixedPorts(line));
 				const definition = new RegExp(
 					`^\\s*(?:export\\s+)?(${NAME})\\s*=`,
 				).exec(line);
@@ -216,8 +365,13 @@ export function checkDevPorts({files, read}) {
 			} catch {
 				continue;
 			}
-			for (const script of Object.values(scripts)) {
+			for (const [scriptName, script] of Object.entries(scripts)) {
 				if (typeof script !== 'string') continue;
+				for (const port of fixedPorts(script, declared)) {
+					problems.push(
+						`${file}: script ${scriptName}: ${port} is a fixed port localup cannot move; take it from ${PORTS_FILE} (@@NAME)`,
+					);
+				}
 				references(file, script, {defaultsAllowed: false});
 				for (const reference of atReferences(script)) {
 					if (reference.legacy) {
@@ -233,17 +387,37 @@ export function checkDevPorts({files, read}) {
 				}
 			}
 		} else if (isComposeFile(file)) {
-			references(file, read(file), {defaultsAllowed: true});
+			const content = read(file);
+			const lines = content.split(/\r?\n/);
+			lines.forEach((line, index) => {
+				if (line.trim().startsWith('#')) return;
+				fixed(file, lines, index, fixedPorts(line));
+			});
+			references(file, content, {defaultsAllowed: true});
 		} else if (isServiceCode(file)) {
 			const content = read(file);
+			const lines = content.split(/\r?\n/);
 			const reads = new RegExp(
-				`(?:process\\.)?env(?:\\.(${NAME})|\\[['"](${NAME})['"]\\])(\\s*(?:\\?\\?|\\|\\|)\\s*['"]?([0-9]+)\\b)?`,
+				`(?:process\\.)?env(?:\\.(${NAME})|\\[['"](${NAME})['"]\\])(?:\\s*(?:\\?\\?|\\|\\|)\\s*(?:(['"\`])([^'"\`\\n]*)\\3|([0-9]+)\\b))?`,
 				'g',
 			);
 			for (const match of content.matchAll(reads)) {
 				const name = match[1] ?? match[2];
-				if (undeclared(file, name, `env.${name}`)) continue;
-				if (match[3]) differs(file, name, match[4], 'the code default of');
+				const fallback = match[5] ?? match[4];
+				if (isPortName(name)) {
+					if (undeclared(file, name, `env.${name}`)) continue;
+					if (fallback !== undefined && /^[0-9]+$/.test(fallback))
+						differs(file, name, fallback, 'the code default of');
+					continue;
+				}
+				if (fallback === undefined || name.startsWith('E2E_')) continue;
+				if (fixedPorts(fallback, declared).length === 0) continue;
+				if (setForService(file, name)) continue;
+				const index = content.slice(0, match.index).split('\n').length - 1;
+				if (marker(lines, index) === 'marked') continue;
+				problems.push(
+					`${file}:${index + 1}: env.${name} falls back to ${fallback}, a fixed port localup cannot move, and no .env or .env.localhost ldenv loads for it sets ${name}; set it there from ${PORTS_FILE} (\${PORT_...})`,
+				);
 			}
 		}
 	}
