@@ -1,0 +1,9 @@
+{
+	"generation": {
+		"command": ["localup-ethereum", "chain-id"],
+		"reuseIfExists": "anvil-state.json"
+	},
+	"modes": {
+		"persistent": {"env": {"DEV_NODE": "anvil"}}
+	}
+}
