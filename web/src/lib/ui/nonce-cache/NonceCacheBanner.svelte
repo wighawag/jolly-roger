@@ -6,8 +6,9 @@
 	const {nonceCache} = getAppContext();
 
 	// Only the two actionable states surface a banner. `undefined` (unknown) and
-	// `false` (healthy) render nothing. The store is a no-op outside dev/app-RPC,
-	// so this component is inert in production.
+	// `false` (healthy) render nothing. The store is a no-op off a local dev
+	// chain or without an app RPC (`nonceCacheApplies`), so this component is
+	// inert on a public network.
 	let show = $derived(
 		$nonceCache.status === 'cache' ||
 			$nonceCache.status === 'block-out-of-range',
@@ -16,6 +17,7 @@
 
 {#if show}
 	<div
+		data-testid="nonce-cache-banner"
 		class="flex w-full items-center justify-between gap-3 border-b border-red-900 bg-red-950 px-4 py-2"
 	>
 		<div class="flex items-center gap-2">
