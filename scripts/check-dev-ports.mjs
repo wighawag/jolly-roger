@@ -63,9 +63,9 @@
  * (JSON has no comments, so a script cannot be marked: take its port from
  * `dev/ports.env`).
  *
- * The `@@` grammar is ldenv 0.8's (the repository is on ^0.8.1). ldenv 0.9
- * adds `@@{X:+text}`, `@@{X==a,b:+text}`, `@@?` and `@@*`: moving to it means
- * teaching `atReferences` those forms first.
+ * The `@@` grammar is ldenv 0.10's (the repository is on ^0.10.0): `/` lists,
+ * the conditional forms and the `@@~` and `@@...` markers; the forms 0.10
+ * refuses (a `,` list, the 0.9 markers `@@?` and `@@*`) are flagged.
  *
  * Out of scope on purpose: `E2E_*` names (the e2e harness's own ports, set by
  * its script) and shell scripts (`scripts/run-e2e-tests.sh` gives the services
@@ -389,6 +389,16 @@ export function checkDevPorts({files, read}) {
 							`${file}: ${reference.text}@: is an ldenv 0.7 form, which ldenv 0.8 passes on as literal text; write @@{NAME:-default} for a default, @@NAME then the text for a suffix`,
 						);
 					}
+					if (reference.commaList) {
+						problems.push(
+							`${file}: ${reference.text} has a \`,\` in its name list, which ldenv 0.10 refuses; separate the names with /`,
+						);
+					}
+					if (reference.oldMarker) {
+						problems.push(
+							`${file}: ${reference.text} is an ldenv 0.9 marker, which ldenv 0.10 refuses; write @@~ for @@? and @@... for @@*`,
+						);
+					}
 					for (const name of reference.names) {
 						if (name.includes('@@')) continue; // a built name (`X_@@MODE`)
 						if (undeclared(file, name, `@@${name}`)) continue;
@@ -443,48 +453,79 @@ export function checkDevPorts({files, read}) {
 }
 
 /**
- * The `@@` references of a script, as ldenv 0.8 reads them: `@@NAME` (the name
- * ends at the first character that cannot be in one), and `@@{...}`, a list of
- * names (each possibly built from nested references) then an optional
- * `:-default` or `-default`. The lone `@@` slot is not a reference.
+ * The `@@` references of a script, as ldenv 0.10 reads them: `@@NAME` (the
+ * name ends at the first character that cannot be in one), and `@@{...}`, a
+ * list of names separated by `/` (each possibly built from nested references)
+ * then an optional operator: `:-default` or `-default` (a default), `:+text`
+ * or `+text` (a text when set), `==a/b:+text` or `!=a:+text` (a text on a
+ * value). Either may carry a marker, `@@~` (dropped when empty) or `@@...`
+ * (split into words). The lone `@@` slot is not a reference. Also reported:
+ * the forms ldenv 0.10 refuses, a `,` in a name list (`commaList`) and the
+ * 0.9 markers `@@?` and `@@*` (`oldMarker`).
  * @param {string} script
- * @returns {{text: string, names: string[], hasDefault: boolean, legacy: boolean}[]}
+ * @returns {{text: string, names: string[], hasDefault: boolean, legacy: boolean, commaList: boolean, oldMarker: boolean}[]}
  */
 export function atReferences(script) {
-	/** @type {{text: string, names: string[], hasDefault: boolean, legacy: boolean}[]} */
+	/** @type {{text: string, names: string[], hasDefault: boolean, legacy: boolean, commaList: boolean, oldMarker: boolean}[]} */
 	const references = [];
 	let index = 0;
 	while ((index = script.indexOf('@@', index)) !== -1) {
 		const start = index;
-		if (script[index + 2] === '{') {
+		let at = index + 2;
+		let oldMarker = false;
+		if (script.startsWith('...', at)) at += 3;
+		else if (script[at] === '~') at += 1;
+		else if (script[at] === '?' || script[at] === '*') {
+			at += 1;
+			oldMarker = true;
+		}
+		if (script[at] === '{') {
 			// the matching `}`, nested `@@{` counted
 			let depth = 1;
-			let end = index + 3;
+			let end = at + 1;
 			while (end < script.length && depth > 0) {
-				if (script.startsWith('@@{', end)) {
+				if (
+					script.startsWith('@@', end) &&
+					/^@@(~|\.\.\.|\?|\*)?\{/.test(script.slice(end))
+				) {
 					depth++;
-					end += 3;
+					end = script.indexOf('{', end) + 1;
 				} else {
 					if (script[end] === '}') depth--;
 					end++;
 				}
 			}
-			const body = script.slice(index + 3, end - 1);
-			// the name list runs to the first top-level `:-` or `-`
+			const body = script.slice(at + 1, end - 1);
+			// the name list runs to the first top-level operator: `:-`, `-`,
+			// `:+`, `+`, `==` or `!=`
 			let cut = body.length;
 			let hasDefault = false;
 			for (let i = 0, nested = 0; i < body.length; i++) {
-				if (body.startsWith('@@{', i)) nested++;
+				if (
+					body.startsWith('@@', i) &&
+					/^@@(~|\.\.\.|\?|\*)?\{/.test(body.slice(i))
+				)
+					nested++;
 				else if (body[i] === '}' && nested > 0) nested--;
-				else if (nested === 0 && body[i] === '-') {
+				else if (nested > 0) continue;
+				else if (body[i] === '-' || body[i] === '+') {
 					cut = body[i - 1] === ':' ? i - 1 : i;
-					hasDefault = true;
+					hasDefault = body[i] === '-';
+					break;
+				} else if (body.startsWith('==', i) || body.startsWith('!=', i)) {
+					cut = i;
 					break;
 				}
 			}
-			const names = body
-				.slice(0, cut)
-				.split(',')
+			const list = body.slice(0, cut);
+			let commaList = false;
+			for (let i = 0, nested = 0; i < list.length; i++) {
+				if (list.startsWith('@@{', i)) nested++;
+				else if (list[i] === '}' && nested > 0) nested--;
+				else if (nested === 0 && list[i] === ',') commaList = true;
+			}
+			const names = list
+				.split(commaList ? /[/,]/ : '/')
 				.map((name) => name.trim())
 				.filter((name) => name !== '');
 			references.push({
@@ -492,23 +533,27 @@ export function atReferences(script) {
 				names,
 				hasDefault,
 				legacy: false,
+				commaList,
+				oldMarker,
 			});
 			// on into the template: a reference nested in it (a built name's part,
-			// a default) is a reference of its own
-			index = start + 3;
+			// a default, a text) is a reference of its own
+			index = at + 1;
 			continue;
 		}
-		const match = /^[A-Za-z_][A-Za-z0-9_]*/.exec(script.slice(index + 2));
+		const match = /^[A-Za-z_][A-Za-z0-9_]*/.exec(script.slice(at));
 		if (!match) {
-			index += 2; // the slot, or not a reference
+			index = at; // the slot, or not a reference
 			continue;
 		}
-		const end = index + 2 + match[0].length;
+		const end = at + match[0].length;
 		references.push({
 			text: script.slice(start, end),
 			names: [match[0]],
 			hasDefault: false,
 			legacy: script.startsWith('@:', end),
+			commaList: false,
+			oldMarker,
 		});
 		index = end;
 	}
