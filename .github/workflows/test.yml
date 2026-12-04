@@ -1,0 +1,29 @@
+# What a green tree means, on every push and pull request: the format check and
+# the root `verify` script. A descendant keeps this file as it is and changes
+# its own `verify` script in package.json instead.
+name: test
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      # pnpm's version comes from package.json's packageManager (giving it a
+      # `version:` here as well fails with ERR_PNPM_BAD_PM_VERSION).
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      # web/test/offshoot-divergences.test.ts compares against the stem, which
+      # a single-commit checkout does not have (see the script's header).
+      - run: node scripts/fetch-stems.mjs
+      - run: pnpm install --frozen-lockfile
+      # For a descendant's browser tests (vitest's browser mode).
+      - run: pnpm --filter ./web exec playwright install --with-deps chromium
+      - run: pnpm format:check
+      - run: pnpm verify

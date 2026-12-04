@@ -38,6 +38,7 @@ import {
 import {
 	createNonceCacheStore,
 	inactiveNonceCacheStore,
+	nonceCacheApplies,
 } from '#lib/core/connection/nonce-cache-store.js';
 import {
 	createChainResetStore,
@@ -924,17 +925,20 @@ export function createCoreContext<App extends AppContext>(params: {
 	});
 
 	// Wallet nonce-cache detection. Only meaningful when the app has its OWN
-	// trusted node RPC to compare the wallet against, and only worth the extra
-	// per-connect RPC calls in DEV (where restarting a local node desyncs the
-	// wallet's cached nonce and silently strands transactions). In production, or
-	// with no app RPC, we use the no-op store so nothing runs. `appRpcUrl` is the
-	// same resolved app RPC (PUBLIC_NODE_URL or chain rpcUrl) that hasAppRpc
-	// reflects; when hasAppRpc is true it is defined.
+	// trusted node RPC to compare the wallet against, and only on a local dev
+	// chain id (where restarting the node desyncs the wallet's cached nonce and
+	// silently strands transactions), whatever the build: see
+	// `nonceCacheApplies`. Otherwise the no-op store, so nothing runs.
+	// `appRpcUrl` is the same resolved app RPC (PUBLIC_NODE_URL or chain rpcUrl)
+	// that hasAppRpc reflects; when hasAppRpc is true it is defined.
 	const nonceCache =
-		typeof window !== 'undefined' &&
-		import.meta.env.DEV &&
 		hasAppRpc &&
-		appRpcUrl
+		appRpcUrl &&
+		nonceCacheApplies({
+			browser: typeof window !== 'undefined',
+			appRpcUrl,
+			chainId: chain.id,
+		})
 			? createNonceCacheStore({
 					connection,
 					account,

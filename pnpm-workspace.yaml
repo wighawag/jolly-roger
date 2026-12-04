@@ -2,11 +2,80 @@ packages:
   - "web"
   - "contracts"
 
-# pnpm settings live in this file, not in package.json's "pnpm" field: pnpm 10
-# reads them from either place, pnpm 11 only from here (it ignores the field and
-# warns about it). esbuild's install script only checks its platform binary.
-onlyBuiltDependencies:
-  - esbuild
+# pnpm settings live in this file, not in package.json's "pnpm" field (pnpm 11
+# ignores the field and warns about it).
+
+# The dependencies whose install scripts may run: pnpm 11 fails an install on a
+# build script it was not told about (true runs it, false skips it quietly).
+# esbuild's install script only checks its platform binary. @parcel/watcher
+# (through as-soon and faucet-server's ldenv 0.7) compiles from source only when
+# its prebuilt platform package is missing, which pnpm 10 skipped too.
+allowBuilds:
+  esbuild: true
+  "@parcel/watcher": false
+
+# pnpm 11 refuses to install a package published less than a day ago
+# (minimumReleaseAge), even from a frozen lockfile. That guards against a
+# hijacked third-party release; it does not apply to the packages this tree's
+# author publishes, which the tree often takes the day they come out. The list
+# covers every such package the template tree uses, at any level, so a
+# descendant never has to edit it.
+minimumReleaseAgeExclude:
+  - "@eip-1193/*"
+  - "@etherfold/*"
+  - "@etherkit/*"
+  - "@etherplay/*"
+  - "@fuzd/*"
+  - "@ldenv/*"
+  - "@missiv/*"
+  - "@observator/*"
+  - "@push-notification/*"
+  - "@rocketh/*"
+  - "purgatory*"
+  - "named-logs*"
+  - ask-env
+  - as-soon
+  - chai-ethers
+  - delegated-identity
+  - dorfl
+  - eip-1193
+  - eip-1193-accounts-wrapper
+  - ethereum-contracts-test-suite
+  - etherfold
+  - expand-vars
+  - faucet-client
+  - faucet-server
+  - faucet-server-app
+  - fuzd
+  - hardhat-deploy
+  - hardhat-external-artifacts
+  - ipfs-gateway-emulator
+  - ldenv
+  - localup
+  - localup-ethereum
+  - missiv
+  - observator
+  - patch-recorder
+  - pinnace
+  - pwag
+  - radiate
+  - remote-account
+  - remote-procedure-call
+  - remote-sql
+  - remote-sql-libsql
+  - revm-wasm
+  - rocketh
+  - set-defaults
+  - solidity-kit
+  - solidity-proxy
+  - starknet-core
+  - strk
+  - sveltore
+  - synqable
+  - use-stores
+  - webevm
+  - zellij-launcher
+  - zod-schema-for
 
 overrides:
   # cookie@<0.7.0 (GHSA-pxg6-pf52-xh8x, low): @sveltejs/kit declares cookie ^0.6.0
