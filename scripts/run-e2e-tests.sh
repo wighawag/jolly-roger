@@ -81,6 +81,18 @@ export PUBLIC_IMPERSONATE_ADDRESSES=
 # so a default run is deterministic. E2E_DEV_CHAIN_ID runs on another id instead
 # (`pnpm test:e2e:dev-chain-id`), and playwright.config.ts then runs only the
 # suite written for it (e2e/tests/dev-chain-id.e2e.ts).
+#
+# THE REAL-WALLET RUN (`pnpm test:e2e:wallets`, E2E_REAL_WALLETS=1) is a mode of
+# this script: the same worktree, deploy and build, but on a fresh-range id by
+# default (the add-network test needs one), with purgatory in front of the node
+# as in the dev stack, and the node handed to the tests, which replace it (see
+# web/e2e/wallets/). playwright.config.ts then runs only the `real-wallets`
+# project.
+REAL_WALLETS="${E2E_REAL_WALLETS:-}"
+export E2E_REAL_WALLETS="$REAL_WALLETS"
+if [ -n "$REAL_WALLETS" ]; then
+    E2E_DEV_CHAIN_ID="${E2E_DEV_CHAIN_ID:-313370000000001}"
+fi
 export E2E_DEV_CHAIN_ID="${E2E_DEV_CHAIN_ID:-}"
 export DEV_CHAIN_ID="$E2E_DEV_CHAIN_ID"
 
@@ -167,6 +179,45 @@ export PUBLIC_MISSIV="$E2E_MISSIV"
 NOTIFIER_PGID=""
 NOTIFIER_DATA_DIR=""
 NOTIFIER_LOG="${TMPDIR:-/tmp}/$(basename "$REPO_DIR")-e2e-notifier.log"
+# The real-wallet run's own processes (see REAL_WALLETS above): purgatory, and
+# a file listing the process group of the node that is running now (the first,
+# then each one a test starts in its place; a test that stops one takes it off),
+# so cleanup stops whichever one is running at the end and nothing else.
+# The node's port: purgatory takes RPC_PORT, which is what the wallet, the app
+# and the deploy talk to.
+NODE_PORT="$RPC_PORT"
+PURGATORY_PGID=""
+PURGATORY_PID=""
+PURGATORY_LOG="${TMPDIR:-/tmp}/$(basename "$REPO_DIR")-e2e-purgatory.log"
+RUN_STATE_DIR=""
+if [ -n "$REAL_WALLETS" ]; then
+    NODE_PORT="${E2E_NODE_PORT:-$((RPC_PORT + 1))}"
+    RUN_STATE_DIR="$(mktemp -d "${TMPDIR:-/tmp}/$(basename "$REPO_DIR")-e2e-wallets.XXXXXX")"
+    export E2E_NODE_PORT="$NODE_PORT"
+    export E2E_NODE_LOG="$NODE_LOG"
+    export E2E_NODE_PGID_FILE="$RUN_STATE_DIR/node.pgids"
+    export E2E_RUN_STATE_DIR="$RUN_STATE_DIR"
+    : >"$E2E_NODE_PGID_FILE"
+fi
+
+# The process group of a background child started with `setsid`, never this
+# script's own (see the note where the node is started).
+process_group_of() { # <pid>
+    local own pgid
+    own="$(ps -o pgid= -p $$ 2>/dev/null | tr -d ' ')"
+    for _ in $(seq 1 25); do
+        pgid="$(ps -o pgid= -p "$1" 2>/dev/null | tr -d ' ')"
+        [ -n "$pgid" ] && [ "$pgid" != "$own" ] && break
+        sleep 0.2
+    done
+    if [ -n "$pgid" ] && [ "$pgid" != "$own" ]; then echo "$pgid"; fi
+}
+
+stop_group() { # <pgid>
+    kill -- "-$1" 2>/dev/null || true
+    sleep 1
+    kill -9 -- "-$1" 2>/dev/null || true
+}
 
 # Cleanup function to kill background processes
 #
@@ -180,12 +231,15 @@ cleanup() {
     # Kill the Hardhat node if we started it - the whole process group, so no
     # wrapper's child outlives the run. `setsid` below put it in its own group,
     # so this cannot reach anything we did not start.
-    if [ -n "$NODE_PGID" ]; then
+    # In the real-wallet run only while the tests have not stopped it already
+    # (it is then off their list), so a group id since reused is never hit.
+    if [ -n "$NODE_PGID" ] && { [ -z "$REAL_WALLETS" ] ||
+        grep -qx "$NODE_PGID" "${E2E_NODE_PGID_FILE:-/dev/null}" 2>/dev/null; }; then
         echo "Stopping the Hardhat node this run started (PGID: $NODE_PGID)..."
         kill -- "-$NODE_PGID" 2>/dev/null || true
         sleep 1
         kill -9 -- "-$NODE_PGID" 2>/dev/null || true
-    elif [ -n "$NODE_PID" ]; then
+    elif [ -z "$NODE_PGID" ] && [ -n "$NODE_PID" ]; then
         # Fell back to a bare PID (process group could not be resolved).
         echo "Stopping the Hardhat node this run started (PID: $NODE_PID)..."
         kill "$NODE_PID" 2>/dev/null || true
@@ -207,6 +261,25 @@ cleanup() {
         kill -9 -- "-$NOTIFIER_PGID" 2>/dev/null || true
     fi
     [ -n "$NOTIFIER_DATA_DIR" ] && rm -rf "$NOTIFIER_DATA_DIR"
+    # The real-wallet run: the nodes its tests started, then purgatory and the
+    # run's state (purgatory's db, the persistent node's state).
+    if [ -n "$REAL_WALLETS" ]; then
+        if [ -s "${E2E_NODE_PGID_FILE:-}" ]; then
+            while read -r pgid; do
+                [ -n "$pgid" ] && [ "$pgid" != "$NODE_PGID" ] && stop_group "$pgid"
+            done <"$E2E_NODE_PGID_FILE"
+        fi
+        if [ -n "$PURGATORY_PGID" ]; then
+            echo "Stopping purgatory (PGID: $PURGATORY_PGID)..."
+            stop_group "$PURGATORY_PGID"
+        elif [ -n "$PURGATORY_PID" ]; then
+            echo "Stopping purgatory (PID: $PURGATORY_PID)..."
+            kill "$PURGATORY_PID" 2>/dev/null || true
+            sleep 1
+            kill -9 "$PURGATORY_PID" 2>/dev/null || true
+        fi
+        [ -n "$RUN_STATE_DIR" ] && rm -rf "$RUN_STATE_DIR"
+    fi
 
     # The preview server is started and stopped by Playwright's `webServer`, so
     # it is not ours to kill.
@@ -376,8 +449,23 @@ node_is_up() {
         >/dev/null 2>&1
 }
 
-# Check if node is already running
-if node_is_up; then
+# A JSON-RPC RESULT from <url>, not merely an answer: purgatory answers while
+# the node behind it is still starting, with an error.
+rpc_answers() { # <url>
+    curl -s -X POST "$1" \
+        -H "Content-Type: application/json" \
+        -d '{"jsonrpc":"2.0","method":"eth_blockNumber","params":[],"id":1}' \
+        2>/dev/null | grep -q '"result"'
+}
+
+# Check if node is already running. Not in the real-wallet run, whose tests
+# replace the node: one this run did not start is not theirs to stop.
+if [ -n "$REAL_WALLETS" ] && { node_is_up || rpc_answers "http://127.0.0.1:${NODE_PORT}"; }; then
+    echo -e "${RED}✗ Something already answers on ${RPC_URL} or on port ${NODE_PORT}.${NC}"
+    echo -e "${RED}  The real-wallet run starts its own node and purgatory;${NC}"
+    echo -e "${RED}  set E2E_RPC_PORT (and E2E_NODE_PORT) to free ports.${NC}"
+    exit 1
+elif node_is_up; then
     echo -e "${YELLOW}⚠ A node is already listening on ${RPC_URL}; reusing it.${NC}"
     echo -e "${YELLOW}  It must be a dev chain with the standard test accounts funded.${NC}"
     echo -e "${YELLOW}  Set E2E_RPC_PORT to use a different port instead.${NC}"
@@ -396,7 +484,7 @@ else
     # interleaves with the test report, and on shutdown the node's own pnpm
     # wrapper prints "ELIFECYCLE Command failed" as it is killed - which reads
     # like the run failed even when every test passed and the script exits 0.
-    PORT_NODE="$RPC_PORT" setsid pnpm run node:local >"$NODE_LOG" 2>&1 &
+    PORT_NODE="$NODE_PORT" setsid pnpm run node:local >"$NODE_LOG" 2>&1 &
     NODE_PID=$!
 
     # Resolve the group the node actually landed in. Guard against ever
@@ -420,10 +508,24 @@ else
         NODE_PGID=""
     fi
 
+    # The real-wallet run: purgatory in front of the node, as in the dev stack
+    # (the node-swap test replaces the node behind it). Its db in the run's
+    # own state directory, removed at exit; its log beside the node's, kept.
+    if [ -n "$REAL_WALLETS" ]; then
+        # Listed first, so an interruption from here on still stops it.
+        [ -n "$NODE_PGID" ] && echo "$NODE_PGID" >"$E2E_NODE_PGID_FILE"
+        echo -e "${GREEN}📦 Starting purgatory on ${RPC_URL} in front of the node on ${NODE_PORT}...${NC}"
+        PORT_RPC="$RPC_PORT" PORT_NODE="$NODE_PORT" STATE_DIR="$RUN_STATE_DIR" \
+            setsid pnpm run node:purgatory >"$PURGATORY_LOG" 2>&1 &
+        PURGATORY_PID=$!
+        PURGATORY_PGID="$(process_group_of "$PURGATORY_PID")"
+        export E2E_NODE_PGID="$NODE_PGID"
+    fi
+
     # Wait for node to be ready
     echo "Waiting for Hardhat node to be ready..."
     for i in {1..30}; do
-        if node_is_up; then
+        if rpc_answers "$RPC_URL"; then
             echo -e "${GREEN}✓ Hardhat node is ready${NC}"
             break
         fi
@@ -431,6 +533,10 @@ else
             echo -e "${RED}✗ Hardhat node failed to start${NC}"
             echo -e "${RED}  Node output: ${NODE_LOG}${NC}"
             tail -20 "$NODE_LOG" 2>/dev/null || true
+            if [ -n "$REAL_WALLETS" ]; then
+                echo -e "${RED}  (or purgatory in front of it) Purgatory output: ${PURGATORY_LOG}${NC}"
+                tail -20 "$PURGATORY_LOG" 2>/dev/null || true
+            fi
             exit 1
         fi
         sleep 1
@@ -508,7 +614,14 @@ pnpm run deploy localhost --skip-prompts --no-compile
 # Export deployments
 echo -e "\n${GREEN}📋 Exporting deployments...${NC}"
 cd "$CONTRACTS_DIR"
-pnpm export localhost --ts ../web/src/lib/deployments.ts
+if [ -n "$REAL_WALLETS" ]; then
+    # Named as the dev stack names a fresh-id chain ("<project> (dev) <time>",
+    # contracts/scripts/export-dev.ts): the add-network test asserts that the
+    # wallet is offered that name.
+    pnpm exec tsx scripts/export-dev.ts -e localhost --ts ../web/src/lib/deployments.ts
+else
+    pnpm export localhost --ts ../web/src/lib/deployments.ts
+fi
 echo -e "${GREEN}✓ Contracts deployed and exported${NC}"
 
 echo -e "\n${GREEN}🔔 Starting the notifier (push server, indexer, trigger service, missiv)...${NC}"

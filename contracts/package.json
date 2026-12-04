@@ -2,6 +2,7 @@
 	"name": "jolly-roger-contracts",
 	"version": "0.0.0",
 	"type": "module",
+	"license": "MIT",
 	"exports": {
 		"./deploy/*": "./dist/deploy/*",
 		"./rocketh/*": "./dist/rocketh/*",
@@ -49,7 +50,7 @@
 		"hardhat": "^3.18.0",
 		"hardhat-deploy": "^2.5.0",
 		"hardhat-external-artifacts": "^0.0.6",
-		"ldenv": "^0.8.1",
+		"ldenv": "^0.10.0",
 		"prettier": "^3.9.6",
 		"prettier-plugin-solidity": "^2.4.1",
 		"purgatory": "^0.1.1",
@@ -58,7 +59,7 @@
 		"set-defaults": "^0.0.5",
 		"slippy": "^0.3.1",
 		"tsx": "^4.23.12",
-		"typescript": "~6.0.3",
+		"typescript": "^6",
 		"viem": "^2.55.19",
 		"wait-on": "^9.1.0",
 		"zellij-launcher": "^0.0.1"
