@@ -44,6 +44,24 @@ pnpm test:e2e:debug
 pnpm test:e2e:headed
 ```
 
+### Real-wallet smoke tests (MetaMask)
+
+```bash
+pnpm test:e2e:wallets
+```
+
+A handful of tests with the wallet users actually run, MetaMask, driven by [dappwright](https://github.com/TenKeyLabs/dappwright) in a headless Chromium (no display needed). On demand, before a release, and by any change to the connection or the dev stack; never part of `test:e2e` (the burner-based suite) or of a template cascade. The first run downloads MetaMask (cached in `$TMPDIR/dappwright`).
+
+It is `scripts/run-e2e-tests.sh` in its real-wallet mode (`E2E_REAL_WALLETS=1`): the same throwaway worktree, deploy and production build, but on the fresh dev chain id `313370000000001` (exported under the dev name, `<project> (dev) <time>`), with purgatory in front of the node as in the dev stack, and the node handed to the tests, which replace it. Ports: `E2E_RPC_PORT` (purgatory, what the wallet and the app use), `E2E_NODE_PORT` (the node, default `E2E_RPC_PORT + 1`) and the usual `E2E_PORT`; nothing may already answer on them. Playwright then runs only the `real-wallets` project (`e2e/wallets/`), one worker, in order:
+
+1. connect through the app's wallet picker;
+2. the app has MetaMask add the dev chain under its exported name and a per-id RPC URL, and a send right after is refused (4100): MetaMask's open bug [#47773](https://github.com/MetaMask/metamask-extension/issues/47773), asserted so the test fails the day MetaMask fixes it (then drop `reconnectForMetaMask47773`, the workaround the other tests take, from `e2e/wallets/metamask.ts`);
+3. a send confirmed in MetaMask is mined, as the app and the chain see it;
+4. the node swapped at once for a fresh one under MetaMask (F32's shape): MetaMask 13.56 signs the new chain's nonce, the send mines, and the stale-nonce banner raises no false alarm (needs any anvil on PATH);
+5. a persistent anvil (through `localup-ethereum node`, `DEV_NODE=anvil`) keeps the account's nonce across a SIGHUP and a restart; skipped unless anvil 1.10 or later is on PATH.
+
+The tests are app-agnostic (they connect through the template's picker and send through the app's account executor), so a descendant runs them unmodified. The MetaMask version is `METAMASK_VERSION` in `e2e/wallets/metamask.ts`, dappwright's recommended one (its selectors track MetaMask's UI: move them together); `E2E_METAMASK_VERSION` tries another, `E2E_WALLET_DEBUG=1` prints every MetaMask prompt. Rabby has no maintained automation and stays a manual check.
+
 ### Unit Tests in Watch Mode
 
 During development, you can run tests in watch mode:
