@@ -105,6 +105,40 @@ describe('real wallets: MetaMask', () => {
 		});
 	});
 
+	describe('a network MetaMask already knows', () => {
+		test.use({accountIndex: 10});
+		test('no add and no account grant: the app only switches, and the first send mines', async ({
+			appPage,
+			metamask,
+		}) => {
+			// The path every user takes once MetaMask fixes #47773, and the one a
+			// user who added the dev chain by hand takes today: MetaMask gives the
+			// site its account on a network it did not add while connected, so
+			// @etherplay/connect asks nothing more and the network modal closes
+			// after the switch. (dappwright cannot drive a MetaMask from before the
+			// regression, 13.54, to measure the fixed add itself.)
+			await metamask.wallet.addNetwork({
+				networkName: 'dev chain (added by hand)',
+				rpc: RPC_URL,
+				chainId: CHAIN_ID,
+				symbol: 'ETH',
+			});
+			// Back to the app: with MetaMask's own page in front, MetaMask shows
+			// the app's requests there instead of in a popup.
+			await appPage.bringToFront();
+			await appPage.reload();
+			const {addNetworkPopup, grantPrompt} = await connectMetaMask(
+				appPage,
+				metamask,
+			);
+			expect(addNetworkPopup, 'no add prompt').toBeUndefined();
+			expect(grantPrompt, 'no account grant').toBeUndefined();
+			const {hash, error} = await sendThroughApp(appPage, metamask);
+			expect(error).toBeUndefined();
+			expect((await receiptOf(hash!))?.status).toBe('0x1');
+		});
+	});
+
 	describe('send', () => {
 		test.use({accountIndex: 7});
 		test('a send confirmed in MetaMask is mined, as the app and the chain see it', async ({
