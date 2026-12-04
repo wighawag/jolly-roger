@@ -274,16 +274,20 @@ export async function waitForWalletNonce(
 	await expect
 		.poll(
 			() =>
-				page.evaluate(
-					async (a) =>
-						Number(
-							await (window as any).ethereum.request({
-								method: 'eth_getTransactionCount',
-								params: [a, 'pending'],
-							}),
-						),
-					address,
-				),
+				page
+					.evaluate(
+						async (a) =>
+							Number(
+								await (window as any).ethereum.request({
+									method: 'eth_getTransactionCount',
+									params: [a, 'pending'],
+								}),
+							),
+						address,
+					)
+					// MetaMask refuses requests while the node is still coming back:
+					// keep polling rather than fail on the first refusal.
+					.catch(() => -1),
 			{
 				timeout: 30_000,
 				message: `MetaMask's nonce for ${address} should reach ${expected}`,
@@ -311,13 +315,15 @@ export async function waitForWalletOnNode(
 		.poll(
 			async () => {
 				const [wallet, chain] = await Promise.all([
-					page.evaluate(async () =>
-						Number(
-							await (window as any).ethereum.request({
-								method: 'eth_blockNumber',
-							}),
-						),
-					),
+					page
+						.evaluate(async () =>
+							Number(
+								await (window as any).ethereum.request({
+									method: 'eth_blockNumber',
+								}),
+							),
+						)
+						.catch(() => Number.MAX_SAFE_INTEGER),
 					rpc<string>(node, 'eth_blockNumber').then(Number),
 				]);
 				return wallet <= chain;
