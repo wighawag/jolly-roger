@@ -241,6 +241,7 @@ export async function connectMetaMask(
 			);
 			if (onDevChain && shown !== undefined && !result.grantPrompt) {
 				result.grantPrompt = {popup: shown, appHint};
+				if (env.E2E_WALLET_DEBUG) console.log(`[grant prompt] app: ${appHint}`);
 			}
 			continue;
 		}
