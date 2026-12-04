@@ -12,6 +12,10 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
+        with:
+          # Images kept in Git LFS are build inputs (pwag reads the icon); a
+          # repo without LFS fetches nothing more.
+          lfs: true
       # pnpm's version comes from package.json's packageManager (giving it a
       # `version:` here as well fails with ERR_PNPM_BAD_PM_VERSION).
       - uses: pnpm/action-setup@v4
