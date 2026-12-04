@@ -88,7 +88,7 @@ Start with `0001-capabilities-vs-app-context` (how things are passed down the co
 
 ### Prerequisites
 
-- [Node.js](https://nodejs.org/) (v18+)
+- [Node.js](https://nodejs.org/) (v24+)
 - [pnpm](https://pnpm.io/)
 
 ### Installation
@@ -415,7 +415,7 @@ const abi = deployments.contracts.GreetingsRegistry.abi;
 
 ## Environment Variables
 
-Each package loads its own environment with [ldenv](https://github.com/wighawag/ldenv) (0.8): in the package's folder, from lowest to highest priority, `.env`, the files its `.env` lists in `LDENV_EXTRA_FILES` (`dev/ports.env`, then `.localup/env`), `.env.local`, `.env.<mode>` and `.env.<mode>.local` (the `*.local` files are not committed); a variable set in your shell beats every file. The root has no `.env` and only forwards: its scripts (and the `remote-chain` layout) run the packages' scripts through `ldrun`, which takes the same command line as ldenv (the mode after a final `@@`, `-d localhost`, `~~`) but loads no file, so a command gets the same values from the root (`pnpm contracts:deploy sepolia`) as inside its package (`cd contracts && pnpm run deploy sepolia`). A script passes a value as an argument with `@@NAME` (`@@{NAME:-default}` for one with a default).
+Each package loads its own environment with [ldenv](https://github.com/wighawag/ldenv) (0.10): in the package's folder, from lowest to highest priority, `.env`, the files its `.env` lists in `LDENV_EXTRA_FILES` (`dev/ports.env`, then `.localup/env`), `.env.local`, `.env.<mode>` and `.env.<mode>.local` (the `*.local` files are not committed); a variable set in your shell beats every file. The root has no `.env` and only forwards: its scripts (and the `remote-chain` layout) run the packages' scripts through `ldrun`, which takes the same command line as ldenv (the mode after a final `@@`, `-d localhost`, `~~`) but loads no file, so a command gets the same values from the root (`pnpm contracts:deploy sepolia`) as inside its package (`cd contracts && pnpm run deploy sepolia`). A script passes a value as an argument with `@@NAME` (`@@{NAME:-default}` for one with a default).
 
 ### Contracts (`contracts/`)
 
