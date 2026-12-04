@@ -12,6 +12,7 @@ import {
 	type NonceCacheProvider,
 	type NonceCacheStatus,
 } from './nonce-cache';
+import {isLocalDevChainId} from './dev-chain-id';
 
 /**
  * Reactive detector for a wallet with a STALE CACHED NONCE on the current chain
@@ -29,11 +30,31 @@ import {
  * report their locally-tracked nonce (older MetaMask) before any tx is sent,
  * but silently reads healthy for Rabby. Kept as an early best-effort hint.
  *
- * GATING lives in the factory: only meaningful when the app has its OWN trusted
- * node RPC (`nodeRpcUrl`) to compare against, and only worth the cost in dev.
- * The caller builds the real store then, or {@link inactiveNonceCacheStore}
- * otherwise, so subscribers always see a stable "healthy" value at zero cost.
+ * GATING is {@link nonceCacheApplies}: the caller builds the real store when it
+ * holds, or {@link inactiveNonceCacheStore} otherwise, so subscribers always see
+ * a stable "healthy" value at zero cost.
  */
+
+/**
+ * Whether the detector runs: in a browser, with the app's OWN trusted node RPC
+ * to compare the wallet against, and on a LOCAL DEV CHAIN ID (31337, 1337 or
+ * rocketh's fresh-id range, see `dev-chain-id.ts`), the only chains a node
+ * restart can reset under the wallet.
+ *
+ * Not gated on a dev BUILD: a production build pointed at a local chain (the
+ * e2e's, the real-wallet suite's, a LAN box's) meets resets too, and a public
+ * network never does, so the chain id is the signal and the build is not. The
+ * same reasoning as the chain-reset notice (`chain-reset.ts`).
+ */
+export function nonceCacheApplies(params: {
+	browser: boolean;
+	appRpcUrl: string | undefined;
+	chainId: number;
+}): boolean {
+	return (
+		params.browser && !!params.appRpcUrl && isLocalDevChainId(params.chainId)
+	);
+}
 
 export type NonceCacheValue = {
 	/** Latest classification, or `undefined` while unknown / not yet checked. */
@@ -51,7 +72,7 @@ export type NonceCacheStore = Readable<NonceCacheValue> & {
 
 /**
  * A permanently-inactive store: always `{status: false}`, no work, no subscriptions.
- * Used when detection is not applicable (no app node RPC, or production build).
+ * Used when detection is not applicable (see {@link nonceCacheApplies}).
  */
 export const inactiveNonceCacheStore: NonceCacheStore = {
 	subscribe: writable<NonceCacheValue>({status: false}).subscribe,
