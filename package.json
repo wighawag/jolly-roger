@@ -5,6 +5,9 @@
   "type": "module",
   "license": "MIT",
   "packageManager": "pnpm@11.29.0",
+  "engines": {
+    "node": ">=24"
+  },
   "devDependencies": {
     "ldenv": "^0.10.0",
     "set-defaults": "^0.0.5",
