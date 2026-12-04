@@ -36,15 +36,15 @@
 			<p class="mb-4 text-muted-foreground">
 				Jolly Roger is a full-stack onchain app template: smart contracts, a
 				frontend, and a built-in explorer that talks to them, wired to run
-				together locally with hot contract replacement — edit a contract and
-				the app picks up the new code without losing its address.
+				together locally with hot contract replacement — edit a contract and the
+				app picks up the new code without losing its address.
 			</p>
 			<p class="text-muted-foreground">
 				It exists because starting an onchain app means re-stitching the same
 				pieces every time: the deploy system, the ABI export to the frontend,
-				wallet connection, the read layer, IPFS and PWA setup. Jolly Roger
-				ships those decisions already made, so you start at the part that's
-				actually yours.
+				wallet connection, the read layer, IPFS and PWA setup. Jolly Roger ships
+				those decisions already made, so you start at the part that's actually
+				yours.
 			</p>
 		</div>
 	</section>
@@ -95,7 +95,10 @@
 			<div class="rounded-lg border bg-card p-6">
 				<h3 class="mb-3 text-lg font-semibold text-primary">Developer Tools</h3>
 				<ul class="space-y-2 text-sm text-muted-foreground">
-					<li>• <strong>Hot Contract Replacement</strong> - Edit contracts, keep the address</li>
+					<li>
+						• <strong>Hot Contract Replacement</strong> - Edit contracts, keep the
+						address
+					</li>
 					<li>• <strong>TypeScript</strong> - End-to-end type safety</li>
 				</ul>
 			</div>
