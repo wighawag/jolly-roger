@@ -132,29 +132,29 @@ export default defineConfig({
 				},
 			]
 		: env.E2E_DEV_CHAIN_ID
-		? [
-				{
-					name: 'dev-chain-id',
-					testMatch: '**/dev-chain-id.e2e.ts',
-					use: {...devices['Desktop Chrome']},
-				},
-			]
-		: [
-				{
-					name: 'chromium',
-					testIgnore: '**/dev-chain-id.e2e.ts',
-					use: {...devices['Desktop Chrome']},
-				},
-				// Uncomment to add more browsers
-				// {
-				// 	name: 'firefox',
-				// 	use: {...devices['Desktop Firefox']},
-				// },
-				// {
-				// 	name: 'webkit',
-				// 	use: {...devices['Desktop Safari']},
-				// },
-			],
+			? [
+					{
+						name: 'dev-chain-id',
+						testMatch: '**/dev-chain-id.e2e.ts',
+						use: {...devices['Desktop Chrome']},
+					},
+				]
+			: [
+					{
+						name: 'chromium',
+						testIgnore: '**/dev-chain-id.e2e.ts',
+						use: {...devices['Desktop Chrome']},
+					},
+					// Uncomment to add more browsers
+					// {
+					// 	name: 'firefox',
+					// 	use: {...devices['Desktop Firefox']},
+					// },
+					// {
+					// 	name: 'webkit',
+					// 	use: {...devices['Desktop Safari']},
+					// },
+				],
 
 	// Web server configuration
 	// NOTE: reuseExistingServer is false to ensure Playwright always starts a fresh
