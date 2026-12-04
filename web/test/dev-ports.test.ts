@@ -251,7 +251,9 @@ describe('no inline default where ldenv resolves the name', () => {
 				}),
 			}),
 		).toEqual([
-			expect.stringContaining('web/package.json: @@{PORT_WEB,PORT_RPC} has a `,`'),
+			expect.stringContaining(
+				'web/package.json: @@{PORT_WEB,PORT_RPC} has a `,`',
+			),
 			expect.stringContaining('web/package.json: @@?PORT_WEB is'),
 			expect.stringContaining('web/package.json: @@*PORT_RPC is'),
 		]);
@@ -263,7 +265,7 @@ describe('no inline default where ldenv resolves the name', () => {
 				'dev/ports.env': PORTS,
 				'web/package.json': scripts({
 					a: 'ldenv x @@{PORT_WEB:+--port=@@PORT_WEB} @@{MODE==localhost/memory:+--slow}',
-					b: 'ldenv x @@~{PORT_RPC!=8545:+--rpc} @@~SOME_PORT @@...{PORT_NODE/OTHER_PORT}',
+					b: 'ldenv x @@~{PORT_RPC!=none:+--rpc} @@~SOME_PORT @@...{PORT_NODE/OTHER_PORT}',
 					c: 'ldenv x @@{PORT_FAUCET+--faucet}',
 				}),
 			}),
