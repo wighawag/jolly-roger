@@ -111,12 +111,13 @@ describe('real wallets: MetaMask', () => {
 			appPage,
 			metamask,
 		}) => {
-			// The path every user takes once MetaMask fixes #47773, and the one a
-			// user who added the dev chain by hand takes today: MetaMask gives the
+			// The path of a user who added the dev chain by hand: MetaMask gives the
 			// site its account on a network it did not add while connected, so
 			// @etherplay/connect asks nothing more and the network modal closes
-			// after the switch. (dappwright cannot drive a MetaMask from before the
-			// regression, 13.54, to measure the fixed add itself.)
+			// after the switch. It is also what the app meets after every add once
+			// MetaMask fixes #47773 (the library then finds the account and asks
+			// nothing), which dappwright cannot measure directly: it cannot drive a
+			// MetaMask from before the regression (13.54 fails its onboarding).
 			await metamask.wallet.addNetwork({
 				networkName: 'dev chain (added by hand)',
 				rpc: RPC_URL,
