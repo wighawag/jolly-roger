@@ -6,7 +6,8 @@ packages:
 
 # The dependencies whose install scripts may run: pnpm 11 fails an install on a
 # build script it was not told about (true runs it, false skips it quietly).
-# esbuild's install script only checks its platform binary.
+# esbuild's install script only checks its platform binary; this repo installs
+# no esbuild, but the descendants that do (jolly-roger and below) inherit the line.
 allowBuilds:
   esbuild: true
 
