@@ -460,12 +460,13 @@ else
     # (the node-swap test replaces the node behind it). Its db in the run's
     # own state directory, removed at exit; its log beside the node's, kept.
     if [ -n "$REAL_WALLETS" ]; then
+        # Listed first, so an interruption from here on still stops it.
+        [ -n "$NODE_PGID" ] && echo "$NODE_PGID" >"$E2E_NODE_PGID_FILE"
         echo -e "${GREEN}📦 Starting purgatory on ${RPC_URL} in front of the node on ${NODE_PORT}...${NC}"
         PORT_RPC="$RPC_PORT" PORT_NODE="$NODE_PORT" STATE_DIR="$RUN_STATE_DIR" \
             setsid pnpm run node:purgatory >"$PURGATORY_LOG" 2>&1 &
         PURGATORY_PID=$!
         PURGATORY_PGID="$(process_group_of "$PURGATORY_PID")"
-        [ -n "$NODE_PGID" ] && echo "$NODE_PGID" >"$E2E_NODE_PGID_FILE"
         export E2E_NODE_PGID="$NODE_PGID"
     fi
 
@@ -480,6 +481,10 @@ else
             echo -e "${RED}✗ Hardhat node failed to start${NC}"
             echo -e "${RED}  Node output: ${NODE_LOG}${NC}"
             tail -20 "$NODE_LOG" 2>/dev/null || true
+            if [ -n "$REAL_WALLETS" ]; then
+                echo -e "${RED}  (or purgatory in front of it) Purgatory output: ${PURGATORY_LOG}${NC}"
+                tail -20 "$PURGATORY_LOG" 2>/dev/null || true
+            fi
             exit 1
         fi
         sleep 1
