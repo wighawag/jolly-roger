@@ -391,7 +391,7 @@ export function checkDevPorts({files, read}) {
 					}
 					if (reference.commaList) {
 						problems.push(
-							`${file}: ${reference.text} has a \`,\` in its name list, which ldenv 0.10 refuses; separate the names with /`,
+							`${file}: ${reference.text} has a \`,\` in a list, which ldenv 0.10 refuses; separate the names or values with /`,
 						);
 					}
 					if (reference.oldMarker) {
@@ -500,6 +500,7 @@ export function atReferences(script) {
 			// `:+`, `+`, `==` or `!=`
 			let cut = body.length;
 			let hasDefault = false;
+			let comparison = false;
 			for (let i = 0, nested = 0; i < body.length; i++) {
 				if (
 					body.startsWith('@@', i) &&
@@ -514,18 +515,43 @@ export function atReferences(script) {
 					break;
 				} else if (body.startsWith('==', i) || body.startsWith('!=', i)) {
 					cut = i;
+					comparison = true;
 					break;
 				}
 			}
 			const list = body.slice(0, cut);
-			let commaList = false;
-			for (let i = 0, nested = 0; i < list.length; i++) {
-				if (list.startsWith('@@{', i)) nested++;
-				else if (list[i] === '}' && nested > 0) nested--;
-				else if (nested === 0 && list[i] === ',') commaList = true;
+			// the top-level parts of a list, split on `/` (and on `,`, which ldenv
+			// 0.10 refuses), a nested `@@{...}` kept whole
+			/** @param {string} text */
+			const topLevel = (text) => {
+				/** @type {string[]} */
+				const parts = [];
+				let comma = false;
+				let part = '';
+				for (let i = 0, nested = 0; i < text.length; i++) {
+					if (/^@@(~|\.\.\.|\?|\*)?\{/.test(text.slice(i, i + 6))) nested++;
+					else if (text[i] === '}' && nested > 0) nested--;
+					else if (nested === 0 && (text[i] === '/' || text[i] === ',')) {
+						if (text[i] === ',') comma = true;
+						parts.push(part);
+						part = '';
+						continue;
+					}
+					part += text[i];
+				}
+				parts.push(part);
+				return {parts, comma};
+			};
+			const {parts, comma: commaInNames} = topLevel(list);
+			// a comparison's values run to its `:+` or `+`
+			let commaList = commaInNames;
+			if (comparison) {
+				const rest = body.slice(cut + 2);
+				const text = rest.search(/:?\+/);
+				if (topLevel(text === -1 ? rest : rest.slice(0, text)).comma)
+					commaList = true;
 			}
-			const names = list
-				.split(commaList ? /[/,]/ : '/')
+			const names = parts
 				.map((name) => name.trim())
 				.filter((name) => name !== '');
 			references.push({
@@ -543,6 +569,16 @@ export function atReferences(script) {
 		}
 		const match = /^[A-Za-z_][A-Za-z0-9_]*/.exec(script.slice(at));
 		if (!match) {
+			if (oldMarker) {
+				references.push({
+					text: script.slice(start, at),
+					names: [],
+					hasDefault: false,
+					legacy: false,
+					commaList: false,
+					oldMarker,
+				});
+			}
 			index = at; // the slot, or not a reference
 			continue;
 		}
