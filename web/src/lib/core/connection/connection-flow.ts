@@ -218,7 +218,9 @@ export function walletLockState(
 }
 
 /**
- * The words for a chain switch, which is TWO prompts rather than one.
+ * The words for a chain switch, which is TWO prompts rather than one, and on
+ * MetaMask with #47773 a third after an add: the account grant
+ * (`'grantingAccounts'`, see {@link networkModalOpen}).
  *
  * A wallet that has never seen this chain is asked to ADD it before it can be
  * asked to switch, and those are different questions: adding writes a network
@@ -297,13 +299,14 @@ export function chainSwitchCopy(
 
 /**
  * Whether the network modal is up: while a wallet connection is on another
- * chain than the app's, AND while the wallet is asked to grant the site its
- * account on the chain it just added (`grantingAccounts`, @etherplay/connect
- * 0.22.0). The library publishes that one after the switch, when
- * `invalidChainId` is already false, so a condition on the chain alone closed
- * the modal just as the wallet's connect screen came up, with nothing in the
- * app saying why. A wallet that does not need the grant (a fixed MetaMask, any
- * other wallet) never publishes it, and the modal closes after the switch.
+ * chain than the app's, AND while any chain prompt is in flight, the account
+ * grant included (`grantingAccounts`, @etherplay/connect 0.22.0). The library
+ * publishes that one after the switch, when `invalidChainId` is already false,
+ * and keeps `addingChain` until then (through its probe for MetaMask #47773),
+ * so a condition on the chain alone closed the modal just as the wallet's
+ * connect screen came up, with nothing in the app saying why. A wallet that
+ * does not need the grant (a fixed MetaMask, any other wallet) is asked
+ * nothing more, and the modal closes once the switch settles.
  *
  * `targetStepReached` is the connection's own `isTargetStepReached(state)`.
  */
@@ -312,10 +315,7 @@ export function networkModalOpen(
 	targetStepReached: boolean,
 ): boolean {
 	if (!targetStepReached || state.mechanism?.type !== 'wallet') return false;
-	return (
-		!!state.wallet?.invalidChainId ||
-		state.wallet?.switchingChain === 'grantingAccounts'
-	);
+	return !!state.wallet?.invalidChainId || !!state.wallet?.switchingChain;
 }
 
 /**
