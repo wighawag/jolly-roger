@@ -209,7 +209,9 @@ export async function connectMetaMask(
 			(await page.locator(WALLET_STATUS).getAttribute('data-connected')) ===
 				'true' &&
 			(await walletChainId(page)) === CHAIN_ID &&
-			!(await dialog.first().isVisible())
+			!(await dialog.first().isVisible()) &&
+			// Nothing MetaMask still asks (the account grant follows the add).
+			!metamask.context.pages().some((p) => NOTIFICATION.test(p.url()))
 		) {
 			break;
 		}
