@@ -13,6 +13,7 @@ import {
 	canDismissConnection,
 	walletLockState,
 	chainSwitchCopy,
+	networkModalOpen,
 	walletBeingConnected,
 	retryWalletConnection,
 	pickerMayOpen,
@@ -592,6 +593,95 @@ describe('chainSwitchCopy: adding a network is not switching to one', () => {
 		expect(copy.action).toBe('Switch Network');
 		expect(copy.hint).toContain('might prompt');
 		expect(copy.busy).toBe(false);
+	});
+
+	it('names the account grant while the wallet asks to connect the site again', () => {
+		// @etherplay/connect 0.22.0: after adding a chain, MetaMask (since 13.55,
+		// MetaMask/metamask-extension#47773) gives the site no account there, so
+		// the library asks the user to connect the site again. That is neither an
+		// add nor a switch: the wallet shows its connect screen.
+		const copy = chainSwitchCopy({
+			step: 'WalletConnected',
+			wallet: {switchingChain: 'grantingAccounts'},
+		});
+		expect(copy.title).toMatch(/account/i);
+		expect(copy.hint).toContain('use your account on this network');
+		expect(copy.busy).toBe(true);
+	});
+
+	it('titles the modal as a network switch otherwise', () => {
+		for (const switchingChain of [
+			'addingChain',
+			'switchingChain',
+			false,
+		] as const) {
+			const copy = chainSwitchCopy({
+				step: 'WalletConnected',
+				wallet: {switchingChain},
+			});
+			expect(copy.title).toBe('Switch Network Required');
+		}
+	});
+});
+
+describe('networkModalOpen: the chain prompts, the account grant included', () => {
+	const base = {
+		step: 'WalletConnected' as const,
+		mechanism: {type: 'wallet'},
+	};
+
+	it('is open while the wallet is on the wrong chain', () => {
+		expect(
+			networkModalOpen(
+				{...base, wallet: {invalidChainId: true, switchingChain: false}},
+				true,
+			),
+		).toBe(true);
+	});
+
+	it('stays open while the wallet asks to grant the account, though the chain is right', () => {
+		// The library publishes `grantingAccounts` AFTER the switch, when
+		// `invalidChainId` is already false: without this the modal closed and
+		// MetaMask's connect screen came up with nothing in the app saying why.
+		expect(
+			networkModalOpen(
+				{
+					...base,
+					wallet: {invalidChainId: false, switchingChain: 'grantingAccounts'},
+				},
+				true,
+			),
+		).toBe(true);
+	});
+
+	it('is closed on the right chain with nothing asked (a fixed MetaMask, any other wallet)', () => {
+		expect(
+			networkModalOpen(
+				{...base, wallet: {invalidChainId: false, switchingChain: false}},
+				true,
+			),
+		).toBe(false);
+	});
+
+	it('is closed before the target step and for a non-wallet mechanism', () => {
+		const wrongChain = {invalidChainId: true, switchingChain: false as const};
+		expect(networkModalOpen({...base, wallet: wrongChain}, false)).toBe(false);
+		expect(
+			networkModalOpen(
+				{...base, mechanism: {type: 'email'}, wallet: wrongChain},
+				true,
+			),
+		).toBe(false);
+		expect(
+			networkModalOpen(
+				{
+					...base,
+					mechanism: {type: 'email'},
+					wallet: {invalidChainId: false, switchingChain: 'grantingAccounts'},
+				},
+				true,
+			),
+		).toBe(false);
 	});
 });
 
