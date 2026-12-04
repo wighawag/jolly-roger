@@ -170,6 +170,14 @@ export async function waitForAppReady(page: Page) {
 export type ConnectResult = {
 	/** What MetaMask showed when the app asked it to add the dev chain. */
 	addNetworkPopup?: string;
+	/**
+	 * A wallet prompt that came up once MetaMask was already on the dev chain:
+	 * the account grant @etherplay/connect 0.22 asks for after an add, while
+	 * MetaMask has #47773 (a network the site added gets no account), with the
+	 * app's network-modal hint at that moment. Absent once MetaMask is fixed:
+	 * the library then finds the account and asks nothing.
+	 */
+	grantPrompt?: {popup: string; appHint: string};
 };
 
 /**
@@ -215,12 +223,25 @@ export async function connectMetaMask(
 			}
 			continue;
 		}
-		// A request MetaMask holds open (the switch that follows an add).
+		// A request MetaMask holds open: the switch that follows an add, or the
+		// account grant that follows the switch (see ConnectResult.grantPrompt).
 		const pending = metamask.context
 			.pages()
 			.find((p) => NOTIFICATION.test(p.url()));
 		if (pending) {
-			await confirmInWallet(metamask.context, 5_000).catch(() => {});
+			const onDevChain = (await walletChainId(page)) === CHAIN_ID;
+			const appHint = onDevChain
+				? await page
+						.getByTestId('chain-switch-hint')
+						.innerText({timeout: 2_000})
+						.catch(() => '')
+				: '';
+			const shown = await confirmInWallet(metamask.context, 5_000).catch(
+				() => undefined,
+			);
+			if (onDevChain && shown !== undefined && !result.grantPrompt) {
+				result.grantPrompt = {popup: shown, appHint};
+			}
 			continue;
 		}
 		await page.waitForTimeout(500);
@@ -231,31 +252,6 @@ export async function connectMetaMask(
 	);
 	expect(await walletChainId(page)).toBe(CHAIN_ID);
 	return result;
-}
-
-/**
- * METAMASK #47773 (regression since 13.55.0, open when this was written:
- * https://github.com/MetaMask/metamask-extension/issues/47773): a network a
- * site adds with `wallet_addEthereumChain` WHILE CONNECTED gets no accounts in
- * the site's permission, so every `eth_sendTransaction` on it is refused at
- * once with 4100, without a prompt. A dev chain with a fresh id is exactly
- * such a network, every time. The issue's workaround, a new connection
- * request, gives the new network the site's account; the tests that are about
- * something else than adding a network take it, and the add-network test
- * asserts the bug itself, so it fails the day MetaMask fixes it.
- */
-export async function reconnectForMetaMask47773(
-	page: Page,
-	metamask: MetaMask,
-) {
-	const granted = page.evaluate(() =>
-		(window as any).ethereum.request({
-			method: 'wallet_requestPermissions',
-			params: [{eth_accounts: {}}],
-		}),
-	);
-	await confirmInWallet(metamask.context);
-	await granted;
 }
 
 /**
