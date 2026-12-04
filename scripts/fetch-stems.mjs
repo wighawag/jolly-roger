@@ -13,8 +13,8 @@
  * is deliberate (the check refuses rather than passing when it cannot look), so
  * the answer is to give it what it looks at, not to skip it on CI.
  *
- * This template ships no CI configuration (see the root `package.json`), so a
- * node that adds one runs this after its checkout and before its tests:
+ * `.github/workflows/test.yml` runs this after its checkout and before its
+ * tests, and so must any other CI a node adds:
  *
  *     - uses: actions/checkout@v5
  *     - run: node scripts/fetch-stems.mjs
