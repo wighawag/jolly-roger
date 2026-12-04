@@ -335,6 +335,13 @@ while IFS= read -r -d '' env_file; do
     cp "$env_file" "$target"
 done < <(find "$REPO_DIR" -maxdepth 2 -name '.env*.local' -not -path '*/node_modules/*' -print0)
 
+# No pnpm in this worktree installs anything by itself: before a `pnpm run`,
+# pnpm 11 checks the workspace's dependencies (verifyDepsBeforeRun) and, finding
+# this worktree's manifests newer than the install, installs, through the
+# node_modules links made below, INTO THE MAIN CHECKOUT'S node_modules, which it
+# leaves broken (measured: the web build then resolves nothing).
+export pnpm_config_verify_deps_before_run=false
+
 if [ -d "$REPO_DIR/web/static/pwa" ]; then
     cp -r "$REPO_DIR/web/static/pwa" "$WEB_DIR/static/pwa"
 else
@@ -345,12 +352,6 @@ fi
 # with the same lockfile, so a second install would spend a minute reproducing
 # a tree that already exists. pnpm's layout survives this - every link inside
 # node_modules is relative to its real path, which is still the main checkout.
-# And pnpm 11 must not install them again by itself: before a `pnpm run` it
-# checks the workspace's dependencies (verifyDepsBeforeRun) and, finding this
-# worktree's manifests newer than the install, installs, through the links,
-# INTO THE MAIN CHECKOUT'S node_modules, which it leaves broken (measured: the
-# web build then resolves nothing).
-export pnpm_config_verify_deps_before_run=false
 for pkg in . web contracts; do
     if [ ! -d "$REPO_DIR/$pkg/node_modules" ]; then
         echo -e "${RED}✗ ${REPO_DIR}/$pkg/node_modules is missing. Run pnpm i first.${NC}"
