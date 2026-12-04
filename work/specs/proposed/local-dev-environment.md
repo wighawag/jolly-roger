@@ -1,13 +1,14 @@
 ---
 title: An optional local dev environment (per-checkout ports and sessions, a persistent anvil as a choice, services that key their own state) and real-wallet smoke tests
 type: prd
-status: proposed
+status: implemented
 created: 2026-12-01
 from: the human, as the follow-up of F32 in the template-tree QA baseline (research `research-local-dev-experience.md` rounds 1 to 3 and spike `spike-local-dev.md`, both in `~/dev/qa/baseline-2026-11-24/`, kept outside the repo; the prototype on local jolly-roger branches `tf-QA25/main` bebe16ec and `tf-QA25/push` 2f8eceb1, never pushed)
 touches: jolly-roger main (dev stack, env files, root and package scripts, a new Playwright project), with/push-notifications, with/messaging, with/hosted-account, template-commit-reveal with/fuzd, bleeps, cascading to every descendant; packages ldenv, purgatory, faucet-server, rocketh, and two new ones: the generic tool `localup` and its Ethereum preset `localup-ethereum`
 builds-on: dev-chain-fresh-chain-id.md (this branch, decided; stays for deliberate resets and the hardhat path); rocketh `work/specs/proposed/dev-chain-with-a-fresh-chain-id.md` (decided, merged a476df66)
 companions: rocketh `work/specs/proposed/dev-chain-named-after-the-project.md` (the export's project-named dev chain); faucet `docs/specs/follow-the-dev-chain.md` (the faucet keys by chain identity and follows the node's id); ldenv, purgatory and the tool have no spec convention, so their parts are sections of THIS spec (see "The packages")
 decided: 2026-11-30 and 2026-12-01 (the human, after the research and the spike; inbox h_4mz4acGy "Yes, write the spec"; then the human's answers to the five open questions, 2026-12-01, in the QA session; quoted under "Decided", decisions 9 to 13); then the human's direction to make `localup` generic with the Ethereum node as configuration, and the three questions it raised (2026-12-01, decisions 14 to 17)
+implemented: 2026-12-04 (local-dev plan, Phase 1 steps LD1 to LD7 in the packages, Phase 2 steps LD8 to LD18 at jolly-roger main and its cascade; see work/tasks/done/local-dev-environment.md and docs/plans/local-dev.md)
 ---
 
 # PRD: An optional local dev environment, and real-wallet smoke tests
