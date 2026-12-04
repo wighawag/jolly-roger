@@ -8,7 +8,6 @@ import {
 	RPC_URL,
 	appFacts,
 	connectMetaMask,
-	reconnectForMetaMask47773,
 	receiptOf,
 	rpc,
 	sendThroughApp,
@@ -60,11 +59,14 @@ describe('real wallets: MetaMask', () => {
 
 	describe('add network', () => {
 		test.use({accountIndex: 6});
-		test('the app has MetaMask add the dev chain under its exported name and a per-id URL', async ({
+		test('the app has MetaMask add the dev chain under its exported name and a per-id URL, and the first send there mines', async ({
 			appPage,
 			metamask,
 		}) => {
-			const {addNetworkPopup} = await connectMetaMask(appPage, metamask);
+			const {addNetworkPopup, grantPrompt} = await connectMetaMask(
+				appPage,
+				metamask,
+			);
 			const facts = await appFacts(appPage);
 
 			expect(facts.exportedChainId).toBe(CHAIN_ID);
@@ -85,29 +87,21 @@ describe('real wallets: MetaMask', () => {
 			);
 			expect(await walletChainId(appPage)).toBe(CHAIN_ID);
 
-			// MetaMask #47773 (see reconnectForMetaMask47773): a send on the network
-			// the app just added is refused, 4100, without a prompt. This is the
-			// user's path today. When it starts to pass, MetaMask fixed it: drop
-			// the workaround from the other tests and this assertion with it.
-			const refused = await appPage.evaluate(async (from) => {
-				// A fixed MetaMask prompts instead, and the prompt is never answered.
-				const prompted = new Promise<string>((r) =>
-					setTimeout(() => r('prompted'), 10_000),
-				);
-				const sent = (window as any).ethereum
-					.request({
-						method: 'eth_sendTransaction',
-						params: [{from, to: from, value: '0x1'}],
-					})
-					.then(
-						() => 'sent',
-						(e: {code?: number}) => e.code,
-					);
-				return Promise.race([sent, prompted]);
-			}, metamask.address);
-			expect(refused, 'MetaMask #47773 still refuses the send (4100)').toBe(
-				4100,
-			);
+			// MetaMask #47773 (13.55 and later): a network the site adds while
+			// connected gets no account, so a send there was refused at once with
+			// 4100. @etherplay/connect 0.22 asks the user to connect the site
+			// again right after the add, and the app's network modal says so; a
+			// MetaMask without the bug is asked nothing. Either way the user's
+			// first send on the new chain works.
+			if (grantPrompt) {
+				expect(
+					grantPrompt.appHint,
+					'the app explains the account grant MetaMask asks for',
+				).toContain('use your account on this network');
+			}
+			const {hash, error} = await sendThroughApp(appPage, metamask);
+			expect(error, 'the send right after the add').toBeUndefined();
+			expect((await receiptOf(hash!))?.status).toBe('0x1');
 		});
 	});
 
@@ -118,7 +112,6 @@ describe('real wallets: MetaMask', () => {
 			metamask,
 		}) => {
 			await connectMetaMask(appPage, metamask);
-			await reconnectForMetaMask47773(appPage, metamask);
 			const {hash, error} = await sendThroughApp(appPage, metamask);
 			expect(error).toBeUndefined();
 
@@ -150,7 +143,6 @@ describe('real wallets: MetaMask', () => {
 		}) => {
 			test.skip(!anyAnvil(), 'skipped: no anvil on PATH (any version will do)');
 			await connectMetaMask(appPage, metamask);
-			await reconnectForMetaMask47773(appPage, metamask);
 			const first = await sendThroughApp(appPage, metamask);
 			expect(first.error).toBeUndefined();
 			expect((await receiptOf(first.hash!))?.status).toBe('0x1');
@@ -207,7 +199,6 @@ describe('real wallets: MetaMask', () => {
 			await startNode(persistent);
 
 			await connectMetaMask(appPage, metamask);
-			await reconnectForMetaMask47773(appPage, metamask);
 			const first = await sendThroughApp(appPage, metamask);
 			expect(first.error).toBeUndefined();
 			expect((await receiptOf(first.hash!))?.status).toBe('0x1');
