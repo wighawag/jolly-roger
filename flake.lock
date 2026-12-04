@@ -7,11 +7,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1796133026,
-        "narHash": "sha256-fhBEWv3iyiSnQ4YldVC+5CJbu0sJBe0JZjJaukORsEs=",
+        "lastModified": 1796372964,
+        "narHash": "sha256-MsNJSIYRk3bIpt/N5f3t2qtyMTQhG2+anjiBxV5pOMg=",
         "owner": "wighawag",
         "repo": "ethereum-lan-node",
-        "rev": "21ea73fefa11f3a36a1b4753a784fd059d4c3191",
+        "rev": "35479a6f611b976c7c08de3270dbd7f6b46fe633",
         "type": "github"
       },
       "original": {
