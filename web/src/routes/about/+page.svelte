@@ -8,6 +8,7 @@
 	import UsersIcon from '@lucide/svelte/icons/users';
 	import TwitterIcon from '#lib/icons/TwitterIcon.svelte';
 	import GithubIcon from '#lib/icons/GithubIcon.svelte';
+	import {url} from '#lib/kit/paths.js';
 </script>
 
 <DefaultHead title={'About - Jolly Roger'} />
@@ -16,7 +17,7 @@
 	<!-- Hero Section -->
 	<div class="mb-12 text-center">
 		<img
-			src="/icon.svg"
+			src={url('/icon.svg')}
 			alt="Jolly Roger"
 			class="mx-auto mb-6 h-32 w-32 drop-shadow-lg"
 		/>
@@ -119,7 +120,7 @@
 				<div class="mb-4 flex-shrink-0 md:mr-6 md:mb-0">
 					<div class="h-20 w-20 overflow-hidden rounded-full">
 						<img
-							src="/wighawag.png"
+							src={url('/wighawag.png')}
 							alt="Ronan Sandford"
 							class="h-full w-full object-cover"
 						/>
