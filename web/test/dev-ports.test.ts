@@ -259,6 +259,25 @@ describe('no inline default where ldenv resolves the name', () => {
 		]);
 	});
 
+	it('flags a `,` in a comparison and a bare @@? or @@*, and splits only the top-level list', () => {
+		expect(
+			check({
+				'dev/ports.env': PORTS,
+				'web/package.json': scripts({
+					a: 'ldenv x @@{MODE==a,b:+--slow} @@{MODE!=a/b:+--fast}',
+					b: 'ldenv x @@* @@? y',
+					c: 'ldenv x @@{X_@@{MODE/PORT_RPC}:-d}',
+				}),
+			}),
+		).toEqual([
+			expect.stringContaining(
+				'web/package.json: @@{MODE==a,b:+--slow} has a `,`',
+			),
+			expect.stringContaining('web/package.json: @@* is'),
+			expect.stringContaining('web/package.json: @@? is'),
+		]);
+	});
+
 	it("reads ldenv 0.10's conditional forms and markers: their names, not a default", () => {
 		expect(
 			check({
