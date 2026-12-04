@@ -93,7 +93,8 @@ export type CoreContext = {
 	accountBalance: BalanceStore;
 	rpcHealth: RpcHealthStore;
 	/**
-	 * Wallet nonce-cache detection (dev + app-RPC only; a no-op store otherwise).
+	 * Wallet nonce-cache detection (on a local dev chain id with an app RPC, see
+	 * `nonceCacheApplies`; a no-op store otherwise).
 	 * Signals when the connected wallet's cached pending nonce is AHEAD of the
 	 * node, which strands transactions after a local node restart. The UI shows a
 	 * banner telling the user to reset/clear the account in their wallet.

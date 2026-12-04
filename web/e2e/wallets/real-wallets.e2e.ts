@@ -73,7 +73,10 @@ describe('real wallets: MetaMask', () => {
 			for (const url of facts.walletFacingUrls) {
 				expect(new URL(url).searchParams.get('chainId')).toBe(String(CHAIN_ID));
 			}
-			expect(addNetworkPopup, 'MetaMask was asked to add the chain').toBeTruthy();
+			expect(
+				addNetworkPopup,
+				'MetaMask was asked to add the chain',
+			).toBeTruthy();
 			expect(addNetworkPopup).toContain(facts.exportedChainName);
 			// MetaMask cuts the URL short on screen, so the id itself is checked on
 			// the app's side above.
@@ -102,7 +105,9 @@ describe('real wallets: MetaMask', () => {
 					);
 				return Promise.race([sent, prompted]);
 			}, metamask.address);
-			expect(refused, 'MetaMask #47773 still refuses the send (4100)').toBe(4100);
+			expect(refused, 'MetaMask #47773 still refuses the send (4100)').toBe(
+				4100,
+			);
 		});
 	});
 
@@ -119,16 +124,20 @@ describe('real wallets: MetaMask', () => {
 
 			const fromApp = await appPage.evaluate(async (h) => {
 				const context = (globalThis as any).context;
-				const r = await context.publicClient.waitForTransactionReceipt({hash: h});
+				const r = await context.publicClient.waitForTransactionReceipt({
+					hash: h,
+				});
 				return r.status as string;
 			}, hash!);
 			expect(fromApp).toBe('success');
 
 			const receipt = await receiptOf(hash!);
 			expect(receipt?.status).toBe('0x1');
-			const tx = await rpc<{from: string}>(RPC_URL, 'eth_getTransactionByHash', [
-				hash,
-			]);
+			const tx = await rpc<{from: string}>(
+				RPC_URL,
+				'eth_getTransactionByHash',
+				[hash],
+			);
 			expect(tx.from.toLowerCase()).toBe(metamask.address.toLowerCase());
 		});
 	});
@@ -161,12 +170,22 @@ describe('real wallets: MetaMask', () => {
 			const second = await sendThroughApp(appPage, metamask);
 			expect(second.error).toBeUndefined();
 			const receipt = await receiptOf(second.hash!, 30_000);
-			expect(receipt?.status, 'the send after the swap should mine').toBe('0x1');
-			const tx = await rpc<{nonce: string}>(RPC_URL, 'eth_getTransactionByHash', [
-				second.hash,
-			]);
+			expect(receipt?.status, 'the send after the swap should mine').toBe(
+				'0x1',
+			);
+			const tx = await rpc<{nonce: string}>(
+				RPC_URL,
+				'eth_getTransactionByHash',
+				[second.hash],
+			);
 			expect(Number(tx.nonce), "the new chain's nonce").toBe(0);
-			// The detector checks on its own schedule: give it time to be wrong.
+			// The detector re-runs on the transaction observer's events and on a
+			// recheck: ask for one, and give both time to be wrong. It is on here
+			// (a local dev chain id), which is what makes its silence mean
+			// something.
+			await appPage.evaluate(() =>
+				(globalThis as any).context.nonceCache.recheck(),
+			);
 			await appPage.waitForTimeout(5_000);
 			await expect(appPage.getByTestId('nonce-cache-banner')).toHaveCount(0);
 		});
@@ -204,9 +223,11 @@ describe('real wallets: MetaMask', () => {
 			const second = await sendThroughApp(appPage, metamask);
 			expect(second.error).toBeUndefined();
 			expect((await receiptOf(second.hash!))?.status).toBe('0x1');
-			const tx = await rpc<{nonce: string}>(RPC_URL, 'eth_getTransactionByHash', [
-				second.hash,
-			]);
+			const tx = await rpc<{nonce: string}>(
+				RPC_URL,
+				'eth_getTransactionByHash',
+				[second.hash],
+			);
 			expect(Number(tx.nonce)).toBe(1);
 		});
 	});

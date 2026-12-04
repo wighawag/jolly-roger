@@ -142,12 +142,15 @@ NODE_PGID=""
 NODE_LOG="${TMPDIR:-/tmp}/$(basename "$REPO_DIR")-e2e-node.log"
 
 # The real-wallet run's own processes (see REAL_WALLETS above): purgatory, and
-# a file where the tests record the process group of each node they start in
-# place of the first, so cleanup stops whichever one is running at the end.
+# a file listing the process group of the node that is running now (the first,
+# then each one a test starts in its place; a test that stops one takes it off),
+# so cleanup stops whichever one is running at the end and nothing else.
 # The node's port: purgatory takes RPC_PORT, which is what the wallet, the app
 # and the deploy talk to.
 NODE_PORT="$RPC_PORT"
 PURGATORY_PGID=""
+PURGATORY_PID=""
+PURGATORY_LOG="${TMPDIR:-/tmp}/$(basename "$REPO_DIR")-e2e-purgatory.log"
 RUN_STATE_DIR=""
 if [ -n "$REAL_WALLETS" ]; then
     NODE_PORT="${E2E_NODE_PORT:-$((RPC_PORT + 1))}"
@@ -190,12 +193,15 @@ cleanup() {
     # Kill the Hardhat node if we started it - the whole process group, so no
     # wrapper's child outlives the run. `setsid` below put it in its own group,
     # so this cannot reach anything we did not start.
-    if [ -n "$NODE_PGID" ]; then
+    # In the real-wallet run only while the tests have not stopped it already
+    # (it is then off their list), so a group id since reused is never hit.
+    if [ -n "$NODE_PGID" ] && { [ -z "$REAL_WALLETS" ] ||
+        grep -qx "$NODE_PGID" "${E2E_NODE_PGID_FILE:-/dev/null}" 2>/dev/null; }; then
         echo "Stopping the Hardhat node this run started (PGID: $NODE_PGID)..."
         kill -- "-$NODE_PGID" 2>/dev/null || true
         sleep 1
         kill -9 -- "-$NODE_PGID" 2>/dev/null || true
-    elif [ -n "$NODE_PID" ]; then
+    elif [ -z "$NODE_PGID" ] && [ -n "$NODE_PID" ]; then
         # Fell back to a bare PID (process group could not be resolved).
         echo "Stopping the Hardhat node this run started (PID: $NODE_PID)..."
         kill "$NODE_PID" 2>/dev/null || true
@@ -208,12 +214,17 @@ cleanup() {
     if [ -n "$REAL_WALLETS" ]; then
         if [ -s "${E2E_NODE_PGID_FILE:-}" ]; then
             while read -r pgid; do
-                [ -n "$pgid" ] && stop_group "$pgid"
+                [ -n "$pgid" ] && [ "$pgid" != "$NODE_PGID" ] && stop_group "$pgid"
             done <"$E2E_NODE_PGID_FILE"
         fi
         if [ -n "$PURGATORY_PGID" ]; then
             echo "Stopping purgatory (PGID: $PURGATORY_PGID)..."
             stop_group "$PURGATORY_PGID"
+        elif [ -n "$PURGATORY_PID" ]; then
+            echo "Stopping purgatory (PID: $PURGATORY_PID)..."
+            kill "$PURGATORY_PID" 2>/dev/null || true
+            sleep 1
+            kill -9 "$PURGATORY_PID" 2>/dev/null || true
         fi
         [ -n "$RUN_STATE_DIR" ] && rm -rf "$RUN_STATE_DIR"
     fi
@@ -397,8 +408,8 @@ rpc_answers() { # <url>
 
 # Check if node is already running. Not in the real-wallet run, whose tests
 # replace the node: one this run did not start is not theirs to stop.
-if [ -n "$REAL_WALLETS" ] && node_is_up; then
-    echo -e "${RED}✗ Something already answers on ${RPC_URL}.${NC}"
+if [ -n "$REAL_WALLETS" ] && { node_is_up || rpc_answers "http://127.0.0.1:${NODE_PORT}"; }; then
+    echo -e "${RED}✗ Something already answers on ${RPC_URL} or on port ${NODE_PORT}.${NC}"
     echo -e "${RED}  The real-wallet run starts its own node and purgatory;${NC}"
     echo -e "${RED}  set E2E_RPC_PORT (and E2E_NODE_PORT) to free ports.${NC}"
     exit 1
@@ -446,13 +457,15 @@ else
     fi
 
     # The real-wallet run: purgatory in front of the node, as in the dev stack
-    # (the stale-nonce test replaces the node behind it). Its db in the run's
-    # own state directory, removed at exit.
+    # (the node-swap test replaces the node behind it). Its db in the run's
+    # own state directory, removed at exit; its log beside the node's, kept.
     if [ -n "$REAL_WALLETS" ]; then
         echo -e "${GREEN}📦 Starting purgatory on ${RPC_URL} in front of the node on ${NODE_PORT}...${NC}"
         PORT_RPC="$RPC_PORT" PORT_NODE="$NODE_PORT" STATE_DIR="$RUN_STATE_DIR" \
-            setsid pnpm run node:purgatory >"$RUN_STATE_DIR/purgatory.log" 2>&1 &
-        PURGATORY_PGID="$(process_group_of $!)"
+            setsid pnpm run node:purgatory >"$PURGATORY_LOG" 2>&1 &
+        PURGATORY_PID=$!
+        PURGATORY_PGID="$(process_group_of "$PURGATORY_PID")"
+        [ -n "$NODE_PGID" ] && echo "$NODE_PGID" >"$E2E_NODE_PGID_FILE"
         export E2E_NODE_PGID="$NODE_PGID"
     fi
 

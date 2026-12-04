@@ -32,7 +32,8 @@
  *
  * This is a pure module: it takes the two data sources as callbacks so it stays
  * trivially testable and free of viem/provider construction concerns. Gating
- * (dev-only, app-RPC-only) lives in the store that drives it, not here.
+ * (a local dev chain id, an app RPC: `nonceCacheApplies`) lives in the store
+ * that drives it, not here.
  *
  * Validated mainly against Rabby; the pre-send poll below does not work for all
  * wallets. Potential improvements (a proactive genesis-hash chain-reset detector,

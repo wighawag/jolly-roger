@@ -94,10 +94,13 @@ export const test = base.extend<Fixtures>({
 			seed: TEST_MNEMONIC,
 			headless: true,
 		});
-		const account = testAccount(accountIndex);
-		await wallet.importPK(account.privateKey);
-		await use({wallet, context, address: account.address});
-		await context.close();
+		try {
+			const account = testAccount(accountIndex);
+			await wallet.importPK(account.privateKey);
+			await use({wallet, context, address: account.address});
+		} finally {
+			await context.close();
+		}
 	},
 
 	appPage: async ({metamask, baseURL}, use) => {
@@ -181,7 +184,10 @@ export async function connectMetaMask(
 ): Promise<ConnectResult> {
 	const result: ConnectResult = {};
 	await waitForAppReady(page);
-	await page.getByRole('button', {name: /^connect$/i}).first().click();
+	await page
+		.getByRole('button', {name: /^connect$/i})
+		.first()
+		.click();
 
 	const dialog = page.locator('[role="dialog"]');
 	await expect(dialog.first()).toContainText(/wallets available/i);
@@ -204,7 +210,7 @@ export async function connectMetaMask(
 			const shown = await confirmInWallet(metamask.context, 15_000).catch(
 				() => undefined,
 			);
-			if (shown && /add/i.test(shown) && !result.addNetworkPopup) {
+			if (shown && /^\s*add\b/i.test(shown) && !result.addNetworkPopup) {
 				result.addNetworkPopup = shown;
 			}
 			continue;
@@ -238,7 +244,10 @@ export async function connectMetaMask(
  * something else than adding a network take it, and the add-network test
  * asserts the bug itself, so it fails the day MetaMask fixes it.
  */
-export async function reconnectForMetaMask47773(page: Page, metamask: MetaMask) {
+export async function reconnectForMetaMask47773(
+	page: Page,
+	metamask: MetaMask,
+) {
 	const granted = page.evaluate(() =>
 		(window as any).ethereum.request({
 			method: 'wallet_requestPermissions',
@@ -255,7 +264,11 @@ export async function reconnectForMetaMask47773(page: Page, metamask: MetaMask) 
  * seconds (measured: 0 for an account at 1), so a send in that window signs a
  * nonce the chain already used and is refused ("nonce too low").
  */
-export async function waitForWalletNonce(page: Page, address: string, node: string) {
+export async function waitForWalletNonce(
+	page: Page,
+	address: string,
+	node: string,
+) {
 	const expected = Number(
 		await rpc<string>(node, 'eth_getTransactionCount', [address, 'pending']),
 	);
@@ -272,7 +285,10 @@ export async function waitForWalletNonce(page: Page, address: string, node: stri
 						),
 					address,
 				),
-			{timeout: 30_000, message: `MetaMask's nonce for ${address} should reach ${expected}`},
+			{
+				timeout: 30_000,
+				message: `MetaMask's nonce for ${address} should reach ${expected}`,
+			},
 		)
 		.toBe(expected);
 }

@@ -1,5 +1,11 @@
 import {spawn, spawnSync} from 'node:child_process';
-import {appendFileSync, openSync, readFileSync, closeSync} from 'node:fs';
+import {
+	appendFileSync,
+	closeSync,
+	openSync,
+	readFileSync,
+	writeFileSync,
+} from 'node:fs';
 import {resolve} from 'node:path';
 import {rpc, RPC_URL} from './metamask';
 
@@ -10,9 +16,10 @@ import {rpc, RPC_URL} from './metamask';
  *
  * scripts/run-e2e-tests.sh (its real-wallet mode) starts the first node and
  * purgatory and hands over: the node's port (E2E_NODE_PORT), its process group
- * (E2E_NODE_PGID) and a file (E2E_NODE_PGID_FILE) where each node started here
- * records its own group, so the script's cleanup stops whichever node is
- * running at the end, even when a test failed half way.
+ * (E2E_NODE_PGID) and a file (E2E_NODE_PGID_FILE) listing the group of the node
+ * running now: a node started here adds its group, a node stopped here takes
+ * its group off, so the script's cleanup stops whichever node is running at the
+ * end, even when a test failed half way, and never a group id since reused.
  */
 
 const env = (globalThis as any).process.env;
@@ -26,14 +33,22 @@ export const RUN_STATE_DIR: string = env.E2E_RUN_STATE_DIR;
 /** The worktree's contracts package, where `node:local` is. */
 const CONTRACTS_DIR = resolve(process.cwd(), '..', 'contracts');
 
-function currentNodeGroup(): number | undefined {
-	const recorded = readFileSync(PGID_FILE, 'utf-8')
+function recordedGroups(): number[] {
+	return readFileSync(PGID_FILE, 'utf-8')
 		.split('\n')
 		.map((l) => Number(l.trim()))
 		.filter((n) => Number.isSafeInteger(n) && n > 0);
-	if (recorded.length > 0) return recorded[recorded.length - 1];
-	const first = Number(env.E2E_NODE_PGID);
-	return Number.isSafeInteger(first) && first > 0 ? first : undefined;
+}
+
+function currentNodeGroup(): number | undefined {
+	const recorded = recordedGroups();
+	return recorded.length > 0 ? recorded[recorded.length - 1] : undefined;
+}
+
+/** A group this module stopped is no longer cleanup's to stop. */
+function forgetGroup(pgid: number) {
+	const rest = recordedGroups().filter((g) => g !== pgid);
+	writeFileSync(PGID_FILE, rest.map((g) => `${g}\n`).join(''));
 }
 
 function groupAlive(pgid: number): boolean {
@@ -87,7 +102,12 @@ export async function stopNode(signal: NodeJS.Signals = 'SIGTERM') {
 			}
 		},
 	);
-	await waitFor('the node port to close', async () => !(await nodeAnswers(NODE_URL)), 10_000);
+	forgetGroup(pgid);
+	await waitFor(
+		'the node port to close',
+		async () => !(await nodeAnswers(NODE_URL)),
+		10_000,
+	);
 }
 
 /**
@@ -110,7 +130,11 @@ export async function startNode(extraEnv: Record<string, string> = {}) {
 	appendFileSync(PGID_FILE, `${child.pid}\n`);
 	child.unref();
 	await waitFor('the node to answer', () => nodeAnswers(NODE_URL), 60_000);
-	await waitFor('purgatory to reach the node', () => nodeAnswers(RPC_URL), 30_000);
+	await waitFor(
+		'purgatory to reach the node',
+		() => nodeAnswers(RPC_URL),
+		30_000,
+	);
 }
 
 /**
@@ -128,6 +152,7 @@ export async function swapForFreshAnvil(chainId: number) {
 	} catch {
 		// Already gone.
 	}
+	forgetGroup(pgid);
 	const log = openSync(NODE_LOG, 'a');
 	let child;
 	for (let attempt = 0; attempt < 50; attempt++) {
@@ -175,7 +200,11 @@ export function persistentAnvil(): {ok: true} | {ok: false; reason: string} {
 		return {ok: false, reason: 'no anvil on PATH'};
 	}
 	const match = /(\d+)\.(\d+)\.(\d+)/.exec(out.stdout);
-	if (!match) return {ok: false, reason: `unreadable anvil version: ${out.stdout.trim()}`};
+	if (!match)
+		return {
+			ok: false,
+			reason: `unreadable anvil version: ${out.stdout.trim()}`,
+		};
 	const [major, minor] = [Number(match[1]), Number(match[2])];
 	if (major > 1 || (major === 1 && minor >= 10)) return {ok: true};
 	return {
