@@ -654,6 +654,21 @@ describe('networkModalOpen: the chain prompts, the account grant included', () =
 		).toBe(true);
 	});
 
+	it('stays open between the add and the grant, while any chain prompt is in flight', () => {
+		// The library keeps `addingChain` after the add resolves, through its
+		// probe for MetaMask #47773, and only then publishes `grantingAccounts`;
+		// MetaMask may already report the new chain by then. Closing in that gap
+		// made the modal blink shut and reopen on the grant.
+		for (const switchingChain of ['addingChain', 'switchingChain'] as const) {
+			expect(
+				networkModalOpen(
+					{...base, wallet: {invalidChainId: false, switchingChain}},
+					true,
+				),
+			).toBe(true);
+		}
+	});
+
 	it('is closed on the right chain with nothing asked (a fixed MetaMask, any other wallet)', () => {
 		expect(
 			networkModalOpen(
