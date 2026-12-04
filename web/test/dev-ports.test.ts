@@ -82,7 +82,7 @@ describe('every port name is declared', () => {
 					fuzd: 'ldenv fuzd --chain 31337=http://127.0.0.1:@@PORT_RPC#finality=1',
 					export: 'ldenv rocketh-export -e @@MODE @@',
 					index:
-						'ldenv ei -n @@{ETH_NODE_URI_@@MODE,ETH_NODE_URI:-} -f indexed/@@MODE.json @@',
+						'ldenv ei -n @@{ETH_NODE_URI_@@MODE/ETH_NODE_URI:-} -f indexed/@@MODE.json @@',
 					wait: 'ldenv wait-on ../deployments/@@{MODE:-}/A.json @@',
 				}),
 			}),
@@ -204,7 +204,7 @@ describe('no inline default where ldenv resolves the name', () => {
 			check({
 				'dev/ports.env': PORTS,
 				'web/package.json': scripts({
-					dev: 'ldenv vite --port @@{WEB_PORT,PORT_WEB}',
+					dev: 'ldenv vite --port @@{WEB_PORT/PORT_WEB}',
 				}),
 			}),
 		).toEqual([expect.stringContaining('web/package.json: WEB_PORT')]);
@@ -238,6 +238,38 @@ describe('no inline default where ldenv resolves the name', () => {
 		).toEqual([
 			expect.stringContaining('contracts/package.json: @@PORT_FAUCET@: is'),
 			expect.stringContaining('contracts/package.json: @@URL@: is'),
+		]);
+	});
+
+	it("flags ldenv 0.9's forms, which ldenv 0.10 refuses: a `,` list, @@? and @@*", () => {
+		expect(
+			check({
+				'dev/ports.env': PORTS,
+				'web/package.json': scripts({
+					a: 'ldenv x --port @@{PORT_WEB,PORT_RPC}',
+					b: 'ldenv x @@?PORT_WEB @@*PORT_RPC',
+				}),
+			}),
+		).toEqual([
+			expect.stringContaining('web/package.json: @@{PORT_WEB,PORT_RPC} has a `,`'),
+			expect.stringContaining('web/package.json: @@?PORT_WEB is'),
+			expect.stringContaining('web/package.json: @@*PORT_RPC is'),
+		]);
+	});
+
+	it("reads ldenv 0.10's conditional forms and markers: their names, not a default", () => {
+		expect(
+			check({
+				'dev/ports.env': PORTS,
+				'web/package.json': scripts({
+					a: 'ldenv x @@{PORT_WEB:+--port=@@PORT_WEB} @@{MODE==localhost/memory:+--slow}',
+					b: 'ldenv x @@~{PORT_RPC!=8545:+--rpc} @@~SOME_PORT @@...{PORT_NODE/OTHER_PORT}',
+					c: 'ldenv x @@{PORT_FAUCET+--faucet}',
+				}),
+			}),
+		).toEqual([
+			expect.stringContaining('web/package.json: SOME_PORT'),
+			expect.stringContaining('web/package.json: OTHER_PORT'),
 		]);
 	});
 
