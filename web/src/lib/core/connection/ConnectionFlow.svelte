@@ -18,6 +18,7 @@
 		combinesAccountChoiceWithSignIn,
 		effectiveAccountSelection,
 		chainSwitchCopy,
+		networkModalOpen,
 		walletBeingConnected,
 		pickerMayOpen,
 		retryWalletConnection,
@@ -178,7 +179,8 @@
 	const dismiss = () => connection.cancel();
 	let swappedAccount = $derived(hasSwappedAccount($connection));
 
-	// The network-switch modal's words. Two prompts, not one: see chainSwitchCopy.
+	// The network-switch modal's words. Two prompts, not one, and a third after
+	// an add on MetaMask (the account grant): see chainSwitchCopy.
 	let chainSwitch = $derived(chainSwitchCopy($connection));
 
 	// What a failed attempt should say. Under @etherplay/connect 0.6.0 the wallet
@@ -759,15 +761,15 @@
 <!-- Network Switch Modal -->
 <Modal.Root
 	layer="system"
-	openWhen={(connection.isTargetStepReached($connection) &&
-		$connection.mechanism.type === 'wallet' &&
-		$connection.wallet?.invalidChainId) ||
-		false}
+	openWhen={networkModalOpen(
+		$connection,
+		connection.isTargetStepReached($connection),
+	)}
 	onCancel={dismissable ? dismiss : undefined}
 >
-	<Modal.Title>Switch Network Required</Modal.Title>
+	<Modal.Title>{chainSwitch.title}</Modal.Title>
 	<Modal.Description>
-		This app requires connection to a different network
+		{chainSwitch.description}
 	</Modal.Description>
 
 	<div class="my-6 flex flex-col items-center gap-4">
@@ -843,7 +845,10 @@
 		     never seen this network is asked to ADD it before it can be asked to
 		     switch, and calling both "the network switch" describes something other
 		     than what the wallet is showing (see chainSwitchCopy). -->
-		<p class="text-center text-sm text-muted-foreground">
+		<p
+			class="text-center text-sm text-muted-foreground"
+			data-testid="chain-switch-hint"
+		>
 			{chainSwitch.hint}
 		</p>
 	</div>
