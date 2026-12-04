@@ -297,8 +297,8 @@ export async function waitForWalletNonce(
  * old chain's height for a moment, and a request it pins to that block fails on
  * the new, shorter chain (measured after a swap: anvil answering "block height
  * is 1 but requested was 77"). A send made at once after the swap failed with
- * "Internal JSON-RPC error" in 2 of 3 full runs made beside other suites (LD18),
- * most likely for that reason; with this wait, 0 of 8.
+ * "Internal JSON-RPC error" in 2 of 4 full runs (LD18, beside other suites),
+ * most likely for that reason; with a wait first, 8 of 8 passed.
  */
 export async function waitForWalletOnNode(
 	page: Page,
