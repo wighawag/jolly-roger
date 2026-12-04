@@ -1,9 +1,11 @@
 <script lang="ts">
+	import {url} from '#lib/kit/paths.js';
+
 	const showcaseApps = [
 		{
 			name: 'Bleeps',
 			url: 'https://bleeps.art',
-			image: '/images/website/featured/bleeps-preview-small.webp',
+			image: url('/images/website/featured/bleeps-preview-small.webp'),
 			title: 'The Bleeps DAO and Its Fully Onchain Sounds',
 			description:
 				'The First Composable Sounds Fully Generated On-Chain With Zero Externalities, no backend, no ipfs, no client-code, and a melody minter where some of the proceeds goes to the Bleeps DAO and its members',
@@ -12,7 +14,7 @@
 		{
 			name: 'Mandalas',
 			url: 'https://mandalas.eth.limo',
-			image: '/images/website/featured/mandalas-preview-small.webp',
+			image: url('/images/website/featured/mandalas-preview-small.webp'),
 			title: 'On-chain Generative Bitmaps With Zero Externalities',
 			description:
 				'The First On-Chain Generative Art Project to make full use of token URI to remove all external dependencies. It generates SVG and Bitmap from the smart contract directly.',
@@ -21,7 +23,7 @@
 		{
 			name: 'Conquest',
 			url: 'https://conquest.game',
-			image: '/images/website/featured/conquest-preview-small.webp',
+			image: url('/images/website/featured/conquest-preview-small.webp'),
 			title: 'A Game of Strategy and Diplomacy Running on the EVM',
 			description:
 				'An unstoppable game of strategy and diplomacy running on the EVM. It allows player to collaborate through on-chain alliances while remaining sovereign. A first of its kind.',
