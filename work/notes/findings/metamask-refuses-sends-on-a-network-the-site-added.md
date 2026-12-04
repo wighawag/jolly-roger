@@ -27,7 +27,8 @@ Every fresh start under localup is a new chain id, so a MetaMask user meets this
 ## Where it is handled
 
 - jolly-roger `main`: the real-wallet suite's add-network test asserts the refusal, so it fails the day MetaMask (or the library) fixes it; the other send tests take the issue's workaround (`reconnectForMetaMask47773` in `web/e2e/wallets/metamask.ts`). The README tells a user to disconnect and connect again.
-- etherplay-connect: on the human's word (inbox h_L5gAyzDE), session `etherplay-connect/metamask-47773` gives the library real MetaMask tests first, then re-grants the site's accounts after a successful add on a prompting wallet. When that is released, bump `@etherplay/connect` here, drop the workaround and turn the add-network test's assertion into "the send after the add works".
+- Since LD18 (2026-12-04): `@etherplay/connect` 0.22.0 across the tree. After the add, the library asks MetaMask to connect the site again only when MetaMask refuses the account, and the app's network window says why; the workaround is gone from jolly-roger's suite, whose add-network test asserts that the first send after the add mines, before and after MetaMask's fix. A user who refuses that connect screen still has to disconnect the site in MetaMask and connect again (the README says so).
+- Before LD18, etherplay-connect: on the human's word (inbox h_L5gAyzDE), session `etherplay-connect/metamask-47773` gives the library real MetaMask tests first, then re-grants the site's accounts after a successful add on a prompting wallet. When that is released, bump `@etherplay/connect` here, drop the workaround and turn the add-network test's assertion into "the send after the add works".
 
 ## Two more things the same runs measured
 
