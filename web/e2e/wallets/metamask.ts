@@ -290,6 +290,45 @@ export async function waitForWalletNonce(
 		.toBe(expected);
 }
 
+/**
+ * Wait until MetaMask follows a node that replaced the one it knew at the same
+ * chain id: its latest block no higher than the node's, then its nonce for
+ * `address` the node's (waitForWalletNonce). MetaMask's block tracker keeps the
+ * old chain's height for a moment, and a request it pins to that block fails on
+ * the new, shorter chain (measured after a swap: anvil answering "block height
+ * is 1 but requested was 77"). A send made at once after the swap failed with
+ * "Internal JSON-RPC error" in 2 of 4 full runs (LD18, beside other suites),
+ * most likely for that reason; with a wait first, 8 of 8 passed.
+ */
+export async function waitForWalletOnNode(
+	page: Page,
+	address: string,
+	node: string,
+) {
+	await expect
+		.poll(
+			async () => {
+				const [wallet, chain] = await Promise.all([
+					page.evaluate(async () =>
+						Number(
+							await (window as any).ethereum.request({
+								method: 'eth_blockNumber',
+							}),
+						),
+					),
+					rpc<string>(node, 'eth_blockNumber').then(Number),
+				]);
+				return wallet <= chain;
+			},
+			{
+				timeout: 30_000,
+				message: "MetaMask's latest block should be the new chain's",
+			},
+		)
+		.toBe(true);
+	await waitForWalletNonce(page, address, node);
+}
+
 /** The chain id MetaMask reports to the page. */
 export async function walletChainId(page: Page): Promise<number> {
 	return page.evaluate(async () =>

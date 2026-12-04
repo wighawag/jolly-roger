@@ -13,6 +13,7 @@ import {
 	sendThroughApp,
 	walletChainId,
 	waitForWalletNonce,
+	waitForWalletOnNode,
 } from './metamask';
 import {
 	RUN_STATE_DIR,
@@ -189,10 +190,14 @@ describe('real wallets: MetaMask', () => {
 			// instead (measured, LD14), so this guards that a swap costs a
 			// MetaMask user nothing and that the stale-nonce detector, which runs
 			// on every local dev chain, raises no false alarm. Should a MetaMask
-			// release strand it again, this fails at the receipt and the banner
-			// is what the user sees.
+			// release strand it again, this fails at the wait or the receipt,
+			// and the banner is what the user sees.
 			await swapForFreshAnvil(CHAIN_ID);
 			expect(await genesisHash()).not.toBe(genesisBefore);
+			// MetaMask keeps the old chain's height and nonce for a moment after
+			// the node changes under it (see waitForWalletOnNode). A MetaMask that
+			// stays on the old chain fails here, after 30 s.
+			await waitForWalletOnNode(appPage, metamask.address, NODE_URL);
 
 			const second = await sendThroughApp(appPage, metamask);
 			expect(second.error).toBeUndefined();
