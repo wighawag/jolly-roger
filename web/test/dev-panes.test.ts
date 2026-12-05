@@ -29,13 +29,15 @@ function pane(command: string, ...args: string[]): string {
 }
 
 const CONTRACTS = scripts({
-	'node:local': 'ldenv -d localhost localup-ethereum node --port @@PORT_NODE -- hardhat node',
+	'node:local':
+		'ldenv -d localhost localup-ethereum node --port @@PORT_NODE -- hardhat node',
 	'compile:watch': 'as-soon -w src grun compile',
 	compile: 'hardhat compile',
 	'deploy:watch':
 		'wait-on ./generated && ldenv -m localhost as-soon -w generated -w deploy grun deploy:dev @@MODE @@',
 	'deploy:dev': 'ldenv -d localhost grun :deploy:dev+export @@',
-	':deploy:dev+export': 'expand-vars hardhat --network $MODE deploy && expand-vars tsx x.ts',
+	':deploy:dev+export':
+		'expand-vars hardhat --network $MODE deploy && expand-vars tsx x.ts',
 });
 
 const ROOT_SCRIPTS = scripts({
@@ -45,7 +47,9 @@ const ROOT_SCRIPTS = scripts({
 	'web:dev': 'pnpm --filter ./web dev',
 });
 
-const WEB = scripts({dev: 'ldenv -d localhost -w vite dev --port @@PORT_WEB @@'});
+const WEB = scripts({
+	dev: 'ldenv -d localhost -w vite dev --port @@PORT_WEB @@',
+});
 
 function tree(extra: Record<string, string>): Record<string, string> {
 	return {
@@ -81,7 +85,12 @@ describe('a pane', () => {
 		expect(
 			check(
 				tree({
-					'dev/a.kdl': pane('ldrun', 'pnpm', 'contracts:deploy:watch', '@@MODE'),
+					'dev/a.kdl': pane(
+						'ldrun',
+						'pnpm',
+						'contracts:deploy:watch',
+						'@@MODE',
+					),
 					'dev/b.kdl': pane('bash', '-c', 'pnpm web:dev; ${SHELL-bash}'),
 				}),
 			),
@@ -92,7 +101,12 @@ describe('a pane', () => {
 		expect(
 			check(
 				tree({
-					'dev/a.kdl': pane('ldrun', 'grun', 'contracts:deploy:watch', '@@MODE'),
+					'dev/a.kdl': pane(
+						'ldrun',
+						'grun',
+						'contracts:deploy:watch',
+						'@@MODE',
+					),
 					'dev/b.kdl': pane('bash', '-c', 'grun web:dev; ${SHELL-bash}'),
 				}),
 			),
@@ -100,14 +114,27 @@ describe('a pane', () => {
 	});
 
 	it('runs from the folder of its layout, a package layout from its package', () => {
-		expect(check(tree({'contracts/zellij.kdl': pane('grun', 'deploy:watch')}))).toEqual([]);
-		expect(check(tree({'contracts/zellij.kdl': pane('grun', 'web:dev')}))).toEqual([
-			expect.stringContaining('contracts/zellij.kdl:2: pane "p": no script "web:dev" in contracts'),
+		expect(
+			check(tree({'contracts/zellij.kdl': pane('grun', 'deploy:watch')})),
+		).toEqual([]);
+		expect(
+			check(tree({'contracts/zellij.kdl': pane('grun', 'web:dev')})),
+		).toEqual([
+			expect.stringContaining(
+				'contracts/zellij.kdl:2: pane "p": no script "web:dev" in contracts',
+			),
 		]);
 	});
 
 	it('leaves other commands alone', () => {
-		expect(check(tree({'dev/zellij.kdl': pane('anvil', '--port', '1') + pane('bash', '-c', '${SHELL-bash}')}))).toEqual([]);
+		expect(
+			check(
+				tree({
+					'dev/zellij.kdl':
+						pane('anvil', '--port', '1') + pane('bash', '-c', '${SHELL-bash}'),
+				}),
+			),
+		).toEqual([]);
 	});
 });
 
@@ -123,7 +150,11 @@ describe('the scripts a pane reaches', () => {
 					'dev/zellij.kdl': pane('grun', 'contracts:deploy:watch'),
 				}),
 			),
-		).toEqual([expect.stringContaining('contracts#deploy:watch runs pnpm (`pnpm as-soon')]);
+		).toEqual([
+			expect.stringContaining(
+				'contracts#deploy:watch runs pnpm (`pnpm as-soon',
+			),
+		]);
 	});
 
 	it('fail when a watcher re-runs a script through pnpm', () => {
@@ -136,12 +167,17 @@ describe('the scripts a pane reaches', () => {
 					'dev/zellij.kdl': pane('grun', 'contracts:compile:watch'),
 				}),
 			),
-		).toEqual([expect.stringContaining('contracts#compile:watch runs pnpm (`pnpm compile`)')]);
+		).toEqual([
+			expect.stringContaining(
+				'contracts#compile:watch runs pnpm (`pnpm compile`)',
+			),
+		]);
 	});
 
 	it('fail on pnpm in front of a binary, a level down', () => {
 		const contracts = JSON.parse(CONTRACTS);
-		contracts.scripts[':deploy:dev+export'] = 'expand-vars pnpm hardhat --network $MODE deploy';
+		contracts.scripts[':deploy:dev+export'] =
+			'expand-vars pnpm hardhat --network $MODE deploy';
 		expect(
 			check(
 				tree({
@@ -150,7 +186,9 @@ describe('the scripts a pane reaches', () => {
 				}),
 			),
 		).toEqual([
-			expect.stringContaining('contracts#:deploy:dev+export runs pnpm (`pnpm hardhat'),
+			expect.stringContaining(
+				'contracts#:deploy:dev+export runs pnpm (`pnpm hardhat',
+			),
 		]);
 	});
 
@@ -158,17 +196,47 @@ describe('the scripts a pane reaches', () => {
 		const root = JSON.parse(ROOT_SCRIPTS);
 		root.scripts['web:dev'] = 'pnpm --filter ./web --silent dev';
 		expect(
-			check(tree({'package.json': JSON.stringify(root), 'dev/zellij.kdl': pane('grun', 'web:dev')})),
+			check(
+				tree({
+					'package.json': JSON.stringify(root),
+					'dev/zellij.kdl': pane('grun', 'web:dev'),
+				}),
+			),
+		).toEqual([expect.stringContaining('#web:dev runs pnpm')]);
+		root.scripts['web:dev'] = 'pnpm --filter ./web "dev"';
+		expect(
+			check(
+				tree({
+					'package.json': JSON.stringify(root),
+					'dev/zellij.kdl': pane('grun', 'web:dev'),
+				}),
+			),
+		).toEqual([expect.stringContaining('#web:dev runs pnpm')]);
+		root.scripts['web:dev'] = 'pnpm -F ./web dev';
+		expect(
+			check(
+				tree({
+					'package.json': JSON.stringify(root),
+					'dev/zellij.kdl': pane('grun', 'web:dev'),
+				}),
+			),
 		).toEqual([expect.stringContaining('#web:dev runs pnpm')]);
 		root.scripts['web:dev'] = 'pnpm --filter ./web dev && echo done';
 		expect(
-			check(tree({'package.json': JSON.stringify(root), 'dev/zellij.kdl': pane('grun', 'web:dev')})),
+			check(
+				tree({
+					'package.json': JSON.stringify(root),
+					'dev/zellij.kdl': pane('grun', 'web:dev'),
+				}),
+			),
 		).toEqual([expect.stringContaining('#web:dev runs pnpm')]);
 	});
 
 	it('name a missing script', () => {
 		expect(check(tree({'dev/zellij.kdl': pane('grun', 'nope')}))).toEqual([
-			expect.stringContaining('dev/zellij.kdl:2: pane "p": no script "nope" in the root package'),
+			expect.stringContaining(
+				'dev/zellij.kdl:2: pane "p": no script "nope" in the root package',
+			),
 		]);
 	});
 });
