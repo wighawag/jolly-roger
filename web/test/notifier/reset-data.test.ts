@@ -128,9 +128,9 @@ describe('the notifier data reset (pnpm start)', () => {
 			),
 		);
 		// a live session is attached to (its chain is still running), a new one
-		// is reset first
+		// is reset first (through grun, so `grun zellij` keeps no pnpm)
 		expect(root.scripts.zellij).toMatch(
-			/^node dev\/session\.mjs attach \|\| pnpm zellij:new$/,
+			/^node dev\/session\.mjs attach \|\| grun zellij:new$/,
 		);
 		expect(root.scripts['zellij:new']).toMatch(
 			/^pnpm --filter \.\/web notifier:reset && node dev\/session\.mjs new dev\/zellij\.kdl$/,
