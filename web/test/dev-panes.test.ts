@@ -126,6 +126,17 @@ describe('a pane', () => {
 		]);
 	});
 
+	it('skips a commented-out pane', () => {
+		expect(
+			check(
+				tree({
+					'dev/zellij.kdl':
+						'layout {\n\t// pane name="old" command="pnpm" {\n\t// \targs "web:dev"\n\t// }\n\t/-pane name="off" command="pnpm" {\n\t\targs "web:dev"\n\t}\n}\n',
+				}),
+			),
+		).toEqual([]);
+	});
+
 	it('leaves other commands alone', () => {
 		expect(
 			check(
