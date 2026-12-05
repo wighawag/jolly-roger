@@ -2293,6 +2293,10 @@ packages:
     engines: {node: '>=18'}
     hasBin: true
 
+  ldenv@0.3.16:
+    resolution: {integrity: sha512-ShaNPPzgUi+iGj9bsQ0TPRm6MuOcPpc1NklL0/IzJsvB0OdHwWoPhmeTVR5z0oC3zzLebrojozo/nt8d2XTZbQ==}
+    hasBin: true
+
   ldenv@0.6.0:
     resolution: {integrity: sha512-3k5fC5/ZszgMKV3CBDpn5HucU/hyILk9MXUpOXO350sJB5SbS7KVX+HSnXazV8srboWr3b9cdS3f84QPOQTPfg==}
     hasBin: true
@@ -5386,6 +5390,11 @@ snapshots:
       '@ldenv/linux-arm64': 0.10.1
       '@ldenv/linux-x64': 0.10.1
       '@ldenv/windows-x64': 0.10.1
+
+  ldenv@0.3.16:
+    dependencies:
+      dotenv: 16.6.1
+      dotenv-expand: 10.0.0
 
   ldenv@0.6.0:
     dependencies:
