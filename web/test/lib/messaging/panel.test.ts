@@ -33,6 +33,8 @@ function conversationWith(
 		conversationID: `${other}${ME}`,
 		members: [ME, other] as `0x${string}`[],
 		version: 1,
+		// how far the other member read it (missiv 0.8's read receipts): not what the panel shows
+		otherReadSeq: 0,
 		...fields,
 	};
 }
