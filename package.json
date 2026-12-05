@@ -13,7 +13,7 @@
   },
   "devDependencies": {
     "expand-vars": "^0.1.0",
-    "ghostrun": "^0.1.0",
+    "ghostrun": "^0.4.0",
     "jolly-roger-contracts": "workspace:*",
     "ldenv": "^0.10.1",
     "localup": "^0.1.1",
