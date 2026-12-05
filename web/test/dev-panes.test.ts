@@ -41,10 +41,10 @@ const CONTRACTS = scripts({
 });
 
 const ROOT_SCRIPTS = scripts({
-	'contracts:node:local': 'pnpm run --filter ./contracts node:local',
-	'contracts:compile:watch': 'pnpm --filter ./contracts compile:watch',
-	'contracts:deploy:watch': 'pnpm run --filter ./contracts deploy:watch',
-	'web:dev': 'pnpm --filter ./web dev',
+	'contracts:node:local': 'grun --filter ./contracts node:local',
+	'contracts:compile:watch': 'grun --filter ./contracts compile:watch',
+	'contracts:deploy:watch': 'grun --filter ./contracts deploy:watch',
+	'web:dev': 'grun -C web dev',
 });
 
 const WEB = scripts({
@@ -61,7 +61,7 @@ function tree(extra: Record<string, string>): Record<string, string> {
 }
 
 describe('a pane', () => {
-	it('passes when it runs grun, through root scripts that only delegate', () => {
+	it('passes when it runs grun, through root scripts that delegate with grun', () => {
 		expect(
 			check(
 				tree({
@@ -203,44 +203,51 @@ describe('the scripts a pane reaches', () => {
 		]);
 	});
 
-	it('fail on a pnpm delegation grun does not resolve itself', () => {
+	it('fail on a root script that delegates through pnpm, in any form', () => {
+		// grun runs a script line as written (ghostrun 0.3, D11): a pnpm in it is real pnpm
+		for (const line of [
+			'pnpm run --filter ./web dev',
+			'pnpm --filter ./web dev',
+			'pnpm -C web dev',
+			'pnpm --dir web run dev',
+			'pnpm --filter ./web --silent dev',
+			'pnpm --filter ./web "dev"',
+			'pnpm -F ./web dev',
+			'pnpm --filter ./web dev && echo done',
+		]) {
+			const root = JSON.parse(ROOT_SCRIPTS);
+			root.scripts['web:dev'] = line;
+			expect(
+				check(
+					tree({
+						'package.json': JSON.stringify(root),
+						'dev/zellij.kdl': pane('grun', 'web:dev'),
+					}),
+				),
+				line,
+			).toEqual([expect.stringContaining('#web:dev runs pnpm')]);
+		}
+	});
+
+	it('follow a delegation written with grun, -C or --filter', () => {
 		const root = JSON.parse(ROOT_SCRIPTS);
-		root.scripts['web:dev'] = 'pnpm --filter ./web --silent dev';
-		expect(
-			check(
-				tree({
-					'package.json': JSON.stringify(root),
-					'dev/zellij.kdl': pane('grun', 'web:dev'),
-				}),
-			),
-		).toEqual([expect.stringContaining('#web:dev runs pnpm')]);
-		root.scripts['web:dev'] = 'pnpm --filter ./web "dev"';
-		expect(
-			check(
-				tree({
-					'package.json': JSON.stringify(root),
-					'dev/zellij.kdl': pane('grun', 'web:dev'),
-				}),
-			),
-		).toEqual([expect.stringContaining('#web:dev runs pnpm')]);
-		root.scripts['web:dev'] = 'pnpm -F ./web dev';
-		expect(
-			check(
-				tree({
-					'package.json': JSON.stringify(root),
-					'dev/zellij.kdl': pane('grun', 'web:dev'),
-				}),
-			),
-		).toEqual([expect.stringContaining('#web:dev runs pnpm')]);
-		root.scripts['web:dev'] = 'pnpm --filter ./web dev && echo done';
-		expect(
-			check(
-				tree({
-					'package.json': JSON.stringify(root),
-					'dev/zellij.kdl': pane('grun', 'web:dev'),
-				}),
-			),
-		).toEqual([expect.stringContaining('#web:dev runs pnpm')]);
+		const web = JSON.parse(WEB);
+		web.scripts.dev = 'pnpm vite dev';
+		for (const line of ['grun -C web dev', 'grun --filter ./web dev']) {
+			root.scripts['web:dev'] = line;
+			expect(
+				check(
+					tree({
+						'package.json': JSON.stringify(root),
+						'web/package.json': JSON.stringify(web),
+						'dev/zellij.kdl': pane('grun', 'web:dev'),
+					}),
+				),
+				line,
+			).toEqual([
+				expect.stringContaining('web#dev runs pnpm (`pnpm vite dev`)'),
+			]);
+		}
 	});
 
 	it("read ~~ as ldenv's sequence only inside ldenv, a word for sh", () => {
