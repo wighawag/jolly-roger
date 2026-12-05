@@ -192,7 +192,7 @@ describe('real wallets: MetaMask', () => {
 			// honours. So it guards that the app's own nonce keeps a swap costing
 			// a MetaMask user nothing, and that the stale-nonce detector, which
 			// runs on every local dev chain, raises no false alarm. Should the
-			// app stop passing its nonce, this fails at the wait or the receipt,
+			// app stop passing its nonce, this fails at the send or the receipt,
 			// and the banner is what the user sees.
 			await swapForFreshAnvil(CHAIN_ID);
 			expect(await genesisHash()).not.toBe(genesisBefore);
