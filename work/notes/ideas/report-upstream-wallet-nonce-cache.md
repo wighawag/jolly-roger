@@ -1,22 +1,22 @@
 ---
-title: Report upstream, MetaMask and Rabby key their nonce cache by chain id only (F32 7(d), drafts)
+title: Report upstream, MetaMask and Rabby key their nonce cache by chain id only (F32 7(d), reported)
 slug: report-upstream-wallet-nonce-cache
 type: idea
-status: incubating
+status: done
 created: 2026-12-02
-updated: 2026-12-04
+updated: 2026-12-05
 ---
 
-# Report upstream: a wallet's nonce cache survives a dev chain reset (drafts)
+# Report upstream: a wallet's nonce cache survives a dev chain reset (reported)
 
-F32's decision 7(d): file the problem with the wallets. Drafted by local-dev step LD9; filing is the human's. The first measurement behind it is the spec's question 8 (`work/specs/proposed/dev-chain-fresh-chain-id.md`, 2026-11-30, by hand, fresh browser profiles, a hardhat node on 8545).
+F32's decision 7(d): file the problem with the wallets. Drafted by local-dev step LD9; posted by wallets/nonce-repro on the human's word (2026-12-05). The first measurement behind it is the spec's question 8 (`work/specs/proposed/dev-chain-fresh-chain-id.md`, 2026-11-30, by hand, fresh browser profiles, a hardhat node on 8545).
 
 ## Existing upstream issues (searched 2026-12-05)
 
 Searched before filing, on the human's word. Each wallet already has the problem on record:
 
 - MetaMask: [#12211](https://github.com/MetaMask/metamask-extension/issues/12211), opened by wighawag in 2021, OPEN (Sev2-normal, area-devmode, team-core-platform): exactly this bug. MetaMask's team refined it on 2025-01-28 ("detect when the network nonce has backtracked, and clear pending transactions automatically", limited by chain id or a toggle); on 2025-02-07 a maintainer added that the tracked block head must be reset too, which [#16332](https://github.com/MetaMask/metamask-extension/issues/16332) (OPEN, "Add a toggle in settings to never cache the nonce for development") tracks. wighawag's older [#11298](https://github.com/MetaMask/metamask-extension/issues/11298) (the genesis hash idea) was closed as stale in 2023. So: no new issue; a comment on #12211 with the reproduction and current measurements.
-- Rabby: [#3396](https://github.com/RabbyHub/Rabby/issues/3396) (anvil resets, "Sync nonce with chain") and [#3706](https://github.com/RabbyHub/Rabby/issues/3706) ("Nonce too high" on a Hardhat 31337 localnet), both closed as completed in 2026 by a maintainer pointing at Settings, "Clear Pending Locally". Nothing asks for automatic detection, so the draft below is a short feature request that cites them.
+- Rabby: [#3396](https://github.com/RabbyHub/Rabby/issues/3396) (anvil resets, "Sync nonce with chain") and [#3706](https://github.com/RabbyHub/Rabby/issues/3706) ("Nonce too high" on a Hardhat 31337 localnet), both closed as completed in 2026 by a maintainer pointing at Settings, "Clear Pending Locally". Nothing asks for automatic detection, so the request below (filed as #4394) is a short feature request that cites them.
 
 ## Re-measured on 2026-12-04, with a standalone reproduction per wallet
 
@@ -33,7 +33,11 @@ Measured (anvil 1.10.1, Playwright 1.62.1, two sends mined before a restart on t
 - The manual remedies work. MetaMask 13.60.0, Settings, Developer tools, "Delete activity and nonce data" (the former "Clear activity tab data"): the next send is signed with nonce 0 and mines, and the one after with nonce 1 (user- or site-added network, with or without blocks on the new chain). Rabby 0.94.19, Settings, "Clear Pending Locally" (even without its "Also reset my local nonce data" box): the next send is signed with nonce 0 and mines, and later sends follow the node. On anvil the stale transaction stays queued and mines once the account reaches its nonce; on Hardhat it is rejected outright.
 - Asked `eth_getTransactionCount(account, "pending")` right after, Rabby answers the node's 0 and MetaMask 0, 1 or 2 depending on the run; neither signs with the node's value.
 
-## MetaMask: a comment on #12211 (draft)
+## MetaMask: a comment on #12211
+
+Posted on 2026-12-05 (the human: "1 2 3, you post"): https://github.com/MetaMask/metamask-extension/issues/12211#issuecomment-7432780955
+
+Posted text:
 
 Still reproduces on MetaMask 13.60.0 (and 13.56.0), measured 2026-12-04 with anvil 1.10.1. Minimal reproduction, a static page plus a dappwright test that fails while the bug is there: https://github.com/wighawag/metamask-dev-chain-nonce-repro
 
@@ -41,13 +45,17 @@ After two transactions and a restart of anvil on chain id 31337, the next `eth_s
 
 Settings, Developer tools, "Delete activity and nonce data" fixes it (the next sends use 0, then 1), but only by hand, after a transaction is stuck, per account, after every restart. A nonce passed by the dapp is honoured, so dapps can work around it; a plain `eth_sendTransaction` cannot.
 
-For the refined solution (detect the nonce backtracking): the genesis hash is a cheaper and exact signal here, since it changes on every such restart while the chain id does not, and a latest block number going backwards would catch the block head side.
+For the refined solution (detect the nonce backtracking): the genesis hash is an exact signal here, since it changes on every such restart while the chain id does not, and a latest block number going backwards would catch the block head side.
 
 ### A separate MetaMask issue, if filed
 
 Not part of the comment above (one problem per issue): `wallet_addEthereumChain` refuses a second network whose RPC URL another network already uses (-32603 "Could not add network that points to same RPC endpoint as existing network for chain 0x7a69"), so a dev chain that changes its id on each start needs a distinct URL per id. Measured by hand on 2026-11-30 (question 8); not part of the standalone reproduction.
 
-## Rabby (github.com/RabbyHub/Rabby, feature request, draft)
+## Rabby (github.com/RabbyHub/Rabby, feature request)
+
+Filed on 2026-12-05 (the human: "1 2 3, you post"): https://github.com/RabbyHub/Rabby/issues/4394
+
+Posted text (title and body):
 
 Title: Detect a reset local dev chain and resync the nonce automatically
 
