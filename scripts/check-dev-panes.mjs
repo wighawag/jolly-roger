@@ -20,8 +20,9 @@
  * ## What it reports
  *
  * For every pane of every tracked `.kdl` layout (its folder is the nearest
- * folder up with a `package.json`, so `dev/zellij.kdl` runs at the root and
- * `contracts/zellij.kdl` in `contracts`):
+ * folder up with a `package.json`, so `zellij.kdl` and `dev/zellij.kdl` run at
+ * the root and a package's own layout, such as `contracts/zellij.kdl`, in that
+ * package):
  *
  *   - a pane whose command is `pnpm`, or whose `ldrun` / `bash -c` command
  *     line starts pnpm;
@@ -36,9 +37,14 @@
  *     `node_modules/.bin` is already in PATH, so the binary runs as is);
  *   - a `grun <script>` naming no script of its package.
  *
- * `grun` itself comes from the root's `node_modules/.bin`, which `pnpm start`
- * and `localup start` put in the panes' PATH (and pnpm or grun in every
- * script's); `contracts` declares `ghostrun` too, since its watchers run it.
+ * `grun` itself comes from the root's `node_modules/.bin` (`ghostrun`, a root
+ * devDependency), which `pnpm start` puts in the panes' PATH (and `localup
+ * start` where a descendant has it; pnpm or grun put it in every script's). A
+ * package whose own scripts run grun (a watcher's re-run) declares `ghostrun`
+ * too.
+ *
+ * This check is template-svelte's, inherited unchanged by every descendant: a
+ * level that needs it to say more changes it here.
  *
  * Run it from the repository root: `node scripts/check-dev-panes.mjs`. It
  * exits 1 with one line per problem. `web/test/dev-panes.test.ts` runs it on
