@@ -4,18 +4,18 @@ layout {
 			args "-c" "${SHELL-bash}"
 		}
 		pane split_direction="vertical" {
-			pane name="local node" command="pnpm"  {
+			pane name="local node" command="grun"  {
 				args "node:local"
 			}
-			pane name="watch and compile" command="pnpm"  {
+			pane name="watch and compile" command="grun"  {
 				args "compile:watch"
 			}
-			pane name="watch and deploy" command="pnpm"  {
+			pane name="watch and deploy" command="grun"  {
 				args "deploy:watch"
 			}
 		}
 		pane split_direction="vertical" {
-			pane name="test" command="pnpm" {
+			pane name="test" command="grun" {
 				args "test:watch"
 			}
 		}
