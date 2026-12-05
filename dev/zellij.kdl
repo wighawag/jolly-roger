@@ -34,7 +34,7 @@ layout {
 		pane name="notifier (trigger service)" command="grun"  {
 			args "--filter" "./web" "notifier:triggers"
 		}
-		pane name="missiv (messaging)" command="pnpm"  {
+		pane name="missiv (messaging)" command="grun"  {
 			args "--filter" "./web" "notifier:missiv"
 		}
 	}
