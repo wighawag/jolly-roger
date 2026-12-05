@@ -14,6 +14,9 @@ importers:
       expand-vars:
         specifier: ^0.1.0
         version: 0.1.0
+      ghostrun:
+        specifier: ^0.1.0
+        version: 0.1.0
       jolly-roger-contracts:
         specifier: workspace:*
         version: link:contracts
@@ -678,6 +681,31 @@ packages:
 
   '@floating-ui/utils@0.2.12':
     resolution: {integrity: sha512-HpCo8tmWzLVad5s2d19EhAz5zqrrQ6s69qd6moPMQvkOuSwDT1YgRfWSVuc4ennqrgv3OHppiOGMQ7oC13yIww==}
+
+  '@ghostrun/darwin-arm64@0.1.0':
+    resolution: {integrity: sha512-hXTK9LoZ3FvLuYZw7zHZjRD268zYc8DDK/JU4KGz4pDTZN136BtpuBHW12N+JT7tKuVR/Epu7EIqZzOoTwdlmw==}
+    cpu: [arm64]
+    os: [darwin]
+
+  '@ghostrun/darwin-x64@0.1.0':
+    resolution: {integrity: sha512-i2kGiS/GutiEEMj7koYzu1SmcY0Ja/AuEFwL0Fi5NdekzpVGcT3E1PHm/Vmvsec3/EnqTILLB3QBaZtGwZQ+5Q==}
+    cpu: [x64]
+    os: [darwin]
+
+  '@ghostrun/linux-arm64@0.1.0':
+    resolution: {integrity: sha512-zvdA+OzfRA2J4zt4rFeD9tMqKmTpljKOGghaeA/j2QYesjMvRQW4BkajgaKhKyd1S2GKxJn02h93iMoV5vUE7w==}
+    cpu: [arm64]
+    os: [linux]
+
+  '@ghostrun/linux-x64@0.1.0':
+    resolution: {integrity: sha512-qLW66jDPJRDcniALknzCfv/DqSRWNNsnZmJ2iZwsosagm6WtmU6lXWLOKaM6Li5aDKEXf88vZLtKE/HBLIsHPw==}
+    cpu: [x64]
+    os: [linux]
+
+  '@ghostrun/windows-x64@0.1.0':
+    resolution: {integrity: sha512-psl6f3TOJmYImUQGbHa2hEUp7qMnlQ2IFbH4I5+orDYTwJcC8Ph1AeMy+8G/HiUYZcLjWAWMHCst8bPTkvVfrA==}
+    cpu: [x64]
+    os: [win32]
 
   '@graphql-tools/executor@2.1.0':
     resolution: {integrity: sha512-RR41E8r1FKrHhZS5YhdcUg04GZ5VP6VGaO2MQKkmEEazXx6qY4kuzZYLs4kq+DBzPdNmsRdVsf7K/uTfi5fhAA==}
@@ -2381,6 +2409,11 @@ packages:
     resolution: {integrity: sha512-sTSfBjoXBp89JvIKIefqw7U2CCebsc74kiY6awiGogKtoSGbgjYE/G/+l9sF3MWFPNc9IcoOC4ODfKHfxFmp0g==}
     engines: {node: '>= 0.4'}
 
+  ghostrun@0.1.0:
+    resolution: {integrity: sha512-Rlx1jGwAGwj9VbjHiZnPkikXOvD9kUyGrSsgDuJlFV+9/AzObtF4F6C0O53hUL9SxCv7xBZe7iwxyLJIQzzqmw==}
+    engines: {node: '>=18'}
+    hasBin: true
+
   glob-parent@5.1.2:
     resolution: {integrity: sha512-AOIgSQCepiJYwP3ARnGx+5VnTu2HBYdzbGP45eLw1vr3zB3vZLeyed1sC9hnbcOc9/SrMyM5RPQrkGz4aS9Zow==}
     engines: {node: '>= 6'}
@@ -4047,6 +4080,21 @@ snapshots:
       '@floating-ui/utils': 0.2.12
 
   '@floating-ui/utils@0.2.12': {}
+
+  '@ghostrun/darwin-arm64@0.1.0':
+    optional: true
+
+  '@ghostrun/darwin-x64@0.1.0':
+    optional: true
+
+  '@ghostrun/linux-arm64@0.1.0':
+    optional: true
+
+  '@ghostrun/linux-x64@0.1.0':
+    optional: true
+
+  '@ghostrun/windows-x64@0.1.0':
+    optional: true
 
   '@graphql-tools/executor@2.1.0(graphql@16.15.0)':
     dependencies:
@@ -5802,6 +5850,14 @@ snapshots:
     dependencies:
       dunder-proto: 1.0.1
       es-object-atoms: 1.1.2
+
+  ghostrun@0.1.0:
+    optionalDependencies:
+      '@ghostrun/darwin-arm64': 0.1.0
+      '@ghostrun/darwin-x64': 0.1.0
+      '@ghostrun/linux-arm64': 0.1.0
+      '@ghostrun/linux-x64': 0.1.0
+      '@ghostrun/windows-x64': 0.1.0
 
   glob-parent@5.1.2:
     dependencies:
