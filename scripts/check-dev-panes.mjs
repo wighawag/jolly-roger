@@ -78,8 +78,9 @@ const PNPM_COMMANDS = new Set(
 const MAX_DEPTH = 16;
 
 /**
- * Splits a shell line into commands (`&&`, `||`, `;`, `|` and ldenv's `~~`),
- * each a list of words with their quotes removed.
+ * Splits a shell line into commands (`&&`, `||`, `;`, `|`), each a list of
+ * words with their quotes removed. ldenv's `~~` is a word here: it is a
+ * sequence only for ldenv and ldrun, which split their own arguments on it.
  * @param {string} line
  * @returns {string[][]}
  */
@@ -110,9 +111,7 @@ export function commands(line) {
 			end();
 			i++;
 		} else {
-			const op = ['&&', '||', '~~', ';', '|'].find((o) =>
-				line.startsWith(o, i),
-			);
+			const op = ['&&', '||', ';', '|'].find((o) => line.startsWith(o, i));
 			if (op) {
 				end();
 				out.push([]);
@@ -308,7 +307,13 @@ export function checkDevPanes({files, read}) {
 					j++;
 				else break;
 			}
-			checkCommand(rest.slice(j), pkg, where, depth);
+			/** @type {string[][]} */
+			const sequence = [[]];
+			for (const word of rest.slice(j)) {
+				if (word === '~~') sequence.push([]);
+				else sequence[sequence.length - 1].push(word);
+			}
+			for (const part of sequence) checkCommand(part, pkg, where, depth);
 			return;
 		}
 		if (first === 'as-soon') {
