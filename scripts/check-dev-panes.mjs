@@ -11,8 +11,10 @@
  * keeps two. With a dozen long-running panes that is most of the stack's idle
  * memory. grun (the `ghostrun` package, a root devDependency) sets up what
  * pnpm would (PATH, the `npm_package_*` variables, pre and post scripts), then
- * replaces itself with the script's command; a root script that only
- * delegates through pnpm is resolved by grun itself. A watcher's re-run
+ * replaces itself with the script's command. It rewrites nothing inside a
+ * script (ghostrun 0.3, its spec's D11): a `pnpm` in a script line runs real
+ * pnpm, so a root script that delegates to a package is written with grun
+ * (`grun --filter ./contracts node:local`). A watcher's re-run
  * (`as-soon ... grun compile`) also starts in a tenth of the time.
  *
  * ## What it reports
@@ -26,17 +28,13 @@
  *   - in the scripts a pane reaches through grun, followed down (through
  *     `ldenv` / `ldrun` and their `~~` sequences, `as-soon`'s command,
  *     `expand-vars`, and each `grun <script>`), any pnpm: as the long-lived
- *     command (`ldenv ... pnpm as-soon`), a watcher's re-run (`as-soon ... pnpm
- *     compile`, which becomes `grun compile`) or in front of a binary
+ *     command (`ldenv ... pnpm as-soon`), a delegation (`pnpm --filter
+ *     ./contracts node:local`, which becomes `grun --filter ./contracts
+ *     node:local`), a watcher's re-run (`as-soon ... pnpm compile`, which
+ *     becomes `grun compile`) or in front of a binary
  *     (`expand-vars pnpm hardhat`: inside a script the package's
  *     `node_modules/.bin` is already in PATH, so the binary runs as is);
  *   - a `grun <script>` naming no script of its package.
- *
- * A script line that is exactly a pnpm delegation (`pnpm [run] [--filter
- * ./x | -C x | --dir x] [run] <script> [plain args]`, no quote, escape or
- * other shell syntax, `--filter` only at the workspace root) is what grun
- * resolves itself (ghostrun's spec, D7), so it is followed, not reported.
- * Anything else with pnpm in it would start pnpm.
  *
  * `grun` itself comes from the root's `node_modules/.bin`, which `pnpm start`
  * and `localup start` put in the panes' PATH (and pnpm or grun in every
@@ -65,15 +63,6 @@ const LDENV_VALUE_OPTIONS = new Set([
 	'--folder',
 	'--env-file',
 ]);
-
-/** pnpm commands, which `pnpm <name>` runs instead of a script of that name. */
-const PNPM_COMMANDS = new Set(
-	(
-		'add i install update up remove rm uninstall link unlink import rebuild rb prune fetch ' +
-		'audit list ls outdated why licenses exec dlx create publish pack deploy patch patch-commit ' +
-		'store env setup init config get set bin root cache doctor self-update server test t'
-	).split(' '),
-);
 
 const MAX_DEPTH = 16;
 
@@ -195,42 +184,6 @@ export function checkDevPanes({files, read}) {
 	const problems = [];
 
 	/**
-	 * `pnpm [run] [--filter ./x | -C x] [run] <script> [args]`, as grun resolves it.
-	 * @param {string[]} words
-	 * @param {string} pkg
-	 * @returns {{target: string, script: string} | undefined}
-	 */
-	const delegation = (words, pkg) => {
-		let i = 1;
-		let run = false;
-		if (words[i] === 'run') {
-			run = true;
-			i++;
-		}
-		let target = pkg;
-		if (words[i] === '--filter') {
-			if (pkg !== '' || !words[i + 1]?.startsWith('.')) return undefined;
-			target = resolve(pkg, words[i + 1]);
-			i += 2;
-		} else if (['-C', '--dir'].includes(words[i])) {
-			if (!words[i + 1]) return undefined;
-			target = resolve(pkg, words[i + 1]);
-			i += 2;
-		}
-		if (!run && words[i] === 'run') {
-			run = true;
-			i++;
-		}
-		const script = words[i];
-		if (!script || script.startsWith('-')) return undefined;
-		if (!run && PNPM_COMMANDS.has(script)) return undefined;
-		if (words.slice(i + 1).some((word) => /^-/.test(word) && word !== '--'))
-			return undefined;
-		if (!packages.get(target)?.[script]) return undefined;
-		return {target, script};
-	};
-
-	/**
 	 * @param {string} line
 	 * @param {string} pkg
 	 * @param {string} where
@@ -238,20 +191,7 @@ export function checkDevPanes({files, read}) {
 	 */
 	const checkLine = (line, pkg, where, depth) => {
 		if (depth > MAX_DEPTH) return;
-		const list = commands(line);
-		// grun resolves only a plain delegation: quotes, escapes or other shell syntax send it to sh
-		if (
-			list.length === 1 &&
-			list[0][0] === 'pnpm' &&
-			!/['"\\$`*?(){}<>]/.test(line)
-		) {
-			const elided = delegation(list[0], pkg);
-			if (elided) {
-				runScript(elided.target, elided.script, where, depth);
-				return;
-			}
-		}
-		for (const words of list) checkCommand(words, pkg, where, depth);
+		for (const words of commands(line)) checkCommand(words, pkg, where, depth);
 	};
 
 	/**
