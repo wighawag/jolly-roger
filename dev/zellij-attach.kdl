@@ -3,10 +3,10 @@ layout {
 		
 	}
 	pane split_direction="vertical" {
-		pane name="web" command="pnpm"  {
+		pane name="web" command="grun"  {
 			args "web:dev"
 		}
-		pane name="svelte-check" command="pnpm"  {
+		pane name="svelte-check" command="grun"  {
 			args "web:check:watch"
 		}
 	}
