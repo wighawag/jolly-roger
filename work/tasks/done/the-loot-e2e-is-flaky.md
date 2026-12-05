@@ -8,7 +8,7 @@ home: reveal-or-die (the test is this repo's own, web/e2e/tests/loot.e2e.ts; bom
 
 # The loot e2e is flaky
 
-Recorded 2026-12-02 at the maintainer's request ("record the loot flake"), during the K5 cascade. Recorded, not fixed: nothing below has been changed in the test. Fixed 2026-12-05: see "Done" at the end, which also says where the reading below was incomplete.
+Recorded 2026-12-02 at the maintainer's request ("record the loot flake"), during the K5 cascade. Recorded, not fixed at the time: nothing below had been changed in the test. Fixed 2026-12-05: see "Done" at the end, which also says where the reading below was incomplete.
 
 ## The evidence
 
