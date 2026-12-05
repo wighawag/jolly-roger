@@ -33,9 +33,14 @@
  *   - a `grun <script>` naming no script of its package.
  *
  * A script line that is exactly a pnpm delegation (`pnpm [run] [--filter
- * ./x | -C x] [run] <script> [plain args]`, `--filter` only at the workspace
- * root) is what grun resolves itself (ghostrun's spec, D7), so it is followed,
- * not reported. Anything else with pnpm in it would start pnpm.
+ * ./x | -C x | --dir x] [run] <script> [plain args]`, no quote, escape or
+ * other shell syntax, `--filter` only at the workspace root) is what grun
+ * resolves itself (ghostrun's spec, D7), so it is followed, not reported.
+ * Anything else with pnpm in it would start pnpm.
+ *
+ * `grun` itself comes from the root's `node_modules/.bin`, which `pnpm start`
+ * and `localup start` put in the panes' PATH (and pnpm or grun in every
+ * script's); `contracts` declares `ghostrun` too, since its watchers run it.
  *
  * Run it from the repository root: `node scripts/check-dev-panes.mjs`. It
  * exits 1 with one line per problem. `web/test/dev-panes.test.ts` runs it on
@@ -105,7 +110,9 @@ export function commands(line) {
 			end();
 			i++;
 		} else {
-			const op = ['&&', '||', '~~', ';', '|'].find((o) => line.startsWith(o, i));
+			const op = ['&&', '||', '~~', ';', '|'].find((o) =>
+				line.startsWith(o, i),
+			);
 			if (op) {
 				end();
 				out.push([]);
@@ -200,7 +207,7 @@ export function checkDevPanes({files, read}) {
 			i++;
 		}
 		let target = pkg;
-		if (['--filter', '-F'].includes(words[i])) {
+		if (words[i] === '--filter') {
 			if (pkg !== '' || !words[i + 1]?.startsWith('.')) return undefined;
 			target = resolve(pkg, words[i + 1]);
 			i += 2;
@@ -216,7 +223,8 @@ export function checkDevPanes({files, read}) {
 		const script = words[i];
 		if (!script || script.startsWith('-')) return undefined;
 		if (!run && PNPM_COMMANDS.has(script)) return undefined;
-		if (words.slice(i + 1).some((word) => /^-/.test(word) && word !== '--')) return undefined;
+		if (words.slice(i + 1).some((word) => /^-/.test(word) && word !== '--'))
+			return undefined;
 		if (!packages.get(target)?.[script]) return undefined;
 		return {target, script};
 	};
@@ -230,7 +238,12 @@ export function checkDevPanes({files, read}) {
 	const checkLine = (line, pkg, where, depth) => {
 		if (depth > MAX_DEPTH) return;
 		const list = commands(line);
-		if (list.length === 1 && list[0][0] === 'pnpm') {
+		// grun resolves only a plain delegation: quotes, escapes or other shell syntax send it to sh
+		if (
+			list.length === 1 &&
+			list[0][0] === 'pnpm' &&
+			!/['"\\$`*?(){}<>]/.test(line)
+		) {
 			const elided = delegation(list[0], pkg);
 			if (elided) {
 				runScript(elided.target, elided.script, where, depth);
@@ -288,7 +301,11 @@ export function checkDevPanes({files, read}) {
 			let j = 1;
 			while (j < rest.length) {
 				if (LDENV_VALUE_OPTIONS.has(rest[j])) j += 2;
-				else if (rest[j].startsWith('-') || /^[A-Za-z_][A-Za-z0-9_]*=/.test(rest[j])) j++;
+				else if (
+					rest[j].startsWith('-') ||
+					/^[A-Za-z_][A-Za-z0-9_]*=/.test(rest[j])
+				)
+					j++;
 				else break;
 			}
 			checkCommand(rest.slice(j), pkg, where, depth);
@@ -296,7 +313,8 @@ export function checkDevPanes({files, read}) {
 		}
 		if (first === 'as-soon') {
 			let j = 1;
-			while (j < rest.length && rest[j].startsWith('-')) j += rest[j] === '-w' ? 2 : 1;
+			while (j < rest.length && rest[j].startsWith('-'))
+				j += rest[j] === '-w' ? 2 : 1;
 			checkCommand(rest.slice(j), pkg, where, depth);
 			return;
 		}
@@ -305,22 +323,30 @@ export function checkDevPanes({files, read}) {
 
 	for (const file of files) {
 		if (!file.endsWith('.kdl')) continue;
-		const pkg = packageOf(posix.dirname(file) === '.' ? '' : posix.dirname(file));
+		const pkg = packageOf(
+			posix.dirname(file) === '.' ? '' : posix.dirname(file),
+		);
 		for (const pane of panes(read(file))) {
 			const where = `${file}:${pane.line}: pane "${pane.name}"`;
 			if (pane.command === 'pnpm') {
-				problems.push(`${where} runs pnpm (\`pnpm ${pane.args.join(' ')}\`): use grun`);
+				problems.push(
+					`${where} runs pnpm (\`pnpm ${pane.args.join(' ')}\`): use grun`,
+				);
 			} else if (pane.command === 'bash' || pane.command === 'sh') {
 				const at = pane.args.indexOf('-c');
 				if (at >= 0 && pane.args[at + 1] !== undefined) {
 					for (const words of commands(pane.args[at + 1])) {
 						if (words[0] === 'pnpm') {
-							problems.push(`${where} runs pnpm (\`${words.join(' ')}\`): use grun`);
+							problems.push(
+								`${where} runs pnpm (\`${words.join(' ')}\`): use grun`,
+							);
 						} else checkCommand(words, pkg, where, 0);
 					}
 				}
 			} else if (pane.command === 'ldrun' && pane.args[0] === 'pnpm') {
-				problems.push(`${where} runs pnpm (\`ldrun ${pane.args.join(' ')}\`): use grun`);
+				problems.push(
+					`${where} runs pnpm (\`ldrun ${pane.args.join(' ')}\`): use grun`,
+				);
 			} else {
 				checkCommand([pane.command, ...pane.args], pkg, where, 0);
 			}
@@ -331,7 +357,10 @@ export function checkDevPanes({files, read}) {
 
 /** @param {string} root */
 function trackedFiles(root) {
-	return execFileSync('git', ['ls-files', '-z'], {cwd: root, encoding: 'utf8'})
+	return execFileSync('git', ['ls-files', '-z'], {
+		cwd: root,
+		encoding: 'utf8',
+	})
 		.split('\0')
 		.filter((file) => file !== '' && existsSync(join(root, file)));
 }
