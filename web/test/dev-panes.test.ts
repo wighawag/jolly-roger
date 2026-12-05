@@ -232,6 +232,33 @@ describe('the scripts a pane reaches', () => {
 		).toEqual([expect.stringContaining('#web:dev runs pnpm')]);
 	});
 
+	it("read ~~ as ldenv's sequence only inside ldenv, a word for sh", () => {
+		const contracts = JSON.parse(CONTRACTS);
+		contracts.scripts['deploy:dev'] =
+			'ldenv -d localhost grun :deploy:dev+export ~~ pnpm export @@';
+		expect(
+			check(
+				tree({
+					'contracts/package.json': JSON.stringify(contracts),
+					'dev/zellij.kdl': pane('grun', 'contracts:deploy:watch'),
+				}),
+			),
+		).toEqual([
+			expect.stringContaining('contracts#deploy:dev runs pnpm (`pnpm export'),
+		]);
+		const root = JSON.parse(ROOT_SCRIPTS);
+		root.scripts['contracts:deploy:watch'] =
+			'grun --filter ./contracts deploy:watch $MODE ~~ grun export:dev $MODE ~~';
+		expect(
+			check(
+				tree({
+					'package.json': JSON.stringify(root),
+					'dev/zellij.kdl': pane('grun', 'contracts:deploy:watch'),
+				}),
+			),
+		).toEqual([]);
+	});
+
 	it('name a missing script', () => {
 		expect(check(tree({'dev/zellij.kdl': pane('grun', 'nope')}))).toEqual([
 			expect.stringContaining(
