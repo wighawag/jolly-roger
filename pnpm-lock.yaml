@@ -217,14 +217,14 @@ importers:
         specifier: ^1.62.1
         version: 1.62.1
       '@push-notification/cli':
-        specifier: ^0.3.0
-        version: 0.3.0(hono@4.13.3)
+        specifier: ^0.4.0
+        version: 0.4.0(hono@4.13.3)
       '@push-notification/client':
         specifier: ^0.3.0
         version: 0.3.0
       '@push-notification/server':
-        specifier: ^0.3.0
-        version: 0.3.0
+        specifier: ^0.4.1
+        version: 0.4.1
       '@sveltejs/adapter-static':
         specifier: ^4.0.1
         version: 4.0.1(@sveltejs/kit@3.4.1(@sveltejs/vite-plugin-svelte@7.3.0(svelte@5.59.2)(vite@8.2.4(@types/node@26.2.0)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.12)))(svelte@5.59.2)(typescript@6.0.3)(vite@8.2.4(@types/node@26.2.0)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.12)))
@@ -1382,15 +1382,15 @@ packages:
     peerDependencies:
       graphql: ^16.10.0 || ^17.0.0
 
-  '@push-notification/cli@0.3.0':
-    resolution: {integrity: sha512-ExkhpkS/10x6RFq9F2BoJwG9ACNtvwdcIAk+uDzdTi1ejX4xoDe8aM5FXqtsEB1s3TcLQ9gAVzYTyOj4DiYJ/g==}
+  '@push-notification/cli@0.4.0':
+    resolution: {integrity: sha512-UM/4FXZrCJe+V95/YPYatu8luClLlVVpuUtmIu5cwNSczVIoqE2H60mBFiiSCii+OghTaDnfBl2yele+0oVngA==}
     hasBin: true
 
   '@push-notification/client@0.3.0':
     resolution: {integrity: sha512-ZiLB8fD+njc3M5167q41B4dCC/IG9c5tzQjshZsEhLRnNfTO29/VEVHgX0W1yoPvDl9C+s2MQNzX4OzMQLIwpw==}
 
-  '@push-notification/server@0.3.0':
-    resolution: {integrity: sha512-kKonz51aFRpNcbTPmKdRD0cO8PRdmSNlgNQNO7BXFGu/raTwQSx/RT757CIVKS6JB8/kVDkLmKAAEic2d3rlLw==}
+  '@push-notification/server@0.4.1':
+    resolution: {integrity: sha512-Pb/2wCknHkIQxGVzbpF/UkzpY1dh4vaEqzIPY/PpsXcEZ2BmuNMnidFSz/b0Ojs+CSWfEcGFIm8kZrryJiNGdw==}
 
   '@repeaterjs/repeater@3.1.0':
     resolution: {integrity: sha512-TaoVksZRSx2KWYYpyLQtMQXXeS98VsgZImzW65xmiVgbYhXLk+aEsmzPLirqVuE4/XuUapH2iMtxUzaBNDzdSQ==}
@@ -2144,6 +2144,9 @@ packages:
   delegated-identity@0.2.0:
     resolution: {integrity: sha512-UOysSpobqDIzv6SzJ+a5HOTyJRWIOC34vqrZEH4MSoNcCPboxm3XIduCR8UYtRrrhgukzBrXGBP/vXLvwrny8Q==}
 
+  delegated-identity@0.3.3:
+    resolution: {integrity: sha512-eRv5FAxXL7Jqby7+RgX1x0swk+YgBSF4O1QlHE2XamlS506vIADme716g/GXpeY+IU8KwQb4hqpRpPvWXABEqQ==}
+
   dequal@2.0.3:
     resolution: {integrity: sha512-0je+qPKHEMohvfRTCEo3CrPG6cAzAYgmzKyxRiYSSDkS6eGJdyVJm7WaYA5ECaAD9wLB2T4EEeymA5aFVcYXCA==}
     engines: {node: '>=6'}
@@ -2532,10 +2535,6 @@ packages:
   ldenv@0.10.1:
     resolution: {integrity: sha512-LN5hcUh2PG4/1tb4edkifq0Rh6ghwMQtvq2MYdwYcnIaJOCEcriAKL1qNODliT7AaHFV9modKfSBEU/Vf6oxSw==}
     engines: {node: '>=18'}
-    hasBin: true
-
-  ldenv@0.3.16:
-    resolution: {integrity: sha512-ShaNPPzgUi+iGj9bsQ0TPRm6MuOcPpc1NklL0/IzJsvB0OdHwWoPhmeTVR5z0oC3zzLebrojozo/nt8d2XTZbQ==}
     hasBin: true
 
   ldenv@0.5.0:
@@ -4683,12 +4682,12 @@ snapshots:
     dependencies:
       graphql: 16.15.0
 
-  '@push-notification/cli@0.3.0(hono@4.13.3)':
+  '@push-notification/cli@0.4.0(hono@4.13.3)':
     dependencies:
       '@hono/node-server': 1.19.19(hono@4.13.3)
       '@libsql/client': 0.15.15
-      '@push-notification/server': 0.3.0
-      ldenv: 0.3.16
+      '@push-notification/server': 0.4.1
+      ldenv: 0.10.1
       remote-sql-libsql: 0.0.6
     transitivePeerDependencies:
       - '@libsql/core'
@@ -4709,13 +4708,13 @@ snapshots:
       delegated-identity: 0.2.0
       sveltore: 1.0.0
 
-  '@push-notification/server@0.3.0':
+  '@push-notification/server@0.4.1':
     dependencies:
       '@block65/webcrypto-web-push': 1.0.2
       '@hono/standard-validator': 0.4.1(@standard-schema/spec@1.1.0)(hono@4.13.3)
       '@hono/swagger-ui': 0.5.3(hono@4.13.3)
       '@standard-schema/spec': 1.1.0
-      delegated-identity: 0.2.0
+      delegated-identity: 0.3.3
       hono: 4.13.3
       hono-openapi: 1.6.0(hono@4.13.3)(zod@4.4.3)
       named-logs: 0.3.2
@@ -5496,6 +5495,12 @@ snapshots:
       '@noble/hashes': 1.8.0
       '@noble/secp256k1': 2.3.0
 
+  delegated-identity@0.3.3:
+    dependencies:
+      '@noble/curves': 1.9.7
+      '@noble/hashes': 1.8.0
+      '@noble/secp256k1': 2.3.0
+
   dequal@2.0.3: {}
 
   detect-libc@2.0.2: {}
@@ -6008,11 +6013,6 @@ snapshots:
       '@ldenv/linux-arm64': 0.10.1
       '@ldenv/linux-x64': 0.10.1
       '@ldenv/windows-x64': 0.10.1
-
-  ldenv@0.3.16:
-    dependencies:
-      dotenv: 16.6.1
-      dotenv-expand: 10.0.0
 
   ldenv@0.5.0:
     dependencies:
