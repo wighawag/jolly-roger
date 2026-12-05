@@ -240,6 +240,8 @@ Runs everything locally:
 - Web development server
 - Svelte type checking
 
+The panes run their scripts with `grun` ([ghostrun](https://github.com/wighawag/ghostrun), a devDependency) instead of `pnpm`: grun sets up the script as `pnpm run` would, then becomes its command, so no pnpm process stays alive behind a pane (each `pnpm run` keeps about 145 MB, two for a root script that delegates to a package). The watchers re-run their scripts with `grun` too (a tenth of pnpm's start time). `web/test/dev-panes.test.ts` checks that no pane, and no script a pane reaches, leaves a pnpm running. With ghostrun installed globally, `grun start` also saves the pnpm `pnpm start` keeps in your terminal.
+
 ### A local chain restarts empty, and browser wallets do not notice
 
 Every `pnpm start` (and every restart of the `local node` pane) is a NEW chain under the same chain id, 31337. MetaMask and Rabby cache nonces per chain id, so after a restart they sign with a nonce the new chain has not reached and the transaction never mines. The burner wallet (the default) asks the node for every nonce and is not affected.
