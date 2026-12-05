@@ -33,6 +33,15 @@ Measured (anvil 1.10.1, Playwright 1.62.1, two sends mined before a restart on t
 - The manual remedies work. MetaMask 13.60.0, Settings, Developer tools, "Delete activity and nonce data" (the former "Clear activity tab data"): the next send is signed with nonce 0 and mines, and the one after with nonce 1 (user- or site-added network, with or without blocks on the new chain). Rabby 0.94.19, Settings, "Clear Pending Locally" (even without its "Also reset my local nonce data" box): the next send is signed with nonce 0 and mines, and later sends follow the node. On anvil the stale transaction stays queued and mines once the account reaches its nonce; on Hardhat it is rejected outright.
 - Asked `eth_getTransactionCount(account, "pending")` right after, Rabby answers the node's 0 and MetaMask 0, 1 or 2 depending on the run; neither signs with the node's value.
 
+## Other MetaMask caching reports by wighawag (re-measured 2026-12-05)
+
+The human: "I believe there [are] other issues that I reported that affect the cache, find them and try to reproduce them too". Searched every MetaMask issue by wighawag; two are about the cache, both now reproduced by `cached-reads.spec.ts` in the MetaMask repro repo (45a9c8e), on 13.60.0 and 13.56.0:
+
+- #12211's comment of 2023-05-15: `eth_getBlockByNumber("earliest")` through MetaMask is cached, so a dapp cannot detect the reset through the wallet. Still true, most likely only while MetaMask's latest block is the old chain's: with no block mined since the restart, the old genesis hash 30 to 60 s later in 4 of 5 runs (`"0x0"` the same); with 5 blocks mined, the new hash at once in 5 of 6 runs. `eth_blockNumber` stays at the old height with no block mined (`0x2` on a chain at 0 after 60 s); with 5 mined it moved to `0x5` within 30 s. "Delete activity and nonce data" does not refresh the genesis hash.
+- [#19183](https://github.com/MetaMask/metamask-extension/issues/19183) (closed as not planned, a duplicate of [#5845](https://github.com/MetaMask/metamask-extension/issues/5845), also not planned, "a breaking API change"): `eth_getTransactionCount(..., "pending")` returns a JavaScript number, not a hex string. Still true in every run. Its second point, a cached answer or not depending on the address's case, did NOT reproduce: lowercase and checksummed always got the same answer. The pending value after a restart was 0, 1 or 2 by run and stayed (up to 60 s, as long as measured) until "Delete activity and nonce data" made it 0.
+
+A follow-up outside this note's F32 scope: nothing posted for these yet, the human decides whether to (asked 2026-12-05).
+
 ## MetaMask: a comment on #12211
 
 Posted on 2026-12-05 (the human: "1 2 3, you post"): https://github.com/MetaMask/metamask-extension/issues/12211#issuecomment-7432780955
