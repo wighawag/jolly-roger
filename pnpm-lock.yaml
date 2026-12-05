@@ -30,8 +30,8 @@ importers:
         specifier: ^0.1.0
         version: 0.1.0
       pinnace:
-        specifier: 0.17.0
-        version: 0.17.0
+        specifier: 0.20.0
+        version: 0.20.0
       set-defaults:
         specifier: ^0.0.5
         version: 0.0.5
@@ -2293,10 +2293,6 @@ packages:
     engines: {node: '>=18'}
     hasBin: true
 
-  ldenv@0.3.16:
-    resolution: {integrity: sha512-ShaNPPzgUi+iGj9bsQ0TPRm6MuOcPpc1NklL0/IzJsvB0OdHwWoPhmeTVR5z0oC3zzLebrojozo/nt8d2XTZbQ==}
-    hasBin: true
-
   ldenv@0.6.0:
     resolution: {integrity: sha512-3k5fC5/ZszgMKV3CBDpn5HucU/hyILk9MXUpOXO350sJB5SbS7KVX+HSnXazV8srboWr3b9cdS3f84QPOQTPfg==}
     hasBin: true
@@ -2659,8 +2655,8 @@ packages:
     resolution: {integrity: sha512-RvwwcruNjI1ncT5xRakeyS9Lf8lcItv34KD+aif+VH9kduAyfYBipGh12274xtenIPZ119/R9BdTBa8gAwSh0A==}
     engines: {node: '>=12'}
 
-  pinnace@0.17.0:
-    resolution: {integrity: sha512-uXHVR1S9xqu/deZ1HV1hK4sD5q2V1EANVwBQ+/oripdsCVYyuq4VAzfA/HpkRi6BjjusjStyG1avODTnZu3mCg==}
+  pinnace@0.20.0:
+    resolution: {integrity: sha512-RNSt8Osrs7ElIB2rxCqqXZcIRXe6+oYCqhFbPeUGU5BD0wxLL78a02EAGDomgPLpuGLpd91G000+NjoS3IqW/A==}
     hasBin: true
 
   playwright-core@1.62.1:
@@ -5391,11 +5387,6 @@ snapshots:
       '@ldenv/linux-x64': 0.10.1
       '@ldenv/windows-x64': 0.10.1
 
-  ldenv@0.3.16:
-    dependencies:
-      dotenv: 16.6.1
-      dotenv-expand: 10.0.0
-
   ldenv@0.6.0:
     dependencies:
       '@parcel/watcher': 2.6.0
@@ -5697,11 +5688,11 @@ snapshots:
 
   picomatch@4.0.5: {}
 
-  pinnace@0.17.0:
+  pinnace@0.20.0:
     dependencies:
       files-from-path: 1.1.4
       ipfs-car: 3.1.0
-      ldenv: 0.3.16
+      ldenv: 0.10.1
 
   playwright-core@1.62.1: {}
 
