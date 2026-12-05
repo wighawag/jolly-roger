@@ -38,7 +38,7 @@
 		"@rocketh/verifier": "^0.19.35",
 		"@rocketh/viem": "^0.20.6",
 		"@types/node": "^26.2.0",
-		"as-soon": "^0.1.6",
+		"as-soon": "^0.2.0",
 		"earl": "^2.0.0",
 		"eip-1193": "^0.7.4",
 		"expand-vars": "^0.1.0",

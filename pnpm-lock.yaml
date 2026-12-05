@@ -102,8 +102,8 @@ importers:
         specifier: ^26.2.0
         version: 26.2.0
       as-soon:
-        specifier: ^0.1.6
-        version: 0.1.6
+        specifier: ^0.2.0
+        version: 0.2.0
       earl:
         specifier: ^2.0.0
         version: 2.0.0
@@ -1710,8 +1710,9 @@ packages:
     resolution: {integrity: sha512-Z/ZeOgVl7bcSYZ/u/rh0fOpvEpq//LZmdbkXyc7syVzjPAhfOa9ebsdTSjEBDU4vs5nC98Kfduj1uFo0qyET3g==}
     engines: {node: '>= 0.4'}
 
-  as-soon@0.1.6:
-    resolution: {integrity: sha512-3yYd+K5Kv3cn+dQUlN5nEZN6dPlYE8ONy4mSWBS3uwA1Qpgoeg0q93V7ahRG2ijOYvGG3u122bRYIY9AbNZV3A==}
+  as-soon@0.2.0:
+    resolution: {integrity: sha512-WZw+wejDK+98PCp3YkwAoElMR3j1X1EhIfC+IUIE44T9Fu50TApVvqLn5wne19y5KqONE/VEEeQoA7GLt+0+gw==}
+    engines: {node: '>=18'}
     hasBin: true
 
   assertion-error@2.0.1:
@@ -2245,10 +2246,6 @@ packages:
   ldenv@0.10.1:
     resolution: {integrity: sha512-LN5hcUh2PG4/1tb4edkifq0Rh6ghwMQtvq2MYdwYcnIaJOCEcriAKL1qNODliT7AaHFV9modKfSBEU/Vf6oxSw==}
     engines: {node: '>=18'}
-    hasBin: true
-
-  ldenv@0.3.16:
-    resolution: {integrity: sha512-ShaNPPzgUi+iGj9bsQ0TPRm6MuOcPpc1NklL0/IzJsvB0OdHwWoPhmeTVR5z0oC3zzLebrojozo/nt8d2XTZbQ==}
     hasBin: true
 
   ldenv@0.6.0:
@@ -4645,10 +4642,10 @@ snapshots:
 
   aria-query@5.3.1: {}
 
-  as-soon@0.1.6:
+  as-soon@0.2.0:
     dependencies:
       '@parcel/watcher': 2.6.0
-      ldenv: 0.3.16
+      ldenv: 0.10.1
       lodash-es: 4.18.1
 
   assertion-error@2.0.1: {}
@@ -5245,11 +5242,6 @@ snapshots:
       '@ldenv/linux-arm64': 0.10.1
       '@ldenv/linux-x64': 0.10.1
       '@ldenv/windows-x64': 0.10.1
-
-  ldenv@0.3.16:
-    dependencies:
-      dotenv: 16.6.1
-      dotenv-expand: 10.0.0
 
   ldenv@0.6.0:
     dependencies:
