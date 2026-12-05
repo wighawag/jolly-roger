@@ -35,7 +35,7 @@ AGENTS.md                                              the repo's rules for agen
 package.json                                           the monorepo of web and contracts: their scripts (`verify` included, which the CI runs), the dev stack, the e2e and LAN settings ("lan", "e2e")
 package.json                                           the LAN package's pnpmDepsHash for this branch's lockfile
 pnpm-lock.yaml                                         the lockfile of this workspace's own dependencies (contracts, viem, @etherplay/connect, ...)
-pnpm-workspace.yaml                                    the contracts package in the workspace, @parcel/watcher's build skipped, and the cookie override for SvelteKit's vulnerable range
+pnpm-workspace.yaml                                    the contracts package in the workspace, @parcel/watcher's build skipped, the cookie override for SvelteKit's vulnerable range, and ghostrun (the dev panes' grun) in minimumReleaseAgeExclude until template-svelte lists it
 .gitignore                                             the contracts', the LAN build's and the e2e's generated files
 
 # The web package's configuration
