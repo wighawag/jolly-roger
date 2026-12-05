@@ -25,7 +25,7 @@ layout {
 		// The sign-in host, run here for the same reason the faucet is: hosted
 		// sign-in is then just there while you work, instead of being something
 		// you go and set up. A development build, unfit for real accounts.
-		pane name="wallet host" command="pnpm"  {
+		pane name="wallet host" command="grun"  {
 			args "web:wallet-host"
 		}
 	}
