@@ -18,8 +18,8 @@ jobs:
           lfs: true
       # pnpm's version comes from package.json's packageManager (giving it a
       # `version:` here as well fails with ERR_PNPM_BAD_PM_VERSION).
-      - uses: pnpm/action-setup@v4
-      - uses: actions/setup-node@v4
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
         with:
           node-version: 24
           cache: pnpm
