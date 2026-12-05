@@ -137,6 +137,8 @@ export function panes(text) {
 	/** @type {{name: string, command: string, args: string[], line: number}[]} */
 	const found = [];
 	lines.forEach((line, index) => {
+		// a `//` line or a `/-` node is commented out in KDL
+		if (/^\s*(\/\/|\/-)/.test(line)) return;
 		const command = /\bpane\b[^{]*\bcommand="([^"]*)"/.exec(line);
 		if (!command) return;
 		const name = /\bname="([^"]*)"/.exec(line)?.[1] ?? '';
