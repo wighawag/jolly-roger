@@ -12,8 +12,9 @@
     "node": ">=24"
   },
   "devDependencies": {
-    "jolly-roger-contracts": "workspace:*",
     "expand-vars": "^0.1.0",
+    "ghostrun": "^0.1.0",
+    "jolly-roger-contracts": "workspace:*",
     "ldenv": "^0.10.0",
     "localup": "^0.1.1",
     "localup-ethereum": "^0.1.0",
