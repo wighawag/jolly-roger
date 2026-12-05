@@ -320,8 +320,8 @@ Configure the web app in [`web/src/web-config.json`](web/src/web-config.json). T
 
 ```json
 {
-  "name": "Jolly Roger",
-  "title": "Jolly Roger",
+  "name": "My App",
+  "title": "My App",
   "description": "Build and Deploy for Eternity",
   "canonicalURL": "http://localhost:8080",
   "repoURL": "",
@@ -481,11 +481,14 @@ pnpm contracts:build
 ### Usage in External Projects
 
 ```typescript
+// `my-app-contracts` stands for the `name` in contracts/package.json, and
+// GreetingsRegistry for any contract the package deploys.
+
 // Import ABIs
-import { Abi_GreetingsRegistry } from "jolly-roger-contracts/abis/GreetingsRegistry.js";
+import { Abi_GreetingsRegistry } from "my-app-contracts/abis/GreetingsRegistry.js";
 
 // Import deployment info
-import GreetingsRegistry from "jolly-roger-contracts/deployments/sepolia/GreetingsRegistry.json";
+import GreetingsRegistry from "my-app-contracts/deployments/sepolia/GreetingsRegistry.json";
 ```
 
 ## Linting
