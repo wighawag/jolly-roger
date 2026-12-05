@@ -15,8 +15,8 @@ importers:
         specifier: ^0.1.0
         version: 0.1.0
       ghostrun:
-        specifier: ^0.1.0
-        version: 0.1.0
+        specifier: ^0.4.0
+        version: 0.4.0
       jolly-roger-contracts:
         specifier: workspace:*
         version: link:contracts
@@ -120,8 +120,8 @@ importers:
         specifier: github:foundry-rs/forge-std#v1.9.4
         version: https://codeload.github.com/foundry-rs/forge-std/tar.gz/1eea5bae12ae557d589f9f0f0edae2faa47cb262
       ghostrun:
-        specifier: ^0.1.0
-        version: 0.1.0
+        specifier: ^0.4.0
+        version: 0.4.0
       hardhat:
         specifier: ^3.18.0
         version: 3.21.0
@@ -604,28 +604,28 @@ packages:
   '@floating-ui/utils@0.2.12':
     resolution: {integrity: sha512-HpCo8tmWzLVad5s2d19EhAz5zqrrQ6s69qd6moPMQvkOuSwDT1YgRfWSVuc4ennqrgv3OHppiOGMQ7oC13yIww==}
 
-  '@ghostrun/darwin-arm64@0.1.0':
-    resolution: {integrity: sha512-hXTK9LoZ3FvLuYZw7zHZjRD268zYc8DDK/JU4KGz4pDTZN136BtpuBHW12N+JT7tKuVR/Epu7EIqZzOoTwdlmw==}
+  '@ghostrun/darwin-arm64@0.4.0':
+    resolution: {integrity: sha512-vwBaexPFL95MdJ4vo7ML7Ln7vdggqnPY+fcpyK0ACZnmxaoB1GWEa84ldYE0bDGE5Td44NvNH+adCeuWHkZ5rg==}
     cpu: [arm64]
     os: [darwin]
 
-  '@ghostrun/darwin-x64@0.1.0':
-    resolution: {integrity: sha512-i2kGiS/GutiEEMj7koYzu1SmcY0Ja/AuEFwL0Fi5NdekzpVGcT3E1PHm/Vmvsec3/EnqTILLB3QBaZtGwZQ+5Q==}
+  '@ghostrun/darwin-x64@0.4.0':
+    resolution: {integrity: sha512-PjZH0ARcq3xkq38gdkOqa3u7IbPAe5GUxXXxxbPr3oEy0vjpPLN+1FNXpbs7xpUDqTQLAtbuMJL9gVaxzJDXqg==}
     cpu: [x64]
     os: [darwin]
 
-  '@ghostrun/linux-arm64@0.1.0':
-    resolution: {integrity: sha512-zvdA+OzfRA2J4zt4rFeD9tMqKmTpljKOGghaeA/j2QYesjMvRQW4BkajgaKhKyd1S2GKxJn02h93iMoV5vUE7w==}
+  '@ghostrun/linux-arm64@0.4.0':
+    resolution: {integrity: sha512-txZW5mPEA+c4GW0r7CrX1FSZIaOZxTxrfpRIK4boPhIxmmGgO3EO2/abL3LhzHJsTzKunTAHpPh6hsrrgKfPdQ==}
     cpu: [arm64]
     os: [linux]
 
-  '@ghostrun/linux-x64@0.1.0':
-    resolution: {integrity: sha512-qLW66jDPJRDcniALknzCfv/DqSRWNNsnZmJ2iZwsosagm6WtmU6lXWLOKaM6Li5aDKEXf88vZLtKE/HBLIsHPw==}
+  '@ghostrun/linux-x64@0.4.0':
+    resolution: {integrity: sha512-0Baitw2VSnATZFqcSHEb8k7fNe0KcNCFLkTfXKvPZGkX6jsgK4Ndz3xdKF8DWxOrEc89j6IvjzpIaRpdfc1j2A==}
     cpu: [x64]
     os: [linux]
 
-  '@ghostrun/windows-x64@0.1.0':
-    resolution: {integrity: sha512-psl6f3TOJmYImUQGbHa2hEUp7qMnlQ2IFbH4I5+orDYTwJcC8Ph1AeMy+8G/HiUYZcLjWAWMHCst8bPTkvVfrA==}
+  '@ghostrun/windows-x64@0.4.0':
+    resolution: {integrity: sha512-h+Qlj/S6KUL6oN2GJqshUU9wm9Ynz+ZXyfkoJzM+piN2OYRZdXhTaxFSLS2x+1uyjMVyN4LlZB4AQq+0/+vAcA==}
     cpu: [x64]
     os: [win32]
 
@@ -2097,8 +2097,8 @@ packages:
     resolution: {integrity: sha512-sTSfBjoXBp89JvIKIefqw7U2CCebsc74kiY6awiGogKtoSGbgjYE/G/+l9sF3MWFPNc9IcoOC4ODfKHfxFmp0g==}
     engines: {node: '>= 0.4'}
 
-  ghostrun@0.1.0:
-    resolution: {integrity: sha512-Rlx1jGwAGwj9VbjHiZnPkikXOvD9kUyGrSsgDuJlFV+9/AzObtF4F6C0O53hUL9SxCv7xBZe7iwxyLJIQzzqmw==}
+  ghostrun@0.4.0:
+    resolution: {integrity: sha512-vEDy56Ob33alVTXNp8tWIrxNhtbLOd+bKdrIJZ7yYemRk+CGTmxQwi5qU4DTj0szaoFgvNzicRVozvA/ZoBYBA==}
     engines: {node: '>=18'}
     hasBin: true
 
@@ -3594,19 +3594,19 @@ snapshots:
 
   '@floating-ui/utils@0.2.12': {}
 
-  '@ghostrun/darwin-arm64@0.1.0':
+  '@ghostrun/darwin-arm64@0.4.0':
     optional: true
 
-  '@ghostrun/darwin-x64@0.1.0':
+  '@ghostrun/darwin-x64@0.4.0':
     optional: true
 
-  '@ghostrun/linux-arm64@0.1.0':
+  '@ghostrun/linux-arm64@0.4.0':
     optional: true
 
-  '@ghostrun/linux-x64@0.1.0':
+  '@ghostrun/linux-x64@0.4.0':
     optional: true
 
-  '@ghostrun/windows-x64@0.1.0':
+  '@ghostrun/windows-x64@0.4.0':
     optional: true
 
   '@hapi/address@5.1.1':
@@ -5067,13 +5067,13 @@ snapshots:
       dunder-proto: 1.0.1
       es-object-atoms: 1.1.2
 
-  ghostrun@0.1.0:
+  ghostrun@0.4.0:
     optionalDependencies:
-      '@ghostrun/darwin-arm64': 0.1.0
-      '@ghostrun/darwin-x64': 0.1.0
-      '@ghostrun/linux-arm64': 0.1.0
-      '@ghostrun/linux-x64': 0.1.0
-      '@ghostrun/windows-x64': 0.1.0
+      '@ghostrun/darwin-arm64': 0.4.0
+      '@ghostrun/darwin-x64': 0.4.0
+      '@ghostrun/linux-arm64': 0.4.0
+      '@ghostrun/linux-x64': 0.4.0
+      '@ghostrun/windows-x64': 0.4.0
 
   glob-parent@5.1.2:
     dependencies:
