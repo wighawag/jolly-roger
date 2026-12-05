@@ -34,7 +34,7 @@ README.md                                              jolly-roger's README: the
 AGENTS.md                                              the repo's rules for agents: Svelte conventions plus the contracts' deploy rules and the LAN package's
 package.json                                           the monorepo of web and contracts: their scripts (`verify` included, which the CI runs), the dev stack, the e2e and LAN settings ("lan", "e2e")
 pnpm-lock.yaml                                         the lockfile of this workspace's own dependencies (contracts, viem, @etherplay/connect, ...)
-pnpm-workspace.yaml                                    the contracts package in the workspace, @parcel/watcher's build skipped, the cookie override for SvelteKit's vulnerable range, and ghostrun with its @ghostrun/* platform packages (the dev panes' grun) in minimumReleaseAgeExclude until template-svelte lists them
+pnpm-workspace.yaml                                    the contracts package in the workspace, @parcel/watcher's build skipped, and the cookie override for SvelteKit's vulnerable range
 .gitignore                                             the contracts', the LAN build's and the e2e's generated files
 .offshoot-omissions                                    jolly-roger's own omissions from template-svelte-shadcn (Head.svelte moved, the svg icon, the dev layouts)
 
