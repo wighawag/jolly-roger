@@ -8,9 +8,12 @@ importers:
 
   .:
     devDependencies:
+      ghostrun:
+        specifier: ^0.4.0
+        version: 0.4.0
       ldenv:
-        specifier: ^0.10.0
-        version: 0.10.0
+        specifier: ^0.10.1
+        version: 0.10.1
       set-defaults:
         specifier: ^0.0.5
         version: 0.0.5
@@ -127,6 +130,31 @@ packages:
 
   '@floating-ui/utils@0.2.12':
     resolution: {integrity: sha512-HpCo8tmWzLVad5s2d19EhAz5zqrrQ6s69qd6moPMQvkOuSwDT1YgRfWSVuc4ennqrgv3OHppiOGMQ7oC13yIww==}
+
+  '@ghostrun/darwin-arm64@0.4.0':
+    resolution: {integrity: sha512-vwBaexPFL95MdJ4vo7ML7Ln7vdggqnPY+fcpyK0ACZnmxaoB1GWEa84ldYE0bDGE5Td44NvNH+adCeuWHkZ5rg==}
+    cpu: [arm64]
+    os: [darwin]
+
+  '@ghostrun/darwin-x64@0.4.0':
+    resolution: {integrity: sha512-PjZH0ARcq3xkq38gdkOqa3u7IbPAe5GUxXXxxbPr3oEy0vjpPLN+1FNXpbs7xpUDqTQLAtbuMJL9gVaxzJDXqg==}
+    cpu: [x64]
+    os: [darwin]
+
+  '@ghostrun/linux-arm64@0.4.0':
+    resolution: {integrity: sha512-txZW5mPEA+c4GW0r7CrX1FSZIaOZxTxrfpRIK4boPhIxmmGgO3EO2/abL3LhzHJsTzKunTAHpPh6hsrrgKfPdQ==}
+    cpu: [arm64]
+    os: [linux]
+
+  '@ghostrun/linux-x64@0.4.0':
+    resolution: {integrity: sha512-0Baitw2VSnATZFqcSHEb8k7fNe0KcNCFLkTfXKvPZGkX6jsgK4Ndz3xdKF8DWxOrEc89j6IvjzpIaRpdfc1j2A==}
+    cpu: [x64]
+    os: [linux]
+
+  '@ghostrun/windows-x64@0.4.0':
+    resolution: {integrity: sha512-h+Qlj/S6KUL6oN2GJqshUU9wm9Ynz+ZXyfkoJzM+piN2OYRZdXhTaxFSLS2x+1uyjMVyN4LlZB4AQq+0/+vAcA==}
+    cpu: [x64]
+    os: [win32]
 
   '@hono/node-server@2.1.1':
     resolution: {integrity: sha512-ELuehkj5VCBdgEw9zs+ivkKwyzzUCSQuE96YmiPvn1ECBoZCczbFXJLeEGMTYjphP6gydh4pHMqEYPVMYUVgQg==}
@@ -318,28 +346,28 @@ packages:
   '@jridgewell/trace-mapping@0.3.31':
     resolution: {integrity: sha512-zzNR+SdQSDJzc8joaeP8QQoCQr8NuYx2dIIytl1QeBEZHJ9uW6hebsrYgbz8hJwUQao3TWCMtmfV8Nu1twOLAw==}
 
-  '@ldenv/darwin-arm64@0.10.0':
-    resolution: {integrity: sha512-W0CMZ3EUyREgVmCkWG8BGc62fr1ednUB3wdpwGvZHrSHkU/1u9T45ebC4JxkTbBmahzSe1+bD+L9C0ectBIk+g==}
+  '@ldenv/darwin-arm64@0.10.1':
+    resolution: {integrity: sha512-MjJ2CuA2SzNosmbWl/lRDTY93H0MeTLyk5BCeEK6ZhQjHdoCH6l6x81GUQxMWUf352DwC+wvO0RdK5V6t3h4eA==}
     cpu: [arm64]
     os: [darwin]
 
-  '@ldenv/darwin-x64@0.10.0':
-    resolution: {integrity: sha512-e5Trs1G8sh7P9m2+//R8h+lhzXBS5hzFAulGB8KBojEonK4iRjz9bIWMbMUaK6+mX3UCLg8hojVnpJZXReCrlg==}
+  '@ldenv/darwin-x64@0.10.1':
+    resolution: {integrity: sha512-vEXKxGDS+WCmxJbl31uIXhM9J4VvVQ7bp3viNVJzZJ4xkOJXrl5y6fkMYsoDoGxmaFx3bwHwFgBuFjOAy2GQaw==}
     cpu: [x64]
     os: [darwin]
 
-  '@ldenv/linux-arm64@0.10.0':
-    resolution: {integrity: sha512-2unPVRoe8qrswfbdtf0+4opljEM18f8lzkmXCYqWcz5mm7fOJRZKy4ZUxyCSKWeWhBFCk/+F8o8YoUHf47bTVg==}
+  '@ldenv/linux-arm64@0.10.1':
+    resolution: {integrity: sha512-1k4wQF8p3DcnEdjtqzIEh3kb1aLt+8mn7SAxEHyQkjyWI3K6Kk6QIPEpjmJmwAj3cEG3HMp439vMdPbKJtsdrg==}
     cpu: [arm64]
     os: [linux]
 
-  '@ldenv/linux-x64@0.10.0':
-    resolution: {integrity: sha512-miWlOD05kPmHl+VnYAFhgspoBfHuDc4dbkUy2RmtHR40Kb46culqU6L+13oH9ZVlwP+2lzxNsZ8QV6+Sef4YFg==}
+  '@ldenv/linux-x64@0.10.1':
+    resolution: {integrity: sha512-0A/8/+CW2wzARefgMdE5cT2pgOJsE0aMY/74WhZ5Z+Wwm1y2t4xp4a45kf6uGX/QWxLLK60ok4O1/g6wBXZaZQ==}
     cpu: [x64]
     os: [linux]
 
-  '@ldenv/windows-x64@0.10.0':
-    resolution: {integrity: sha512-KSJhYIWsLpv0cy7HOwXW1XI4W1YSaOdM3kDkHGPCQwPtQnROZRTPyl2IvfGEg/1k4tdp8VGUqQupbBW+C3gJYw==}
+  '@ldenv/windows-x64@0.10.1':
+    resolution: {integrity: sha512-OYYQgOI7EoHjUfN7x/jjXwxtbLveohQiUiwLiUi/aVZbQRPW74UtR/BTm1kG+hKyDoNl7/tgDAQzPD+PrxrFDw==}
     cpu: [x64]
     os: [win32]
 
@@ -808,6 +836,11 @@ packages:
     engines: {node: ^8.16.0 || ^10.6.0 || >=11.0.0}
     os: [darwin]
 
+  ghostrun@0.4.0:
+    resolution: {integrity: sha512-vEDy56Ob33alVTXNp8tWIrxNhtbLOd+bKdrIJZ7yYemRk+CGTmxQwi5qU4DTj0szaoFgvNzicRVozvA/ZoBYBA==}
+    engines: {node: '>=18'}
+    hasBin: true
+
   graceful-fs@4.2.11:
     resolution: {integrity: sha512-RbJ5/jmFcNNCcDV5o9eTnBLJ/HszWV0P73bc+Ff4nS/rJj+YaS6IGyiOL0VoBYX+l1Wrl3k63h/KrH+nhJ0XvQ==}
 
@@ -830,8 +863,8 @@ packages:
     resolution: {integrity: sha512-AC/7JofJvZGrrneWNaEnJeOLUx+JlGt7tNa0wZiRPT4MY1wmfKjt2+6O2p2uz2+skll8OZZmJMNqeke7kKbNgQ==}
     hasBin: true
 
-  ldenv@0.10.0:
-    resolution: {integrity: sha512-GeQiCeVEXqsXnIh5jhf/xj1i3TSsitqsHKrkWYurMfZ0vDG+bTK2hWEAjfETlnJewFnMXnpjNAXbuJeMhZN2LA==}
+  ldenv@0.10.1:
+    resolution: {integrity: sha512-LN5hcUh2PG4/1tb4edkifq0Rh6ghwMQtvq2MYdwYcnIaJOCEcriAKL1qNODliT7AaHFV9modKfSBEU/Vf6oxSw==}
     engines: {node: '>=18'}
     hasBin: true
 
@@ -1493,6 +1526,21 @@ snapshots:
 
   '@floating-ui/utils@0.2.12': {}
 
+  '@ghostrun/darwin-arm64@0.4.0':
+    optional: true
+
+  '@ghostrun/darwin-x64@0.4.0':
+    optional: true
+
+  '@ghostrun/linux-arm64@0.4.0':
+    optional: true
+
+  '@ghostrun/linux-x64@0.4.0':
+    optional: true
+
+  '@ghostrun/windows-x64@0.4.0':
+    optional: true
+
   '@hono/node-server@2.1.1(hono@4.13.3)':
     dependencies:
       hono: 4.13.3
@@ -1628,19 +1676,19 @@ snapshots:
       '@jridgewell/resolve-uri': 3.1.2
       '@jridgewell/sourcemap-codec': 1.5.5
 
-  '@ldenv/darwin-arm64@0.10.0':
+  '@ldenv/darwin-arm64@0.10.1':
     optional: true
 
-  '@ldenv/darwin-x64@0.10.0':
+  '@ldenv/darwin-x64@0.10.1':
     optional: true
 
-  '@ldenv/linux-arm64@0.10.0':
+  '@ldenv/linux-arm64@0.10.1':
     optional: true
 
-  '@ldenv/linux-x64@0.10.0':
+  '@ldenv/linux-x64@0.10.1':
     optional: true
 
-  '@ldenv/windows-x64@0.10.0':
+  '@ldenv/windows-x64@0.10.1':
     optional: true
 
   '@lucide/svelte@1.33.0(svelte@5.59.2)':
@@ -2002,6 +2050,14 @@ snapshots:
   fsevents@2.3.3:
     optional: true
 
+  ghostrun@0.4.0:
+    optionalDependencies:
+      '@ghostrun/darwin-arm64': 0.4.0
+      '@ghostrun/darwin-x64': 0.4.0
+      '@ghostrun/linux-arm64': 0.4.0
+      '@ghostrun/linux-x64': 0.4.0
+      '@ghostrun/windows-x64': 0.4.0
+
   graceful-fs@4.2.11: {}
 
   hono@4.13.3: {}
@@ -2019,13 +2075,13 @@ snapshots:
 
   jiti@2.7.0: {}
 
-  ldenv@0.10.0:
+  ldenv@0.10.1:
     optionalDependencies:
-      '@ldenv/darwin-arm64': 0.10.0
-      '@ldenv/darwin-x64': 0.10.0
-      '@ldenv/linux-arm64': 0.10.0
-      '@ldenv/linux-x64': 0.10.0
-      '@ldenv/windows-x64': 0.10.0
+      '@ldenv/darwin-arm64': 0.10.1
+      '@ldenv/darwin-x64': 0.10.1
+      '@ldenv/linux-arm64': 0.10.1
+      '@ldenv/linux-x64': 0.10.1
+      '@ldenv/windows-x64': 0.10.1
 
   lightningcss-android-arm64@1.32.0:
     optional: true
