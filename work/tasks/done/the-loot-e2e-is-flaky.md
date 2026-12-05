@@ -8,7 +8,7 @@ home: reveal-or-die (the test is this repo's own, web/e2e/tests/loot.e2e.ts; bom
 
 # The loot e2e is flaky
 
-Recorded 2026-12-02 at the maintainer's request ("record the loot flake"), during the K5 cascade. Recorded, not fixed: nothing below has been changed in the test.
+Recorded 2026-12-02 at the maintainer's request ("record the loot flake"), during the K5 cascade. Recorded, not fixed: nothing below has been changed in the test. Fixed 2026-12-05: see "Done" at the end, which also says where the reading below was incomplete.
 
 ## The evidence
 
@@ -62,3 +62,32 @@ Each repeat takes 5 to 7 minutes (about nine cycles of 30 + 10 s), so 10 repeats
 - `pnpm test:e2e e2e/tests/loot.e2e.ts --repeat-each 20` is green at the default worker count, at reveal-or-die and at bomber-world (after the cascade).
 - The full e2e suite still passes at both.
 - No product code changes unless the reading above turns out wrong; if it does, say which claim was wrong in this file.
+
+## Done, 2026-12-05 (fix/loot-flake, promoted and built at the human's word, 2026-12-04: "Promote and build")
+
+Test-only, as the task asked: `web/e2e/tests/loot.e2e.ts` on reveal-or-die `main` (tf-loot/main, two commits over dc65ff44), and bomber-world by merging it (its copy was byte-identical and stays so). No product code changed.
+
+- **A place of its own per copy (cause 1).** The body's cell is no longer hard-coded. Every copy that can be on the chain at once (each repeat, each retry) has a lane, and takes only its lane's cells among the centre zone's floor cells one turn's walk from the exit (42 of them at `numMoves` 10, farthest from the origin first, where the other suites enter), and of those the first where nothing stands or lies (`getAvatarsInZone`), so a leftover body is stepped around rather than collected. Its own avatar enters on a floor neighbour, and the walk out is computed (breadth first over `isObstacle`). The body has an owner of its own: a fresh key funded with `hardhat_setBalance`, which also keeps two copies off one nonce.
+- **The body's commit with time left (cause 2).** It now waits to SEE the clock turn from reveal to commit, so it is sent at the start of a 30 s phase. Every transaction the test sends to the node asserts `receipt.status === 'success'`, so a mined revert fails where it happened.
+- **Rejected on the way: a zone per copy.** The first version gave each copy its own walled zone (all zones share one layout). reveal-or-die took it, but bomber-world lets an avatar enter only in the centre zone (its `web/src/lib/world/spawn.ts`, a client rule), so every copy failed there. Hence lanes of cells inside the centre zone.
+
+## Where the reading was incomplete: a third cause, not the test's
+
+Causes 1 and 2 hold. Cause 2 was reproduced on the unmodified main (dc65ff44): 1 of 10 failed with the body's `commit` reverting `InRevealPhase`, exactly as read; 4 of 4 had passed in a first, shorter run.
+
+The reading missed a THIRD cause, in the product: the app sends every write with exactly its gas estimate, so when two players' transactions land in one block and the first changes storage the second touches, the second can run out of gas. Traced on the node (`debug_traceTransaction` and `debug_traceCall` on the parent state): one copy's avatar PURCHASE reverted that way at reveal-or-die, and at bomber-world the two failures below are copies whose own turn COMMITS reverted that way, so a planned step and collect, then a planned walk out, never happened. By the human's choice of 2026-12-05 ("Record as its own task, keep this test-only") it is NOT fixed here: it is jolly-roger `work`: `work/tasks/backlog/writes-are-sent-with-no-gas-margin.md`, whose home is where the app's wallet client is built, with the evidence.
+
+## Measured (local hardhat node, port slots 2 and 3, `pnpm test:e2e e2e/tests/loot.e2e.ts --repeat-each N`, default 2 workers)
+
+| run | result |
+| --- | --- |
+| reveal-or-die main dc65ff44 (before), N=4 | 4 passed |
+| reveal-or-die main dc65ff44 (before), N=10 | 9 passed, 1 failed: the body's `commit` reverts `InRevealPhase` (cause 2) |
+| reveal-or-die, a zone per copy (first version), N=20 | 19 passed, 1 failed: the copy's own avatar purchase out of gas (third cause) |
+| bomber-world, a zone per copy, N=20 | 20 failed: entering outside the centre zone is refused (spawn.ts) |
+| **reveal-or-die, lanes in the centre zone, N=20** | **20 passed** (1.0 h) |
+| **bomber-world (main 4b39f5c8 + the merge), N=20** | **18 passed, 2 failed, both the third cause** (the copies' commits reverted out of gas, 7 reverts in the node log, all theirs) |
+
+So the acceptance's "green at bomber-world" waits on the gas-margin task; none of the 40 copies failed from cause 1 or cause 2.
+
+The full e2e suite still passes at both, with the change: reveal-or-die 76 passed, 2 skipped (11.3 min); bomber-world 79 passed, 2 skipped (13.6 min).
