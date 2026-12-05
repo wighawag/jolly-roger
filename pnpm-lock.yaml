@@ -21,8 +21,8 @@ importers:
         specifier: workspace:*
         version: link:contracts
       ldenv:
-        specifier: ^0.10.0
-        version: 0.10.0
+        specifier: ^0.10.1
+        version: 0.10.1
       localup:
         specifier: ^0.1.1
         version: 0.1.1
@@ -114,8 +114,8 @@ importers:
         specifier: ^0.0.6
         version: 0.0.6(hardhat@3.21.0)(typescript@6.0.3)(zod@3.25.76)
       ldenv:
-        specifier: ^0.10.0
-        version: 0.10.0
+        specifier: ^0.10.1
+        version: 0.10.1
       prettier:
         specifier: ^3.9.6
         version: 3.9.6
@@ -240,8 +240,8 @@ importers:
         specifier: ^1.3.0
         version: 1.3.0
       ldenv:
-        specifier: ^0.10.0
-        version: 0.10.0
+        specifier: ^0.10.1
+        version: 0.10.1
       mode-watcher:
         specifier: ^1.1.0
         version: 1.1.0(svelte@5.59.2)
@@ -838,28 +838,28 @@ packages:
   '@js-sdsl/ordered-map@4.4.2':
     resolution: {integrity: sha512-iUKgm52T8HOE/makSxjqoWhe95ZJA1/G1sYsGev2JDKUSS14KAgg1LHb+Ba+IPow0xflbnSkOsZcO08C7w1gYw==}
 
-  '@ldenv/darwin-arm64@0.10.0':
-    resolution: {integrity: sha512-W0CMZ3EUyREgVmCkWG8BGc62fr1ednUB3wdpwGvZHrSHkU/1u9T45ebC4JxkTbBmahzSe1+bD+L9C0ectBIk+g==}
+  '@ldenv/darwin-arm64@0.10.1':
+    resolution: {integrity: sha512-MjJ2CuA2SzNosmbWl/lRDTY93H0MeTLyk5BCeEK6ZhQjHdoCH6l6x81GUQxMWUf352DwC+wvO0RdK5V6t3h4eA==}
     cpu: [arm64]
     os: [darwin]
 
-  '@ldenv/darwin-x64@0.10.0':
-    resolution: {integrity: sha512-e5Trs1G8sh7P9m2+//R8h+lhzXBS5hzFAulGB8KBojEonK4iRjz9bIWMbMUaK6+mX3UCLg8hojVnpJZXReCrlg==}
+  '@ldenv/darwin-x64@0.10.1':
+    resolution: {integrity: sha512-vEXKxGDS+WCmxJbl31uIXhM9J4VvVQ7bp3viNVJzZJ4xkOJXrl5y6fkMYsoDoGxmaFx3bwHwFgBuFjOAy2GQaw==}
     cpu: [x64]
     os: [darwin]
 
-  '@ldenv/linux-arm64@0.10.0':
-    resolution: {integrity: sha512-2unPVRoe8qrswfbdtf0+4opljEM18f8lzkmXCYqWcz5mm7fOJRZKy4ZUxyCSKWeWhBFCk/+F8o8YoUHf47bTVg==}
+  '@ldenv/linux-arm64@0.10.1':
+    resolution: {integrity: sha512-1k4wQF8p3DcnEdjtqzIEh3kb1aLt+8mn7SAxEHyQkjyWI3K6Kk6QIPEpjmJmwAj3cEG3HMp439vMdPbKJtsdrg==}
     cpu: [arm64]
     os: [linux]
 
-  '@ldenv/linux-x64@0.10.0':
-    resolution: {integrity: sha512-miWlOD05kPmHl+VnYAFhgspoBfHuDc4dbkUy2RmtHR40Kb46culqU6L+13oH9ZVlwP+2lzxNsZ8QV6+Sef4YFg==}
+  '@ldenv/linux-x64@0.10.1':
+    resolution: {integrity: sha512-0A/8/+CW2wzARefgMdE5cT2pgOJsE0aMY/74WhZ5Z+Wwm1y2t4xp4a45kf6uGX/QWxLLK60ok4O1/g6wBXZaZQ==}
     cpu: [x64]
     os: [linux]
 
-  '@ldenv/windows-x64@0.10.0':
-    resolution: {integrity: sha512-KSJhYIWsLpv0cy7HOwXW1XI4W1YSaOdM3kDkHGPCQwPtQnROZRTPyl2IvfGEg/1k4tdp8VGUqQupbBW+C3gJYw==}
+  '@ldenv/windows-x64@0.10.1':
+    resolution: {integrity: sha512-OYYQgOI7EoHjUfN7x/jjXwxtbLveohQiUiwLiUi/aVZbQRPW74UtR/BTm1kG+hKyDoNl7/tgDAQzPD+PrxrFDw==}
     cpu: [x64]
     os: [win32]
 
@@ -2225,8 +2225,8 @@ packages:
     resolution: {integrity: sha512-eTIzlVOSUR+JxdDFepEYcBMtZ9Qqdef+rnzWdRZuMbOywu5tO2w2N7rqjoANZ5k9vywhL6Br1VRjUIgTQx4E8w==}
     engines: {node: '>=6'}
 
-  ldenv@0.10.0:
-    resolution: {integrity: sha512-GeQiCeVEXqsXnIh5jhf/xj1i3TSsitqsHKrkWYurMfZ0vDG+bTK2hWEAjfETlnJewFnMXnpjNAXbuJeMhZN2LA==}
+  ldenv@0.10.1:
+    resolution: {integrity: sha512-LN5hcUh2PG4/1tb4edkifq0Rh6ghwMQtvq2MYdwYcnIaJOCEcriAKL1qNODliT7AaHFV9modKfSBEU/Vf6oxSw==}
     engines: {node: '>=18'}
     hasBin: true
 
@@ -3731,19 +3731,19 @@ snapshots:
 
   '@js-sdsl/ordered-map@4.4.2': {}
 
-  '@ldenv/darwin-arm64@0.10.0':
+  '@ldenv/darwin-arm64@0.10.1':
     optional: true
 
-  '@ldenv/darwin-x64@0.10.0':
+  '@ldenv/darwin-x64@0.10.1':
     optional: true
 
-  '@ldenv/linux-arm64@0.10.0':
+  '@ldenv/linux-arm64@0.10.1':
     optional: true
 
-  '@ldenv/linux-x64@0.10.0':
+  '@ldenv/linux-x64@0.10.1':
     optional: true
 
-  '@ldenv/windows-x64@0.10.0':
+  '@ldenv/windows-x64@0.10.1':
     optional: true
 
   '@libsql/client@0.17.4':
@@ -5217,13 +5217,13 @@ snapshots:
 
   kleur@3.0.3: {}
 
-  ldenv@0.10.0:
+  ldenv@0.10.1:
     optionalDependencies:
-      '@ldenv/darwin-arm64': 0.10.0
-      '@ldenv/darwin-x64': 0.10.0
-      '@ldenv/linux-arm64': 0.10.0
-      '@ldenv/linux-x64': 0.10.0
-      '@ldenv/windows-x64': 0.10.0
+      '@ldenv/darwin-arm64': 0.10.1
+      '@ldenv/darwin-x64': 0.10.1
+      '@ldenv/linux-arm64': 0.10.1
+      '@ldenv/linux-x64': 0.10.1
+      '@ldenv/windows-x64': 0.10.1
 
   ldenv@0.3.16:
     dependencies:
