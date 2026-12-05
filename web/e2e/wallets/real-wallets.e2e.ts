@@ -185,12 +185,14 @@ describe('real wallets: MetaMask', () => {
 			const genesisBefore = await genesisHash();
 
 			// ONLY the node, same id, fresh state, behind the running purgatory,
-			// and at once: the shape that stranded MetaMask 13.50's cached nonce
-			// in the spike (F32). MetaMask 13.56 signs the new chain's nonce
-			// instead (measured, LD14), so this guards that a swap costs a
-			// MetaMask user nothing and that the stale-nonce detector, which runs
-			// on every local dev chain, raises no false alarm. Should a MetaMask
-			// release strand it again, this fails at the wait or the receipt,
+			// and at once: the shape that strands MetaMask's cached nonce (F32).
+			// MetaMask itself still strands a nonce it chooses (13.56 and 13.60,
+			// upstream MetaMask #12211); this passes because the app's sends pass
+			// their own nonce, read from the node's pending count, which MetaMask
+			// honours. So it guards that the app's own nonce keeps a swap costing
+			// a MetaMask user nothing, and that the stale-nonce detector, which
+			// runs on every local dev chain, raises no false alarm. Should the
+			// app stop passing its nonce, this fails at the wait or the receipt,
 			// and the banner is what the user sees.
 			await swapForFreshAnvil(CHAIN_ID);
 			expect(await genesisHash()).not.toBe(genesisBefore);
