@@ -265,8 +265,8 @@ importers:
         specifier: ^2.1.1
         version: 2.1.1
       delegated-identity:
-        specifier: ^0.2.0
-        version: 0.2.0
+        specifier: ^0.3.3
+        version: 0.3.3
       eip-1193:
         specifier: ^0.7.4
         version: 0.7.4
