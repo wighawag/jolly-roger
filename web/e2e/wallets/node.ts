@@ -139,10 +139,10 @@ export async function startNode(extraEnv: Record<string, string> = {}) {
 
 /**
  * Replace the running node at once with a FRESH anvil (no state) on the same
- * id and port: the quickest restart there is, a few milliseconds of outage. A
- * slow one (a hardhat node takes seconds to start) lets MetaMask notice the
- * outage and resynchronise its nonce, measured in the spike and here; a quick
- * one is the shape that strands it (F32).
+ * id and port: the quickest restart there is, a few milliseconds of outage,
+ * the shape of F32. MetaMask strands a nonce it chooses after a slow restart
+ * too (a hardhat node restarted by hand, measured 2026-11-30); the app's sends
+ * do not meet it because they pass their own nonce.
  */
 export async function swapForFreshAnvil(chainId: number) {
 	const pgid = currentNodeGroup();
