@@ -23,10 +23,13 @@ jobs:
         with:
           node-version: 24
           cache: pnpm
-      # web/test/offshoot-divergences.test.ts compares against the stem, which
-      # a single-commit checkout does not have (see the script's header).
-      - run: node scripts/fetch-stems.mjs
       - run: pnpm install --frozen-lockfile
+      # A node of the template tree (it has `.offshoot-omissions`) compares
+      # itself with its stem in web/test/offshoot-tree.test.ts, and a
+      # single-commit checkout does not have the stem. A project made with
+      # `npm create offshoot` has neither, and skips this step.
+      - if: hashFiles('.offshoot-omissions') != ''
+        run: pnpm exec offshoot tree fetch-stems
       # For a descendant's browser tests (vitest's browser mode).
       - run: pnpm --filter ./web exec playwright install --with-deps chromium
       - run: pnpm format:check
