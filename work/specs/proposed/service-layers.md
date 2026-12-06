@@ -135,6 +135,12 @@ One prerequisite for that pairing, small and upstream: webevm does not put `bloc
 
 ## Wave 2: sync
 
+> **Amended 2026-12-06 (the human's decisions in the waxdb session; a note, not a rewrite).** Three things in this section are out of date:
+>
+> - **The signature no longer comes from the delegated signer.** Since waxdb's decision 21 the owner of a record is an Ed25519 public key (`ed25519-<key>`), derived for waxdb alone, not an ethereum address, and nothing is signed over `put:${namespace}:${counter}:${data}`. `@synqable/waxdb` (its own package, 0.1.0; synqable `plans/waxdb-sync-adapter.md`) derives that key and the payload's AES key from one root, which is to be `@etherplay/connect`'s origin data secret (etherplay-connect `plans/origin-data-secret.md`, not released on this date).
+> - **The layer still stems from `with/local-signer`, for another reason**: that root comes from the sign-in signature, which `main` (`TARGET_STEP = 'WalletConnected'`) never asks for.
+> - **The shape**: the generic seam (the data secret handed to the account data, a sync adapter option) lives in `with/local-signer`; `with/sync` adds only the service (the dependency, one composition-root line, the URL setting, a local waxdb in the dev stack); `integration` takes `with/sync` as a stem. It is step TR12 of `docs/plans/template-tree-review.md`, the package-shaped pilot (D16). In the feature graph above, "synqable over secp256k1-db" reads "synqable over waxdb", and there is no `with/all`.
+
 **`with/sync`** (synqable client over **waxdb**). synqable's `SyncAdapter` is `pull(account) -> {data, counter}` and `push(account, data, counter)`, which is close to one-to-one with what the service offers. The nodejs platform is what makes the offline story real, and it is inherited from the predecessor.
 
 **The target is `waxdb`, not `secp256k1-db`.** The latter is frozen and archived: its deployment keeps running for apps that cannot be rebuilt, and no fix lands there. waxdb is a new service rather than a migration (its decision 1), so an app moving over starts from an empty record, which is only acceptable because the device is the source of truth and the server is a cache (its decision 2). Both of those are assumptions `with/sync` inherits rather than choices it gets to make, and the second is the one to check against synqable's actual behaviour before building.

@@ -41,7 +41,7 @@ If you cannot go on, ask the human with human_ask; never skip a gate. No em dash
 
 ## Steps
 
-Order: TR1, TR2, TR3, TR4, TR5, TR6, TR7, TR8, TR9, TR10, TR11. Each section names the review's recommendation numbers (R) and decisions (D).
+Order: TR1, TR2, TR3, TR4, TR5, TR6, TR7, TR8, TR9, TR10, TR11, TR12. Each section names the review's recommendation numbers (R) and decisions (D).
 
 - [x] **TR1**: the maintainer's space made readable (R5, R6, D5, D6); done 2026-12-06
 - [x] **TR2**: one `work` branch for the templates (R7, D7); done 2026-12-06
@@ -54,8 +54,9 @@ Order: TR1, TR2, TR3, TR4, TR5, TR6, TR7, TR8, TR9, TR10, TR11. Each section nam
 - [ ] **TR9**: the LAN build only where a node is built for a LAN box (R10, D10)
 - [ ] **TR10**: the dev-stack checks move into localup, localup-ethereum and ghostrun (R11, D11)
 - [ ] **TR11**: rocketh-playground joins the tree (R13, D13)
+- [ ] **TR12**: waxdb sync as a package-shaped feature: a new `with/sync`, and `integration` takes it (R16, D16). **Waiting for the human**: blocked until `@etherplay/connect` is released with the origin data secret (etherplay-connect `plans/origin-data-secret.md`, in progress 2026-12-06); the human, or a session on their word, removes this mark
 
-Not a step: the package-shaped feature pilot (R16, D16) waits until the human decides the waxdb feature; web-ai-exploration stays out.
+Not a step: web-ai-exploration stays out. The package-shaped feature pilot (R16, D16) became TR12 when the human decided the waxdb feature (2026-12-06).
 
 ### TR1: the maintainer's space made readable
 
@@ -151,6 +152,14 @@ Not a step: the package-shaped feature pilot (R16, D16) waits until the human de
 - **Do**: an `offshoot` branch with its `fanout.config.json` (stem template-svelte-shadcn, `branches: {main: {}}`, a verify; ask the human for its verify), then the levelling merge as its own cascade node, conflicts resolved by intent.
 - **Done when**: rocketh-playground is a node in `offshoot-fanout status`, level with its stem, its verify green; pushed.
 
+### TR12: waxdb sync as a package-shaped feature
+
+- **Decided (the human, 2026-12-06, in the waxdb session)**: sync is its own branch, `with/sync`, from `with/local-signer`, and `integration` takes it as a stem ("yes own branch and yes integration should get it in too"). Not on `main`: the waxdb key derives from the sign-in signature, and `main` never asks for one (`web/src/lib/core/connection/mode.ts`: `TARGET_STEP` is `'WalletConnected'` on `main`, `'SignedIn'` from `with/local-signer`). Not inside `with/local-signer` either: that branch is backend-free and sync is a service.
+- **Start here**: waxdb `origin/main` (`SPEC.md` "Keys", `DECISIONS.md` #2, #13, #21: the owner is an Ed25519 key derived for waxdb alone; deployed at `waxdb.rim.workers.dev`; `npx waxdb --port <port> --db <directory>` serves the same protocol locally). synqable `origin/main`: `plans/waxdb-sync-adapter.md` and `packages/waxdb/README.md` (`@synqable/waxdb`, 0.1.0 on 2026-12-06). etherplay-connect: `plans/origin-data-secret.md` and the release that carries it. jolly-roger `origin/with/local-signer`: `web/src/lib/account/AccountData.ts` (`createAccountData`, its `storageAdapter` parameter, the `createSyncableStore` call), `web/src/lib/context/core.ts` (where `createAccountData` is called); `origin/offshoot:fanout.config.json`; how `with/push-notifications` adds a service over `with/indexer` (`dev/ports.env`, `dev/zellij.kdl`, `web/.env`, `README.push-notifications.md`). `work/specs/proposed/service-layers.md` "Wave 2: sync", with its note of 2026-12-06.
+- **Do**: (1) `with/local-signer`, the seam only, no service and no new dependency: the account data receives connect's origin data secret as its root (never `signer.privateKey`, never a key of `keySet`), and `createAccountData` accepts a sync adapter factory; with none, behaviour is unchanged (local storage only). (2) A new branch `with/sync` from `with/local-signer` (an entry in `offshoot`'s `fanout.config.json`): the `@synqable/waxdb` dependency, the composition-root line that hands it to (1), a setting for the waxdb URL (empty means no sync), a local `waxdb` in the dev stack (its port in `dev/ports.env` and in the port slots of `docs/plans/README.md`, a pane), a `README.sync.md`, and a test in which two stores of one account converge through a local waxdb. (3) `integration` takes `with/sync` as a third stem; ONE cascade to template-commit-reveal and the games. (4) Measure the pilot, as a note and not a refactor: the entries of `with/sync`'s `.offshoot-divergences` and the files it changes outside the composition root, against `with/messaging`'s 115 entries, and whether the shape would hold for the existing service branches (D16).
+- **Decide with the human**: the namespace (waxdb's charset is lowercase with no `:`; per app and chain); whether a deployed app points at `waxdb.rim.workers.dev` by default or at nothing; what an account stored before the data secret meets (connect treats it as outdated: it signs in again); whether the games' account data (the commit-reveal submission is in it) syncs as soon as `integration` has the branch, or stays off until a game sets the URL.
+- **Done when**: with no URL set, every verify is as before; with a local waxdb, two stores of one account converge; `integration` and its descendants green; the pilot's measurement written here; pushed.
+
 ## Progress log
 
 ### 2026-12-06, the plan
@@ -173,3 +182,8 @@ Written by the review's session from `docs/analysis/template-tree-review-2026-12
 - Decisions 1 to 7 as recommended (h_t8P2R24y, "go"): the root's section level-neutral, jolly-roger's the root's bytes plus its own, template-commit-reveal's 225 lines to 70, the maintainer passages to `docs/maintaining/from-agents-md.md`, ADR citations kept with `web/README.md` naming this branch, `private` by cascade.
 - One cascade over the 38 nodes, every verify green. Two reviews, no blocker; their should-fix findings fixed and cascaded again (a false remedy in jolly-roger's new bullet, nine bare citations of descendants' own ADRs, infinite-gambit's `README.template.md`, two comments citing removed text), then a third review.
 - Pushed on the relay rule (fast-forwards). Next: TR4.
+
+### 2026-12-06, TR12 added (not a relay step's record)
+
+- Added by the waxdb session at the human's request ("can you add to jolly-roger plan in the work branch ?") after their decision: `with/sync` its own branch from `with/local-signer`, `integration` takes it. waxdb moved to Ed25519 owners (its decision 21, deployed) and `@synqable/waxdb` 0.1.0 is on npm the same day.
+- Marked waiting: nothing to derive the key from until `@etherplay/connect` releases the origin data secret.
