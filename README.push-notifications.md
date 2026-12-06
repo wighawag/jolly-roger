@@ -1,19 +1,10 @@
 # `with/push-notifications`
 
+> This page describes the `with/push-notifications` branch of [jolly-roger](https://github.com/wighawag/jolly-roger/tree/with/push-notifications), where it is kept. Read anywhere else (a branch that merges this one, a project made from it), it describes where that code came from, and the paths it names are this branch's.
+
 The node for an app that tells its users, by Web Push, of what happened on chain while they were away. The demo's "Notify me" toggle registers THIS DEVICE at push-notification-server and the account's TRIGGER ("a new greeting from anyone but me") at etherfold's trigger service; the trigger service follows an `etherfold run` of the greetings' processor, and on each match asks the push server to push to every device the account registered. A push delivered to the service worker is shown as a notification, or, when the app is open and focused, in the app's own notifications.
 
-```
-jolly-roger@main
-├─ with/local-signer
-│  └─ with/hosted-account
-├─ with/embedded-chain
-├─ with/indexer
-├─ integration                [with/local-signer, with/embedded-chain]
-├─ with/push-notifications    [with/indexer, with/local-signer]   ← here
-└─ website
-```
-
-**Why from `[with/indexer, with/local-signer]`** (the plan's F2-1, the service-layers spec's `with/notifications`): the notifier follows the processor `with/indexer` defines, and both services verify one identity, the key set `@etherplay/connect` derives for the app (`account.keySet`: an Ed25519 signing key and an X25519 encryption key, derived from the local signer's origin key) and the wallet's signature authorising it (delegated-identity 0.2). Rather than from `with/local-signer` alone (the processor the notifier runs would live nowhere the app ships it).
+**It combines `with/indexer` and `with/local-signer`** (F2-1 of the features plan and the service-layers spec's `with/notifications`, both on jolly-roger's `work` branch; [`TEMPLATE-TREE.md`](TEMPLATE-TREE.md) lists the variants): the notifier follows the processor `with/indexer` defines, and both services verify one identity, the key set `@etherplay/connect` derives for the app (`account.keySet`: an Ed25519 signing key and an X25519 encryption key, derived from the local signer's origin key) and the wallet's signature authorising it (delegated-identity 0.2). Rather than from `with/local-signer` alone (the processor the notifier runs would live nowhere the app ships it).
 
 **Why the notification is made in a service, not in the tab** (F2-2): the tab's indexer sees `MessageChanged` only while a tab is open, which is not push. The trigger service is etherfold's (ADR-0005: triggers run outside the indexer-server; ADR-0100: the reference service lives in etherfold as its own packages), the push server closes `/push` to anything but a token-holding service, and neither watches the chain itself.
 
@@ -56,5 +47,3 @@ With [localup](dev/README.md) (`pnpm localup start`, see "Ports, and several che
 The services' own logs (`named-logs`, which prints nothing without a sink) go to their pane at warn and above, through `web/notifier/log-sink.ts`: a push the browser's push service refused shows there as `[push-notification-server-api] Could not push (<status>): <body>`. `NOTIFIER_LOG_LEVEL` (`info`, `debug`, ...) shows more, `NOTIFIER_LOG` (names, `*`, `-name`) narrows which loggers print.
 
 In production each service is the operator's, configured with its own keys: push-notification-server with `PUSH_TOKENS` naming this app's origin and the trigger service's token, and a trigger service hosting this app under a name (its `apps` entry, whose `delegatedIdentityVerifier` names this app's origin and the service's own public origin). The app then sets the three `PUBLIC_*` variables, `PUBLIC_NOTIFIER` being the service's origin and the app's name (`https://triggers.example/greetings`).
-
-**Cascade ritual**: `with/indexer`, then `with/local-signer`, into this node. A conflict on `.offshoot-divergences` keeps both stems' sections and this one's; on `impersonate-addresses.json`, the superset.

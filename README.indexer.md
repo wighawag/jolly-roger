@@ -1,18 +1,10 @@
 # `with/indexer`
 
+> This page describes the `with/indexer` branch of [jolly-roger](https://github.com/wighawag/jolly-roger/tree/with/indexer), where it is kept. Read anywhere else (a branch that merges this one, a project made from it), it describes where that code came from, and the paths it names are this branch's.
+
 The node for an app whose state is also built from its events by an etherfold processor: `web/src/lib/indexer/` hosts an app's processor in a worker in the tab (`host.ts`), reads it back with GraphQL, re-reading only what moved (`follower.ts`), and publishes it as one store (`indexed.ts`); `contracts/utils/indexer.ts` runs the same processor in a Node process. The demo counts how many greetings each account has sent, an aggregate over history that no direct read gives, and shows it as a badge beside each message.
 
-```
-jolly-roger@main
-├─ with/local-signer
-│  └─ with/hosted-account
-├─ with/embedded-chain
-├─ with/indexer          ← here
-├─ integration           [with/local-signer, with/embedded-chain]
-└─ website
-```
-
-**Why from `main`**: indexing is read-only and needs no signer, so an adopter of this node carries no signing layer and no chain in the tab it did not ask for (the service-layers spec, `work/specs/proposed/service-layers.md` on `work`). It is not in `integration`, so it reaches no game by that edge: template-commit-reveal is to take it through a second root of its own, `upstream/with/indexer`, fed from this branch.
+**It grows from `main`**: indexing is read-only and needs no signer, so a project made from this branch carries no signing layer and no chain in the tab it did not ask for (the service-layers spec, `work/specs/proposed/service-layers.md` on jolly-roger's `work` branch). It is not part of `integration`; `with/push-notifications` and `with/messaging` are built on it, and a template that grows from `integration` and wants it takes this branch beside it, as template-commit-reveal's `with/indexer` does. [`TEMPLATE-TREE.md`](TEMPLATE-TREE.md) lists the variants.
 
 **It augments, it never replaces** (the spec's R6): the greetings list is still the poll of `getLastMessages` (`web/src/lib/onchain/state.ts`, untouched), and each message gains an OPTIONAL `greetingCount`, absent while the indexer has not answered, is syncing, or is unreachable, so the page renders as on `main` (R2).
 
@@ -39,5 +31,3 @@ Each file is in `.offshoot-divergences`, under `[with/indexer]`, with its reason
 4. The store, in its composition: `createIndexed({provider: connection.provider, worker: indexerWorkerFor(prefix, deployments, address), startWorker: (w) => new Worker(new URL('./indexer.worker.ts', import.meta.url), {type: 'module', name: w.name}), source, finality, follower, gate: chainFetchGate})`, read beside the app's direct read.
 
 No snapshot is published here (a demo's history is short); an app that publishes one runs `etherfold build --publish` and points the worker at the bundle.
-
-**Cascade ritual**: `main` into this node. Below jolly-roger it travels through template-commit-reveal's `upstream/with/indexer`, never through `integration`.
