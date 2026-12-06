@@ -5,7 +5,7 @@
   "type": "module",
   "license": "MIT",
   "lan": {
-    "pnpmDepsHash": "sha256-k0zssxQmsYyjhzQ5aHoF60KP5fTlKgVawh4wVzBjaJI="
+    "pnpmDepsHash": "sha256-5L79qC8IWq4zR1ZKyBL9I517+5jLhF9HAu7IkG5oTzc="
   },
   "packageManager": "pnpm@11.29.0",
   "engines": {
@@ -18,6 +18,7 @@
     "ldenv": "^0.10.1",
     "localup": "^0.1.1",
     "localup-ethereum": "^0.1.0",
+    "offshoot": "^0.4.1",
     "set-defaults": "^0.0.5",
     "syncpack": "^15.3.3",
     "zellij-launcher": "^0.0.1"

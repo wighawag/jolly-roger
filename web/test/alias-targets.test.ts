@@ -15,7 +15,7 @@ import {resolve} from 'node:path';
  * deleted, with no conflict reported.
  *
  * Nothing else catches it at the moment it is made. An import's target is not
- * an import, so `check-dangling-imports` (where a repo has it) never reads it;
+ * an import, so `offshoot tree check imports` never reads it;
  * `svelte-check` does fail, but only in whichever files import it, with a
  * "cannot find module" that points away from the line that caused it. This
  * test names the line.
