@@ -37,7 +37,7 @@ describe('offshoot tree', () => {
 					encoding: 'utf8',
 				},
 			);
-			const output = `${done.stdout}${done.stderr}`
+			const output = `${done.stdout}${done.stderr}${done.error ?? ''}`
 				.replace(/\x1b\[[0-9;]*m/g, '')
 				.trim();
 			if (done.status === 2) {

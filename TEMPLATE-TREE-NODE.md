@@ -60,7 +60,7 @@ A merge with no conflict is committed by git at once: run `pnpm install` and `pn
 
 ## What the checks say
 
-`offshoot tree check` runs them all, `offshoot tree check <name>` one; the `tree` section of `offshoot.config.json` names them, the same at every node. Each says what it compared, and exits 2, a skip, when there is nothing to compare (the root; a node whose list is still its stem's).
+`offshoot tree check` runs them all, `offshoot tree check <name>` one; the `tree` section of `offshoot.config.json` names them, the same at every node. Each says what it compared. omissions, divergences and drift exit 2, a skip, when there is nothing to compare (at the root, which has no stem; divergences also at a node whose list is still its stem's); imports reads only this node, and always runs.
 
 - **omissions**, a listed path that exists: a merge brought back a file this node omits. Delete it again (`offshoot tree apply-omissions`), or keep it and drop the line. **An absent file nobody listed**: this node deleted a file of its stem without saying why. List it with its reason, or restore it.
 - **divergences**, a modified file with no entry: this node changed a file of its stem without saying why. Either take the stem's version back, or add the file to `.offshoot-divergences` with its reason, in the same commit as the change. When any project of the template would want the change, it belongs in the template instead. **An entry whose file does not differ**: the reason outlived the difference. Remove the line.
