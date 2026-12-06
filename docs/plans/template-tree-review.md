@@ -43,7 +43,7 @@ If you cannot go on, ask the human with human_ask; never skip a gate. No em dash
 
 Order: TR1, TR2, TR3, TR4, TR5, TR6, TR7, TR8, TR9, TR10, TR11. Each section names the review's recommendation numbers (R) and decisions (D).
 
-- [ ] **TR1**: the maintainer's space made readable (R5, R6, D5, D6)
+- [x] **TR1**: the maintainer's space made readable (R5, R6, D5, D6); done 2026-12-06
 - [ ] **TR2**: one `work` branch for the templates (R7, D7)
 - [ ] **TR3**: AGENTS.md is about the template (R1, R14, D1, D14), and the template packages private (R12)
 - [ ] **TR4**: the human's entry points at the top: `TEMPLATE-TREE.md`, the root README, `dev/README.md` (R2, R3, D2, D3)
@@ -62,6 +62,14 @@ Not a step: the package-shaped feature pilot (R16, D16) waits until the human de
 - **Start here**: jolly-roger `origin/work`: `docs/plans/` (`template-tree-features.md` 914 KB, `local-dev.md` 306 KB, `delegation-multi-signer.md`, `sync-ssr-inert-context.md`), `docs/analysis/`. The review's "Lens 2" (how much a session must read) and R5, R6.
 - **Do**: (1) `docs/plans/README.md`: the map of the maintainer's space (which plan is live, which is done, where the analyses are) and the maintainer's standing policy stated ONCE (pushes, gates, worktrees, preview prefixes, the relay), which the plans then reference instead of restating. (2) Each of `template-tree-features.md` and `local-dev.md` split into a brief (where things stand, standing rules and their reusable prompt Rules, open decisions, what is next; a few hundred lines at most) and `docs/plans/archive/<plan>-log.md` holding the progress logs and "As built" sections verbatim. (3) Superseded notes edited where they stand, not answered further down (at least `local-dev.md`'s ldenv 0.8 quoting note and its "the template pins pnpm 10.28.1"). (4) Every pointer into the moved text updated, including this plan's "Standing rules" pointer to the cascade Rules. (5) Ask the human whether `~/.pi/agent/AGENTS.md`'s runner exception should name this relay's `tf-*` preview branches (D6: the policy is the maintainer's; it must not live in a repo, and it must be said once).
 - **Done when**: no live plan's mandated reading exceeds about 100 KB; nothing was lost (the archive holds every removed line, checked by a script or a diff count); the reviewer finds no dangling pointer.
+
+**As built (TR1, 2026-12-06; decisions 1 to 5 as recommended, the human's "go", h_UHIx8ZPO)**:
+
+- `docs/plans/README.md`: the map of this branch and the maintainer's policy stated once (worktrees, prefixes, gates, pushes, review, cascade rules from the features prompt's Rules and the K5/LD lessons). This plan's Standing rules and prompt now point there.
+- `template-tree-features.md` (6.6 KB) and `local-dev.md` (29 KB) are briefs keeping their names; `docs/plans/archive/<plan>-log.md` holds each whole original verbatim after a six-line header. `/tmp/tr1/check-nothing-lost.py` (the script is in the record commit's message): 0 of 1773 and 0 of 846 original lines missing.
+- Superseded notes edited in place in local-dev's "Notes for Phase 2" with "(since LDxx ...)", the loot flake marked fixed; the 7 `work/` pointers to finished steps name the archives; the review analysis notes its line references are to 54e22dc5.
+- `~/.pi/agent/AGENTS.md` gained the "maintainer relays" exception: written in its source, my-boxes `hosts/telemaque/home/.pi/agent/AGENTS.md` (the deployed file is a read-only store link); committed as my-boxes `main` 8a32f06, not pushed (the human, h_mlDm-soQ: they push and rebuild telemaque with their own e376999).
+- Left for TR3/TR7: node comments naming the features plan (`scripts/check-divergences.mjs:62` at every node, `web/src/lib/game/offline/index.ts:3` at template-commit-reveal and the games) resolve through the brief's header, but are maintainer pointers inside nodes.
 
 ### TR2: one `work` branch for the templates
 
@@ -128,3 +136,8 @@ Not a step: the package-shaped feature pilot (R16, D16) waits until the human de
 ### 2026-12-06, the plan
 
 Written by the review's session from `docs/analysis/template-tree-review-2026-12-06.md` (pushed 663717f7) after the human's answers; the relay starts at TR1.
+
+### 2026-12-06, TR1
+
+- Decisions 1 to 5 as recommended (h_UHIx8ZPO, "go"). Briefs and archives, `docs/plans/README.md`, pointers, in-place edits; one reviewer round fixed (two dropped Rules, the push grant cited, more superseded notes, whole originals in the archives).
+- jolly-roger `work` pushed on the relay rule after a clean second review. my-boxes 8a32f06 committed, not pushed (h_mlDm-soQ). Next: TR2.
