@@ -4,17 +4,7 @@ A SvelteKit template that adds the [shadcn-svelte](https://shadcn-svelte.com/) U
 
 ## Where this sits
 
-```
-template-svelte                    plain scoped CSS, no tailwind
- └─ template-svelte-tailwind       CSS replaced with tailwind
-     ├─ template-svelte-tailwind-blog
-     │   ├─ ronan-eth
-     │   └─ conquest-website-2
-     └─ template-svelte-shadcn     <- you are here: tailwind + shadcn kit
-         └─ jolly-roger            adds the onchain/web3 layer
-             ├─ conquest-v1
-             └─ template-commit-reveal
-```
+It grows from [template-svelte-tailwind](https://github.com/wighawag/template-svelte-tailwind), which grows from [template-svelte](https://github.com/wighawag/template-svelte), and templates of its own grow from it (jolly-roger, template-svelte-docs). [`TEMPLATE-TREE.md`](TEMPLATE-TREE.md) has the whole tree, what a project inherits from it, and how it takes the templates' later improvements.
 
 Each tier owns one concern. The shared core services (`route()` and its `globalQueryParams`, the notifications service, the service worker) live upstream and are identical all the way down. What changes per tier is only how they are *presented*:
 
@@ -51,9 +41,25 @@ npx shadcn-svelte@latest add <component>
 
 They land in `src/lib/shadcn/ui/` per the aliases in `components.json`, importing through `#lib` (shadcn-svelte 1.8 and later reads it from `web/package.json`'s `imports`; an older CLI does not). The CLI writes those specifiers in the `.js` form (`#lib/shadcn/utils.js`), as the rest of the tree does. It also raises the ranges of the dependencies it needs in `web/package.json` (`bits-ui`, `@lucide/svelte`): keep or revert them on purpose. A component that portals (its `*-content.svelte`) must send its portal to a declared overlay layer, as the dialog, drawer, popover, select and sheet do: `test/lib/core/ui/layers.test.ts` fails otherwise.
 
-## Developing
+## Start a project from it
 
 ```bash
-pnpm install
-pnpm -F web dev
+npm create offshoot@latest wighawag/template-svelte-shadcn my-app
 ```
+
+`npx offshoot update` merges the template's later changes into the project (see [`TEMPLATE-TREE.md`](TEMPLATE-TREE.md)).
+
+## Developing
+
+Node.js 24 or later and pnpm 11 (the exact version is `packageManager` in `package.json`; `corepack enable` provides it). [Zellij](https://zellij.dev/) is optional.
+
+```bash
+pnpm i
+pnpm start          # with Zellij: the dev server and the type checker, each in a pane
+pnpm start:pnpm     # without Zellij: the dev server only
+pnpm verify         # type check, unit tests, production build: what CI runs, with `pnpm format:check`
+```
+
+The app is at <http://localhost:5173> (vite prints the address, and takes the next free port when that one is busy).
+
+In a fresh clone, run `node scripts/fetch-stems.mjs` once before `pnpm verify`: one of its tests compares this repository with template-svelte-tailwind, and fails until it has been fetched (see [`TEMPLATE-TREE-NODE.md`](TEMPLATE-TREE-NODE.md), which also says how this repository takes an update from it).

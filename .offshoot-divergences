@@ -23,6 +23,9 @@
 # list is its own, written against this repo, and until it writes one it
 # carries this file unchanged and the check says it has none.
 
+# The repo's identity
+README.md                                              this template's README: what the shadcn tier adds, its web-config key, how to add components
+
 # The workspace
 pnpm-lock.yaml                                         the lockfile with shadcn's dependencies added (bits-ui, vaul-svelte, mode-watcher, sonner, ...)
 web/package.json                                       shadcn-svelte's dependencies: bits-ui, vaul-svelte, lucide, mode-watcher, sonner and the class helpers, and the `#ui/*` subpath import, which kit paints the building blocks of core/ui
