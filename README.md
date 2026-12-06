@@ -107,9 +107,9 @@ We recommend installing [Zellij](https://zellij.dev/) for an optimal development
 
 ### Checking, and updating from the template
 
-`pnpm verify` is what a green tree means (the type check, the web unit tests, the contracts' types and tests), and `.github/workflows/test.yml` runs it with `pnpm format:check` on every push and pull request. In a fresh clone, run `node scripts/fetch-stems.mjs` once before it: one of its tests compares this repository with the template it grows from, and fails until that has been fetched.
+`pnpm verify` is what a green tree means (the type check, the web unit tests, the contracts' types and tests), and `.github/workflows/test.yml` runs it with `pnpm format:check` on every push and pull request. In a fresh clone, run `pnpm exec offshoot tree fetch-stems` once before it: one of its tests compares this repository with the template it grows from, and fails until that has been fetched.
 
-This template is one of a tree. [`TEMPLATE-TREE.md`](TEMPLATE-TREE.md) says what a project made from it inherits and how it takes the template's later improvements (`npx offshoot update`), and [`TEMPLATE-TREE-NODE.md`](TEMPLATE-TREE-NODE.md) how a repository that shares this one's history merges from it.
+This template is one of a tree. [`TEMPLATE-TREE.md`](TEMPLATE-TREE.md) says what a project made from it inherits and how it takes the template's later improvements (`npx offshoot update`), and [`TEMPLATE-TREE-NODE.md`](https://github.com/wighawag/template-svelte/blob/main/TEMPLATE-TREE-NODE.md) how a repository that shares this one's history merges from it.
 
 ## Quick Start
 
