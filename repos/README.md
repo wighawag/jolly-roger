@@ -1,6 +1,6 @@
 # Other templates' maintainer material
 
-Since TR2 of `docs/plans/template-tree-review.md` (2026-12-06), jolly-roger `work` is the only `work` branch among the templates (decision 7 of `docs/analysis/template-tree-review-2026-12-06.md`). The templates that had one brought it here, history kept: each was merged in with a subtree-style merge, so `git log -- repos/<repo>/` shows its commits.
+Since TR2 of `docs/plans/template-tree-review.md` (2026-12-06), jolly-roger `work` is the only `work` branch among the templates (decision 7 of `docs/analysis/template-tree-review-2026-12-06.md`). The templates that had one brought it here, history kept: each was merged in with a subtree-style merge, so `git log <tip>` (the table's) shows its commits, with paths relative to its folder (a path filter `-- repos/<repo>/` finds only the merge commit).
 
 | Path | Was | Tip merged |
 |---|---|---|
