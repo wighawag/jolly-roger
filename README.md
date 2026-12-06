@@ -91,7 +91,9 @@ Start with `0001-capabilities-vs-app-context` (how things are passed down the co
 ### Prerequisites
 
 - [Node.js](https://nodejs.org/) (v24+)
-- [pnpm](https://pnpm.io/)
+- [pnpm](https://pnpm.io/) 11. The exact version is `packageManager` in `package.json`; `corepack enable` (corepack ships with Node 24) makes `pnpm` that version in this folder.
+- Optional: [Zellij](https://zellij.dev/), for `pnpm start` and the other layouts.
+- Optional: [anvil](https://getfoundry.sh) 1.10 or later, only for a local chain that survives a restart (`pnpm localup start --persistent`, see [`dev/README.md`](dev/README.md)).
 
 ### Installation
 
@@ -102,6 +104,12 @@ pnpm i
 Installing also generates `web/src/lib/deployments.ts` from the deployment records committed to this repo, so that `pnpm web:check` and the web unit tests work before you have deployed anything. A repo with no committed records gets it from a throwaway deploy instead, onto a chain that exists only for the length of the install (`contracts/scripts/deploy-ephemeral.ts`): the app type-checks against the real ABIs and deploy parameters, and its addresses are on no chain. That file is gitignored (it names a chain and its addresses, so it belongs to whoever deployed rather than to the repo), and deploying overwrites it: an export for your own chain always wins, and nothing regenerates it while it exists. See `scripts/ensure-deployments.mjs`.
 
 We recommend installing [Zellij](https://zellij.dev/) for an optimal development experience with `pnpm start`.
+
+### Checking, and updating from the template
+
+`pnpm verify` is what a green tree means (the type check, the web unit tests, the contracts' types and tests), and `.github/workflows/test.yml` runs it with `pnpm format:check` on every push and pull request. In a fresh clone, run `node scripts/fetch-stems.mjs` once before it: one of its tests compares this repository with the template it grows from, and fails until that has been fetched.
+
+This template is one of a tree. [`TEMPLATE-TREE.md`](TEMPLATE-TREE.md) says what a project made from it inherits and how it takes the template's later improvements (`npx offshoot update`), and [`TEMPLATE-TREE-NODE.md`](TEMPLATE-TREE-NODE.md) how a repository that shares this one's history merges from it.
 
 ## Quick Start
 
@@ -242,27 +250,13 @@ Runs everything locally:
 - Web development server
 - Svelte type checking
 
-The panes run their scripts with `grun` ([ghostrun](https://github.com/wighawag/ghostrun), a devDependency) instead of `pnpm`: grun sets up the script as `pnpm run` would, then becomes its command, so no pnpm process stays alive behind a pane (each `pnpm run` keeps about 145 MB, two for a root script that delegates to a package). The watchers re-run their scripts with `grun` too (a tenth of pnpm's start time), and a root script that delegates to a package is written with it (`grun --filter ./contracts node:local`): grun runs a script line as written, so a `pnpm` in it would be a real pnpm. `web/test/dev-panes.test.ts` checks that no pane, and no script a pane reaches, leaves a pnpm running. Start the layouts with `pnpm start` (or `pnpm localup start`), which puts the project's `node_modules/.bin`, and so `grun`, in the panes' PATH; a session started some other way needs ghostrun installed globally. `start` is `pnpm zellij`, so a pnpm stays in your terminal while the layout runs; with ghostrun installed globally, `grun zellij` opens the same layout without it.
+The app is at <http://localhost:5173>. [`dev/README.md`](dev/README.md) has the rest of the dev stack:
 
-### A local chain restarts empty, and browser wallets do not notice
-
-Every `pnpm start` (and every restart of the `local node` pane) is a NEW chain under the same chain id, 31337. MetaMask and Rabby cache nonces per chain id, so after a restart they sign with a nonce the new chain has not reached and the transaction never mines. The burner wallet (the default) asks the node for every nonce and is not affected.
-
-- **The default**: when a browser wallet is connected and the chain was reset since you last saw it, the app says so before you send ("This dev chain was reset"), with the remedy: in MetaMask, Settings, Advanced, "Clear activity tab data"; in another wallet, its option to reset or clear the account's pending transactions. "Got it" hides it until the next reset.
-- **A fresh chain id on every start** (opt-in): put `DEV_CHAIN_ID=fresh` in `contracts/.env.local`. Each start of the node then picks a new id in rocketh's local dev range (`31337` followed by the seconds since 2026-01-01 UTC), so the wallet meets a chain it has no history for. Everything else follows the node: the deploy (the previous records are moved to `contracts/deployments/localhost/.previous/`), the export, the app (a full reload), the faucet. The cost, per restart: the wallet asks to add the network and to connect the site again, and keeps every old network in its list. Each one is named after the project (the root `package.json`'s `name`) and its start time (`<name> (dev) 12-02 09:41`) and has its own RPC URL (`...:8545/?chainId=<id>`). Remove old ones in MetaMask from the network picker (the network's menu, "Delete"), in Rabby from its list of custom networks.
-- `DEV_CHAIN_ID` also takes `31337`, `1337` or an id in that range; anything else is refused, so a typo cannot give the dev node a real network's id. The e2e suite pins it empty (31337); `pnpm --filter ./web test:e2e:dev-chain-id` runs a smoke test on `313370000000001`.
-- **MetaMask 13.55 and later** give a site no account on a network it added while connected, so every send there was refused ("The requested method and/or account has not been authorized by the user", no prompt; [MetaMask/metamask-extension#47773](https://github.com/MetaMask/metamask-extension/issues/47773), open). A fresh chain id is such a network every time. Since `@etherplay/connect` 0.22 the app handles it: right after MetaMask adds the network, MetaMask asks you to connect the site again ("Connect this website", the app's network window says why); accept and sends work. If you refuse it, sends on that network keep failing until you disconnect the site in MetaMask (the site's menu, "Disconnect") and connect again. Once MetaMask fixes the bug, nothing more is asked.
-- **Real wallets in tests**: `pnpm --filter ./web test:e2e:wallets` drives MetaMask (headless, through [dappwright](https://github.com/TenKeyLabs/dappwright)) against a production build on `313370000000001`: connect, the add-network prompt and the first send after it, a network MetaMask already knows, a send, a node swapped under the wallet, and a persistent anvil (when anvil 1.10 or later is on your PATH). On demand and before a release, not part of `test:e2e`; see `web/TESTING.md`.
-
-### Ports, and several checkouts at once
-
-The dev stack's ports are declared once, in `dev/ports.env`: `PORT_RPC` (purgatory, 8545, the endpoint wallets, the app and deploys use), `PORT_NODE` (the node behind it, 8546), `PORT_FAUCET` (34010) and `PORT_WEB` (vite, 5173). Every package's `.env` loads that file through ldenv (`LDENV_EXTRA_FILES=../dev/ports.env,../.localup/env`), so a `.env` value writes `${PORT_RPC}` and a script `@@PORT_RPC`, never with a default of its own; `web/test/dev-ports.test.ts` checks that every port the repo uses is declared there, and that no zellij pane, script, dev `.env` or compose file writes a port of its own (a fixed port `localup` could not move; a deliberate one carries a `dev-ports: fixed <reason>` comment), and that a service's code default holding a port (`env.X ?? 'http://127.0.0.1:8545'`) is backed by an `X=` line in the `.env` ldenv loads for it. To move a port for yourself, set it in the package's `.env.local` (`contracts/.env.local` and `web/.env.local` for the stack's two packages).
-
-To run two projects, or two checkouts of one project, side by side, start the stack with [localup](https://github.com/wighawag/localup) instead (a devDependency, so `pnpm localup ...`): `pnpm localup start` gives this checkout its own block of ports, its own zellij session and a state directory, writes them to `.localup/env` (ignored by git, read by every package through the line above) and runs `pnpm start`. `pnpm stop`, `pnpm contracts:deploy` or `pnpm web:dev` typed in any terminal of that checkout then use the same ports and session; `pnpm localup status` shows them, `pnpm localup stop` stops the stack. Nothing is exported to your shell. Without localup, `.localup/env` does not exist and every port is `dev/ports.env`'s.
-
-With localup the chain is configured by `dev/localup.json`, for [localup-ethereum](https://github.com/wighawag/localup-ethereum) (also a devDependency): each start gets a new state directory (`STATE_DIR`, under `.localup/state/`) and its own chain id in the local dev range (`DEV_CHAIN_ID`, `31337` followed by the seconds since 2026), so a browser wallet never signs with a stale nonce and two checkouts are two networks, at the cost of an add-network and a connect prompt per start. The node runs through `localup-ethereum node` (`contracts`' `node:local`), which is the usual hardhat node unless localup asks for anvil. purgatory keeps its database in `STATE_DIR` (`contracts/purgatory.db` without localup) and wipes it itself when the chain changes; the faucet keeps its limits in `STATE_DIR` too (in memory without localup).
-
-`pnpm localup start --persistent` keeps the chain instead: it runs [anvil](https://getfoundry.sh) in the node pane with its state in the last persistent state directory, so a restart keeps the deployments (the deploy says `reusing`), the accounts' nonces (no stale nonce in a wallet), the faucet's limits and purgatory's history, and needs no new prompt. `pnpm stop` makes anvil save its state, and the next `pnpm localup start --persistent` (remembered, so `pnpm localup start` does) loads it. `pnpm localup reset` throws that chain away (the next start gets a new id and an empty directory), and `pnpm localup clean` deletes the state of old starts. It needs anvil 1.10 or later on your PATH (`foundryup`; nixpkgs' foundry is 1.7.1, too old, and the launcher refuses it). anvil's extra arguments are `ANVIL_ARGS` in `contracts/.env` (set to mine like the hardhat dev node does), overridable in `contracts/.env.local`. Each change of chain id moves rocketh's records of the previous chain to `contracts/deployments/localhost/.previous` and deploys again (at the same addresses, the deployments being deterministic).
+- how the panes run their scripts, and how the session stops;
+- the ports (`dev/ports.env`) and how to move one;
+- two projects, or two checkouts of one, side by side: `pnpm localup start`;
+- a chain that survives a restart: `pnpm localup start --persistent`, with anvil 1.10 or later;
+- a local chain that restarts empty while a browser wallet (MetaMask, Rabby) still signs with its old nonce, and the opt-in `DEV_CHAIN_ID=fresh`.
 
 ### `pnpm attach <network>` - Attach to Existing Deployment
 
@@ -429,7 +423,7 @@ Each package loads its own environment with [ldenv](https://github.com/wighawag/
 | `MNEMONIC_<network>`     | Mnemonic for account derivation                                                                                                                                         |
 | `MNEMONIC`               | Fallback mnemonic if network-specific not set                                                                                                                           |
 | `ETHERSCAN_API_KEY`      | API key for contract verification                                                                                                                                       |
-| `DEV_CHAIN_ID`           | The local dev node's chain id: unset (31337), `31337`, `1337`, an id in rocketh's local dev range, or `fresh` (a new one per start; see "A local chain restarts empty") |
+| `DEV_CHAIN_ID`           | The local dev node's chain id: unset (31337), `31337`, `1337`, an id in rocketh's local dev range, or `fresh` (a new one per start; see `dev/README.md`, "A local chain restarts empty") |
 
 Set `SECRET` as the value to use Hardhat's secret store:
 
