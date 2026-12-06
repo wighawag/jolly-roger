@@ -15,7 +15,7 @@ Everything else is template-svelte's, byte for byte; `.offshoot-divergences` lis
 ## Start a project from it
 
 ```bash
-npm create offshoot@latest wighawag/template-svelte-tailwind my-app
+npm create offshoot@latest wighawag/template-svelte-tailwind <your-app>
 ```
 
 `npx offshoot update` merges the template's later changes into the project (see [`TEMPLATE-TREE.md`](TEMPLATE-TREE.md)).
