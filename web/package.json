@@ -41,7 +41,7 @@
 		"delegated-identity": "^0.3.3",
 		"eip-1193": "^0.7.4",
 		"esbuild": "0.28.2",
-		"etherfold": "0.12.0",
+		"etherfold": "0.13.0",
 		"fake-indexeddb": "^6.2.8",
 		"faucet-client": "^0.1.0",
 		"ipfs-gateway-emulator": "^5.1.0",
