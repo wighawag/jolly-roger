@@ -29,6 +29,9 @@ importers:
       localup-ethereum:
         specifier: ^0.1.0
         version: 0.1.0
+      offshoot:
+        specifier: ^0.4.1
+        version: 0.4.1
       set-defaults:
         specifier: ^0.0.5
         version: 0.0.5
@@ -1983,6 +1986,10 @@ packages:
   estree-walker@3.0.3:
     resolution: {integrity: sha512-7RUKfXgSMMkzt6ZuXmqapOurLGPPfgj6l9uRZ7lRGolvk0y2yocc35LdcxKC5PQZdn2DMqioAQ2NoWcrTKmm6g==}
 
+  eta@4.6.1:
+    resolution: {integrity: sha512-odwOCWIEfyStcDCfVBp54924ZnaqXxUUHR9HV8Mt+Kir9pA+EfJ6V8alZRZlLjthQ5jz+Ibm8kscnMYp9qXpMA==}
+    engines: {node: '>=20'}
+
   ethereum-cryptography@2.2.1:
     resolution: {integrity: sha512-r/W8lkHSiTLxUxW8Rf3u4HGB0xQweG2RyETjywylKZSzLWoWAijRz8WCuOtJ6wah+avllXBqZuk29HCCvhEIRg==}
 
@@ -2089,6 +2096,10 @@ packages:
   ghostrun@0.4.0:
     resolution: {integrity: sha512-vEDy56Ob33alVTXNp8tWIrxNhtbLOd+bKdrIJZ7yYemRk+CGTmxQwi5qU4DTj0szaoFgvNzicRVozvA/ZoBYBA==}
     engines: {node: '>=18'}
+    hasBin: true
+
+  giget@3.3.1:
+    resolution: {integrity: sha512-r+mvuDjrjMpsdw46Kmeydb8bdHm7wOKw8wNBtTndkjbPjgAp5oUJUxRE76wZFknxIPokfWvep2qSXK37aXE6zg==}
     hasBin: true
 
   glob-parent@5.1.2:
@@ -2531,6 +2542,11 @@ packages:
   obug@2.1.4:
     resolution: {integrity: sha512-4a+OsYv9UktOJKE+l1A4OufDgdRF9PifWj+tJnHURo/P+WOxpG4GzUFL9qCalmWauao6ogiG+QvnCovwPoyAWA==}
     engines: {node: '>=12.20.0'}
+
+  offshoot@0.4.1:
+    resolution: {integrity: sha512-rMBCDK82K0dCBYzv09I1kPfHsaG0e6WW5/d4PGeIT39WZy6BIex+rLbgYvOctGQMUD2+hG4FtfgbJRFIif1q5g==}
+    engines: {node: '>=20'}
+    hasBin: true
 
   ox@0.14.34:
     resolution: {integrity: sha512-12seOIk7dv8eAoGQhcWaeKZxNz304IVcDvb9U5Y7JZAEVe21Nm1YMxLjhWah+su5BD4Omx4Zz0z5x3ij9M4GYQ==}
@@ -4910,6 +4926,8 @@ snapshots:
     dependencies:
       '@types/estree': 1.0.9
 
+  eta@4.6.1: {}
+
   ethereum-cryptography@2.2.1:
     dependencies:
       '@noble/curves': 1.4.2
@@ -5043,6 +5061,8 @@ snapshots:
       '@ghostrun/linux-arm64': 0.4.0
       '@ghostrun/linux-x64': 0.4.0
       '@ghostrun/windows-x64': 0.4.0
+
+  giget@3.3.1: {}
 
   glob-parent@5.1.2:
     dependencies:
@@ -5438,6 +5458,15 @@ snapshots:
       radiate: 0.3.2
 
   obug@2.1.4: {}
+
+  offshoot@0.4.1:
+    dependencies:
+      change-case: 5.4.4
+      eta: 4.6.1
+      giget: 3.3.1
+      jiti: 2.7.0
+      picomatch: 4.0.5
+      prompts: 2.4.2
 
   ox@0.14.34(typescript@6.0.3)(zod@3.25.76):
     dependencies:
