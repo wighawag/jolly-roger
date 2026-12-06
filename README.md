@@ -219,6 +219,10 @@ pnpm web:build
 pnpm web:serve
 ```
 
+#### Real Wallets in Tests
+
+`pnpm --filter ./web test:e2e:wallets` drives MetaMask (headless, through [dappwright](https://github.com/TenKeyLabs/dappwright)) against a production build on `313370000000001`: connect, the add-network prompt and the first send after it, a network MetaMask already knows, a send, a node swapped under the wallet, and a persistent anvil (when anvil 1.10 or later is on your PATH). On demand and before a release, not part of `test:e2e`; see `web/TESTING.md`.
+
 ### Full Stack Commands
 
 #### Build Everything
