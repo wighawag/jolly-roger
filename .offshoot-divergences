@@ -23,6 +23,9 @@
 # its own, written against this repo, and until it writes one it carries this
 # file unchanged and the check says it has none.
 
+# The repo's identity
+README.md                                              this template's README: what it adds to template-svelte, how to run it
+
 # The workspace
 pnpm-lock.yaml                                         the lockfile with Tailwind and its plugins added
 web/package.json                                       Tailwind, its forms and typography plugins and prettier's Tailwind plugin
