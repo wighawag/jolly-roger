@@ -318,7 +318,7 @@ Networks are configured in [`contracts/hardhat.config.ts`](contracts/hardhat.con
 
 ### Web Configuration
 
-Configure the web app in [`web/src/web-config.json`](web/src/web-config.json). This is the single place to rebrand: `name` drives the landing page hero, the document `<title>`, the social/meta tags, and the PWA manifest, and `pnpm generate-pwa-icons` regenerates the icons from `icon`.
+Configure the web app in [`web/src/web-config.json`](web/src/web-config.json). This is the single place to rebrand: `name` drives the landing page hero, the document `<title>`, the social/meta tags, and the PWA manifest, and `pnpm --filter ./web generate-pwa-icons` regenerates the icons from `icon`.
 
 ```json
 {
