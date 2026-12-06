@@ -43,7 +43,6 @@ web/package.json                                       the web app's dependencie
 web/.env                                               the chain's public variables: the node URL, the URL handed to wallets, ENS, the explorer's block index
 web/.gitignore                                         the generated deployments module, yalc, and the e2e outputs as this app's playwright writes them
 web/.prettierignore                                    the vendored shadcn components are not reformatted
-web/README.md                                          the web app's README: the wallet-connected app, what already exists, how to switch the logs on
 web/vite.config.ts                                     the two vitest projects (server and browser) run one after the other, workers capped, the dev host
 web/playwright.config.ts                               the e2e runs a local chain, deploys the contracts and drives a wallet, so its config starts them
 web/src/web-config.json                                the brand: Jolly Roger's name, description, URLs and identity links
