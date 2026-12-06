@@ -40,6 +40,6 @@ pnpm build          # the static site, in web/build
 pnpm serve          # serves web/build on port 8080 as an IPFS gateway would
 ```
 
-In a fresh clone, run `node scripts/fetch-stems.mjs` once before `pnpm verify`: one of its tests compares this repository with template-svelte, and fails until it has been fetched (see [`TEMPLATE-TREE-NODE.md`](TEMPLATE-TREE-NODE.md), which also says how this repository takes an update from template-svelte).
+In a fresh clone, run `pnpm exec offshoot tree fetch-stems` once before `pnpm verify`: one of its tests compares this repository with template-svelte, and fails until it has been fetched (see [`TEMPLATE-TREE-NODE.md`](https://github.com/wighawag/template-svelte/blob/main/TEMPLATE-TREE-NODE.md), which also says how this repository takes an update from template-svelte).
 
 `AGENTS.md` states the code conventions and the tests that hold them.
