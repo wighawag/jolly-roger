@@ -7,7 +7,7 @@ It is the root of a tree of templates: the others add Tailwind, a blog, a UI kit
 ## Start a project from it
 
 ```bash
-npm create offshoot@latest wighawag/template-svelte my-app
+npm create offshoot@latest wighawag/template-svelte <your-app>
 ```
 
 That gives you a repository of your own, with the template's name replaced by yours. `npx offshoot update` merges the template's later changes into it (see [`TEMPLATE-TREE.md`](TEMPLATE-TREE.md)).
