@@ -4,10 +4,11 @@ Optional, independently-constructable enhancements provided at the app root and
 consumed by descendant components. For _why_ this is a separate system from the
 app context, see ADR-0001 (`work` branch).
 
-The ADRs live on the `work` orphan branch rather than here, so
-`git show work:docs/adr/0001-capabilities-vs-app-context.md` is how to read one.
-That is the only place this repository explains the arrangement; everywhere else
-just cites the ADR by number.
+The ADRs live on jolly-roger's `work` branch rather than here, in whichever
+repository this file is read
+(<https://github.com/wighawag/jolly-roger/tree/work/docs/adr>,
+`0001-capabilities-vs-app-context.md` for this one). `web/README.md` says more;
+everywhere else just cites the ADR by number.
 
 ## Use one
 
