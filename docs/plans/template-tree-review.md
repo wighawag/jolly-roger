@@ -1,0 +1,131 @@
+# Plan: the template tree review, carried out
+
+Written 2026-12-06 from `docs/analysis/template-tree-review-2026-12-06.md` on this branch (the review, its 16 recommendations, and the human's decisions of the same day, which override the recommendations where they differ). This plan turns the decided recommendations into steps, one step per relay session, as `docs/plans/local-dev.md`'s relay did. Keep this file SHORT: it is read in full by every session. A step's "As built" is at most ten lines, a Progress log entry at most five; anything longer goes to `docs/plans/archive/template-tree-review-log.md`.
+
+## The two audiences (read this first)
+
+The review's decisions rest on one distinction, and every step must keep it:
+
+- The **template user** starts a project from a node (`npm create offshoot`, or a clone of a leaf). A node branch carries only what that user needs: code, the code conventions and the checks that enforce them, how to run, test and update. Never the maintainer's methods: no push or commit policy, no relay, no `work` branch rule, no worktree convention, no cascade procedure (decisions 6 and 14).
+- The **maintainer** runs the tree. Maintainer material lives on **jolly-roger `work`** (this branch) and in `~/.agents/skills/reconcile-template-tree`, and nowhere else (decision 7). jolly-roger is not the root, but it is the repo the tree is built toward.
+
+A step that is about to write maintainer material into a node branch is doing it wrong: put it here, under `docs/`, and point at it.
+
+## Standing rules
+
+- **Scope**: the 24 repos and 40 nodes of the review (`origin/offshoot:fanout.config.json` in each repo is the topology). voxlings is excluded; web-ai-exploration stays out (decision 13).
+- **One cascade at a time.** A step that cascades follows `~/.agents/skills/reconcile-template-tree/SKILL.md` and the Rules of `docs/plans/template-tree-features.md` "The prompt for a step" (its lines 13 to 46 today; TR1 may move them, and then updates this pointer): preview branches `tf-<step id>/<branch>` in `~/dev/worktrees/<repo>/tf-<step id>/<branch>`, `OFFSHOOT_STEM_REFS` for a node's verify on preview heads, `pnpmDepsHash` recomputed per node with a `flake.nix` (`nix build --no-link git+file://<worktree>#lan.pnpmDeps`, never `path:`) until TR9 removes it from the templates, port slot 0 and its `E2E_*` ports (8545 and 8546 belong to another project), at most three suites at once, every process stopped by its process group.
+- **Preview prefixes** `tf-TR<n>` are reserved for this plan.
+- **Remove what you create.** Each step removes its own preview worktrees and merged preview branches when its pushes are done (the review's housekeeping found 218 left over from earlier plans).
+- **Human gates**, always asked by the step's own session with `human_ask` (only an answer of origin `human` counts): a publish, a repo creation, a license, a deletion (branch, tag, file the human might want), a force or reset, a pull request merge, npm trusted-publisher settings, any decision this plan marks open or that the step finds open. Bring decisions as numbered recommendations (what you recommend, the alternative you rejected).
+- **Pushes**: the relay rule of `docs/plans/local-dev.md` "The relay" applies (the human, 2026-12-06: "spawn a new session and you can use a ralph loop once the plan is designed for it"): push WITHOUT asking only when the reviewer's verdict is clean, the step's Done when fully holds, every decision was settled by this plan or by the human, and every push is a fast-forward or a new branch; otherwise ask with `human_ask`, giving exact refs old..new.
+- **Review**: a read-only reviewer subagent before each push and before spawning the next step. Its task states its rules: no writes, no git mutation, `timeout 30` on every command, capped output, never grep `node_modules`, `dist`, `.git` or bundles.
+- **Re-derive**: every number here was measured on 2026-12-06. Re-measure against today's `origin` heads; if a premise no longer holds, say so and adapt the step, or ask.
+- No em dashes; no hard-wrapped Markdown prose (`~/.pi/agent/AGENTS.md`).
+
+## The prompt for a step
+
+Each session spawns its successor with `session_spawn(folder: /home/wighawag/dev/github/wighawag/jolly-roger, role: relay/template-tree-review/<next step id in lower case>, prompt: <this block, verbatim>)`.
+
+```
+You are a session of the template-tree-review relay. Fetch (`git -C ~/dev/github/wighawag/jolly-roger fetch origin --prune`) and read jolly-roger origin/work docs/plans/template-tree-review.md in full (it is short). Take the next step: the first whose box is unticked and not marked waiting for the human. Call session_register with role relay/template-tree-review/<that step id, lower case>. Then read what the step's "Start here" names, the review's sections it cites (origin/work docs/analysis/template-tree-review-2026-12-06.md: the recommendation and its Decision), ~/.pi/agent/AGENTS.md, and the AGENTS.md of each repo you will touch; for a cascade, also /home/wighawag/.agents/skills/reconcile-template-tree/SKILL.md and the Rules this plan's "Standing rules" point at. Do not read the other plans in full.
+
+Do that ONE step, following this plan's "Standing rules":
+1. Re-derive against today's origin heads (fetch every repo you touch). Write the step's missing details into its section if needed. Bring every open or non-obvious decision to the human yourself with human_ask as numbered recommendations; build after the answer.
+2. Build test-first where there is behaviour; cascade as the Standing rules say.
+3. A read-only reviewer subagent before each push and before spawning the next step; fix its findings.
+4. Push under the Standing rules' push rule; ask for every human gate.
+5. Record the step on a branch tf-<step id>/work of jolly-roger from the fresh origin/work: tick its box, write its "As built" (ten lines at most), a Progress log entry (five lines at most), fix any later step this one changed; stage, commit, rebase on origin/work, push under the same rule.
+6. If a next step remains, spawn its session with the prompt in "The prompt for a step" of origin/work docs/plans/template-tree-review.md (verbatim, the plan's copy), then end your turn. If none remains, notify the human with assistant_notify that the plan is done.
+If you cannot go on, ask the human with human_ask; never skip a gate. No em dashes; no hard-wrapped Markdown prose.
+```
+
+## Steps
+
+Order: TR1, TR2, TR3, TR4, TR5, TR6, TR7, TR8, TR9, TR10, TR11. Each section names the review's recommendation numbers (R) and decisions (D).
+
+- [ ] **TR1**: the maintainer's space made readable (R5, R6, D5, D6)
+- [ ] **TR2**: one `work` branch for the templates (R7, D7)
+- [ ] **TR3**: AGENTS.md is about the template (R1, R14, D1, D14), and the template packages private (R12)
+- [ ] **TR4**: the human's entry points at the top: `TEMPLATE-TREE.md`, the root README, `dev/README.md` (R2, R3, D2, D3)
+- [ ] **TR5**: the leaves' READMEs and the branch READMEs (R4, D4)
+- [ ] **TR6**: faucet, push-notification-server and as-soon released from CI with OIDC (R12, D12)
+- [ ] **TR7**: the offshoot checks become `offshoot` bins, configured in `offshoot.config.json` (R8, R9, D8, D9)
+- [ ] **TR8**: the tree takes TR7, and a scaffolded project inherits none of the tree's machinery (R8, R9, R14, D8, D9)
+- [ ] **TR9**: the LAN build only where a node is built for a LAN box (R10, D10)
+- [ ] **TR10**: the dev-stack checks move into localup, localup-ethereum and ghostrun (R11, D11)
+- [ ] **TR11**: rocketh-playground joins the tree (R13, D13)
+
+Not a step: the package-shaped feature pilot (R16, D16) waits until the human decides the waxdb feature; web-ai-exploration stays out.
+
+### TR1: the maintainer's space made readable
+
+- **Start here**: jolly-roger `origin/work`: `docs/plans/` (`template-tree-features.md` 914 KB, `local-dev.md` 306 KB, `delegation-multi-signer.md`, `sync-ssr-inert-context.md`), `docs/analysis/`. The review's "Lens 2" (how much a session must read) and R5, R6.
+- **Do**: (1) `docs/plans/README.md`: the map of the maintainer's space (which plan is live, which is done, where the analyses are) and the maintainer's standing policy stated ONCE (pushes, gates, worktrees, preview prefixes, the relay), which the plans then reference instead of restating. (2) Each of `template-tree-features.md` and `local-dev.md` split into a brief (where things stand, standing rules and their reusable prompt Rules, open decisions, what is next; a few hundred lines at most) and `docs/plans/archive/<plan>-log.md` holding the progress logs and "As built" sections verbatim. (3) Superseded notes edited where they stand, not answered further down (at least `local-dev.md`'s ldenv 0.8 quoting note and its "the template pins pnpm 10.28.1"). (4) Every pointer into the moved text updated, including this plan's "Standing rules" pointer to the cascade Rules. (5) Ask the human whether `~/.pi/agent/AGENTS.md`'s runner exception should name this relay's `tf-*` preview branches (D6: the policy is the maintainer's; it must not live in a repo, and it must be said once).
+- **Done when**: no live plan's mandated reading exceeds about 100 KB; nothing was lost (the archive holds every removed line, checked by a script or a diff count); the reviewer finds no dangling pointer.
+
+### TR2: one `work` branch for the templates
+
+- **Start here**: `origin/work` of template-commit-reveal (122 files, 158 commits), template-zk-game (10, 9), reveal-or-die (17, 21), duel-in-the-dark (4, 9); jolly-roger `origin/work`; the dorfl `work/protocol/` as installed in push-notification-server `origin/main` and rocketh `origin/main`; arts and palestine `origin/main` (`work/`, `.changeset/`, tree fb9f7a2a identical).
+- **Do**: (1) Bring each template's `work` content to jolly-roger `work` under `repos/<repo>/` (keep history with a subtree-style merge, or copy with a pointer commit: ask), and fix every pointer to it in the moved text. (2) Add `work/protocol/` to jolly-roger `work` so the review, capture-signal and surface-questions skills resolve there; reconcile it with the layout already on this branch (`work/notes`, `work/specs`, `work/tasks`). (3) Retire the four templates' `origin/work` branches (deletion: the human's go, per branch) once their content and pointers are in. reveal-or-die and duel-in-the-dark move too: D7 allows a `work` BRANCH only at jolly-roger; what a leaf may keep is a `work/` folder on its `main`. (4) palestine drops arts' `work/` and `.changeset/` copies (deletion: the human's go), and arts' children list `work/` and `.changeset/` in `.offshoot-omissions`. (5) Leaves keep their `work/` on `main` (D7).
+- **Done when**: no template keeps a `work` branch; every moved file is reachable from jolly-roger `work`; the protocol skills find `work/protocol/WORK-CONTRACT.md` on jolly-roger `work`; palestine's verify green.
+
+### TR3: AGENTS.md is about the template
+
+- **Start here**: template-svelte `origin/main:AGENTS.md` (29 lines; `:19`, `:29`), jolly-roger `origin/main:AGENTS.md` (44 lines; its "INHERITED" section, `:43-44` LAN), template-commit-reveal `origin/main:AGENTS.md` (225 lines; `:199-215`, `:225`), stratagems `origin/main:AGENTS.md` (its correcting header), conquest-demo `origin/main:AGENTS.md`; the review's Lens 2.
+- **Do**: (1) template-svelte: `:29` level-neutral (template-svelte is the root; a change belongs at the highest repo where a sibling would want it), `:19` fixed; nothing about the maintainer's procedure. No CLAUDE.md (D1). (2) jolly-roger: name `web/test/svelte-conventions-boundary.test.ts`; keep the inherited section actually inherited; leave the LAN paragraph for TR9. (3) template-commit-reveal: `:199-215` (the `work` branch, `../<repo>-work`) and `:225` (where pnpm lives on this host) out; the prose unwrapped and the spaced hyphens rephrased; stratagems' correcting header then goes. (4) Every maintainer-only passage found in a node's AGENTS.md moves to jolly-roger `work` (`docs/maintaining/`), with no pointer left in the node (D14). (5) `"private": true` on `contracts/package.json` at jolly-roger and template-commit-reveal and on stratagems' `common` and `indexer` (R12). (6) Cascade from template-svelte, then jolly-roger, then template-commit-reveal, each node's `.offshoot-divergences` updated where its AGENTS.md was a recorded divergence.
+- **Done when**: no node's AGENTS.md states a false fact about its level (grep "root of a template tree" and "every repo in this tree"), none carries maintainer procedure, every touched node's verify green, pushed.
+
+### TR4: the human's entry points at the top
+
+- **Start here**: template-svelte `origin/main` (no root README; `web/README.md` is the stock `sv` one, blob b5b29507, in five repos); jolly-roger `origin/main:README.md` ("Ports, and several checkouts at once" `:255`, the localup and stale-nonce sections), `dev/ports.env:7`, `contracts/.env:19-25`, `contracts/README.md`; offshoot `origin/main:README.md` (how a scaffolded project updates).
+- **Do**: (1) template-svelte: `TEMPLATE-TREE.md` for the template user (what the project inherits; updating with `npx offshoot update`; for a repo that is itself a node, the stem recipe: `git remote add stem`, `node scripts/fetch-stems.mjs`, the stem branch from `origin/offshoot:fanout.config.json`, `git merge`, `scripts/apply-omissions.sh`, `pnpm verify`) and a glossary (node, stem, `stemBranch`, cascade, omission, divergence, `core` and `kit`). Maintainer procedure stays out (D2, D14). (2) template-svelte: a real root README replacing the `sv` one (pnpm 11 through corepack, `pnpm start`, `start:pnpm`, `pnpm verify`, the URL). (3) jolly-roger: `dev/README.md` with the ports, localup, persistent anvil (1.10 or later) and stale-nonce text, `dev/ports.env` and `contracts/.env` pointing at it; `contracts/README.md` rewritten against the real scripts or removed. (4) Cascade; a node that rewrote its README keeps it (a divergence), but gains the pointers.
+- **Done when**: from any node, a human finds how to run and how to update without leaving the repo; every script a README names exists (checked by a script over the touched READMEs); verify green; pushed.
+
+### TR5: the leaves' READMEs and the branch READMEs
+
+- **Start here**: reveal-or-die `origin/main:README.md` (`onchain:*` at `:99,110,179,183,184`, `/onchain/evm` at `:28,156,240`, "Use as GitHub Template" `:68-78`), bomber-world `origin/main:README.md:48,59`; the branch READMEs `README.all.md`, `README.pixi-js.md`, `README.nft-identity.md` (template-commit-reveal) and `README.embedded-chain.md`, `README.integration.md` (jolly-roger) as they appear in the games.
+- **Do**: (1) reveal-or-die and bomber-world READMEs fixed (real scripts, real paths, how to start from it with `npm create offshoot` instead of GitHub's template button, the URL, pointers to `TEMPLATE-TREE.md` and `dev/README.md`). (2) The branch READMEs: each says which repo and branch it describes, at its home; ask the human whether the games also omit them (`.offshoot-omissions`). (3) Cascade from the homes.
+- **Done when**: every script and path the touched READMEs name exists; verify green; pushed.
+
+### TR6: faucet, push-notification-server and as-soon released from CI with OIDC
+
+- **Start here**: localup `origin/main:.github/workflows/release.yml` (the model: changesets action, npm trusted publishing, "NO NPM_TOKEN secret"); faucet `origin/main` (root `release` script, `prepublishOnly` guard fc74ba4), push-notification-server `origin/main` (its own `work/protocol`), as-soon `origin/main` (no workflow, no `.changeset`, no tag). Each repo's own AGENTS.md and protocol where it has one.
+- **Do**: in each repo, a `release.yml` on the model (build in CI before publish), `.changeset/` where missing, the hand `release` script retired, as-soon's published versions tagged where the npm `gitHead` names a commit. The trusted publisher on npmjs per package is the human's (ask, with the exact package names and workflow file).
+- **Done when**: each repo's next release goes through the workflow (a changeset merged, the release PR opened by the action; publishing itself is the human's go); nothing published by hand.
+
+### TR7: the offshoot checks become `offshoot` bins
+
+- **Start here**: template-svelte `origin/main:scripts/` (`check-divergences.mjs` 452 lines, `check-omissions.mjs`, `check-stem-drift.mjs`, `fetch-stems.mjs`, `apply-omissions.sh`) and their tests in `web/test/`; template-commit-reveal `origin/main:scripts/dangling-imports.mjs` and `check-dangling-imports.mjs`; offshoot `origin/main` (packages `offshoot`, `offshoot-fanout`; its config loader and `exclude`, `eject`; changesets CI); the review's Lens 3 "Divergence tracking" and D8, D9.
+- **Do**: (1) A short spec in offshoot (`work/` there, or its own convention), with the decisions brought to the human: the bin names (`offshoot check divergences|omissions|drift|imports`, `offshoot fetch-stems`, `offshoot apply-omissions`), the tree section of `offshoot.config.json` (which checks a node runs, their inputs; identical at every node), the exit codes (fail when a tree node cannot read its stem; nothing to run where there is no tree section, which is what a scaffolded project has). (2) Build it test-first, porting the scripts' behaviour and their tests. (3) Pull request (merge: the human), release through the changesets workflow (publish: the human).
+- **Done when**: the released `offshoot` runs each check with the same verdicts as the scripts on three real nodes (template-svelte-tailwind, jolly-roger `with/messaging`, stratagems), measured; released.
+
+### TR8: the tree takes TR7
+
+- **Start here**: TR7's release; template-svelte `origin/main` (`package.json`, `pnpm-workspace.yaml` `minimumReleaseAgeExclude`, `.github/workflows/test.yml`); offshoot's `exclude` and `eject` docs.
+- **Do**: (1) template-svelte: `offshoot` as a root devDependency, the six tests reduced to thin calls, the scripts removed, an `offshoot.config.json` with the tree section and an `exclude` of the tree's maintenance files (the two list files, the tree CI, maintainer-only docs), the `offshoot` devDependency and its scripts in `eject`. Decide with the human what CI a scaffolded project gets (none, or a plain verify-only workflow). (2) template-commit-reveal drops its `dangling-imports` copy and `apply-omissions.sh`'s fork. (3) Cascade to every node. (4) Measure the template user's path: `npm create offshoot` from jolly-roger and from template-svelte into `/tmp`, then `pnpm install` and `pnpm verify` there: green, with no tree file present.
+- **Done when**: no node carries the scripts; each verify green with the same divergence verdicts as before; the scaffolded projects' verify green; pushed.
+
+### TR9: the LAN build only where a node is built for a LAN box
+
+- **Start here**: ethereum-lan-node `origin/main:nix/rocketh-game/default.nix:129-133,199` (reads `lan.pnpmDepsHash` from `package.json`); the flake and `"lan"` field at jolly-roger and below; D10: the LAN nodes are bomber-world, stratagems, infinite-gambit, duel-in-the-dark and conquest-demo (conquest-demo's flake is independent of `mkRockethGame` and stays as it is).
+- **Do**: (1) ethereum-lan-node: `mkRockethGame` reads the hash from a one-line file (name decided with the human, for example `nix/pnpm-deps.hash`), keeping the other `"lan"` fields; its README takes the LAN text the templates carried. (2) jolly-roger (9 branches), template-commit-reveal (9), template-zk-game, reveal-or-die, bleeps and mandalas drop `flake.nix`, `flake.lock`, the `"lan"` field and the LAN text in README and AGENTS.md, keeping the two code hooks (`SOLC_PATH`, `withGuardRecording`) with a comment naming ethereum-lan-node. (3) bomber-world, stratagems, infinite-gambit and duel-in-the-dark carry the flake as their own (listed in `.offshoot-divergences` or as additions), with the hash file computed. (4) A check where nix is available (ask where it runs: a CI job on the four leaves, or their verify).
+- **Done when**: `nix build git+file://...#lan` builds on each of the four leaves; no template node has a flake or a hash; a lockfile change at a template no longer needs a hash commit there (measured on one cascade); pushed.
+
+### TR10: the dev-stack checks move into the packages they check
+
+- **Start here**: jolly-roger `origin/main`: `scripts/check-dev-ports.mjs` (617 lines), `dev/session.mjs`, `scripts/ensure-deployments.mjs`, `scripts/e2e-link-built.mjs` and the ten tests (2,795 lines, byte-identical at 26 nodes); template-svelte `scripts/check-dev-panes.mjs` and `web/test/dev-panes.test.ts` (630 lines, 38 nodes; its `contracts` fixture at `:31-57`); localup, localup-ethereum, ghostrun `origin/main`.
+- **Do**: decide with the human what goes where (recommendation: the port and session checks into localup or localup-ethereum as a `check` verb, the pane check into ghostrun), each package's release through its own CI, then the tree's scripts replaced by calls, the Ethereum fixtures leaving template-svelte. Split into TR10a, TR10b if the packages ship separately.
+- **Done when**: the tree carries the data (`dev/ports.env`, `dev/localup.json`, the layouts) and thin tests only; same verdicts on every node; pushed and released.
+
+### TR11: rocketh-playground joins the tree
+
+- **Start here**: rocketh-playground `origin/main` (no `offshoot` branch; 132 commits behind template-svelte-shadcn `main` on 2026-12-06; its own `work/` on `main`, which it keeps as a leaf).
+- **Do**: an `offshoot` branch with its `fanout.config.json` (stem template-svelte-shadcn, `branches: {main: {}}`, a verify; ask the human for its verify), then the levelling merge as its own cascade node, conflicts resolved by intent.
+- **Done when**: rocketh-playground is a node in `offshoot-fanout status`, level with its stem, its verify green; pushed.
+
+## Progress log
+
+### 2026-12-06, the plan
+
+Written by the review's session from `docs/analysis/template-tree-review-2026-12-06.md` (pushed 663717f7) after the human's answers; the relay starts at TR1.
