@@ -62,4 +62,4 @@ pnpm verify         # type check, unit tests, production build: what CI runs, wi
 
 The app is at <http://localhost:5173> (vite prints the address, and takes the next free port when that one is busy).
 
-In a fresh clone, run `pnpm exec offshoot tree fetch-stems` once before `pnpm verify`: one of its tests compares this repository with template-svelte-tailwind, and fails until it has been fetched (see [`TEMPLATE-TREE-NODE.md`](https://github.com/wighawag/template-svelte/blob/main/TEMPLATE-TREE-NODE.md), which also says how this repository takes an update from it).
+In a fresh clone, run `pnpm exec offshoot tree fetch-stems` once before `pnpm verify`: one of its tests compares this repository with template-svelte-tailwind, and fails until it has been fetched (see [`TEMPLATE-TREE-NODE.md`](https://github.com/wighawag/template-svelte/blob/main/TEMPLATE-TREE-NODE.md), which also says how this repository takes an update from it). A project made with `npm create offshoot` has no such comparison.
