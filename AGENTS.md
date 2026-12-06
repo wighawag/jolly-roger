@@ -31,7 +31,7 @@ The second of these (no `.svelte.ts` file, no rune outside a `.svelte` component
 ## Ethereum
 
 - **Onchain logic is logic.** Blockchain calls, transaction building and balance checks are among what "Svelte conventions" above keeps out of `.svelte` files: they live in plain `.ts` modules and reach components as stores (see the existing stores under `web/src/lib/**` and `web/src/routes/**/lib/stores/`).
-- **`web/src/lib/deployments.ts` is generated and gitignored.** The root `prepare` script (`scripts/ensure-deployments.mjs`) writes it on install, and never overwrites one that exists. A `check` or test failure that names it, or contract types that look stale, means delete it and run `node scripts/ensure-deployments.mjs` before suspecting shared code.
+- **`web/src/lib/deployments.ts` is generated and gitignored.** The root `prepare` script writes it on `pnpm i` when it is missing, and never overwrites one that exists (`scripts/ensure-deployments.mjs` says from what). A `check` or test failure that names it means it is missing: run `pnpm i` again before suspecting shared code.
 
 ## Contracts
 
