@@ -11,6 +11,7 @@
   "devDependencies": {
     "ghostrun": "^0.4.0",
     "ldenv": "^0.10.1",
+    "offshoot": "^0.4.1",
     "set-defaults": "^0.0.5",
     "syncpack": "^15.3.3",
     "zellij-launcher": "^0.0.1"
