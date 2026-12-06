@@ -3,7 +3,7 @@ title: The app sends its writes with exactly the estimated gas, so two players w
 type: task
 status: backlog
 created: 2026-12-05
-from: reveal-or-die's loot e2e flake (reveal-or-die `work`: `the-loot-e2e-is-flaky`), the third cause found while fixing it; recorded as its own task by the human's choice of 2026-12-05 ("Record as its own task, keep this test-only")
+from: reveal-or-die's loot e2e flake (reveal-or-die's `work` branch, now `repos/reveal-or-die/work/tasks/done/the-loot-e2e-is-flaky.md` on this branch), the third cause found while fixing it; recorded as its own task by the human's choice of 2026-12-05 ("Record as its own task, keep this test-only")
 home: jolly-roger (where the app's wallet client is built); every descendant takes it by cascade
 ---
 

@@ -1,5 +1,7 @@
 # The template tree, measured on 2026-11-16
 
+Note added by TR2 (2026-12-06): the `work` branches of template-commit-reveal, template-zk-game and reveal-or-die are now on jolly-roger `work` under `repos/<repo>/`, and duel-in-the-dark's on its own `main` under `work/` (see `repos/README.md`); a reference below to `<repo>@work:<path>` or `<repo>` `origin/work` is to that place.
+
 A read-only analysis of every node of wighawag's template tree, the stray branches around them, and the four libraries the next features build on (etherfold, fuzd, missiv, push-notification-server). It is the measurement behind `docs/plans/template-tree-features.md` on this branch. Nothing was changed in any repo while it was taken: every repo was fetched (`git fetch --all --prune`), `origin/<branch>` refs were analysed, each node's verify ran in a detached worktree under `~/dev/worktrees/<repo>/analysis/<branch>` that was removed afterwards, and no e2e suite ran.
 
 How the numbers were taken: one read-only subagent per repo (or pair of small repos), with a session-wide slot script allowing three verifies at once. Their full notes were working files, not kept; every figure that matters is in this file. Where a figure is a measurement it says so; where it is a judgement it says that too.

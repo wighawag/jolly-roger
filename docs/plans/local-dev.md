@@ -44,7 +44,7 @@ All done (each line: the step id and its subject; its section and "As built" in 
 
 ## Left open, and what became of it
 
-### The loot flake (recorded, not fixed then; fixed 2026-12-05 at reveal-or-die, its task `work/tasks/done/the-loot-e2e-is-flaky.md` on reveal-or-die `origin/work`)
+### The loot flake (recorded, not fixed then; fixed 2026-12-05 at reveal-or-die, its task on this branch at `repos/reveal-or-die/work/tasks/done/the-loot-e2e-is-flaky.md`)
 
 The human asked to record it: reveal-or-die's `web/e2e/tests/loot.e2e.ts` "A body is collected" fails 40 to 60% under `--repeat-each 10` (origin/main 0b951328: 6 of 10; K5e's preview: 4 of 10; NothingToReveal or InRevealPhase), before and after K5; bomber-world inherits it. A backlog task goes to reveal-or-die's `work/` (its home) through a worker and the human's push go.
 - **Lessons and leftovers from LD9 (2026-12-02).** Recompute a node's `pnpmDepsHash` BEFORE its children merge it (the divergence check compares against the stem's head). Left for later steps: template-commit-reveal's README example name still says jolly-roger; the fuzd nodes' READMEs carry no "fresh id not yet with fuzd" caveat (LD13 brings fuzd 0.14 anyway); infinite-gambit's `.env` pointer says "the README"; jolly-roger `website`'s own root-absolute featured images fail the path-gateway case (pre-existing; fixed since by `fix/website-path-gateway`, see the archive's Progress log at LD21). The other three were not re-measured on 2026-12-06.

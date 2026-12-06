@@ -18,6 +18,8 @@ The policy below is stated ONCE, here. A plan names what is its own (its scope, 
 | `docs/adr/` | jolly-roger's architecture decisions 0001 to 0009 | standing |
 | `docs/security/` | a dependabot triage (2026-08-03) | record |
 | `work/notes/`, `work/specs/`, `work/tasks/` | findings, observations, ideas; specs (`proposed/`); tasks (`backlog/`, `done/`) | standing |
+| `work/protocol/` | the dorfl work contract (`WORK-CONTRACT.md`, the review, surface and tasking protocols), written by `dorfl sync`, so the review, capture-signal and surface-questions skills resolve here; it governs `work/` above, not `repos/` | standing (refresh with `dorfl sync`) |
+| `repos/<repo>/` | the former `work` branches of template-commit-reveal, template-zk-game and reveal-or-die, history kept; `repos/README.md` says how to read their pointers | records |
 
 A new plan adds its row here, and reserves its preview prefix below.
 
