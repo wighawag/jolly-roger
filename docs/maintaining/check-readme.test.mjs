@@ -187,6 +187,7 @@ test('a document named as the text of a link to another site is that site\'s, no
 		'README.md': [
 			'See [`README.pixi-js.md`](https://example.org/x/blob/b/README.pixi-js.md) and [`web/there.ts`](http://example.org/y).',
 			'But `README.gone.md` alone, and [`README.local.md`](README.local.md), are named here.',
+			'[`README.far.md`](https://example.org/README.far.md) there, and `README.far.md` here.',
 		].join('\n'),
 	});
 	const result = run(dir, 'README.md');
@@ -194,6 +195,7 @@ test('a document named as the text of a link to another site is that site\'s, no
 	assert.doesNotMatch(result.out, /pixi-js|there\.ts/);
 	assert.match(result.out, /README\.md:2: `README\.gone\.md` does not exist/);
 	assert.match(result.out, /README\.md:2: `README\.local\.md` does not exist/);
+	assert.match(result.out, /README\.md:3: `README\.far\.md` does not exist/);
 });
 
 test('a file that is not there is an error, not a pass', () => {
