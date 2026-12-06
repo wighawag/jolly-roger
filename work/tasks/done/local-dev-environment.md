@@ -3,7 +3,7 @@ title: An optional local dev environment and real-wallet smoke tests, built acro
 type: task
 status: done
 created: 2026-12-04
-from: the decided spec `work/specs/proposed/local-dev-environment.md`, built as Phase 1 (LD1 to LD7) and Phase 2 (LD8 to LD18) of `docs/plans/local-dev.md`
+from: the decided spec `work/specs/proposed/local-dev-environment.md`, built as Phase 1 (LD1 to LD7) and Phase 2 (LD8 to LD18) of `docs/plans/archive/local-dev-log.md`
 ---
 
 # An optional local dev environment, and real-wallet smoke tests

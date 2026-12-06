@@ -3,7 +3,7 @@ title: A late auto-connect restore no longer signs the previous account back in 
 type: task
 status: done
 created: 2026-11-17
-from: the template-tree plan (`docs/plans/template-tree-features.md` on `work`), step C1a, added by the maintainer on 2026-11-17; template-commit-reveal's finding `a-stored-account-auto-connect-lands-after-a-later-switch` (worked around in its hotseat, not fixed here)
+from: the template-tree plan (`docs/plans/archive/template-tree-features-log.md` on `work`), step C1a, added by the maintainer on 2026-11-17; template-commit-reveal's finding `a-stored-account-auto-connect-lands-after-a-later-switch` (worked around in its hotseat, not fixed here)
 ---
 
 # A late auto-connect restore no longer signs the previous account back in

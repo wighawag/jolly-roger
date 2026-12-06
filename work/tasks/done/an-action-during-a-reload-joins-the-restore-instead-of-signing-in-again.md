@@ -3,7 +3,7 @@ title: An action during a reload joins the stored session's restore instead of a
 type: task
 status: done
 created: 2026-11-17
-from: the template-tree plan (`docs/plans/template-tree-features.md` on `work`), step C1a2, decision C1-11, decided by the maintainer on 2026-11-17; found by step C1b in template-commit-reveal's `web/e2e/tests/table.e2e.ts`
+from: the template-tree plan (`docs/plans/archive/template-tree-features-log.md` on `work`), step C1a2, decision C1-11, decided by the maintainer on 2026-11-17; found by step C1b in template-commit-reveal's `web/e2e/tests/table.e2e.ts`
 relates-to: work/tasks/done/a-late-auto-connect-restore-no-longer-signs-the-previous-account-back-in.md
 ---
 

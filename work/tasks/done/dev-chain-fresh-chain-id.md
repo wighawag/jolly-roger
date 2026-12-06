@@ -3,7 +3,7 @@ title: A dev chain with a fresh chain id, and a notice when a dev chain was rese
 type: task
 status: done
 created: 2026-12-02
-from: the decided spec `work/specs/proposed/dev-chain-fresh-chain-id.md`, built as step LD9 of `docs/plans/local-dev.md` (decisions LD9-1 to LD9-13, the human: "go", inbox h_MxggQgUt)
+from: the decided spec `work/specs/proposed/dev-chain-fresh-chain-id.md`, built as step LD9 of `docs/plans/archive/local-dev-log.md` (decisions LD9-1 to LD9-13, the human: "go", inbox h_MxggQgUt)
 ---
 
 # A dev chain with a fresh chain id (F32)

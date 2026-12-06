@@ -5,7 +5,7 @@ type: finding
 status: fixed
 created: 2026-11-20
 fixed: 2026-11-21
-source: measured by plan step K1a (docs/plans/template-tree-features.md) with a throwaway e2e case on `/offline-demo/` at `tf-K1a/integration`, under the e2e script's `PUBLIC_NODE_URL`, before and after the world's node url fix.
+source: measured by plan step K1a (docs/plans/archive/template-tree-features-log.md) with a throwaway e2e case on `/offline-demo/` at `tf-K1a/integration`, under the e2e script's `PUBLIC_NODE_URL`, before and after the world's node url fix.
 ---
 
 # At `integration`, the offline demo cannot send
