@@ -1,6 +1,6 @@
 # The dev stack
 
-What `pnpm start` runs, on which ports, and what a browser wallet makes of a local chain. The root [`README.md`](../README.md) covers the rest: the contracts, the web app, the other modes, deploying.
+What `pnpm start` runs, on which ports, and what a browser wallet makes of a local chain. The root [`README.md`](../README.md) covers the rest of the project.
 
 This folder holds its pieces: the Zellij layouts (`zellij.kdl` for `pnpm start`, `zellij-attach.kdl` and `zellij-remote-chain.kdl` for `pnpm attach` and `pnpm remote-chain`), `session.mjs`, which names, opens and stops their sessions, `ports.env`, the ports, and `localup.json`, the chain as [localup](https://github.com/wighawag/localup) runs it.
 
