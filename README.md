@@ -31,12 +31,14 @@ This template extends the [template-ethereum-contracts](https://github.com/wigha
 
 The non-obvious decisions in this template are written down, with the options that were rejected and why. The code cites them by number, in the form "ADR-0004 (`work` branch)".
 
-They live on the **`work` orphan branch** rather than in the working tree, so that they never cascade into a fork and never conflict during a template merge. Nothing checks them out; read one with `git show`:
+They live on the **`work` branch of jolly-roger** (<https://github.com/wighawag/jolly-roger/tree/work/docs/adr>) rather than in the working tree, so that they never reach a project made from this template and never conflict during an update. A citation's "`work` branch" means that branch in whichever repository you read it: a project made from this template has no such branch of its own. In a clone of jolly-roger, read one with `git show`:
 
 ```bash
-git show work:docs/adr/                                    # list them
-git show work:docs/adr/0004-view-and-system-overlays.md    # read one
+git show origin/work:docs/adr/                                    # list them
+git show origin/work:docs/adr/0004-view-and-system-overlays.md    # read one
 ```
+
+A bare number is jolly-roger's. A template built on this one numbers its own decisions from 0001 and cites them with its name ("ADR-0001 (template-commit-reveal `work`)"). What such a template cites from a `work` branch of its own (its decisions, plans and findings) is on jolly-roger's too, under `repos/<repo>/`: `repos/README.md` there says how to read each form of pointer.
 
 Start with `0001-capabilities-vs-app-context` (how things are passed down the component tree), `0002-synchronous-ssr-inert-app-context` (why the app context is synchronous and renders on the server) and `0004-view-and-system-overlays` (the two kinds of overlay, and the navigation seam). The same branch holds `work/notes/` : findings, observations and open questions accumulated while building this.
 
