@@ -48,7 +48,7 @@ Order: TR1, TR2, TR3, TR4, TR5, TR6, TR7, TR8, TR9, TR10, TR11, TR12. Each secti
 - [x] **TR3**: AGENTS.md is about the template (R1, R14, D1, D14), and the template packages private (R12); done 2026-12-06
 - [x] **TR4**: the human's entry points at the top: `TEMPLATE-TREE.md`, the root README, `dev/README.md` (R2, R3, D2, D3); done 2026-12-06
 - [x] **TR5**: the leaves' READMEs and the branch READMEs (R4, D4); done 2026-12-06
-- [ ] **TR6**: faucet, push-notification-server and as-soon released from CI with OIDC (R12, D12)
+- [x] **TR6**: faucet, push-notification-server and as-soon released from CI with OIDC (R12, D12); done 2026-12-06
 - [ ] **TR7**: the offshoot checks become `offshoot` bins, configured in `offshoot.config.json` (R8, R9, D8, D9)
 - [ ] **TR8**: the tree takes TR7, and a scaffolded project inherits none of the tree's machinery (R8, R9, R14, D8, D9)
 - [ ] **TR9**: the LAN build only where a node is built for a LAN box (R10, D10)
@@ -144,6 +144,15 @@ Not a step: web-ai-exploration stays out. The package-shaped feature pilot (R16,
 - **Do**: in each repo, a `release.yml` on the model (build in CI before publish), `.changeset/` where missing, the hand `release` script retired, as-soon's published versions tagged where the npm `gitHead` names a commit. The trusted publisher on npmjs per package is the human's (ask, with the exact package names and workflow file).
 - **Done when**: each repo's next release goes through the workflow (a changeset merged, the release PR opened by the action; publishing itself is the human's go); nothing published by hand.
 
+**As built (TR6, 2026-12-06; decisions 1 to 8 as recommended, the human's "go", h_OhfMb78d)**:
+
+- Each repo has localup's `release.yml` (changesets action, `id-token: write`, no NPM_TOKEN, `if: github.ref == 'refs/heads/main'` since a manual run can name any branch) and a `release:ci` running its test.yml's checks before `changeset publish`: faucet b57d77d (format, build with `ALLOW_NO_CAPTCHA`, the node platform's anvil tests; its hand `release` script gone; README says the published frontend has no site key, as 0.4.1's tarball had none), push-notification-server 2846f58 and 6772505 (format, build, test, `check:packed`; AGENTS.md "Releasing"), as-soon 36fb896 (`.changeset/`, `@changesets/cli`, `packageManager` pnpm 11.25.0, a test.yml; README "Releasing").
+- A `repository` field with `directory` on the seven monorepo packages (provenance needs it). One patch changeset per repo.
+- Found in CI: push-notification-server's first run failed in `changeset version` (the private example bumped, its prettier plugins unresolvable from the root); `privatePackages` `{version: false, tag: false}` fixed it (6772505), reproduced and checked locally first.
+- "Allow GitHub Actions to create and approve pull requests" turned on in the three repos (it was off). The Version PRs are open: faucet #1, as-soon #1, push-notification-server #4.
+- as-soon: 16 tags `v<version>` pushed, each on the commit whose package.json has that version and whose `src` equals the npm tarball's; not the npm `gitHead`, which is the pre-bump HEAD and in 7 versions names other sources. 0.0.1, 0.1.2 and 0.1.3 have no such commit.
+- Left to the human: a trusted publisher per package (`npm trust github <pkg> --repo wighawag/<repo> --file release.yml`: faucet-server, faucet-server-app, faucet-client; @push-notification/server, client, cli, cf-worker; as-soon), then merging each Version PR, which publishes. Until then a merge fails as E404.
+
 ### TR7: the offshoot checks become `offshoot` bins
 
 - **Start here**: template-svelte `origin/main:scripts/` (`check-divergences.mjs` 452 lines, `check-omissions.mjs`, `check-stem-drift.mjs`, `fetch-stems.mjs`, `apply-omissions.sh`) and their tests in `web/test/`; template-commit-reveal `origin/main:scripts/dangling-imports.mjs` and `check-dangling-imports.mjs`; offshoot `origin/main` (packages `offshoot`, `offshoot-fanout`; its config loader and `exclude`, `eject`; changesets CI); the review's Lens 3 "Divergence tracking" and D8, D9.
@@ -222,3 +231,9 @@ Written by the review's session from `docs/analysis/template-tree-review-2026-12
 - Decisions 1 to 9 as recommended (h_9gSCtBmw, "go"): a branch page in its home repository only (13 omission entries), the pages rewritten for a template user with the record in `docs/maintaining/from-branch-readmes.md`, the two leaves' READMEs, three `contracts/README.md` removed, bleeps and palestine.
 - One cascade over 22 nodes, every verify green. First review (no shell): three should-fix (a false inherited sentence in reveal-or-die's README, two stale claims in `README.embedded-chain.md`, fanout wiring left in template-commit-reveal's `README.indexer.md`). Second review (with one): the lists, the trees, the links and the fast-forwards clean; five should-fix (a count in the record, a dependency the divergence list had wrong before TR5, wording), fixed and cascaded; a third confirmed them.
 - Pushed on the relay rule (fast-forwards). The human, during the step: successors are spawned with etherplay/claude-opus-5-5. Next: TR6.
+
+### 2026-12-06, TR6
+
+- Decisions 1 to 8 as recommended (h_OhfMb78d, "go"): release.yml in faucet, push-notification-server and as-soon on localup's model, `repository` fields, as-soon's changesets, CI and 16 tags, the Actions PR setting on.
+- One review (no shell; should-fix: a manual run could publish from any branch, fixed with a `main` guard; two doc nits fixed). Pushed on the relay rule (fast-forwards, the tags new). push-notification-server's first release run failed on the private example's changelog; fixed in 6772505, the three Version PRs then open.
+- Publishing waits on the human: trusted publishers, then the PR merges. Next: TR7.
