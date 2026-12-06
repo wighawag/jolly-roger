@@ -1,6 +1,6 @@
 # Archive: the local-dev plan, as it was on 2026-12-06
 
-Moved here by step TR1 of `docs/plans/template-tree-review.md` from `docs/plans/local-dev.md` (origin/work 54e22dc5), verbatim and in its original order: how a worker ran, the Phase 1 and Phase 2 step lists and sections with their "As built", the relay and its prompt, and the Progress log. "Notes for Phase 2" and "The loot flake" are here as they were AND in the brief, where superseded lines were edited in place. The brief `docs/plans/local-dev.md` keeps what is still standing. Read only the section you need; the relay's push rule and the cascade rules are now `docs/plans/README.md`.
+Moved here by step TR1 of `docs/plans/template-tree-review.md` from `docs/plans/local-dev.md` (origin/work 54e22dc5), verbatim and in its original order: how a worker ran, the Phase 1 and Phase 2 step lists and sections with their "As built", the relay and its prompt, and the Progress log. The whole original file follows unchanged, so a line reference to the old `docs/plans/local-dev.md` is six lines further down here. "Sources", "Notes for Phase 2" and "The loot flake" are also in the brief, where superseded lines of the notes were edited in place. The brief `docs/plans/local-dev.md` keeps what is still standing. Read only the section you need; the relay's push rule and the cascade rules are now `docs/plans/README.md`.
 
 ---
 
@@ -14,7 +14,11 @@ One step per worker session. Each step below says where it works, what to read, 
 
 jolly-roger's `work` branch, as `docs/plans/local-dev.md`, beside `docs/plans/template-tree-features.md` and the spec it realises. Phase 1 commits nothing to the template tree's node branches (jolly-roger `main` and below): the only jolly-roger ref it writes is `work`, for this file, through a preview branch (`plan/local-dev`, then `tf-LD0/work` for later updates) and the human's push go, fetching and rebasing onto `origin/work` first, since the K5 lane writes the other plan on the same branch.
 
-(Section "Sources" kept verbatim in the brief, `docs/plans/local-dev.md`.)
+## Sources
+
+- The spec: jolly-roger `origin/work` `work/specs/proposed/local-dev-environment.md` (decisions 1 to 17, Parts 1 to 5, "The packages", "Order of steps", "Testing decisions").
+- Companions: rocketh `origin/main` `work/specs/proposed/dev-chain-with-a-fresh-chain-id.md` (F32, decided, tasking gate met, merged a476df66); rocketh pull request #310, `work/specs/proposed/dev-chain-named-after-the-project.md` (open, branch `tf-QA26/main`, not merged: merging needs the human); faucet `origin/main` a11410e `docs/specs/follow-the-dev-chain.md`.
+- Background: `~/dev/qa/baseline-2026-11-24/research-local-dev-experience.md`, `spike-local-dev.md`, and row F32 of `findings.md` there.
 
 ## How a worker runs
 

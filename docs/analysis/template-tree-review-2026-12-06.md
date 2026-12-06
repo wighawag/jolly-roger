@@ -1,5 +1,7 @@
 # The template tree, reviewed on 2026-12-06: navigation and build quality
 
+Note added by TR1 (2026-12-06): line references below to `docs/plans/template-tree-features.md` and `docs/plans/local-dev.md` are to `origin/work` 54e22dc5; since TR1 that text is in `docs/plans/archive/<plan>-log.md`, six lines further down (the briefs keep the plans' names).
+
 A read-only review of wighawag's template tree as a whole, through three lenses: a new human developer, a new coding agent, and the architecture. It follows `docs/analysis/template-tree-2026-11-16.md` (the tree's status and code quality, per node) and does not repeat it; where that analysis already named a problem that is still open, this one says so in a line. The recommendations at the end are numbered, and each says why, what it costs, which alternative was rejected, and where it would land.
 
 ## How it was taken
