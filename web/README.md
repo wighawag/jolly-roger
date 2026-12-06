@@ -30,7 +30,7 @@ Several hard problems are already solved, with the reasoning next to the code. E
 - [`core/ui/`](src/lib/core/ui/README.md) : overlays, modals and the confirmation mechanism.
 - [`kit/`](src/lib/kit/README.md) : the framework boundary, and the test that enforces it.
 
-The _why_ behind the non-obvious decisions is written down as ADRs on the `work` branch, cited from the code as "ADR-0004 (`work` branch)". They are not checked out; read one with `git show work:docs/adr/0004-view-and-system-overlays.md`.
+The _why_ behind the non-obvious decisions is written down as ADRs on jolly-roger's `work` branch (<https://github.com/wighawag/jolly-roger/tree/work/docs/adr>), cited from the code as "ADR-0004 (`work` branch)": that branch, in whichever repository the citation is read. A bare number is jolly-roger's. What a template built on jolly-roger cites from a `work` branch of its own (its decisions, plans and findings) is on the same branch under `repos/<repo>/`, where `repos/README.md` says how to read each form of pointer.
 
 ## Debugging and logs
 
