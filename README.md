@@ -44,7 +44,7 @@ They land in `src/lib/shadcn/ui/` per the aliases in `components.json`, importin
 ## Start a project from it
 
 ```bash
-npm create offshoot@latest wighawag/template-svelte-shadcn my-app
+npm create offshoot@latest wighawag/template-svelte-shadcn <your-app>
 ```
 
 `npx offshoot update` merges the template's later changes into the project (see [`TEMPLATE-TREE.md`](TEMPLATE-TREE.md)).
