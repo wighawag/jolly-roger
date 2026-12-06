@@ -39,7 +39,7 @@ When the merge stops on conflicts:
 
 - **A file this node omits** ("deleted by us", and the path is in `.offshoot-omissions`): it stays deleted. `bash scripts/apply-omissions.sh` drops every listed path again.
 - **A file this node diverges on** (it is in `.offshoot-divergences`): both sides changed it on purpose. Merge them by hand, keeping what the entry's reason says this node needs.
-- **The two lists themselves** (`.offshoot-omissions`, `.offshoot-divergences`): they are this node's own, and never taken from the stem. When the stem is another repository, keep this node's side, always: the stem's entries describe the stem. When it is a branch of the same repository, its sections come in above this node's own section, which stays as it was.
+- **The two lists themselves** (`.offshoot-omissions`, `.offshoot-divergences`): they are this node's own, and never taken from the stem. When the stem is another repository, keep this node's side, always: the stem's entries describe the stem. When it is a branch of the same repository, this node inherits the stem's entries by merge, above its own: take the stem's changes to them, and keep this node's own entries as they were.
 - **`pnpm-lock.yaml`**: never by hand. Keep this node's (`git checkout --ours pnpm-lock.yaml`); `pnpm install` rewrites it below.
 - **Any other file**: take the stem's side. The node had no recorded reason to differ.
 
@@ -54,7 +54,7 @@ pnpm verify
 git commit
 ```
 
-A merge with no conflict is committed by git at once: run `pnpm install` and `pnpm verify` on the result all the same, since a clean merge proves nothing about the code.
+A merge with no conflict is committed by git at once: run `pnpm install` and `pnpm verify` on the result all the same, since a clean merge proves nothing about the code, and commit `pnpm-lock.yaml` if the install changed it.
 
 ## What the checks say
 
