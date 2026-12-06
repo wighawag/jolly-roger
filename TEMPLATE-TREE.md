@@ -15,11 +15,12 @@ template-svelte                        a static SvelteKit site that installs as 
          └─ template-zk-game           onchain games with hidden information, proven with Noir circuits
 ```
 
-All of them are at `github.com/wighawag/<name>`. Three hold variants as branches, each described by a `README.<variant>.md` at the root of that branch:
+All of them are at `github.com/wighawag/<name>`. Two hold variants as branches, most of them described by a `README.<variant>.md` at the root of the branch:
 
 - **jolly-roger**: `with/local-signer` (the app sends through a key it holds, which the account delegates to), `with/hosted-account` (on top of it, sign-in by email or OAuth), `with/embedded-chain` (a chain that runs in the tab), `with/indexer` (state built from events), `with/push-notifications` (the indexer and the local signer, with Web Push), `with/messaging` (on top of that, chat between accounts), and `integration` (`with/local-signer` and `with/embedded-chain` together).
 - **template-commit-reveal**, which grows from jolly-roger's `integration`: `with/pixi-js` (a pixi renderer), `with/nft-identity` (a player is a token), `with/fuzd` (reveals sent with the page closed), `with/indexer`, and their combinations `with/all` (pixi-js and nft-identity), `with/nft-identity-fuzd` and `with/fuzd-pixi-indexer`.
-- **template-zk-game**, which also grows from jolly-roger's `integration`, has only `main`.
+
+template-zk-game also grows from jolly-roger's `integration`.
 
 ## What a project inherits
 
@@ -33,11 +34,11 @@ Inherited code is in most cases byte for byte the template's. Edit it for one pr
 ## Starting a project
 
 ```bash
-npm create offshoot@latest wighawag/<template> my-app
-npm create offshoot@latest "wighawag/jolly-roger#with/local-signer" my-app     # a variant
+npm create offshoot@latest wighawag/<template> <your-app>
+npm create offshoot@latest "wighawag/jolly-roger#with/local-signer" <your-app>     # a variant
 ```
 
-[offshoot](https://github.com/wighawag/offshoot) copies the template into a new repository of your own, with the template's name replaced by yours, and remembers which template and which branch it came from (`.offshoot.json`).
+[offshoot](https://github.com/wighawag/offshoot) copies the template into a new repository of your own, with the template's name replaced by yours, and remembers which template and which branch it came from (`.offshoot.json`). It refuses a name the template already uses for something else, since it could not tell the two apart in a later update: pick another.
 
 ## Taking the template's improvements
 
