@@ -24,7 +24,7 @@ A step that is about to write maintainer material into a node branch is doing it
 
 ## The prompt for a step
 
-Each session spawns its successor with `session_spawn(folder: /home/wighawag/dev/github/wighawag/jolly-roger, role: relay/template-tree-review/<next step id in lower case>, prompt: <this block, verbatim>)`.
+Each session spawns its successor with `session_spawn(folder: /home/wighawag/dev/github/wighawag/jolly-roger, role: relay/template-tree-review/<next step id in lower case>, model: etherplay/fable-5-2, prompt: <this block, verbatim>)`. The model is the human's choice (2026-12-06, during TR2: "I switched to etherplay/fable-5-2 and you should use that when spawning new session"); change it only on their word.
 
 ```
 You are a session of the template-tree-review relay. Fetch (`git -C ~/dev/github/wighawag/jolly-roger fetch origin --prune`) and read jolly-roger origin/work docs/plans/template-tree-review.md in full (it is short). Take the next step: the first whose box is unticked and not marked waiting for the human. Call session_register with role relay/template-tree-review/<that step id, lower case>. Then read origin/work docs/plans/README.md (the maintainer's policy), what the step's "Start here" names, the review's sections it cites (origin/work docs/analysis/template-tree-review-2026-12-06.md: the recommendation and its Decision), ~/.pi/agent/AGENTS.md, and the AGENTS.md of each repo you will touch; for a cascade, also /home/wighawag/.agents/skills/reconcile-template-tree/SKILL.md and README's "Cascade rules". Do not read the other plans in full.
@@ -154,4 +154,5 @@ Written by the review's session from `docs/analysis/template-tree-review-2026-12
 ### 2026-12-06, TR2
 
 - Decisions 1 to 5 as recommended, both deletion gates granted (h_vZUa72dU); palestine untouched (the human: arts and palestine are leaves, h_FzeT5VZz).
-- Pushed jolly-roger `work` and duel-in-the-dark `main` (fast-forwards) on the relay rule after a clean review; the four `origin/work` deleted on the human's go. TR3 gained item (6), the node-branch pointers. Next: TR3.
+- Pushed jolly-roger `work` and duel-in-the-dark `main` (fast-forwards) on the relay rule after a clean review; the four `origin/work` deleted on the human's go. TR3 gained item (6), the node-branch pointers.
+- Leftovers (h_OSWuM_R4, "go"): the four local `work` branches and three `work` worktrees removed; an edit left uncommitted in duel's (milestone E accepted and merged) committed to duel `main` ee470f55. Successors are spawned with model etherplay/fable-5-2 (the human). Next: TR3.
