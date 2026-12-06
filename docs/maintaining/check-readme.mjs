@@ -21,9 +21,11 @@
  *     segment exists at the root of the checkout (for a word starting with
  *     `.`, beside the file), or a bare document name in capitals
  *     (`AGENTS.md`). It must exist, or be ignored by git (a build output, a
- *     `.local` file). A word with a placeholder, a glob, a `ref:path` or a URL
+ *     `.local` file, a folder ignored as `name/`). A word with a placeholder, a glob, a `ref:path` or a URL
  *     is not a path.
- *   - a relative Markdown link, resolved from the file.
+ *   - a relative Markdown link, resolved from the file. A code span that is
+ *     the text of a link to another site names a file of that site
+ *     ([`README.pixi-js.md`](https://...)), and is not read as a path.
  *
  * What it cannot decide is printed as a `note:` and does not fail the run; read
  * each one. A script that only another package has (the reader may not be in
@@ -139,7 +141,9 @@ function checkPnpm(words, base, note) {
 }
 
 function ignored(path) {
-	return git('check-ignore', '-q', '--', path).status === 0;
+	// Also as a directory: `.data/` in a .gitignore matches `web/notifier/.data/`
+	// only, and a folder that is not there yet cannot be seen to be one.
+	return [path, `${path}/`].some((form) => git('check-ignore', '-q', '--', form).status === 0);
 }
 
 /** What is wrong with a path named from the file in `base`, or undefined. */
@@ -199,9 +203,12 @@ for (const file of files) {
 				fenced = !fenced;
 				return;
 			}
+			// A code span that is the text of a link to another site names a file
+			// there ([`README.x.md`](https://...)), not one of this checkout.
+			const here = line.replace(/\[`[^`]+`\]\([a-z][a-z0-9+.-]*:\/\/[^)\s]*\)/gi, '');
 			const texts = fenced
 				? [line.replace(/\s#\s.*$/, '')]
-				: [...line.matchAll(/`([^`]+)`/g)].map((match) => match[1]);
+				: [...here.matchAll(/`([^`]+)`/g)].map((match) => match[1]);
 			for (const text of texts) {
 				for (const part of text.split(/&&|\|\||[;|]/)) {
 					const words = part.trim().split(/\s+/);

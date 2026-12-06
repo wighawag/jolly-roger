@@ -168,6 +168,34 @@ test('a relative link is resolved from the file, and must exist', () => {
 	assert.doesNotMatch(out, /\.\.\/README\.md|x\.svg/);
 });
 
+test('a path git ignores only as a directory passes without existing (a database folder)', () => {
+	const dir = repo({
+		...BASE,
+		'web/notifier/.gitignore': '.data/\n',
+		'web/notifier/serve.ts': '',
+		'README.md': 'The databases are in `web/notifier/.data`; `web/notifier/.cache` is not a thing.\n',
+	});
+	const result = run(dir, 'README.md');
+	assert.equal(result.status, 1, result.out);
+	assert.doesNotMatch(result.out, /notifier\/\.data/);
+	assert.match(result.out, /README\.md:1: `web\/notifier\/\.cache` does not exist/);
+});
+
+test('a document named as the text of a link to another site is that site\'s, not a path here', () => {
+	const dir = repo({
+		...BASE,
+		'README.md': [
+			'See [`README.pixi-js.md`](https://example.org/x/blob/b/README.pixi-js.md) and [`web/there.ts`](http://example.org/y).',
+			'But `README.gone.md` alone, and [`README.local.md`](README.local.md), are named here.',
+		].join('\n'),
+	});
+	const result = run(dir, 'README.md');
+	assert.equal(result.status, 1, result.out);
+	assert.doesNotMatch(result.out, /pixi-js|there\.ts/);
+	assert.match(result.out, /README\.md:2: `README\.gone\.md` does not exist/);
+	assert.match(result.out, /README\.md:2: `README\.local\.md` does not exist/);
+});
+
 test('a file that is not there is an error, not a pass', () => {
 	const dir = repo(BASE);
 	assert.equal(run(dir, 'NOPE.md').status, 2);
