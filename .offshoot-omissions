@@ -121,5 +121,5 @@ contracts/deployments/sepolia
 # the above and ends: "Expect a modify/delete conflict here whenever main
 # redeploys sepolia. Resolve it by keeping the deletion." That is the sentence
 # somebody needs mid-merge, and until now it lived only in a commit message five
-# weeks back. `scripts/check-omissions.mjs` reported these four paths on the
+# weeks back. `offshoot tree check omissions` reported these four paths on the
 # cascade that delivered it to this branch, 2026-09-25.
