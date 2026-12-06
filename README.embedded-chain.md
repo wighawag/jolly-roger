@@ -1,134 +1,57 @@
 # `with/embedded-chain`: the chain runs in the tab
 
-> **This file describes a BRANCH of the jolly-roger template tree.** If you are reading it in a repo built from the template - a game, or another template further down - it is describing where your code came from, not where it is. Nothing in it is a statement about the repo you are in.
+> This page describes the `with/embedded-chain` branch of [jolly-roger](https://github.com/wighawag/jolly-roger/tree/with/embedded-chain), where it is kept. Read anywhere else (a branch that merges this one, a project made from it), it describes where that code came from, and the paths it names are this branch's.
 
-One capability added to `main`: a WORLD whose chain is an execution-only EVM in the browser, with the app's own contracts deployed onto it by the app's own deploy scripts. A sibling of `with/local-signer`, not a descendant of it.
+One capability added to `main`: a **world** whose chain is an execution-only EVM in the browser ([webevm](https://github.com/wighawag/webevm)), with the app's own contracts deployed onto it by the app's own deploy scripts. It grows from `main`, beside `with/local-signer` and not on top of it; `integration` is the branch that has both. [`TEMPLATE-TREE.md`](TEMPLATE-TREE.md) lists the variants.
 
-Named for the CAPABILITY and not for the library. The library has already been renamed once under this tree (`embedded-eth-node` became `webevm`), and a branch name that carries a package name is a rename waiting to happen.
+The branch is named for the capability and not for the library, which has already been renamed once.
 
-## What is on the branch
+## What the branch adds
 
 | what | where |
 | --- | --- |
-| the mechanism | `web/src/lib/embedded/` (chain id, node, deploy, deployment records, wallet, world) |
-| its tests | `web/test/lib/embedded/` (20: 18 in node, 2 in a browser) |
-| **this app's** offline world | `web/src/lib/offline.ts` |
-| the boot every app's world shares: the opener, the boot's memo, the world's connect | `web/src/lib/offline-world.ts` (its tests `web/test/lib/offline-world.test.ts`) |
-| the demo end to end | `web/e2e/tests/offline-demo.e2e.ts` |
-| the demo that shows it | `web/src/routes/offline-demo/+page.svelte` |
-| shared files edited | seven, listed below |
+| the mechanism: a chain in the tab, a deploy onto it, its deployment records, a wallet for it, one tab per world, starting afresh | `web/src/lib/embedded/` |
+| its tests | `web/test/lib/embedded/` |
+| **this app's** offline world: which deploy scripts, which accounts, what a player is given before they start | `web/src/lib/offline.ts` |
+| the boot every app's world shares: the opener, the boot's memo, the world's connect | `web/src/lib/offline-world.ts` (its tests in `web/test/lib/offline-world.test.ts`) |
+| the world's node in a Worker, so that running the chain never blocks the page | `web/src/lib/offline-node.ts`, with `offline-node-host.ts` and `offline-node-worker.ts` beside it |
+| the page that shows it | `web/src/routes/offline-demo/+page.svelte` |
+| that page end to end | `web/e2e/tests/offline-demo.e2e.ts` |
 
-## The shared-file budget, which is N1's and is a budget
+The header of each file says more, at the place it applies.
 
-Every edit to a file `main` also has is a permanent conflict site, so the list is short on purpose and growing it needs a reason.
+## Two words
 
-| file | why | goes up to `main`? |
-| --- | --- | --- |
-| `core/connection/remote.ts` | `ConnectableChainInfo`, `establishConnectionOn`, `storagePrefix`, `walletConnector`/`useCurrentAccount`, `walletPrompts` | a candidate, once a second world exists upstream |
-| `core/connection/types.ts` | `walletPrompts` on `EstablishedConnection` | with the above |
-| `core/tab-leader/TabLeaderService.ts` | the election takes a namespace | **yes, and it is a latent correctness fix** |
-| `core/tab-leader/storage-lock.ts` | the lock and channel keys carry it | with the above |
-| `context/core.ts` | passes the chain id as that namespace | with the above |
-| `routes/+page.svelte` | one `<Button>`: the link | no, it is this app's home page |
-| `test/lib/core/tab-leader/storage-lock.test.ts` | four tests for the namespace | with the fix |
+`embedded-chain` is the MECHANISM and belongs to the framework. `offline` is the EXPERIENCE a player chooses and belongs to the app, exactly as `turn` belongs to a game. Nothing under `web/src/lib/embedded/` says `offline`; an app's launch menu should.
 
-**The tab-leader rows are a bug fix and not a feature of this branch**, which is why they are marked to go up. The transaction observer runs only while its `TabLeaderService` says this tab leads, and that election used one channel and one lock per ORIGIN. Two contexts in one tab therefore competed, the layout's won, and the world's observer never processed a tick - so a transaction that had mined, with a receipt and a written message, stayed "pending" forever with nothing reported anywhere. An app with one context cannot reach it, which is the only reason it is not already upstream.
+**The mechanism is in `lib/` and any route is only its demo.** A project built on this template usually deletes the demo routes it inherits, so anything world-building written inside a route would be thrown away by the projects that most want the world. What a route may hold is the choosing: a page that says "play offline", boots a world and provides it. A project replaces `web/src/lib/offline.ts` with its own composition and keeps `web/src/lib/embedded/` and `web/src/lib/offline-world.ts` as they are.
+
+## What it changes from `main`
+
+Each file is in `.offshoot-divergences`, under `[with/embedded-chain]`, with its reason. Besides the dependencies (webevm, `@rocketh/web`, and the contracts package built at install because the app imports its deploy scripts), there are three changes:
+
+- **A connection can be made to a chain that is not an endpoint** (`web/src/lib/core/connection/remote.ts`, `types.ts`). `ConnectableChainInfo` is the chain a connection is made TO, either an endpoint or a provider. `establishConnectionOn({chainInfo, deployments, ...})` is `establishRemoteConnection` with the two world-shaped facts taken out, so the remote factory is a few lines on top of it and behaves as before. It is an extraction rather than a second copy on purpose: the fault injection, the derived stores and the exact shape of `EstablishedConnection` are things every world has to get identically, or the app behaves differently depending on which world it is pointed at. `storagePrefix` is forwarded to `createConnection` because every connection persists "the wallet I last used", and two sharing the slot reconnect as each other. `walletPrompts` says whether the world's wallet asks the player anything.
+- **The tab-leader election takes a namespace** (`web/src/lib/core/tab-leader/`, and `web/src/lib/context/core.ts`, which passes the chain id). The transaction observer runs only while its `TabLeaderService` says this tab leads, and the election used one channel and one lock per origin. Two contexts in one tab therefore competed, the layout's won, and the world's observer never processed a tick: a mined transaction stayed "pending" for ever. An app with one context cannot reach it, which is the only reason the fix is on this branch and not on `main`.
+- **The home page links to the demo** (`web/src/routes/+page.svelte`, one button).
 
 ## What `/offline-demo` is, and what it deliberately is not
 
-It boots the world, waits, and renders the app's EXISTING `/demo` page inside a nested `<Context>`. The demo component is imported rather than copied on purpose: that the same page works against two worlds without knowing it is the whole claim a world makes, and a second copy would prove nothing.
+It claims the world, boots it, and renders the app's EXISTING `/demo` page inside a nested `<Context>`. The demo component is imported rather than copied on purpose: that the same page works against two worlds without knowing it is the whole claim a world makes, and a second copy would prove nothing.
 
-Measured in a headless chromium against the production build: **264 ms** from page load to a booted world (chain created, deploy run, wallet announced, context built), and **5.7 s** from page load to a MINED greeting, including the wallet picker.
-
-Two things it has to do that only became visible once a second world existed, and both are one line with a long reason:
-
-- **It mounts the world's own `ConnectionFlow`.** `AcrossPages` mounts one in the LAYOUT, bound to the app context, so a nested world's `ensureConnected()` waits on a wallet picker nobody renders. The symptom is a Send button that does nothing and logs nothing.
-- **The world's connection gets its own `storagePrefix`.** Both connections persist "the wallet I last used", so sharing the slot means the app auto-reconnects the player as their offline burner on the next load. This is the payment rail's recorded reason, one world further along.
-
-**The player is never asked which wallet to use.** The world hands its connection a `walletConnector` announcing exactly one wallet, holding exactly one account, so there is nothing to pick. That is the honest shape rather than a suppressed dialog: an offline world did not inherit the player's wallet choice, it made one for them, and every other wallet they own has no account on this chain. The wallet is still announced over EIP-6963 so a player can SEE what is signing.
-
-**The world is persisted by default, and so are the pending transactions - which is one decision, not two.** The chain goes to IndexedDB through webevm's adapter and the deployment records through `@rocketh/web`'s store, both namespaced per world, so a reload restores the chain and SKIPS the deploy instead of building a second game beside the first. The operations ledger always persisted, keyed by chain id; what it lacked was a chain to still be about. Not persisting the chain would leave the app holding transactions on a chain that no longer exists.
-
-**And it can be thrown away from the page.** The banner's "Start a fresh chain" (QA F8) asks first, then stops the world, forgets its chain id and reloads into a new one: `#lib/embedded/reset.js` (the order, and why it reloads rather than booting in place) and `forgetChainId` in `#lib/embedded/chain-id.js` (what is forgotten, and what is only orphaned). Before it, the only way was clearing the site's data, which also wiped the app's own wallet and settings. The page speaks of a "test chain", not a "world": that is the code's word, not the visitor's.
-
-**Three stores, so a restore is CHECKED before anything is deployed** (`restoreIsCoherent`). Records that outlive their chain make rocketh skip a deploy it believes it has done, and the deploy script then reads a contract that is not there: the boot throws while decoding `0x`, so a check placed afterwards never runs. On a mismatch the world mints a NEW chain id and starts clean, because everything the player kept is keyed by that id.
-
-**No wallet UI, and no modals.** A connection flow exists to relay a wallet's questions - which wallet, which account, approve this - and a wallet this world GENERATED has none. Mounting one produced three modals that flash past describing decisions nobody was making ("Waiting for Wallet Connection", "Please Accept Connection Request", "Getting your transaction ready"); with none mounted, none appear and the send is unaffected. The rule the two states give between them: a nested world using the PLAYER's wallet needs its own flow, and one that brings its own must not have it.
-
-## The three wrappers are GONE, because the packages took the changes
-
-Every adapter in `lib/embedded` was working around a TYPE that had not caught up with what the library underneath already did, and all three libraries are ours. All three shipped, and `wallet.ts` now holds no wrappers at all: `@etherkit/burner-wallet` 0.1.0 takes a provider as its `nodeURL` and an `accountCount`, and `@etherplay/connect` 0.14.0 takes `wallets` directly. The table is kept as a record of what they were, because a wrapper that survives is indistinguishable from a decision and these were not decisions.
-
-| wrapper (now deleted) | why it existed | what deleted it |
-| --- | --- | --- |
-| `asNodeURL` cast in `wallet.ts` | `initBurnerWallet({nodeURL: string})`, and a chain in the tab has no URL. The implementation already takes either: it builds its RPC with `createCurriedJSONRPC`, which accepts a URL or anything with `.request`. Measured against a webevm node. | widen `nodeURL` to `string \| EIP1193Provider` in `@etherkit/burner-wallet`. No behaviour change. |
-| `firstAccountOnly` Proxy | the burner derives `ACCOUNT_COUNT` (10) accounts, and a wallet offering several makes the connection show an account picker. | an `accountCount` (or `accounts`) option on `createBurnerWalletProvider`. The derivation already takes an index. |
-| `SoleWalletConnector` | the connection's universe of wallets comes from EIP-6963 announcements on `window`, and a world's wallet is not an ambient page wallet. | let `createConnection` take the wallets directly - `wallets: WalletHandle[]`, or an `only` - so supplying one needs no connector subclass. |
-
-**And the fourth item, which was not a wrapper, is the valuable one and it also shipped.** `WalletInfo.autoApproves` lets a wallet declare that it answers by itself, and `@etherplay/connect` acts on it by not announcing a `PendingRequest` for such a wallet. Measured here: with a connection flow mounted, that removes "Getting your transaction ready" entirely. What it does NOT remove is the connect step - "Waiting for Wallet Connection" and "Please Accept Connection Request" still flash, because those render a STEP rather than a request, and connecting a wallet that answers itself is instantaneous. So this route still mounts no flow, and the remaining half is a small change wherever a flow lives: skip the connect modal when `walletPrompts(info)` is false, since there is nothing for the user to accept.
-
-The app still carries `walletPrompts` on `EstablishedConnection`, and it is not redundant: `guardDispatch` is applied ONCE when the client is built, so it needs a static answer, while `connection.wallet.info` is a store that changes with the wallet. For a world the answer is static by construction. An app whose remote connection could select an auto-approving wallet would want the dynamic version, and that is a different change.
-
-What it does not do is fix the chrome. In the same screenshot the page transacts on the embedded chain while the navbar offers "Connect" for the remote one and a banner reports that RPC as down. The page says so in a strip above the demo, which is honesty rather than a fix; see the trap at the end of this file.
-
-**The mechanism is in `lib/` and any route is only its demo.** This is not tidiness. A descendant of this template deletes the demo routes it inherits (`template-commit-reveal` deleted `web/src/routes/demo/` and pays for it with a recurring `CONFLICT (modify/delete)` on every merge), so anything world-building written inside a route is thrown away by the repos that most want the world. What a route may hold is the choosing: a page that says "play offline", boots a world and provides it.
-
-## The one shared file it edits, and why it is one rather than three
-
-`core/connection/remote.ts` gains three things and changes nothing:
-
-- `ConnectableChainInfo`, the chain a connection is made TO, which is either an endpoint or a provider. `@etherplay/connect`'s `ChainInfo<P>` has always been `{rpcUrls}` OR `{provider}`; this names the same choice in this app's own vocabulary so that WHERE the chain runs is not a second way to authenticate.
-- `establishConnectionOn({chainInfo, deployments, ...})`, which is `establishRemoteConnection` with the two world-shaped facts taken out. The remote factory is now three lines on top of it and behaves identically.
-
-- `storagePrefix` on `ChainConnectionOptions`, forwarded to `createConnection`. Not tidiness: every connection persists "the wallet I last used", and two sharing the slot reconnect as each other. `createPaymentConnection` already had its own for exactly this; a world needs one for a sharper version of it, since the two chains do not even have the same accounts.
-
-It is an EXTRACTION rather than a second copy on purpose. The fault injection, the two derived stores and the exact shape of `EstablishedConnection` are things every world has to get identically, or the app behaves differently depending on which world it is pointed at. A second copy is the input-recogniser failure this tree has already paid for twice.
-
-It is a plausible candidate to go up to `main` later, which would take this branch's shared-file edit count to zero. It has not, because on `main` it would be a seam with one implementation.
-
-## The divergence ritual
-
-`check-shared-divergence.sh` lives on the local `tooling` orphan branch. Run it from any checkout:
-
-```sh
-# this branch against main, over the DEFAULT watch paths
-FEATURES="with/embedded-chain" \
-ALLOWED="web/src/lib/core/connection/remote.ts web/src/lib/core/connection/types.ts" \
-  bash <(git show tooling:check-shared-divergence.sh)
-
-# and over the whole of core/, which is where this branch's other edits are
-WATCH="web/src/lib/core" FEATURES="with/embedded-chain" \
-ALLOWED="web/src/lib/core/connection/remote.ts web/src/lib/core/connection/types.ts web/src/lib/core/tab-leader/TabLeaderService.ts web/src/lib/core/tab-leader/storage-lock.ts" \
-  bash <(git show tooling:check-shared-divergence.sh)
-
-# and the runs that prove the rest are clean because they are IDENTICAL
-FEATURES="with/embedded-chain" ALLOWED= \
-  bash <(git show tooling:check-shared-divergence.sh)
-WATCH="web/src/lib/core" FEATURES="with/embedded-chain" ALLOWED= \
-  bash <(git show tooling:check-shared-divergence.sh)
-```
-
-Expected: **40 shared files** over the default paths with two allowed differences, and **101** over `core/` with four. Each empty run must name exactly those files and nothing else.
-
-**These are this branch's blocks; the whole tree's are on `tooling`, in `divergence-ritual.md`.** That file carries a block per branch, at three widths, with the counts each last produced - which is what this repo lacked, and what made the script's own `FEATURES` default go two branches stale without anything reporting it.
-
-WATCH THE WIDER PATH AND NOT JUST THE DEFAULT, which this branch is the reason for: the script's default watches `core/connection` and `core/transaction`, and the tab-leader edit is in neither. A branch whose edits fall outside the watched paths has a divergence check that cannot see its own budget.
-
-**And the same instruction found a second one on a branch that had never been run wide.** `with/local-signer` edits `core/ui/faucet/faucet-actions.ts`, which is in neither default path either, so it had no declared budget until 2026-09-20. Read that as evidence for the instruction rather than as a fact about that branch: the default width is not where a shared-file edit is most likely to be, it is only where the first two happened to be.
-
-**Two counts here were wrong and are corrected above, both measured 2026-09-20.** The budget line said five shared files when the table beneath it has listed seven since `types.ts` joined, and the expected `core/` total said 100 against a measured 101. Neither broke anything, which is the point worth keeping: the script counts and this file only describes, so a number in prose beside a checker is the half that rots.
-
-`ALLOWED` is a two-sided contract: everything off it must be identical, and everything ON it must DIFFER. An entry that has stopped differing fails with `ALLOWED BUT IDENTICAL`, which is the script telling you a cascade resolved the branch's own switch in `main`'s favour.
-
-## Two words, and the rule they come from
-
-`embedded-chain` is the MECHANISM and belongs to the framework. `offline` is the EXPERIENCE a player chooses and belongs to the game, exactly as `turn` does. Nothing under `lib/embedded/` says `offline`; a game's launch menu should.
+- **The player is never asked which wallet to use.** The world hands its connection a wallet connector announcing exactly one wallet, holding exactly one account, so there is nothing to pick. An offline world did not inherit the player's wallet choice, it made one for them, and every other wallet they own has no account on this chain. The wallet is still announced over EIP-6963 so a player can see what is signing.
+- **No connection flow is mounted, and no modal appears.** A flow exists to relay a wallet's questions (which wallet, which account, approve this), and a wallet this world generated has none. The rule: a nested world that uses the PLAYER's wallet needs its own flow, and one that brings its own must not have one. The app-wide overlays are mounted for this world's context by `web/src/lib/context/InWorld.svelte`.
+- **The world's connection has its own `storagePrefix`**, so the app does not reconnect the player as their offline burner on the next load.
+- **The world is persisted, and so are its pending transactions, which is one decision and not two.** The chain goes to IndexedDB through webevm's adapter and the deployment records through `@rocketh/web`'s store, both namespaced per world, so a reload restores the chain and skips the deploy instead of building a second app beside the first. The operations ledger always persisted, keyed by chain id; what it lacked was a chain to still be about.
+- **A restore is checked before anything is deployed** (`restoreIsCoherent`). Records that outlive their chain make rocketh skip a deploy it believes it has done, and the deploy script then reads a contract that is not there. On a mismatch the world mints a NEW chain id and starts clean, because everything the player kept is keyed by that id.
+- **One tab per world** (`web/src/lib/embedded/claim.ts`). A second tab on the page would restore the same chain and each would save over the other's, so a tab holds a Web Lock for as long as it has the world, and a second tab is refused and may ask to take it over.
+- **It can be thrown away from the page.** The banner's "Start a fresh chain" asks first, then stops the world, forgets its chain id and reloads into a new one (`web/src/lib/embedded/reset.ts`, and `forgetChainId` in `web/src/lib/embedded/chain-id.ts`). The page speaks of a "test chain", not of a "world": that is the code's word, not the visitor's.
+- **The navbar above it is still the app's, by choice.** The page is the app's, showing one panel that runs against a chain in the tab, and it says so in a strip above the demo. A world that owns the whole page declares a chrome of its own instead (`web/src/lib/ui/chrome.ts`).
 
 ---
 
 # Worlds and identities: how to grow past one connection
 
-> MOVED HERE from `docs/worlds-and-identities.md` on the archived `variant/offline` branch, which was the last survivor of the old `variant/*` naming and held nothing else of its own. Its design is this branch's rationale, so it lives with the branch. The verified facts below are as they were recorded, with a dated correction under each one that measurement has since changed - kept rather than rewritten, because what a claim was worth and what it turned out to be worth are both useful.
+> MOVED HERE from the design note of the archived `variant/offline` branch, which was the last survivor of the old `variant/*` naming and held nothing else of its own. Its design is this branch's rationale, so it lives with the branch. The verified facts below are as they were recorded, with a dated correction under each one that measurement has since changed: kept rather than rewritten, because what a claim was worth and what it turned out to be worth are both useful.
 
 The template has exactly one connection: a remote chain, wired in `createContext`. That is deliberate, and this file exists so the first person who needs more does not have to rediscover the shape.
 
@@ -170,11 +93,11 @@ It is not done here on purpose. With a single world there is exactly one caller,
 
 - `embedded-eth-node`'s `chainId` is an **option, not a discovery**, so an embedded world's chain identity is known before the node exists. This is why an embedded chain does not reopen ADR-0002: the async part is availability, not identity.
 
-  > TRUE, and it has a consequence this bullet reads as pure good news. Because the id is an option, every fresh embedded chain would carry the SAME id, and both persistences a player relies on key by it. So the id is MINTED per world (`lib/embedded/chain-id.ts`), from the top 2^20 ids below EIP-2294's `2^53 - 3` ceiling - clear of 1337, of 31337, and of the highest registered chain id there is (2,716,446,429,837,001; chainid.network, 2,763 chains, read 2026-09-19). The genesis hash is NOT the discriminator: genesis is the block before any transaction, so two worlds seeded identically have identical genesis.
+  > TRUE, and it has a consequence this bullet reads as pure good news. Because the id is an option, every fresh embedded chain would carry the SAME id, and both persistences a player relies on key by it. So the id is MINTED per world (`lib/embedded/chain-id.ts`), from the top 2^20 ids below EIP-2294's `2^53 - 3` ceiling, clear of 1337, of 31337, and of the highest registered chain id there is (2,716,446,429,837,001; chainid.network, 2,763 chains, read 2026-09-19). The genesis hash is NOT the discriminator: genesis is the block before any transaction, so two worlds seeded identically have identical genesis.
 
 - `embedded-eth-node` is **execution-only**: it holds no keys, and `eth_sendTransaction` / `eth_accounts` / `eth_sign` return a real `-32601`. An offline world therefore needs its own in-memory wallet that signs locally and sends `eth_sendRawTransaction`. That wallet is deliberately **not** the player's real account, which has no keys there.
 
-  > TRUE of `webevm` 0.5.0 as well, and the wallet is a BURNER rather than a local signer. The local signer's value is that it is RECOVERABLE (D9): derived from a wallet signature, so the same account re-derives the same key anywhere. In an embedded world the chain and the key die together - a browser that has lost its storage has not lost access to a world, it has lost the world - so there is nothing to recover TO, and the whole D9/D10 recovery family is inapplicable here rather than merely unused.
+  > TRUE of `webevm` 0.5.0 as well, and the wallet is a BURNER rather than a local signer. The local signer's value is that it is RECOVERABLE (D9): derived from a wallet signature, so the same account re-derives the same key anywhere. In an embedded world the chain and the key die together (a browser that has lost its storage has not lost access to a world, it has lost the world), so there is nothing to recover TO, and the whole D9/D10 recovery family is inapplicable here rather than merely unused.
   >
   > **`@etherkit/burner-wallet` cannot be pointed at the in-tab node yet, and the fix is one line in a package we own.** `initBurnerWallet({nodeURL})` types `nodeURL` as a `string`, and there is no URL for a node that is an object. Its internals already cope: it builds its RPC with `createCurriedJSONRPC(nodeURL)`, and `remote-procedure-call` takes either a URL string or anything with `.request({method, params})`. So the change is to widen the type, not to write code. Until then an embedded world needs its own announced wallet, which is the same code twice and is why this is recorded as the next thing to do rather than done here.
 
@@ -187,6 +110,8 @@ It is not done here on purpose. With a single world there is exactly one caller,
 **The chrome lies if a world is nested.** Navbar and banners live in `+layout.svelte`, outside any route subtree. A world provided only to a route's subtree leaves the navbar describing a different chain than the page, and `showRpcBanner` (`page.route.id !== '/'`) will complain about a chain the player deliberately is not using. Either a world takes over the app-level context, or the chrome has to be told which world it is describing.
 
 > UNCHANGED AND UNADDRESSED. This is acceptance clause two of the phase that produced this branch, and it is the harder half. The consumers to look at are the ones that read the GLOBAL deployments store rather than the context's: `core/transaction/InsufficientFundsModal.svelte`, `core/utils/ethereum/blockExplorer.ts`, `core/ui/faucet/index.ts`, `ui/pending-operation/operation-actions.ts`, `ui/navbar/navbar.svelte`. Most are in `lib/core`, which every repo in this tree inherits, so fixing them is upstream work with more than one caller to satisfy.
+>
+> ADDRESSED SINCE, by letting each surface say which case it is in: the chrome stays the app's where its claims remain true of what the player is looking at, and a world that owns the page declares a chrome of its own (`web/src/lib/ui/chrome.ts`, and jolly-roger's ADR-0009 on its `work` branch). `/offline-demo` is in the first case and says so in its banner.
 
 **Account-shaped state follows the world.** `accountData`'s storage key embeds chain id, genesis hash and contract address, so each world gets its own operations history. That is almost certainly what you want, but it is worth knowing rather than discovering.
 
