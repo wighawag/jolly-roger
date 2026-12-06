@@ -5,7 +5,7 @@ import {parsePortsFile} from '../../scripts/check-dev-ports.mjs';
 
 /**
  * The dev stack's wiring for `localup` and its Ethereum preset
- * (`localup-ethereum`, see the README, "Ports, and several checkouts at
+ * (`localup-ethereum`, see dev/README.md, "Ports, and several checkouts at
  * once"). localup runs the generation command of `dev/localup.json` with only
  * the ROOT's `node_modules/.bin` on PATH, so both tools are root
  * devDependencies; a cascade that takes a node's own root `package.json` must
