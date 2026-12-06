@@ -8,7 +8,8 @@
 #
 # Listing the path here does not change what git does - the conflict still
 # happens - but it makes the answer a lookup instead of an excavation, and
-# `scripts/apply-omissions.sh` turns the resolution into one command.
+# `pnpm exec offshoot tree apply-omissions` turns the resolution into one
+# command.
 #
 # FORMAT. One path per line, relative to the repo root. `#` starts a comment.
 # Give every entry a reason: the next person's question is never "which file",
@@ -18,39 +19,28 @@
 # but name one only when the whole directory is what you replaced, because the
 # entry also asserts that nothing under it exists.
 #
-# THREE GUARDS, all pointing different ways:
+# THE CHECKS are offshoot's (`offshoot tree`, configured in
+# `offshoot.config.json`, run by `web/test/offshoot-tree.test.ts`):
 #
-#   web/test/offshoot-omissions.test.ts   every LISTED path is still absent
-#   scripts/check-omissions.mjs           every ABSENT path is listed (needs the stem)
-#   scripts/apply-omissions.sh            re-drop them all, and run both checks
+#   offshoot tree check omissions     every LISTED path is absent, and every
+#                                     path dropped from the stem is listed
+#   offshoot tree apply-omissions     re-drop them all, then run the checks
+#                                     against the stem being merged
 #
 # ENTRIES ARE STEM-RELATIVE: what belongs in a repo's list is what IT drops from
 # ITS OWN stem. A descendant must never copy its template's entries down, because
 # those paths are already absent from the branch it merges and so cannot be
-# omissions there. This file is the one file in the set that is per-repo DATA
-# rather than shared machinery: when a cascade conflicts on it, the descendant's
-# entries win, always.
-#
-# ---------------------------------------------------------------------------
-# THE MACHINERY LIVES AT `template-svelte`, THE ROOT OF THIS TREE, and cascades
-# down from there. The other three files named above are byte-identical at every
-# node, with one stated exception inside `apply-omissions.sh` for the two repos
-# that also run a dangling-import check. It was written twice before that, once
-# on each branch of the tree, and the two copies had diverged into two variants
-# of `check-omissions.mjs` within the week - identical in behaviour, nineteen
-# lines apart in what they claimed. An ancestor is the distribution point for
-# shared machinery even when it has nothing of its own to guard; the alternative
-# is that divergence-by-copy, which is measured rather than feared.
+# omissions there. This file is per-repo DATA: when a cascade conflicts on it,
+# the descendant's entries win, always.
 #
 # WHAT AN EMPTY LIST MEANS, AND IT IS NOT THE SAME THING AT EVERY NODE. At
 # `template-svelte` this file can never hold an entry: the root has no stem
 # (`fanout.config.json` there says `"stem": null`), so there is nothing above it
-# to omit FROM, and `check-omissions.mjs` run there correctly refuses rather than
-# reporting a pass it did not earn. Its emptiness follows from the shape of the
-# tree and needs no measuring. ANYWHERE ELSE an empty list is a claim about this
-# repo, and checking it is one command:
+# to omit FROM, and the check there says so rather than reporting a pass it did
+# not earn. ANYWHERE ELSE an empty list is a claim about this repo, and checking
+# it is one command (after `pnpm exec offshoot tree fetch-stems` in a clone):
 #
-#   git fetch stem <branch> && node scripts/check-omissions.mjs FETCH_HEAD
+#   pnpm exec offshoot tree check omissions
 #
 # "This repo omits nothing" is allowed to stand only when that command says so.
 # The last file in this tree to assert it without running anything was wrong by
