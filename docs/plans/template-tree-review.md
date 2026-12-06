@@ -151,7 +151,7 @@ Not a step: web-ai-exploration stays out. The package-shaped feature pilot (R16,
 - Found in CI: push-notification-server's first run failed in `changeset version` (the private example bumped, its prettier plugins unresolvable from the root); `privatePackages` `{version: false, tag: false}` fixed it (6772505), reproduced and checked locally first.
 - "Allow GitHub Actions to create and approve pull requests" turned on in the three repos (it was off). The Version PRs are open: faucet #1, as-soon #1, push-notification-server #4.
 - as-soon: 16 tags `v<version>` pushed, each on the commit whose package.json has that version and whose `src` equals the npm tarball's; not the npm `gitHead`, which is the pre-bump HEAD and in 7 versions names other sources. 0.0.1, 0.1.2 and 0.1.3 have no such commit.
-- Left to the human: a trusted publisher per package (`npm trust github <pkg> --repo wighawag/<repo> --file release.yml`: faucet-server, faucet-server-app, faucet-client; @push-notification/server, client, cli, cf-worker; as-soon), then merging each Version PR, which publishes. Until then a merge fails as E404.
+- Left to the human: a trusted publisher per package (`npm trust github <pkg> --repo wighawag/<repo> --file release.yml`: faucet-server, faucet-server-app, faucet-client; @push-notification/server, client, cli; as-soon), then merging each Version PR, which publishes. Until then a merge fails as E404. Done by the human the same day, except @push-notification/cf-worker, which they said should not be published: it is `private` since push-notification-server df879f9 (its 0.3.2 stays on npm), and PR #4 no longer bumps it.
 
 ### TR7: the offshoot checks become `offshoot` bins
 
