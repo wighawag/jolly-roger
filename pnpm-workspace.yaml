@@ -57,6 +57,7 @@ minimumReleaseAgeExclude:
   - localup-ethereum
   - missiv
   - observator
+  - offshoot
   - patch-recorder
   - pinnace
   - pwag

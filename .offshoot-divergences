@@ -9,12 +9,12 @@
 # these files knows the node's side is a decision; meeting any other modified
 # file, it is drift.
 #
-# AND IT IS CHECKED, by `scripts/check-divergences.mjs` (the tree's one copy,
-# from template-svelte), run by `web/test/offshoot-divergences.test.ts` and by
-# `scripts/apply-omissions.sh` during a merge: it fails on a modified file with
-# no entry, on an entry whose file no longer differs, and on an entry with no
-# reason. A file at the stem's OLD version is drift, not a divergence:
-# `scripts/check-stem-drift.mjs` catches that.
+# AND IT IS CHECKED, by `offshoot tree check divergences` (configured in
+# `offshoot.config.json`, run by `web/test/offshoot-tree.test.ts` and by
+# `offshoot tree apply-omissions` during a merge): it fails on a modified file
+# with no entry, on an entry whose file no longer differs, and on an entry with
+# no reason. A file at the stem's OLD version is drift, not a divergence:
+# `offshoot tree check drift` catches that.
 #
 # FORMAT. One file per line: its path, then its reason. `#` starts a comment.
 # A line `[<branch>]` starts a section.

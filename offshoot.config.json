@@ -1,0 +1,8 @@
+{
+	"skipFiles": ["pnpm-lock.yaml", "package-lock.json", "yarn.lock", "pnpm-workspace.yaml", "*.md"],
+	"exclude": [".offshoot-omissions", ".offshoot-divergences", "TEMPLATE-TREE-NODE.md", "web/test/offshoot-tree.test.ts"],
+	"tree": {
+		"checks": ["omissions", "divergences", "drift", "imports"],
+		"imports": {"package": "web", "roots": ["src", "test", "e2e"]}
+	}
+}
