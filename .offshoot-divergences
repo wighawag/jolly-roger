@@ -72,9 +72,9 @@ web/e2e/tests/service-worker-gateway.e2e.ts            the gateway navigation re
 # offline with the app's own deploy scripts.
 
 package.json                                           the LAN package's pnpmDepsHash for this branch's lockfile
-pnpm-lock.yaml                                         webevm, @eip-1193/over-port and @rocketh/web, the chain in the tab
+pnpm-lock.yaml                                         webevm, comlink and @rocketh/web, the chain in the tab
 contracts/package.json                                 the package is built at install (tsc), because web/src imports it to deploy in the browser
-web/package.json                                       webevm, @eip-1193/over-port and @rocketh/web
+web/package.json                                       webevm, comlink (its node in a Worker) and @rocketh/web; the wallet connector's packages, the contracts package, fake-indexeddb for the tests
 web/src/lib/context/core.ts                            the offline world's wallet needs no UI to ask its questions, and one tab holds two worlds under one leader
 web/src/lib/core/connection/remote.ts                  a connection to a chain in this tab, one wallet with one account surviving a reload; it reports the node url it used, and may describe records other than the build's
 web/src/lib/core/connection/types.ts                   the world connection's types, with the node url a connection reports
