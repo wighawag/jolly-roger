@@ -37,7 +37,7 @@ pnpm format:check   # prettier; `pnpm format` rewrites
 
 `.github/workflows/test.yml` runs both on every push and pull request. The end-to-end tests build the site, then drive it in a browser on three kinds of host (a plain static host, a service worker gateway, an IPFS path gateway): `pnpm --filter ./web test:e2e`, after `pnpm --filter ./web exec playwright install chromium` once.
 
-In a clone of a repository that descends from this template, `pnpm verify` also compares the repository with the template it grows from, and fails until that template has been fetched once: `node scripts/fetch-stems.mjs` (see [`TEMPLATE-TREE-NODE.md`](TEMPLATE-TREE-NODE.md)).
+In a clone of a repository that descends from this template, `pnpm verify` also compares the repository with the template it grows from, and fails until that template has been fetched once: `pnpm exec offshoot tree fetch-stems` (see [`TEMPLATE-TREE-NODE.md`](https://github.com/wighawag/template-svelte/blob/main/TEMPLATE-TREE-NODE.md)). A project made with `npm create offshoot` has no such comparison.
 
 ## Build and serve
 
