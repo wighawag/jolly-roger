@@ -17,7 +17,7 @@ template-svelte                        a static SvelteKit site that installs as 
 
 All of them are at `github.com/wighawag/<name>`. Two hold variants as branches, most of them described by a `README.<variant>.md` at the root of the branch:
 
-- **jolly-roger**: `with/local-signer` (the app sends through a key it holds, which the account delegates to), `with/hosted-account` (on top of it, sign-in by email or OAuth), `with/embedded-chain` (a chain that runs in the tab), `with/indexer` (state built from events), `with/push-notifications` (the indexer and the local signer, with Web Push), `with/messaging` (on top of that, chat between accounts), and `integration` (`with/local-signer` and `with/embedded-chain` together).
+- **jolly-roger**: `with/local-signer` (the app sends through a key it holds, which the account delegates to), `with/hosted-account` (on top of it, sign-in by email or OAuth), `with/embedded-chain` (a chain that runs in the tab), `with/indexer` (state built from events), `with/push-notifications` (the indexer and the local signer, with Web Push), `with/messaging` (on top of that, chat between accounts), `with/sync` (on top of `with/local-signer`, the account's data synced across devices, encrypted, through [waxdb](https://github.com/wighawag/waxdb)), and `integration` (`with/local-signer`, `with/embedded-chain` and `with/sync` together).
 - **template-commit-reveal**, which grows from jolly-roger's `integration`: `with/pixi-js` (a pixi renderer), `with/nft-identity` (a player is a token), `with/fuzd` (reveals sent with the page closed), `with/indexer`, and their combinations `with/all` (pixi-js and nft-identity), `with/nft-identity-fuzd` and `with/fuzd-pixi-indexer`.
 
 template-zk-game also grows from jolly-roger's `integration`.
