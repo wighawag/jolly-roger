@@ -32,10 +32,10 @@
 # The repo's identity, documents and workspace
 README.md                                              jolly-roger's README: the wallet-connected template with its contracts and how a descendant builds on it
 AGENTS.md                                              the stem's rules byte for byte, then this template's own sections: the Ethereum layer (onchain logic, the generated deployments file), the contracts' deploy rules
-package.json                                           the monorepo of web and contracts: their scripts (`verify` included, which the CI runs), the dev stack, the e2e settings ("e2e")
+package.json                                           the monorepo of web and contracts: their scripts (`verify` included, which the CI runs), the dev stack
 pnpm-lock.yaml                                         the lockfile of this workspace's own dependencies (contracts, viem, @etherplay/connect, ...)
 pnpm-workspace.yaml                                    the contracts package in the workspace, @parcel/watcher's build skipped, and the cookie override for SvelteKit's vulnerable range
-.gitignore                                             the contracts', the LAN build's and the e2e's generated files
+.gitignore                                             the contracts' and the e2e's generated files, and a nix build's output link
 
 # The web package's configuration
 web/package.json                                       the web app's dependencies (viem, @etherplay/connect, the account-data stack), its scripts, and the `#app-specific` subpath import, the slot an app on this template is composed through
