@@ -30,10 +30,9 @@
 # writes one it carries this file unchanged and the check says it has none.
 
 # The repo's identity, documents and workspace
-README.md                                              jolly-roger's README: the wallet-connected template with its contracts, the LAN package and how a descendant builds on it
-AGENTS.md                                              the stem's rules byte for byte, then this template's own sections: the Ethereum layer (onchain logic, the generated deployments file), the contracts' deploy rules and the LAN package's
-package.json                                           the monorepo of web and contracts: their scripts (`verify` included, which the CI runs), the dev stack, the e2e and LAN settings ("lan", "e2e")
-package.json                                           the LAN package's pnpmDepsHash for this branch's lockfile
+README.md                                              jolly-roger's README: the wallet-connected template with its contracts and how a descendant builds on it
+AGENTS.md                                              the stem's rules byte for byte, then this template's own sections: the Ethereum layer (onchain logic, the generated deployments file), the contracts' deploy rules
+package.json                                           the monorepo of web and contracts: their scripts (`verify` included, which the CI runs), the dev stack, the e2e settings ("e2e")
 pnpm-lock.yaml                                         the lockfile of this workspace's own dependencies (contracts, viem, @etherplay/connect, ...)
 pnpm-workspace.yaml                                    the contracts package in the workspace, @parcel/watcher's build skipped, and the cookie override for SvelteKit's vulnerable range
 .gitignore                                             the contracts', the LAN build's and the e2e's generated files
@@ -71,7 +70,6 @@ web/e2e/tests/service-worker-gateway.e2e.ts            the gateway navigation re
 # state folded by an etherfold processor in a worker in the tab, read BESIDE the
 # direct read, never instead of it (README.indexer.md).
 
-package.json                                           the LAN package's pnpmDepsHash for this branch's lockfile
 pnpm-lock.yaml                                         etherfold's packages, libSQL and fake-indexeddb
 contracts/package.json                                 etherfold's packages, the ./utils/* export and utils/ built at install (prepare), for indexInProcess and deployInProcess in Node
 contracts/tsconfig.json                                compiles utils/ (indexInProcess, deployInProcess) beside the two generated indexes
