@@ -19,6 +19,7 @@
 import {createCoreContext, type ConnectionFactory} from './core.js';
 import {createAppContext, SIGNER_GRANT} from '#app-specific';
 import type {Context} from './types.js';
+import {accountDataSync} from '#lib/sync/index.js';
 
 export type {
 	CoreServices,
@@ -49,5 +50,10 @@ export function createContext(options?: {
 		createApp: createAppContext,
 		signerGrant: SIGNER_GRANT,
 		establishConnection: options?.establishConnection,
+		// `with/sync`: the account data syncs through waxdb (#lib/sync), for the
+		// app's own chain only; a world beside it keeps its data to itself.
+		accountDataSync: options?.establishConnection
+			? undefined
+			: accountDataSync(),
 	});
 }

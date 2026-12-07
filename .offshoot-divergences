@@ -149,10 +149,23 @@ web/src/lib/core/tab-leader/storage-lock.ts            the same fix, in the stor
 web/test/lib/core/tab-leader/storage-lock.test.ts      the two-worlds case of that fix
 web/src/routes/+page.svelte                            the home page's "Play Offline" button to /offline-demo/
 
+[with/sync]
+# AND BELOW THIS LINE, WHAT `with/sync` MODIFIES FROM `with/local-signer`: the
+# account data synced across devices through waxdb, plugged into
+# `with/local-signer`'s seam (web/src/lib/account/sync.ts). README.sync.md.
+
+dev/ports.env                                          the local waxdb's port, PORT_WAXDB
+dev/zellij.kdl                                         the local waxdb in the dev layout
+pnpm-lock.yaml                                         @synqable/waxdb and the waxdb CLI
+web/.env                                               PUBLIC_WAXDB_URL, empty: no sync until the project chooses a service
+web/.env.localhost                                     PUBLIC_WAXDB_URL, the dev stack's local waxdb
+web/package.json                                       @synqable/waxdb, the waxdb CLI and its script (on @@PORT_WAXDB through ldenv)
+web/src/lib/context/index.ts                           the composition root hands the context the waxdb sync service
+
 [integration]
-# AND BELOW THIS LINE, WHAT `integration` MODIFIES FROM BOTH ITS STEMS,
-# `with/local-signer` and `with/embedded-chain`: where the two meet, a file
-# holds both. Every other file is one stem's.
+# AND BELOW THIS LINE, WHAT `integration` MODIFIES FROM ITS STEMS,
+# `with/local-signer`, `with/embedded-chain` and `with/sync`: where two meet, a
+# file holds both. Every other file is one stem's.
 
 contracts/package.json                                 both stems' changes: @etherplay/delegation (local-signer) and the package built at install (embedded-chain)
 pnpm-lock.yaml                                         both stems' dependencies, re-resolved together
