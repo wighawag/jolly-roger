@@ -5,8 +5,8 @@ import {name} from '../../web-config.json';
 import {createWaxdbSync} from './waxdb';
 
 /**
- * The account data's sync service, as this app composes it (`with/sync`,
- * README.sync.md): waxdb at `PUBLIC_WAXDB_URL`, under the app's name.
+ * The account data's sync service, as this app composes it (jolly-roger's
+ * `with/sync`, see README.sync.md on that branch): waxdb at `PUBLIC_WAXDB_URL`, under the app's name.
  * `undefined` when the URL is empty, and on the server, where a same-host URL
  * (`//:34008`) has no page to follow and nothing syncs anyway.
  */
