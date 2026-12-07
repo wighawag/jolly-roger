@@ -22,6 +22,7 @@
 		"@sveltejs/adapter-static": "^4.0.1",
 		"@sveltejs/kit": "^3.4.1",
 		"@sveltejs/vite-plugin-svelte": "^7.3.0",
+		"@synqable/waxdb": "^0.1.0",
 		"@tailwindcss/forms": "^0.5.11",
 		"@tailwindcss/typography": "^0.5.20",
 		"@tailwindcss/vite": "^4.3.3",
@@ -59,7 +60,8 @@
 		"vite": "^8.2.4",
 		"vite-plugin-devtools-json": "^1.1.0",
 		"vitest": "^4.1.11",
-		"vitest-browser-svelte": "^3.0.0"
+		"vitest-browser-svelte": "^3.0.0",
+		"waxdb": "^0.3.0"
 	},
 	"scripts": {
 		"prepare": "pnpm generate-pwa-icons && svelte-kit sync",
@@ -73,6 +75,7 @@
 		"format": "prettier --write .",
 		"format:check": "prettier --check .",
 		"serve": "ipfs-emulator --only -d build -p 8080",
+		"waxdb": "ldenv waxdb --port @@PORT_WAXDB --db tmp/waxdb",
 		"test:e2e": "bash ../scripts/run-e2e-tests.sh",
 		"test:e2e:dev-chain-id": "E2E_DEV_CHAIN_ID=313370000000001 bash ../scripts/run-e2e-tests.sh",
 		"test:e2e:wallets": "E2E_REAL_WALLETS=1 bash ../scripts/run-e2e-tests.sh",

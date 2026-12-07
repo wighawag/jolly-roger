@@ -22,6 +22,12 @@ layout {
 		pane name="faucet" command="grun"  {
 			args "contracts:faucet"
 		}
+		// The account data's sync service (`with/sync`): a local waxdb, the same
+		// protocol as a deployment. Its records are in web/tmp/waxdb, a cache:
+		// every device pushes its data again.
+		pane name="waxdb" command="grun"  {
+			args "--filter" "./web" "waxdb"
+		}
 	}
 
 	pane split_direction="vertical" {

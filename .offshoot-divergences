@@ -132,3 +132,16 @@ web/test/lib/core/connection/executor.test.ts          who signs, per executor
 web/test/lib/core/connection/mode.test.ts              the execution mode is the executors' now
 web/test/lib/view/operation.test.ts                    which executor sent an operation
 web/test/lib/view/pending-operations.test.ts           the optimistic entry keyed by the account, the signer sending for it
+
+[with/sync]
+# AND BELOW THIS LINE, WHAT `with/sync` MODIFIES FROM `with/local-signer`: the
+# account data synced across devices through waxdb, plugged into
+# `with/local-signer`'s seam (web/src/lib/account/sync.ts). README.sync.md.
+
+dev/ports.env                                          the local waxdb's port, PORT_WAXDB
+dev/zellij.kdl                                         the local waxdb in the dev layout
+pnpm-lock.yaml                                         @synqable/waxdb and the waxdb CLI
+web/.env                                               PUBLIC_WAXDB_URL, empty: no sync until the project chooses a service
+web/.env.localhost                                     PUBLIC_WAXDB_URL, the dev stack's local waxdb
+web/package.json                                       @synqable/waxdb, the waxdb CLI and its script (on @@PORT_WAXDB through ldenv)
+web/src/lib/context/index.ts                           the composition root hands the context the waxdb sync service
