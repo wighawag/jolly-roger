@@ -50,7 +50,7 @@ Order: TR1, TR2, TR3, TR4, TR5, TR6, TR7, TR8, TR9, TR10, TR11, TR12. Each secti
 - [x] **TR5**: the leaves' READMEs and the branch READMEs (R4, D4); done 2026-12-06
 - [x] **TR6**: faucet, push-notification-server and as-soon released from CI with OIDC (R12, D12); done 2026-12-06
 - [x] **TR7**: the offshoot checks become `offshoot` bins, configured in `offshoot.config.json` (R8, R9, D8, D9); done 2026-12-06
-- [ ] **TR8**: the tree takes TR7, and a scaffolded project inherits none of the tree's machinery (R8, R9, R14, D8, D9)
+- [x] **TR8**: the tree takes TR7, and a scaffolded project inherits none of the tree's machinery (R8, R9, R14, D8, D9); done 2026-12-07
 - [ ] **TR9**: the LAN build only where a node is built for a LAN box (R10, D10)
 - [ ] **TR10**: the dev-stack checks move into localup, localup-ethereum and ghostrun (R11, D11)
 - [ ] **TR11**: rocketh-playground joins the tree (R13, D13)
@@ -176,6 +176,15 @@ Not a step: web-ai-exploration stays out. The package-shaped feature pilot (R16,
 - **From TR7**: the bins are `offshoot tree check [<check>]`, `offshoot tree fetch-stems`, `offshoot tree apply-omissions` (offshoot 0.4.0; spec in offshoot `work/specs/tree-checks.md`), and the thin tests read exit 2 as a visible skip. Choose the `checks` list with the human: drift and omissions can now run in verify (R9), and imports at every node would move the dangling-imports check up to template-svelte (R14); measure each on the tree before turning it on. `offshoot.config.json` cascades from template-svelte, so its `tree` section is the same everywhere, but any `exclude` or `skipFiles` value that differs per node makes the file a divergence: prefer globs that hold at every node. Update `~/.agents/skills/reconcile-template-tree/SKILL.md` (and its copy in offshoot `skills/`), and this branch's `docs/plans/README.md` Cascade rules (`scripts/apply-omissions.sh`, `node scripts/check-divergences.mjs`), to name the bins once the nodes do; ask whether offshoot's merged `origin/tree-checks` goes.
 - **Done when**: no node carries the scripts; each verify green with the same divergence verdicts as before; the scaffolded projects' verify green; pushed.
 
+**As built (TR8, 2026-12-07; decisions 1 to 10 as recommended, the human's "go", h_94j3HkOw; merge and publish h_-cvUhbEN; reset of three previews h_8KH2Swik)**:
+
+- offshoot 0.4.1 and offshoot-fanout 0.7.1 (PR #16, Version PR #17): `imports` reads a `?query` as no part of the path (conquest-website-2's seven Vite imports), `skipFiles` takes globs, the reconcile-template-tree skill has a section on the two lists and `offshoot tree`. offshoot's `origin/tree-checks` deleted (decision 9).
+- template-svelte, byte for byte at the 38 nodes: `offshoot.config.json` (`tree.checks` all four, so imports runs everywhere; `exclude` the two lists, `TEMPLATE-TREE-NODE.md` and the test; `skipFiles` the defaults plus `*.md`), a root `offshoot` ^0.4.1 devDependency (and in `minimumReleaseAgeExclude`), `web/test/offshoot-tree.test.ts` (one test per check, exit 2 a skip) for the five scripts and six tests; `test.yml` fetches the stems with `offshoot tree fetch-stems` only where `.offshoot-omissions` exists. template-commit-reveal's dangling-imports trio and apply-omissions fork gone with their entries.
+- Pages, list headers (node prose kept), AGENTS.md (template-commit-reveal, rocketh-website, infinite-gambit), workflows (wabisabi-website, rocketh-website, jolly-roger `website`, bleeps, mandalas), infinite-gambit's `dorfl.json` and its `offshoot` branch's `verify` name the verbs; links to the node page are its URL at template-svelte. stratagems' `.prettierignore` leaves `offshoot.config.json` as it comes.
+- One cascade, 38 nodes, previews `tf-TR8/*`, two rounds (the second, the review's fixes); every verify green with `OFFSHOOT_STEM_REFS`, then the four checks green on every pushed head with it empty. 25 hashes recomputed (conquest-demo's is in `nix/lan.nix`, a blocker the review found).
+- Measured: projects made with `offshoot new` from template-svelte and jolly-roger carry none of the tree's files, verify green, the README check clean but for TR9's `web/.env.lan`. Found: from jolly-roger, the lockfile names `jolly-roger-contracts` (lockfiles are never renamed), so the project's first CI (`--frozen-lockfile`) fails until it commits a `pnpm install`; and such a project has no `tree` section, so it loses the imports check (template-commit-reveal's AGENTS.md sends it to `pnpm --filter ./web check`). No step yet.
+- Left: offshoot's merged `origin/tf-TR8/main` (a remote deletion, the human's); the deployed reconcile skill follows when my-boxes takes offshoot-fanout 0.7.1.
+
 ### TR9: the LAN build only where a node is built for a LAN box
 
 - **Start here**: ethereum-lan-node `origin/main:nix/rocketh-game/default.nix:129-133,199` (reads `lan.pnpmDepsHash` from `package.json`); the flake and `"lan"` field at jolly-roger and below; D10: the LAN nodes are bomber-world, stratagems, infinite-gambit, duel-in-the-dark and conquest-demo (conquest-demo's flake is independent of `mkRockethGame` and stays as it is).
@@ -191,7 +200,7 @@ Not a step: web-ai-exploration stays out. The package-shaped feature pilot (R16,
 ### TR11: rocketh-playground joins the tree
 
 - **Start here**: rocketh-playground `origin/main` (no `offshoot` branch; 132 commits behind template-svelte-shadcn `main` on 2026-12-06; its own `work/` on `main`, which it keeps as a leaf).
-- **Do**: an `offshoot` branch with its `fanout.config.json` (stem template-svelte-shadcn, `branches: {main: {}}`, a verify; ask the human for its verify), then the levelling merge as its own cascade node, conflicts resolved by intent. Its README then gains the pointers the other nodes' have since TR4 (`TEMPLATE-TREE-NODE.md`, fetch-stems before `pnpm verify`), and `README.md` joins its `.offshoot-divergences`.
+- **Do**: an `offshoot` branch with its `fanout.config.json` (stem template-svelte-shadcn, `branches: {main: {}}`, a verify; ask the human for its verify), then the levelling merge as its own cascade node, conflicts resolved by intent. Its README then gains the pointers the other nodes' have since TR4 (`TEMPLATE-TREE-NODE.md` by its URL, `pnpm exec offshoot tree fetch-stems` before `pnpm verify`, since TR8); the levelling merge also brings TR8's `offshoot.config.json`, the `offshoot` devDependency and `web/test/offshoot-tree.test.ts` in place of the scripts it has, and `README.md` joins its `.offshoot-divergences`.
 - **Done when**: rocketh-playground is a node in `offshoot-fanout status`, level with its stem, its verify green; pushed.
 
 ### TR12: waxdb sync as a package-shaped feature
@@ -254,3 +263,9 @@ Written by the review's session from `docs/analysis/template-tree-review-2026-12
 - Decisions 1 to 9 as recommended (h_r3dMi1XN): `offshoot tree` verbs in `offshoot`, a `tree` config section, exit codes 0/1/2, omissions and drift on config stems, imports on the package's TypeScript, apply-omissions in TypeScript.
 - Built test-first on offshoot `tree-checks`; three reviews (a blocker in apply-omissions' validation, a symlink hole, fixed with tests), PR #14 and Version PR #15 merged on the human's grant (h_R-Uoswnp) after a reviewer's "good": offshoot 0.4.0 published.
 - Same verdicts as the scripts in 48 of 48 comparisons on the three nodes with the published package. Next: TR8.
+
+### 2026-12-07, TR8
+
+- Decisions 1 to 10 as recommended (h_94j3HkOw): offshoot 0.4.1 first (published, h_-cvUhbEN), one `offshoot.config.json` everywhere, the scripts out, `test.yml` for both audiences, the docs and list headers on the verbs, hashes recomputed.
+- One cascade over 38 nodes, two rounds; every verify green. First review: a blocker (conquest-demo's hash in `nix/lan.nix`), a should-fix (the READMEs' fresh-clone sentence in a scaffolded project), nits; fixed. A script committed two merges with a conflicted list; on the human's word (h_8KH2Swik) the three previews were reset and redone. Second review: clean.
+- Pushed on the relay rule (39 fast-forwards, infinite-gambit's `offshoot` included); offshoot's `tree-checks` deleted. Next: TR9.
