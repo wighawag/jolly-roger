@@ -11,13 +11,17 @@
     "with/embedded-chain": {
       "stem": "main"
     },
+    "with/sync": {
+      "stem": "with/local-signer"
+    },
     "with/indexer": {
       "stem": "main"
     },
     "integration": {
       "stem": [
         "with/local-signer",
-        "with/embedded-chain"
+        "with/embedded-chain",
+        "with/sync"
       ]
     },
     "with/push-notifications": {
