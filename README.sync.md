@@ -6,7 +6,7 @@ The node for an app whose account data (the operations, and whatever fields the 
 
 **It grows from `with/local-signer`**, because the keys come from the sign-in: connect's `account.dataSecret` (32 bytes derived from the account's origin entropy, the same on every device and on both sign-in paths) is the root, and `main` never signs in. The adapter derives the record's Ed25519 key and the payload's AES-256-GCM key from it, each under its own label; the payload is gzipped, then encrypted, so the service stores bytes it cannot read.
 
-**It is a package plugged into a seam** (the template tree's pilot of that shape). The seam is `with/local-signer`'s (`web/src/lib/account/sync.ts`): `createContext` takes an optional sync service, and with one, a signed-in account's data syncs through it; without one, nothing changes. This branch adds the service and one line in the composition root.
+**It is a package plugged into a seam** (the template tree's pilot of that shape). The seam is `with/local-signer`'s (`web/src/lib/account/sync.ts`): `createCoreContext` takes an optional `accountDataSync`, handed by the composition root (`web/src/lib/context/index.ts`), and with one, a signed-in account's data syncs through it; without one, nothing changes. This branch adds the service and one line in the composition root.
 
 ## What the node adds
 
@@ -20,7 +20,7 @@ The node for an app whose account data (the operations, and whatever fields the 
 - **Off until the project chooses a service.** `PUBLIC_WAXDB_URL` is empty in `web/.env`: the app then keeps the data on each device, and the account panel shows no sync row. Set it to a waxdb deployment of your own, or to `https://waxdb.rim.workers.dev`. In the dev stack it is the local waxdb (`web/.env.localhost`).
 - **Only a signed-in account syncs**, since only then is there a data secret. Before sign-in the data is local, as on `with/local-signer`.
 - **The user can stop it on a device.** The account panel's "Sync across devices" row says what the sync is doing and switches it off (or on again) for this account on this device. Off, the data stays on the device; the record on the service stays as it was.
-- **One record per app, deployment and account.** The namespace is `<name>.account-data.<chainId>.<genesisHash>.<scopeAddress>`: the app's name (web-config.json's `name`, lowercased, every character outside `[a-z0-9-]` a dash), then the scope of the local storage key. A reset dev chain, or another deployment, starts from an empty record instead of pulling another chain's operations. Renaming the app starts a new record too: each device pushes its data again, but a new device finds nothing until one has.
+- **One record per app, deployment and account.** The namespace is `<name>.account-data.<chainId>.<genesisHash>.<scopeAddress>`: the app's name (web-config.json's `name`, lowercased, each character outside `[a-z0-9-]` a dash, cut at 64, `app` if empty), then the scope of the local storage key. A reset dev chain, or another deployment, starts from an empty record instead of pulling another chain's operations. Renaming the app starts a new record too: each device pushes its data again, but a new device finds nothing until one has.
 - **Local storage stays in the clear**, as on `with/local-signer`: connect keeps the signed-in account, data secret included, in the same storage, and the in-flight ledger reads the stored operations before sign-in.
 - **A push at most every two seconds** (`debounceMs: 2000`): a waxdb deployment takes one write per second per record.
 
@@ -30,7 +30,7 @@ The data secret came with `@etherplay/connect` 0.23. An account signed in under 
 
 ## Running it
 
-`pnpm start` opens the dev stack with one more pane, "waxdb" (`pnpm --filter ./web waxdb`): the local server on `PORT_WAXDB` (34008, `dev/ports.env`), with its records in `web/tmp/waxdb` (git-ignored). It answers what a deployment answers, reads included (they are signed). The e2e runs without one, and the app with a service that does not answer works as without one (the account panel says it cannot sync).
+`pnpm start` opens the dev stack with one more pane, "waxdb" (`pnpm --filter ./web waxdb`): the local server on `PORT_WAXDB` (34008, `dev/ports.env`), with its records in `web/tmp/waxdb` (git-ignored). It answers what a deployment answers, reads included (they are signed). The e2e build takes `web/.env.localhost`, so its app points at that port too: with no waxdb listening it runs as without one (the account panel says it cannot sync, and every suite passes), and with a dev stack up its signed-in accounts sync there, under the e2e chain's own namespace.
 
 ## What it changes from its stem
 

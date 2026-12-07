@@ -35,12 +35,15 @@ describe('accountDataNamespace', () => {
 		);
 	});
 
-	it('turns every character outside [a-z0-9-] of the name into a dash, dots included', () => {
+	it('turns every character outside [a-z0-9-] of the name into a dash, one for one, dots included', () => {
 		expect(accountDataNamespace('Bomber.world', scope)).toMatch(
 			/^bomber-world\.account-data\./,
 		);
-		expect(accountDataNamespace('  Duel in the Dark! ', scope)).toMatch(
-			/^duel-in-the-dark\.account-data\./,
+		expect(accountDataNamespace(' Duel in the Dark!', scope)).toMatch(
+			/^-duel-in-the-dark-\.account-data\./,
+		);
+		expect(accountDataNamespace('x'.repeat(80), scope)).toMatch(
+			/^x{64}\.account-data\./,
 		);
 	});
 
@@ -78,22 +81,37 @@ describe('two devices of one account, through a local waxdb', () => {
 	beforeAll(async () => {
 		const port = await freePort();
 		endpoint = `http://127.0.0.1:${port}`;
+		let stderr = '';
+		let failed: Error | undefined;
 		waxdb = spawn(
 			path.resolve('node_modules/.bin/waxdb'),
 			['--port', String(port), '--db', ':memory:'],
-			{stdio: 'ignore', detached: true},
+			// Its own process group, so afterAll stops it and anything it spawned.
+			{stdio: ['ignore', 'ignore', 'pipe'], detached: true},
 		);
+		waxdb.stderr?.on('data', (chunk) => (stderr += String(chunk)));
+		waxdb.once('error', (error) => (failed = error));
+		waxdb.once('exit', (code) => {
+			failed ??= new Error(`waxdb exited (${code}): ${stderr}`);
+		});
 		await vi.waitFor(
 			async () => {
+				if (failed) throw failed;
 				// Any answer means it listens; a read without a token is refused.
 				await fetch(endpoint);
 			},
 			{timeout: 15_000, interval: 100},
 		);
+		if (failed) throw failed;
 	}, 20_000);
 
 	afterAll(() => {
-		if (waxdb?.pid) process.kill(-waxdb.pid, 'SIGTERM');
+		if (!waxdb?.pid || waxdb.exitCode !== null) return;
+		try {
+			process.kill(-waxdb.pid, 'SIGTERM');
+		} catch {
+			// Already gone.
+		}
 	});
 
 	const SECRET = `0x${'5e'.repeat(32)}` as const;

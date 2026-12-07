@@ -8,7 +8,8 @@ import {
 } from '#lib/account/sync.js';
 
 /**
- * THE ACCOUNT DATA, SYNCED THROUGH waxdb (`with/sync`, README.sync.md).
+ * THE ACCOUNT DATA, SYNCED THROUGH waxdb (jolly-roger's `with/sync`,
+ * see README.sync.md on that branch).
  *
  * What `with/local-signer`'s seam (`#lib/account/sync`) is handed: a synqable
  * sync adapter per deployment, from `@synqable/waxdb`. The seam gives it the
@@ -24,8 +25,9 @@ import {
  *
  * - `<name>` is the app's (web-config.json's `name`), so two projects that
  *   happen to deploy a contract at the same address (a dev mnemonic, a fresh
- *   chain) do not share records. Every character outside `[a-z0-9-]` becomes
- *   `-`, dots included, since dots separate the parts.
+ *   chain) do not share records. Lowercased, then every character outside
+ *   `[a-z0-9-]` becomes `-` (dots included, since dots separate the parts),
+ *   one for one; cut at 64 characters, `app` when empty.
  * - the rest is the scope of the local storage key, so a reset dev chain or
  *   another deployment starts from an empty record rather than pulling
  *   operations and nonces of another chain.
@@ -37,11 +39,13 @@ export function accountDataNamespace(
 	name: string,
 	scope: AccountDataScope,
 ): string {
+	// Character by character, as decided: nothing collapsed or trimmed, so the
+	// rule is one line to state. Capped at 64 (waxdb's 255 is for the whole
+	// namespace), and `app` only for an empty name.
 	const app =
 		name
 			.toLowerCase()
-			.replace(/[^a-z0-9-]+/g, '-')
-			.replace(/^-+|-+$/g, '')
+			.replace(/[^a-z0-9-]/g, '-')
 			.slice(0, 64) || 'app';
 	const genesis = (scope.genesisHash ?? 'none')
 		.toLowerCase()
