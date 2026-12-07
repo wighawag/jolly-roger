@@ -1,12 +1,12 @@
-# `integration`: the local signer and the chain in the tab, together
+# `integration`: the local signer, the chain in the tab and the synced account data, together
 
 > This page describes the `integration` branch of [jolly-roger](https://github.com/wighawag/jolly-roger/tree/integration), where it is kept. Read anywhere else (a branch that merges this one, a project made from it), it describes where that code came from, and the paths it names are this branch's.
 
-**It is `with/local-signer` and `with/embedded-chain` merged, and `with/hosted-account` is deliberately OUT.** That is the one line the name does not carry. [`TEMPLATE-TREE.md`](TEMPLATE-TREE.md) lists the variants.
+**It is `with/local-signer`, `with/embedded-chain` and `with/sync` merged, and `with/hosted-account` is deliberately OUT.** That is the one line the name does not carry. [`TEMPLATE-TREE.md`](TEMPLATE-TREE.md) lists the variants.
 
 ## What it is for
 
-A project, or a template built on jolly-roger, grows from exactly one branch of it. One that wants both capabilities therefore needs a branch that already has both, and this is that branch: template-commit-reveal and template-zk-game grow from it. It holds almost no code of its own: every file is one stem's, except the few where the two meet, listed in `.offshoot-divergences` under `[integration]`.
+A project, or a template built on jolly-roger, grows from exactly one branch of it. One that wants both capabilities therefore needs a branch that already has both, and this is that branch: template-commit-reveal and template-zk-game grow from it. It holds almost no code of its own: every file is one stem's, except the few where two meet, listed in `.offshoot-divergences` under `[integration]`.
 
 ## Why `with/hosted-account` is out, which is a judgement and reversible
 
@@ -20,8 +20,11 @@ Hosted sign-in needs a hosted wallet service to be exercised at all, and everyth
 | --- | --- | --- |
 | `with/local-signer` | sign-in derives a key this browser holds, so a move costs no wallet prompt | `TARGET_STEP` in `web/src/lib/core/connection/mode.ts` |
 | `with/embedded-chain` | a world whose chain is an EVM in the tab, with the app's own deploy scripts run onto it | `web/src/lib/embedded/`, additive; see [`README.embedded-chain.md`](README.embedded-chain.md) |
+| `with/sync` | a signed-in account's data synced across its devices, encrypted, through waxdb (it grows from `with/local-signer`, whose seam it plugs into) | `PUBLIC_WAXDB_URL`, empty by default; see [`README.sync.md`](README.sync.md) |
 
 **They compose rather than overlap.** `web/src/lib/context/core.ts` is the one source file both stems edit, and it holds both: the local signer's `signer`, `chainInfo`, `rawPayment` and `hasLocalSigner` beside the embedded world's `walletPrompts`. The two kinds of silence are stated there as a pair, and must stay one: **the local signer's silence is a property of the KEY, and a world client's is a property of the WORLD.** Collapsing them into one flag is the mistake the pair exists to prevent.
+
+`with/sync` meets the other two only through the context: its one line in `web/src/lib/context/index.ts` hands the sync service to the app's own context, and a world (the offline demo's chain in the tab) gets none, so a world's account data stays in the tab.
 
 ## Where the world meets the local signer
 
