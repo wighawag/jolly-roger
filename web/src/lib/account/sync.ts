@@ -11,7 +11,8 @@ import type {
  *
  * This branch has no sync service and adds none: it is what one plugs into.
  * A branch that brings a service (`with/sync` brings waxdb) hands an
- * {@link AccountDataSync} to `createContext`, and the account data then syncs
+ * {@link AccountDataSync} to `createCoreContext` (its `accountDataSync`, from
+ * the composition root, `context/index.ts`), and the account data then syncs
  * every signed-in account through it. Without one, nothing here runs and the
  * account data is what it always was: local storage, keyed by the address.
  *
