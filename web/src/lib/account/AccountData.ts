@@ -326,8 +326,8 @@ export function createAccountData<F extends AddedFieldsSchema = {}>(params: {
 	/**
 	 * Where an account's data is persisted. `localStorage` when omitted, which
 	 * is what the app uses; a test supplies an adapter it controls (one whose
-	 * load or save fails), and a sync layer one of its own. Handed the
-	 * account's private key when the account store carries one (encryption).
+	 * load or save fails). Handed the account's data secret when the account
+	 * store carries one; the default adapter ignores it (see ./sync).
 	 */
 	storageAdapter?: StorageAdapterFactory<InternalStorage<AccountDataSchema<F>>>;
 	/**
@@ -335,7 +335,7 @@ export function createAccountData<F extends AddedFieldsSchema = {}>(params: {
 	 * through synqable's `defineSchema`: the app then reads and writes them
 	 * through the same handle (`writer()`, `ready()`, `writeDurably`) and reads
 	 * them through `watchField`, with no cast. Stored with the operations, so
-	 * they are synced and encrypted wherever the account data is.
+	 * they are synced (encrypted on the service) wherever the account data is.
 	 */
 	fields?: AddedFields<F>;
 	/**
