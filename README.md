@@ -26,7 +26,7 @@ pnpm start          # with Zellij: the dev server and the type checker, each in 
 pnpm start:pnpm     # without Zellij: the dev server only
 ```
 
-The app is at <http://localhost:5173> (vite prints the address, and takes the next free port when that one is busy). `pnpm stop` closes the Zellij session; `pnpm web:dev` and `pnpm web:check:watch` are the two panes, to run by hand. A pane runs its script with `grun` ([ghostrun](https://github.com/wighawag/ghostrun), a devDependency) rather than `pnpm`, so no pnpm process stays alive behind it; a pane you add to `zellij.kdl` does the same.
+The app is at <http://localhost:5173> (vite prints the address, and takes the next free port when that one is busy). `pnpm stop` closes the Zellij session; `pnpm web:dev` and `pnpm web:check:watch` are the two panes, to run by hand. A pane runs its script with `grun` ([ghostrun](https://github.com/wighawag/ghostrun), a devDependency) rather than `pnpm`, so no pnpm process stays alive behind it; run a pane you add to `zellij.kdl` through `grun` too.
 
 ## Check it
 
