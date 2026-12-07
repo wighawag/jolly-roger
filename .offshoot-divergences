@@ -30,10 +30,9 @@
 # writes one it carries this file unchanged and the check says it has none.
 
 # The repo's identity, documents and workspace
-README.md                                              jolly-roger's README: the wallet-connected template with its contracts, the LAN package and how a descendant builds on it
-AGENTS.md                                              the stem's rules byte for byte, then this template's own sections: the Ethereum layer (onchain logic, the generated deployments file), the contracts' deploy rules and the LAN package's
-package.json                                           the monorepo of web and contracts: their scripts (`verify` included, which the CI runs), the dev stack, the e2e and LAN settings ("lan", "e2e")
-package.json                                           the LAN package's pnpmDepsHash for this branch's lockfile
+README.md                                              jolly-roger's README: the wallet-connected template with its contracts and how a descendant builds on it
+AGENTS.md                                              the stem's rules byte for byte, then this template's own sections: the Ethereum layer (onchain logic, the generated deployments file), the contracts' deploy rules
+package.json                                           the monorepo of web and contracts: their scripts (`verify` included, which the CI runs), the dev stack, the e2e settings ("e2e")
 pnpm-lock.yaml                                         the lockfile of this workspace's own dependencies (contracts, viem, @etherplay/connect, ...)
 pnpm-workspace.yaml                                    the contracts package in the workspace, @parcel/watcher's build skipped, and the cookie override for SvelteKit's vulnerable range
 .gitignore                                             the contracts', the LAN build's and the e2e's generated files
@@ -71,7 +70,6 @@ web/e2e/tests/service-worker-gateway.e2e.ts            the gateway navigation re
 # state folded by an etherfold processor in a worker in the tab, read BESIDE the
 # direct read, never instead of it (README.indexer.md).
 
-package.json                                           the LAN package's pnpmDepsHash for this branch's lockfile
 pnpm-lock.yaml                                         etherfold's packages, libSQL and fake-indexeddb
 contracts/package.json                                 etherfold's packages, the ./utils/* export and utils/ built at install (prepare), for indexInProcess and deployInProcess in Node
 contracts/tsconfig.json                                compiles utils/ (indexInProcess, deployInProcess) beside the two generated indexes
@@ -163,7 +161,7 @@ web/src/lib/index.ts                                   the in-app notifications 
 web/src/routes/demo/+page.svelte                       both stems' changes (the count badge, the signer's top-up), and this node's "notify me" toggle under the form
 
 # This node's own changes
-package.json                                           the LAN package's pnpmDepsHash for this branch's lockfile; `zellij:new`, a new dev stack clears the notifier's databases first (QA F20)
+package.json                                           `zellij:new`, a new dev stack clears the notifier's databases first (QA F20)
 web/package.json                                       the push client and delegated-identity; the push server, the trigger service, etherfold and esbuild for the dev stack and the tests; the notifier's scripts, and `check` type-checking it
 dev/zellij.kdl                                         three panes for the notifier: the push server, `etherfold run` of the greetings, the trigger service
 dev/ports.env                                          the notifier's three ports (NOTIFIER_PUSH_PORT, NOTIFIER_INDEXER_PORT, NOTIFIER_TRIGGERS_PORT)
@@ -181,7 +179,6 @@ web/e2e/accounts.json                                  a pool of 7: a seventh ac
 # notifications, a direct message pushed to its recipient by missiv
 # through the same push server (README.messaging.md).
 
-package.json                                           the LAN package's pnpmDepsHash for this branch's lockfile
 pnpm-lock.yaml                                         the missiv client, its protocol and its Node.js server
 web/package.json                                       @missiv/client and @missiv/common for the app, missiv (its Node.js server) for the dev stack and the tests, and the notifier:missiv script
 web/src/lib/context/app.ts                             the messaging store composed beside the notifications, on the same identity

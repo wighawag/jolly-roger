@@ -36,7 +36,7 @@ The node for an app whose users talk to each other: a chat room for the whole ap
 
 ## What it changes from its stem
 
-Each file is in `.offshoot-divergences`, under `[with/messaging]`, with its reason: the composition (`app.ts`: the messaging store beside the notifications), the dependencies and `pnpmDepsHash`, the panel's mount (`AcrossPages.svelte`), the demo (a greeting's author opens a conversation; the toggle's second line in `NotifyMe.svelte`), the env (`web/.env`, `web/.env.localhost`), the dev stack (`dev/zellij.kdl`: a fourth notifier pane; `web/notifier/serve.ts`: missiv, and the push server accepting missiv's token; `keys.mjs`: its dev token), the e2e (`scripts/run-e2e-tests.sh` starts missiv; an eighth account).
+Each file is in `.offshoot-divergences`, under `[with/messaging]`, with its reason: the composition (`app.ts`: the messaging store beside the notifications), the dependencies, the panel's mount (`AcrossPages.svelte`), the demo (a greeting's author opens a conversation; the toggle's second line in `NotifyMe.svelte`), the env (`web/.env`, `web/.env.localhost`), the dev stack (`dev/zellij.kdl`: a fourth notifier pane; `web/notifier/serve.ts`: missiv, and the push server accepting missiv's token; `keys.mjs`: its dev token), the e2e (`scripts/run-e2e-tests.sh` starts missiv; an eighth account).
 
 ## Running it
 
