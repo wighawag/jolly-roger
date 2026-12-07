@@ -46,6 +46,13 @@ jobs:
       - name: Fetch the stems (QA F27)
         run: pnpm exec offshoot tree fetch-stems
 
+      # The dev stack's conventions (panes through grun, ports in dev/ports.env),
+      # checked by templint, the maintainer's tool and no dependency; skipped
+      # outside the tree.
+      - name: templint
+        if: hashFiles('.offshoot-omissions') != ''
+        run: npx -y templint@0.1
+
       - name: Run unit tests
         run: pnpm --filter ./web test:unit -- --run
         env:
