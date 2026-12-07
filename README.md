@@ -131,7 +131,7 @@ This launches:
 
 ### Manual Development
 
-If you prefer running services individually, run each in its own terminal the scripts the panes of `dev/zellij.kdl` run:
+If you prefer running services individually, run each in its own terminal the scripts the panes of `dev/zellij.kdl` run. On `main` they are these; a branch that adds a service (a wallet host, a notifier, fuzd) adds its pane there, and its script is to run too:
 
 ```bash
 pnpm contracts:node:local        # a local chain
@@ -381,7 +381,7 @@ await env.execute(Avatars, {
 
 The deploy skips the call when the guard already holds, so a redeploy repeats nothing. When the value can go to a constructor or to the proxy's `execute` instead, that is simpler still.
 
-These two rules are what a box of [ethereum-lan-node](https://github.com/wighawag/ethereum-lan-node) needs, a box that runs its own chain and serves games to the phones and laptops on its network with no internet: its `lib.mkRockethGame` packages a game whose repo adds a flake (this template has none; [its README](https://github.com/wighawag/ethereum-lan-node#a-game-from-the-template-tree) says what to add), records each guard with its call, replays the deploy on the box on every boot, and refuses an unguarded call, naming it. The two hooks it needs stay in this template, inert without it: `path: process.env.SOLC_PATH` in `contracts/hardhat.config.ts`, and `withGuardRecording` in `contracts/rocketh/deploy.ts`. (A contract test used to check the rules on every run; rocketh's `work/notes/ideas/replayable-deploys.md` is the idea that would bring it back.)
+These two rules are what a box of [ethereum-lan-node](https://github.com/wighawag/ethereum-lan-node) needs, a box that runs its own chain and serves games to the phones and laptops on its network with no internet: its `lib.mkRockethGame` packages a game whose repo adds a `lan` output to a flake (this template has none; [its README](https://github.com/wighawag/ethereum-lan-node#a-game-from-the-template-tree) says what to add), records each guard with its call, replays the deploy on the box on every boot, and refuses an unguarded call, naming it. The two hooks it needs stay in this template, inert without it: `path: process.env.SOLC_PATH` in `contracts/hardhat.config.ts`, and `withGuardRecording` in `contracts/rocketh/deploy.ts`. (A contract test used to check the rules on every run; rocketh's `work/notes/ideas/replayable-deploys.md` is the idea that would bring it back.)
 
 Under CREATE2 the deploying contract is the factory, so a constructor must never use `msg.sender` as the deployer (an owner, a mint): pass the account explicitly.
 
