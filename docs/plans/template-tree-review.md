@@ -53,7 +53,7 @@ Order: TR1, TR2, TR3, TR4, TR5, TR6, TR7, TR8, TR9, TR10a, TR10b, TR11, TR12. Ea
 - [x] **TR8**: the tree takes TR7, and a scaffolded project inherits none of the tree's machinery (R8, R9, R14, D8, D9); done 2026-12-07
 - [x] **TR9**: the LAN build only where a node is built for a LAN box (R10, D10); done 2026-12-07
 - [x] **TR10a**: the dev-stack checks become templint, a maintainer's tool (R11, D11); done 2026-12-07
-- [ ] **TR10b**: the tree takes templint: the check scripts out of the nodes, templint in the verify and CI (R11, D11)
+- [x] **TR10b**: the tree takes templint: the check scripts out of the nodes, templint in the verify and CI (R11, D11); done 2026-12-07
 - [ ] **TR11**: rocketh-playground joins the tree (R13, D13)
 - [ ] **TR12**: waxdb sync as a package-shaped feature: a new `with/sync`, and `integration` takes it (R16, D16)
 
@@ -222,6 +222,15 @@ Not a step: web-ai-exploration stays out. The package-shaped feature pilot (R16,
 - **Do** (decided in TR10a, h_-VQOUxfD): (1) one cascade from template-svelte over the 38 nodes: delete `scripts/check-dev-panes.mjs` and `web/test/dev-panes.test.ts` (38 nodes), `scripts/check-dev-ports.mjs` and `web/test/dev-ports.test.ts` (26), deletions granted; `dev-localup.test.ts` and bleeps' `dev-services.test.ts` read `dev/ports.env` with a few lines of their own; `dev/README.md` (two lines naming the tests, at the 26 nodes; measured: the only Markdown that names them) and `dev/ports.env`'s header say the convention and name templint as the maintainer's check; before deleting, grep every node's tracked files for `check-dev-p`, `dev-ports.test`, `dev-panes.test`, `checkDevPorts`, `checkDevPanes` and `parsePortsFile` and fix each hit, then run `docs/maintaining/check-readme.mjs` over the touched READMEs. The svelte line (12 nodes without `dev/`) then states the pane convention nowhere but in templint's README: ask whether template-svelte's README or `TEMPLATE-TREE-NODE.md` gains one line. No dependency, so no lockfile and no LAN hash change. (2) template-svelte's `test.yml` gains one step, guarded like `fetch-stems` (`if: hashFiles('.offshoot-omissions') != ''`), running templint without touching the checkout: recommend `npx -y templint@0.1` (TR10a's finding: a first `pnpm dlx` edits `pnpm-workspace.yaml`; `--config.minimum-release-age=0` would switch the tree's release-age policy off for it), with no `--exclude` (TR10a's measurement used one only to compare with the scripts); a node that keeps its own workflow (rocketh-website, wabisabi-website, jolly-roger `website`, bleeps, mandalas since TR8) gains it too. (3) every repo's `verify` in `origin/offshoot:fanout.config.json` ends with the same templint command (`offshoot-fanout config set`, maintainer side, never cascades). (4) this branch's `docs/plans/README.md` (Cascade rules or Review) says templint is part of a node's verify.
 - **Done when**: no node carries the two scripts or their tests; templint green on every pushed head, and in every node's verify and CI; a project made with `offshoot new` from template-svelte and from jolly-roger carries no templint step that runs (CI guard) and its verify green; pushed.
 
+**As built (TR10b, 2026-12-07; decisions 1 to 8 as recommended, the human's "go", h_az6XWGRE)**:
+
+- Gone from every node: `scripts/check-dev-panes.mjs` and `web/test/dev-panes.test.ts` (38 nodes, from template-svelte), `scripts/check-dev-ports.mjs` and `web/test/dev-ports.test.ts` (26, from jolly-roger `main`). `dev-localup.test.ts` (26) and bleeps' `dev-services.test.ts` read `dev/ports.env` with a function of their own; nothing else in any node named the scripts (grepped).
+- Text: jolly-roger `dev/README.md` and `dev/ports.env`'s header state the rules and name templint as the maintainer's tool; template-svelte's README says a pane runs through `grun`; `TEMPLATE-TREE-NODE.md` "What the checks say" says what templint's `panes` and `ports` mean.
+- CI: template-svelte's `test.yml` runs `npx -y templint@0.1` where `.offshoot-omissions` exists, as do the workflows of their own at conquest-website-2, rocketh-website (`verify.yml`), jolly-roger `website`, bleeps and mandalas. Re-derived: wabisabi-website inherits `test.yml` (the plan named it among the own ones), conquest-website-2 has its own; conquest-demo and palestine have no workflow, so they run templint through their verify only.
+- Every repo's `verify` (22 `offshoot` branches) ends with ` && npx -y templint@0.1`, one commit each on `origin/offshoot`; `docs/plans/README.md` Cascade rules says so (bullet "templint"); `local-dev.md`'s standing notes on the scripts annotated.
+- One cascade, 38 nodes, previews `tf-TR10b/*`, two rounds (the first, then the review's nits); every verify green with `OFFSHOOT_STEM_REFS` and templint in it; after the pushes, `offshoot tree check` (stem refs empty) and templint green on every pushed head. No lockfile, no hash, no list changed.
+- Measured: projects made with `offshoot new` from template-svelte and jolly-roger have no `.offshoot-omissions`, so the CI step is skipped; their verify green; the README check clean but for its notes.
+
 ### TR11: rocketh-playground joins the tree
 
 - **Start here**: rocketh-playground `origin/main` (no `offshoot` branch; 132 commits behind template-svelte-shadcn `main` on 2026-12-06; its own `work/` on `main`, which it keeps as a leaf).
@@ -306,3 +315,9 @@ Written by the review's session from `docs/analysis/template-tree-review-2026-12
 - The human redirected the decisions (h_3lspiKgK, h_mhd4CsZi): a new maintainer's tool, never a template dependency; then "go" to the revised 1 to 9 (h_-VQOUxfD). TR10 split into TR10a (templint) and TR10b (the cascade).
 - wighawag/templint created and pushed (new repo) after three reviews; CI green on three systems; 0.1.0 published by the human, the trusted publisher set, the first release run re-run green.
 - Same verdicts as the scripts on all 38 nodes, and with planted faults on three. Found: a first `pnpm dlx` of a fresh version edits the node's `pnpm-workspace.yaml`. Next: TR10b.
+
+### 2026-12-07, TR10b
+
+- Decisions 1 to 8 as recommended (h_az6XWGRE): the four scripts and tests out of the 38 nodes, two tests reading `dev/ports.env` themselves, the conventions stated in the docs, templint in template-svelte's `test.yml` (guarded) and the five own workflows, and at the end of every repo's verify.
+- One cascade, two rounds; every verify green with templint. First review: no blocker; should-fix (12 round-one verifies ran the old config, rerun; the own workflows' templint step checked committed), nits in three sentences, fixed and cascaded. Second review: one maintainer note in `local-dev.md`, fixed.
+- Pushed on the relay rule: 38 node branches and 22 `offshoot` branches, all fast-forwards. Next: TR11.
