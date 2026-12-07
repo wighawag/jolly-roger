@@ -1,8 +1,6 @@
 import type {Clock} from '#lib/context/types.js';
-import type {
-	AccountStore,
-	TypedDeployments,
-} from '#lib/core/connection/types.js';
+import type {TypedDeployments} from '#lib/core/connection/types.js';
+import type {Readable} from 'svelte/store';
 import {serializer} from '#lib/core/utils/data/serializer.js';
 import type {
 	BroadcastedTransactionState,
@@ -30,6 +28,7 @@ import {
 	type DataOf,
 	type DeepReadonly,
 	type InternalStorage,
+	type AccountOrSignerStore,
 	type MultiAccountStore,
 	type StorageAdapterFactory,
 	type StoreWriter,
@@ -41,6 +40,11 @@ import {
 } from './added-fields';
 import {createAccountDataLifecycle} from './lifecycle';
 import {createDurableWrite} from './durable-write';
+import {
+	DEFAULT_SYNC_OPTIONS,
+	type AccountDataOwner,
+	type AccountDataSync,
+} from './sync';
 import {PUBLIC_OPERATION_RETENTION_DAYS} from '#lib/kit/env.js';
 
 /**
@@ -309,7 +313,12 @@ export function readAllStoredOperations(params: {
 }
 
 export function createAccountData<F extends AddedFieldsSchema = {}>(params: {
-	accountStore: AccountStore;
+	/**
+	 * The account the data is of: its address, or `{owner, privateKey}` for a
+	 * signed-in account whose data syncs, the key being its data secret (see
+	 * `accountDataOwner` in ./sync).
+	 */
+	accountStore: Readable<AccountDataOwner>;
 	deployments: TypedDeployments;
 	clock: Clock;
 	/** Address of the contract that scopes local operation data. */
@@ -329,8 +338,15 @@ export function createAccountData<F extends AddedFieldsSchema = {}>(params: {
 	 * they are synced and encrypted wherever the account data is.
 	 */
 	fields?: AddedFields<F>;
+	/**
+	 * A sync service, handed in by the composition root (./sync). An account
+	 * syncs through it only when the account store carries its data secret;
+	 * one known by its address alone stays local, as does every account when
+	 * this is omitted.
+	 */
+	sync?: AccountDataSync;
 }) {
-	const {accountStore, deployments, clock, scopeAddress, fields} = params;
+	const {accountStore, deployments, clock, scopeAddress, fields, sync} = params;
 	type S = AccountDataSchema<F>;
 
 	const fullSchema = defineSchema({
@@ -357,13 +373,33 @@ export function createAccountData<F extends AddedFieldsSchema = {}>(params: {
 		return id.toString();
 	}
 
+	// Built once: the factory a sync service hands for this deployment.
+	const syncAdapterFactory = sync?.adapterFactory<S>({
+		chainId: deployments.chain.id,
+		genesisHash: deployments.chain.genesisHash,
+		scopeAddress,
+	});
+
 	const store = createMultiAccountStore<S>({
-		accountStore,
+		// synqable takes either kind of account from the one store; its type
+		// says so as a union of two stores rather than a store of a union.
+		accountStore: accountStore as AccountOrSignerStore,
 		schema: fullSchema,
-		factory: (account) =>
+		factory: (account, privateKey) =>
 			createSyncableStore<S>({
 				schema: fullSchema,
 				account,
+				// The data secret when the account syncs. The storage adapter is
+				// handed it too and ignores it: local storage stays in the clear
+				// (see ./sync for why).
+				privateKey,
+				sync:
+					privateKey && syncAdapterFactory
+						? {
+								adapterFactory: syncAdapterFactory,
+								options: sync?.options ?? DEFAULT_SYNC_OPTIONS,
+							}
+						: undefined,
 				defaultData,
 				// ONE UPGRADE FUNCTION, TWO READ PATHS. This is the store's; the
 				// same function is applied in `readStoredOperations`, which parses

@@ -27,6 +27,7 @@ import type {
 import type {DelegationStore} from '#lib/onchain/delegation.js';
 import type {AppMembers} from '#app-specific';
 import type {ClockStore} from '#lib/core/clock/index.js';
+import type {SyncEnabled} from '#lib/account/sync.js';
 import type {TransactionObserver} from '@etherkit/tx-observer';
 import type {BalanceCheckStore} from '#lib/core/transaction/balance-check-store.js';
 import type {TopUpFlow} from '#lib/ui/credits/top-up-flow.js';
@@ -256,6 +257,17 @@ export type CoreContext = {
 	account: AccountStore;
 	deployments: DeploymentsStore;
 	accountData: MultiAccountDataStore;
+	/**
+	 * Syncing the account data across devices. `available` when the app was
+	 * built with a sync service (`with/sync`), and then on for every signed-in
+	 * account unless the user turned it off on this device (`setEnabled`). Its
+	 * state is the account data's own `syncStatus$`. See account/sync.
+	 */
+	accountDataSync: {
+		readonly available: boolean;
+		readonly enabled: SyncEnabled;
+		setEnabled(account: `0x${string}`, on: boolean): void;
+	};
 	/**
 	 * Whether this browser's signer may act for the account, read from the chain
 	 * and kept live.
