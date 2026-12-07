@@ -41,7 +41,7 @@ If you cannot go on, ask the human with human_ask; never skip a gate. No em dash
 
 ## Steps
 
-Order: TR1, TR2, TR3, TR4, TR5, TR6, TR7, TR8, TR9, TR10, TR11, TR12. Each section names the review's recommendation numbers (R) and decisions (D).
+Order: TR1, TR2, TR3, TR4, TR5, TR6, TR7, TR8, TR9, TR10a, TR10b, TR11, TR12. Each section names the review's recommendation numbers (R) and decisions (D).
 
 - [x] **TR1**: the maintainer's space made readable (R5, R6, D5, D6); done 2026-12-06
 - [x] **TR2**: one `work` branch for the templates (R7, D7); done 2026-12-06
@@ -52,7 +52,8 @@ Order: TR1, TR2, TR3, TR4, TR5, TR6, TR7, TR8, TR9, TR10, TR11, TR12. Each secti
 - [x] **TR7**: the offshoot checks become `offshoot` bins, configured in `offshoot.config.json` (R8, R9, D8, D9); done 2026-12-06
 - [x] **TR8**: the tree takes TR7, and a scaffolded project inherits none of the tree's machinery (R8, R9, R14, D8, D9); done 2026-12-07
 - [x] **TR9**: the LAN build only where a node is built for a LAN box (R10, D10); done 2026-12-07
-- [ ] **TR10**: the dev-stack checks move into localup, localup-ethereum and ghostrun (R11, D11)
+- [x] **TR10a**: the dev-stack checks become templint, a maintainer's tool (R11, D11); done 2026-12-07
+- [ ] **TR10b**: the tree takes templint: the check scripts out of the nodes, templint in the verify and CI (R11, D11)
 - [ ] **TR11**: rocketh-playground joins the tree (R13, D13)
 - [ ] **TR12**: waxdb sync as a package-shaped feature: a new `with/sync`, and `integration` takes it (R16, D16)
 
@@ -202,16 +203,29 @@ Not a step: web-ai-exploration stays out. The package-shaped feature pilot (R16,
 - One cascade, 26 nodes, previews `tf-TR9/*`, four rounds (the first, then three reviews' fixes); every verify and `offshoot tree check` green with `OFFSHOOT_STEM_REFS`, then the checks on every pushed head with it empty; no `pnpm-lock.yaml` changed. README check: the LAN text names no file that does not exist (`web/.env.lan` only where stratagems has one).
 - Left (before TR9, not changed): bleeps' and mandalas' inherited AGENTS.md cite `SOLC_PATH` and a README section they do not have; a box takes a game as `github:` input, which gives LFS pointer files (stratagems, bomber-world keep PNGs in LFS): `inputs.self.lfs = true` in their flakes is untested here.
 
-### TR10: the dev-stack checks move into the packages they check
+### TR10a: the dev-stack checks become templint, a maintainer's tool
 
-- **Start here**: jolly-roger `origin/main`: `scripts/check-dev-ports.mjs` (617 lines), `dev/session.mjs`, `scripts/ensure-deployments.mjs`, `scripts/e2e-link-built.mjs` and the ten tests (2,795 lines, byte-identical at 26 nodes); template-svelte `scripts/check-dev-panes.mjs` and `web/test/dev-panes.test.ts` (630 lines, 38 nodes; its `contracts` fixture at `:31-57`); localup, localup-ethereum, ghostrun `origin/main`.
-- **Do**: decide with the human what goes where (recommendation: the port and session checks into localup or localup-ethereum as a `check` verb, the pane check into ghostrun), each package's release through its own CI, then the tree's scripts replaced by calls, the Ethereum fixtures leaving template-svelte. If `scripts/ensure-deployments.mjs` moves or is renamed, jolly-roger's AGENTS.md "Ethereum" section (TR3) names it, as do stratagems' and infinite-gambit's AGENTS.md and `scripts/stratagems-generated.mjs`. Split into TR10a, TR10b if the packages ship separately. `dev/README.md` (TR4) names `web/test/dev-panes.test.ts` and `web/test/dev-ports.test.ts` in the text moved from the README, and `session.mjs` in its own first lines: it follows wherever those go.
-- **Done when**: the tree carries the data (`dev/ports.env`, `dev/localup.json`, the layouts) and thin tests only; same verdicts on every node; pushed and released.
+- **Start here** (as planned): jolly-roger `origin/main`: `scripts/check-dev-ports.mjs` (617 lines), `dev/session.mjs`, `scripts/ensure-deployments.mjs`, `scripts/e2e-link-built.mjs` and the ten tests (2,795 lines, byte-identical at 26 nodes); template-svelte `scripts/check-dev-panes.mjs` and `web/test/dev-panes.test.ts` (38 nodes); localup, localup-ethereum, ghostrun `origin/main`.
+- **Done when**: the checks released as a tool, with the same verdicts as the scripts on three nodes, measured.
+
+**As built (TR10a, 2026-12-07; the human's "go" to revised decisions 1 to 9, h_-VQOUxfD, after "not the responsibility of ghostrun ... a new tool" and "not a devDependency ... the template should have minimum stuff the template user does not need", h_3lspiKgK, h_mhd4CsZi)**:
+
+- New repo wighawag/templint (AGPL-3.0-only, TypeScript, no runtime dependency, localup's model: changesets, `release.yml` with trusted publishing, test on ubuntu, macos, windows), templint 0.1.0 on npm (the human's hand publish, then the trusted publisher). `templint` runs every check that applies (`ports` where `dev/ports.env` is tracked, `panes` where a `.kdl` is), `templint ports|panes` one; exit 0 pass, 1 problems, 2 nothing to check, not git, a file it cannot read, usage. Generic: the scripts' `web/src/` rule became `--exclude <path>` (from the current directory), since all 26 nodes are clean without it.
+- Nothing moved to localup, localup-ethereum or ghostrun (the human: not their responsibility); templint is never a node's dependency. `dev/session.mjs`, `ensure-deployments.mjs`, `e2e-link-built.mjs`, `run-e2e-tests.sh`, the e2e tests and `dev-deploy-env.test.ts` stay (not checks of a tool); `offshoot tree check` stays in offshoot.
+- Both scripts' tests ported (75 tests); three reviews (`--exclude` relative to the root, a malformed `package.json` passing `ports` or crashing `panes` as exit 1, git's refusals), fixed with tests.
+- Measured: the scripts and templint on all 38 nodes, the same verdict (clean); with planted faults (7 port, 3 pane problems) on template-svelte-tailwind, jolly-roger `with/messaging`, stratagems, with the published `pnpm dlx templint@0.1`: the same exit codes and lines, `--exclude web/src/` given (without it, one more line: the planted `web/src` file).
+- Found: the first `pnpm dlx templint@<version>` in a node, while that version is younger than pnpm's minimum release age, ADDS it to the node's `pnpm-workspace.yaml` `minimumReleaseAgeExclude` (a dirty checkout); `pnpm dlx --config.minimum-release-age=0 templint@0.1` and `npx -y templint@0.1` do not.
+
+### TR10b: the tree takes templint
+
+- **Start here**: templint `origin/main` README; template-svelte `origin/main` (`scripts/check-dev-panes.mjs`, `web/test/dev-panes.test.ts`, `.github/workflows/test.yml` and its `.offshoot-omissions` guard); jolly-roger `origin/main` (`scripts/check-dev-ports.mjs`, `web/test/dev-ports.test.ts`, `web/test/dev-localup.test.ts` which imports `parsePortsFile` from the script, `dev/README.md`, `dev/ports.env:15`); bleeps `web/test/dev-services.test.ts:14` (imports `parsePortsFile` too); each repo's `origin/offshoot:fanout.config.json` (`verify`, one per repo).
+- **Do** (decided in TR10a, h_-VQOUxfD): (1) one cascade from template-svelte over the 38 nodes: delete `scripts/check-dev-panes.mjs` and `web/test/dev-panes.test.ts` (38 nodes), `scripts/check-dev-ports.mjs` and `web/test/dev-ports.test.ts` (26), deletions granted; `dev-localup.test.ts` and bleeps' `dev-services.test.ts` read `dev/ports.env` with a few lines of their own; `dev/README.md` and `dev/ports.env`'s header say the convention and name templint as the maintainer's check. No dependency, so no lockfile and no LAN hash change. (2) template-svelte's `test.yml` gains one step, guarded like `fetch-stems` (`if: hashFiles('.offshoot-omissions') != ''`), running templint without touching the checkout (`npx -y templint@0.1`, or `pnpm dlx --config.minimum-release-age=0`, see TR10a's finding); a node that keeps its own workflow (rocketh-website, wabisabi-website, jolly-roger `website`, bleeps, mandalas since TR8) gains it too. (3) every repo's `verify` in `origin/offshoot:fanout.config.json` ends with the same templint command (`offshoot-fanout config set`, maintainer side, never cascades). (4) this branch's `docs/plans/README.md` (Cascade rules or Review) says templint is part of a node's verify.
+- **Done when**: no node carries the two scripts or their tests; templint green on every pushed head, and in every node's verify and CI; a project made with `offshoot new` from template-svelte and from jolly-roger carries no templint step that runs (CI guard) and its verify green; pushed.
 
 ### TR11: rocketh-playground joins the tree
 
 - **Start here**: rocketh-playground `origin/main` (no `offshoot` branch; 132 commits behind template-svelte-shadcn `main` on 2026-12-06; its own `work/` on `main`, which it keeps as a leaf).
-- **Do**: an `offshoot` branch with its `fanout.config.json` (stem template-svelte-shadcn, `branches: {main: {}}`, a verify; ask the human for its verify), then the levelling merge as its own cascade node, conflicts resolved by intent. Its README then gains the pointers the other nodes' have since TR4 (`TEMPLATE-TREE-NODE.md` by its URL, `pnpm exec offshoot tree fetch-stems` before `pnpm verify`, since TR8); the levelling merge also brings TR8's `offshoot.config.json`, the `offshoot` devDependency and `web/test/offshoot-tree.test.ts` in place of the scripts it has, and `README.md` joins its `.offshoot-divergences`.
+- **Do**: an `offshoot` branch with its `fanout.config.json` (stem template-svelte-shadcn, `branches: {main: {}}`, a verify; ask the human for its verify), then the levelling merge as its own cascade node, conflicts resolved by intent. Its README then gains the pointers the other nodes' have since TR4 (`TEMPLATE-TREE-NODE.md` by its URL, `pnpm exec offshoot tree fetch-stems` before `pnpm verify`, since TR8); the levelling merge also brings TR8's `offshoot.config.json`, the `offshoot` devDependency and `web/test/offshoot-tree.test.ts` in place of the scripts it has, and `README.md` joins its `.offshoot-divergences`. Since TR10b the merge also deletes its `scripts/check-dev-panes.mjs` and `web/test/dev-panes.test.ts` (templint checks it from outside), and its `verify` ends with templint as every node's does.
 - **Done when**: rocketh-playground is a node in `offshoot-fanout status`, level with its stem, its verify green; pushed.
 
 ### TR12: waxdb sync as a package-shaped feature
@@ -286,3 +300,9 @@ Written by the review's session from `docs/analysis/template-tree-review-2026-12
 - Decisions 1 to 9 as recommended (h_r2CitUFh): the hash in `nix/pnpm-deps.hash` read by ethereum-lan-node, the flake and the hash out of the 22 template nodes (zk-game's nargo flake kept), the four leaves' own flake, LAN text and CI job, the measurement on a throwaway bump.
 - ethereum-lan-node test-first, pushed (e1fe32d) after a clean review. One cascade over 26 nodes, four rounds; every verify green, the four `#lan` built. Reviews: round 1 (no shell) and 2 should-fix (wording, lost `preBuild` values, LFS), round 3 nits, then clean.
 - Pushed on the relay rule (fast-forwards). The leaves' new CI was red on a Nix 2.34/2.35 hash difference in ethereum-lan-node's source; its two legacy submodules removed on the human's go (h_vo3az5Kk), the leaves re-locked, CI green. Next: TR10.
+
+### 2026-12-07, TR10a
+
+- The human redirected the decisions (h_3lspiKgK, h_mhd4CsZi): a new maintainer's tool, never a template dependency; then "go" to the revised 1 to 9 (h_-VQOUxfD). TR10 split into TR10a (templint) and TR10b (the cascade).
+- wighawag/templint created and pushed (new repo) after three reviews; CI green on three systems; 0.1.0 published by the human, the trusted publisher set, the first release run re-run green.
+- Same verdicts as the scripts on all 38 nodes, and with planted faults on three. Found: a first `pnpm dlx` of a fresh version edits the node's `pnpm-workspace.yaml`. Next: TR10b.
