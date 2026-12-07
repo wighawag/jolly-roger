@@ -136,7 +136,7 @@ same lockfile, and pnpm's links resolve relative to their real path.
 
 A game whose app imports something it BUILDS (a workspace package's gitignored
 `dist`, which a fresh worktree does not have) declares it in the root
-`package.json`, as plain data beside the `"lan"` field, and the run links each
+`package.json`, as plain data in an `"e2e"` field, and the run links each
 path from the main checkout into the worktree, failing at once, naming the
 path, when the main checkout has not built it (`pnpm i` does):
 

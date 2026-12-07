@@ -131,26 +131,20 @@ This launches:
 
 ### Manual Development
 
-If you prefer running services individually:
+If you prefer running services individually, run each in its own terminal the scripts the panes of `dev/zellij.kdl` run:
 
-1. Start the local Ethereum node:
+```bash
+pnpm contracts:node:local        # a local chain
+pnpm contracts:node:purgatory    # the endpoint the app and the deploy use, in front of it
+pnpm contracts:faucet            # the dev faucet
+pnpm contracts:compile:watch     # compile, again on every change
+pnpm contracts:deploy:watch localhost --ts ../web/src/lib/deployments.ts   # deploy, again on every change
+pnpm contracts:build:watch       # the contracts package's TypeScript, which the app imports
+pnpm web:dev                     # the web application
+pnpm web:check:watch             # the type checker, again on every change
+```
 
-   ```bash
-   pnpm contracts:node:local
-   ```
-
-2. In another terminal, compile and deploy:
-
-   ```bash
-   pnpm contracts:compile
-   pnpm contracts:deploy localhost --skip-prompts
-   pnpm contracts:export localhost --ts ../web/src/lib/deployments.ts
-   ```
-
-3. Start the web development server:
-   ```bash
-   pnpm web:dev
-   ```
+The local chain alone is not enough: it listens on `PORT_NODE`, behind purgatory on `PORT_RPC`, which is what the deploy and the app reach ([`dev/README.md`](dev/README.md) says more about the ports).
 
 ## Usage
 
@@ -219,6 +213,10 @@ pnpm web:build
 pnpm web:serve
 ```
 
+#### Packages the App Builds, in E2E
+
+The e2e run happens in a git worktree. A game whose app imports something it builds (a workspace package's `dist`) names it in an `"e2e": {"linkBuilt": [...]}` field of the root `package.json`, and the run links it into its worktree (see `web/TESTING.md`, "The run happens in a git worktree").
+
 #### Real Wallets in Tests
 
 `pnpm --filter ./web test:e2e:wallets` drives MetaMask (headless, through [dappwright](https://github.com/TenKeyLabs/dappwright)) against a production build on `313370000000001`: connect, the add-network prompt and the first send after it, a network MetaMask already knows, a send, a node swapped under the wallet, and a persistent anvil (when anvil 1.10 or later is on your PATH). On demand and before a release, not part of `test:e2e`; see `web/TESTING.md`.
@@ -275,22 +273,6 @@ Develop against a remote network (testnet/mainnet):
 
 - Watches and deploys to the remote network
 - Runs web development server locally
-
-## On a LAN box, with no internet
-
-`nix build .#lan` packages the game for [ethereum-lan-node](https://github.com/wighawag/ethereum-lan-node), a box that runs its own chain and serves games to the phones and laptops on its network, with no internet at all. The package is what the box's game module expects: the static site (`$out/web`), built for same-host urls (the chain at `//:8545`, the faucet at `//:34010`, a burner wallet in every browser, no ENS; a repo's own `web/.env.lan` replaces those), and a deploy command the box runs to put the contracts on its chain.
-
-- **The build is ethereum-lan-node's**, not this repo's: `flake.nix` calls its `lib.mkRockethGame` with this repo, which reads this repo's values from the `"lan"` field of `package.json`, and [its README](https://github.com/wighawag/ethereum-lan-node#a-game-from-the-template-tree) says what it does. A fix to the package lands there and reaches every game with `nix flake update ethereum-lan-node`, without a template cascade.
-- **The build has no network.** It compiles with the official solc WASM build, deploys into a throwaway chain with the box's chain id to learn the addresses, and builds the web app against them.
-- **The box gets the same addresses**, because every contract goes through the CREATE2 factory the box's genesis predeploys (see "Deterministic deployments" below). The deploy command replays the recorded transactions with `cast`, skipping any contract already there, so the box can run it on every boot.
-- **Everything game-specific is in the `"lan"` field of `package.json`**, as plain data: `flake.nix` is the same in every repo of the tree, so it never conflicts in a cascade. `pnpmDepsHash` is required: after any `pnpm-lock.yaml` change, including one merged from the template, set it to `sha256-AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=` and run `nix build git+file://$PWD#lan.pnpmDeps`, which fails with the right value (do not rely on a build passing: Nix trusts a hash it has already seen, so a stale one can quietly get another repo's packages). Optional: `preBuild` (shell run from the root before the contracts compile), `deployBin`, `solc` (`{"version", "hash"}` of the WASM build, when `hardhat.config.ts` compiles with another version than 0.8.28), `name`, `title`, `description`.
-- **Two hooks stay in this repo**, since nothing outside it can supply them: `path: process.env.SOLC_PATH` in `contracts/hardhat.config.ts`, and `withGuardRecording` in `contracts/rocketh/deploy.ts` (see `contracts/rocketh/guard-recording.ts`).
-- **A repo that never goes on a box** drops `flake.nix` and `flake.lock`, listed in `.offshoot-omissions` (the `"lan"` field is inert without them); the two hooks do nothing unless the LAN build switches them on.
-- **Add it to a box** as `services.ethereumLanNode.games.<name> = { package = inputs.<this-repo>.packages.x86_64-linux.lan; webPort = <a port of its own>; };`.
-
-The e2e run reads `package.json` the same way: a game whose app imports something it builds (a workspace package's `dist`) names it in an `"e2e": {"linkBuilt": [...]}` field, and the run links it into its worktree (see `web/TESTING.md`, "The run happens in a git worktree").
-
-Anything the game needs at play time must come from the box: a font, an icon or a proving key fetched from a CDN is a page that breaks there.
 
 ## Configuration
 
@@ -386,7 +368,7 @@ export default deployScript(
 
 ### Deterministic deployments
 
-Deploy every contract with `deterministic: true` (for `deployViaProxy`, it covers the proxy and the implementation; for `deployViaRouter`, the routes and the router). It deploys through the CREATE2 factory at `0x4e59b44847b379578588920ca78fbf26c0b4956c`, so an address depends only on the init code and not on the deployer's nonce. That is what lets the LAN package know the addresses before the box's chain exists, and what keeps them when anything else (a faucet paying from the deployer) sends a transaction first. Guard every other transaction a deploy script sends. A setup call (one contract told about another, a role granted) goes through rocketh's `execute` with a `guard`, the view call (or storage slot) that says whether it is still needed:
+Deploy every contract with `deterministic: true` (for `deployViaProxy`, it covers the proxy and the implementation; for `deployViaRouter`, the routes and the router). It deploys through the CREATE2 factory at `0x4e59b44847b379578588920ca78fbf26c0b4956c`, so an address depends only on the init code and not on the deployer's nonce. That keeps the addresses when anything else (a faucet paying from the deployer) sends a transaction first, and it is what lets a LAN package know them before the box's chain exists. Guard every other transaction a deploy script sends. A setup call (one contract told about another, a role granted) goes through rocketh's `execute` with a `guard`, the view call (or storage slot) that says whether it is still needed:
 
 ```typescript
 await env.execute(Avatars, {
@@ -397,7 +379,9 @@ await env.execute(Avatars, {
 });
 ```
 
-The deploy skips the call when the guard already holds, so a redeploy repeats nothing, and the LAN package records the guard with the call: the box reads it before replaying the call and checks it after. An unguarded call is refused there, since a box running the deploy on every boot would repeat it. When the value can go to a constructor or to the proxy's `execute` instead, that is simpler still. `nix build git+file://$PWD#lan` checks all of this, and names the transaction it refuses. (A contract test used to check it on every run; it went with the LAN package's move to ethereum-lan-node, and rocketh's `work/notes/ideas/replayable-deploys.md` is the idea that would bring it back.)
+The deploy skips the call when the guard already holds, so a redeploy repeats nothing. When the value can go to a constructor or to the proxy's `execute` instead, that is simpler still.
+
+These two rules are what a box of [ethereum-lan-node](https://github.com/wighawag/ethereum-lan-node) needs, a box that runs its own chain and serves games to the phones and laptops on its network with no internet: its `lib.mkRockethGame` packages a game whose repo adds a flake (this template has none; [its README](https://github.com/wighawag/ethereum-lan-node#a-game-from-the-template-tree) says what to add), records each guard with its call, replays the deploy on the box on every boot, and refuses an unguarded call, naming it. The two hooks it needs stay in this template, inert without it: `path: process.env.SOLC_PATH` in `contracts/hardhat.config.ts`, and `withGuardRecording` in `contracts/rocketh/deploy.ts`. (A contract test used to check the rules on every run; rocketh's `work/notes/ideas/replayable-deploys.md` is the idea that would bring it back.)
 
 Under CREATE2 the deploying contract is the factory, so a constructor must never use `msg.sender` as the deployer (an owner, a mint): pass the account explicitly.
 
