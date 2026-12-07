@@ -19,8 +19,9 @@
 #
 # On the LAN address, not localhost, because that is how a phone reaches a box:
 # plain http on an address that is not localhost is an INSECURE context, and
-# the app has to work there. The ports are the box's own because web/.env.lan
-# names them (`//:8545`, `//:34010`).
+# the app has to work there. The ports are the box's own because the package's
+# same-host urls name them (`//:8545`, `//:34010`: ethereum-lan-node's default
+# env.lan, or the game's own env file for the `lan` mode, if it has one).
 #
 # The browser can resolve no host but the LAN address (playwright.lan.config.ts),
 # and the suite funds by transfer, since geth has no hardhat_setBalance
