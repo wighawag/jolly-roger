@@ -30,9 +30,9 @@
 # writes one it carries this file unchanged and the check says it has none.
 
 # The repo's identity, documents and workspace
-README.md                                              jolly-roger's README: the wallet-connected template with its contracts, the LAN package and how a descendant builds on it
-AGENTS.md                                              the stem's rules byte for byte, then this template's own sections: the Ethereum layer (onchain logic, the generated deployments file), the contracts' deploy rules and the LAN package's
-package.json                                           the monorepo of web and contracts: their scripts (`verify` included, which the CI runs), the dev stack, the e2e and LAN settings ("lan", "e2e")
+README.md                                              jolly-roger's README: the wallet-connected template with its contracts and how a descendant builds on it
+AGENTS.md                                              the stem's rules byte for byte, then this template's own sections: the Ethereum layer (onchain logic, the generated deployments file), the contracts' deploy rules
+package.json                                           the monorepo of web and contracts: their scripts (`verify` included, which the CI runs), the dev stack, the e2e settings ("e2e")
 pnpm-lock.yaml                                         the lockfile of this workspace's own dependencies (contracts, viem, @etherplay/connect, ...)
 pnpm-workspace.yaml                                    the contracts package in the workspace, @parcel/watcher's build skipped, and the cookie override for SvelteKit's vulnerable range
 .gitignore                                             the contracts', the LAN build's and the e2e's generated files
@@ -71,7 +71,6 @@ web/e2e/tests/service-worker-gateway.e2e.ts            the gateway navigation re
 # app's chain can run in the tab (webevm, in a Worker), so the demo plays
 # offline with the app's own deploy scripts.
 
-package.json                                           the LAN package's pnpmDepsHash for this branch's lockfile
 pnpm-lock.yaml                                         webevm, comlink and @rocketh/web, the chain in the tab
 contracts/package.json                                 the package is built at install (tsc), because web/src imports it to deploy in the browser
 web/package.json                                       webevm, comlink (its node in a Worker) and @rocketh/web; the wallet connector's packages, the contracts package, fake-indexeddb for the tests
