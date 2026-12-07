@@ -1,7 +1,6 @@
 import {readFileSync} from 'node:fs';
 import {fileURLToPath} from 'node:url';
 import {describe, expect, it} from 'vitest';
-import {parsePortsFile} from '../../scripts/check-dev-ports.mjs';
 
 /**
  * The dev stack's wiring for `localup` and its Ethereum preset
@@ -21,6 +20,17 @@ function read(file: string): string {
 
 function json(file: string): any {
 	return JSON.parse(read(file));
+}
+
+/** `dev/ports.env`'s `NAME=<port>` lines (templint checks the file's format). */
+function portsEnv(text: string): Map<string, number> {
+	const ports = new Map<string, number>();
+	for (const [, name, port] of text.matchAll(
+		/^([A-Z][A-Z0-9_]*)=([0-9]+)$/gm,
+	)) {
+		ports.set(name, Number(port));
+	}
+	return ports;
 }
 
 /** A `.env` line's raw value (quotes kept), or undefined. */
@@ -47,7 +57,8 @@ describe('dev/localup.json', () => {
 	});
 
 	it('sets no name of dev/ports.env or of the core', () => {
-		const {ports} = parsePortsFile(read('dev/ports.env'));
+		const ports = portsEnv(read('dev/ports.env'));
+		expect(ports.has('PORT_RPC')).toBe(true);
 		const taken = new Set([
 			...ports.keys(),
 			'DEV_SESSION',

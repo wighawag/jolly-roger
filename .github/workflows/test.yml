@@ -30,6 +30,12 @@ jobs:
       # `npm create offshoot` has neither, and skips this step.
       - if: hashFiles('.offshoot-omissions') != ''
         run: pnpm exec offshoot tree fetch-stems
+      # The dev stack's conventions (panes through grun, ports in dev/ports.env),
+      # checked by templint, the maintainer's tool and no dependency: a node of
+      # the tree runs it, a project made with `npm create offshoot` does not.
+      # npx rather than pnpm dlx, which would edit pnpm-workspace.yaml.
+      - if: hashFiles('.offshoot-omissions') != ''
+        run: npx -y templint@0.1
       # For a descendant's browser tests (vitest's browser mode).
       - run: pnpm --filter ./web exec playwright install --with-deps chromium
       - run: pnpm format:check

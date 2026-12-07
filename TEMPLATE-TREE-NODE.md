@@ -67,4 +67,11 @@ A merge with no conflict is committed by git at once: run `pnpm install` and `pn
 - **drift**, a file left at the stem's old version: a conflict was resolved by keeping this node's side of a file it never changed. Take the stem's.
 - **imports**, an import of a path that does not exist: after a merge, either the merge deleted a file this node still imports, or a file arrived importing something this node deleted. Neither shows as a conflict.
 
+A node's CI (`.github/workflows/test.yml`) and the `verify` of its `fanout.config.json` also run [templint](https://github.com/wighawag/templint), which checks the dev stack's conventions; it is the maintainer's tool, never a dependency of a node, and `npx -y templint@0.1` runs it in a checkout:
+
+- **panes**, a pane, or a script a pane reaches, that leaves a pnpm running, or a `grun <script>` that names no script: run it through `grun` as the other panes do (a root script that delegates to a package writes `grun --filter ./<package> <script>`).
+- **ports**, where `dev/ports.env` exists: a port the repository uses that `dev/ports.env` does not declare, an inline default, or a fixed port: declare it there and write `${PORT_X}` in a `.env`, `@@PORT_X` in a script, or mark a deliberate one with a `dev-ports: fixed <reason>` comment.
+
+templint's README states each rule and why.
+
 offshoot's README, "Template trees" (<https://github.com/wighawag/offshoot#template-trees-offshoot-tree>), says what each compares and against which commit; the header of each list file says what belongs in it.
