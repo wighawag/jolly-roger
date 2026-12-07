@@ -1,6 +1,9 @@
 #!/usr/bin/env bash
 # Rehearse this repo's LAN package the way a LAN box (github:wighawag/ethereum-lan-node)
 # runs it, on this machine, and run the e2e suite against it with no internet.
+# The package is `nix build .#lan`, from the flake a game adds (the template has
+# none: ethereum-lan-node's README, "A game from the template tree"), or
+# E2E_LAN_PACKAGE.
 #
 #   bash scripts/rehearse-lan.sh                       the faucet suite (an empty burner's first action)
 #   bash scripts/rehearse-lan.sh e2e/tests/x.e2e.ts    a game's own suites, as playwright arguments
