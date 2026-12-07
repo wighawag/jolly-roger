@@ -138,7 +138,6 @@ web/test/lib/view/pending-operations.test.ts           the optimistic entry keye
 # app's chain can run in the tab (webevm, in a Worker), so the demo plays
 # offline with the app's own deploy scripts.
 
-package.json                                           the LAN package's pnpmDepsHash for this branch's lockfile
 pnpm-lock.yaml                                         webevm, comlink and @rocketh/web, the chain in the tab
 contracts/package.json                                 the package is built at install (tsc), because web/src imports it to deploy in the browser
 web/package.json                                       webevm, comlink (its node in a Worker) and @rocketh/web; the wallet connector's packages, the contracts package, fake-indexeddb for the tests
