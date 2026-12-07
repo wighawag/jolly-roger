@@ -21,7 +21,7 @@ The node for an app whose state is also built from its events by an etherfold pr
 
 ## What it changes from `main`
 
-Each file is in `.offshoot-divergences`, under `[with/indexer]`, with its reason: the composition (`web/src/lib/context/app.ts`: the counts store, and the view wrapped by it), the badge on the demo page (`web/src/routes/demo/+page.svelte`, a few lines), the dependencies (etherfold's packages and libSQL; `fake-indexeddb` and the contracts package for the tests; `web/package.json`, `contracts/package.json`, the lockfile and its `pnpmDepsHash`), and the contracts' `utils/` compiled and built at install.
+Each file is in `.offshoot-divergences`, under `[with/indexer]`, with its reason: the composition (`web/src/lib/context/app.ts`: the counts store, and the view wrapped by it), the badge on the demo page (`web/src/routes/demo/+page.svelte`, a few lines), the dependencies (etherfold's packages and libSQL; `fake-indexeddb` and the contracts package for the tests; `web/package.json`, `contracts/package.json`, and the lockfile), and the contracts' `utils/` compiled and built at install.
 
 ## How an app uses it
 
