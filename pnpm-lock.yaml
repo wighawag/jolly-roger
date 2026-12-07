@@ -198,8 +198,8 @@ importers:
         specifier: 0.2.1
         version: 0.2.1(viem@2.55.19(typescript@6.0.3)(zod@4.4.3))
       '@etherplay/connect':
-        specifier: ^0.22.0
-        version: 0.22.0
+        specifier: ^0.23.1
+        version: 0.23.1
       '@internationalized/date':
         specifier: ^3.12.3
         version: 3.12.3
@@ -583,11 +583,11 @@ packages:
     peerDependencies:
       viem: ^2.46.3
 
-  '@etherplay/connect-core@0.9.1':
-    resolution: {integrity: sha512-X0GTs6+F0nBmlW+U1bG4wVkwZ6j9vdiRiWrCVVOD7ZJTpNkjo5JtsIk0w2LTCX3FfR1PHI83RUz0305NQbFPww==}
+  '@etherplay/connect-core@0.10.0':
+    resolution: {integrity: sha512-dnCp0XBbAMQXQozKNn4iesy54HLwzy4rwYgs4vkDEL0CU6iWkcRlhvB8tm75szfuinGDGOXjeVjbrD51Uq1Bzw==}
 
-  '@etherplay/connect@0.22.0':
-    resolution: {integrity: sha512-i1IP64ktjYSYiTt5q1MaRhK2/NAFs9Ng+2QNwTegmEdp+1hZdX15bO73680PCnBrMpTO/7EBO4tVnI0GQAuk6g==}
+  '@etherplay/connect@0.23.1':
+    resolution: {integrity: sha512-k2hWykuirM21C40ULjiSrb6PGgfk08CNnVIm9Gw0w1X/pjtiIaYyKnqvGJowSA3xr6HBXnDxuE+7jEmz8q7p6A==}
 
   '@etherplay/delegation@0.2.0':
     resolution: {integrity: sha512-q7HXzj9IytIrlDqyDEDj2JhcsIOL9nZHQdyx344oAtShjbQLuaq3J7aJ3/eyd0ov6fYEgRwWJ46F32ufi4jRtA==}
@@ -3540,7 +3540,7 @@ snapshots:
       radiate: 0.3.2
       viem: 2.55.19(typescript@6.0.3)(zod@4.4.3)
 
-  '@etherplay/connect-core@0.9.1':
+  '@etherplay/connect-core@0.10.0':
     dependencies:
       '@etherplay/delegation': 0.2.0
       '@etherplay/wallet-connector': 0.3.0
@@ -3551,9 +3551,9 @@ snapshots:
       '@scure/bip39': 1.6.0
       delegated-identity: 0.2.0
 
-  '@etherplay/connect@0.22.0':
+  '@etherplay/connect@0.23.1':
     dependencies:
-      '@etherplay/connect-core': 0.9.1
+      '@etherplay/connect-core': 0.10.0
       '@etherplay/wallet-connector': 0.3.0
       '@etherplay/wallet-connector-ethereum': 0.5.0
       delegated-identity: 0.2.0
