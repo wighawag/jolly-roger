@@ -102,14 +102,14 @@ web/.env                                               who signs: the executors'
 web/playwright.config.ts                               workers capped for the stalling wallet, and its cause named
 web/src/lib/context/app.ts                             the payment dialog told what it is for
 web/src/lib/context/config.ts                          the delegation registry's address and the payment rail's
-web/src/lib/context/core.ts                            the local signer composed: the executors, the signer's RPC, the payment rail's client, its guards
+web/src/lib/context/core.ts                            the local signer composed: the executors, the signer's RPC, the payment rail's client, its guards, and the account data's sync seam (keyed by the data secret)
 web/src/lib/context/index.ts                           the context exports the payment and delegation pieces
-web/src/lib/context/types.ts                           the context's types for the executors, the payment rail and its purpose
+web/src/lib/context/types.ts                           the context's types for the executors, the payment rail and its purpose, and `accountDataSync`
 web/src/lib/context/AcrossPages.svelte                 the funding flow and the delegation wired across pages
 web/src/lib/dev-accounts.ts                            the dev executors (which key signs) beside main's dev accounts
 
 # Accounts and operations: several senders act for one account
-web/src/lib/account/AccountData.ts                     operations keyed by the account, whatever sender acted for it
+web/src/lib/account/AccountData.ts                     operations keyed by the account, whatever sender acted for it; an optional sync service, keyed by the account's data secret
 web/src/lib/account/connectors.ts                      several clients (the wallet and the local signer), the payment rail's client tracked
 web/src/lib/account/recorded-nonces.ts                 a nonce is evidence about one sender, filtered by sender
 web/src/lib/view/index.ts                              a greeting is set by setMessage or setMessageFor
@@ -120,7 +120,7 @@ web/src/lib/core/connection/ConnectionFlow.svelte      a refusal told from a can
 web/src/lib/core/connection/mode.ts                    the execution mode is the executors' now, one line left
 web/src/lib/core/transaction/AccountCannotSendModal.svelte  names who signs instead of an execution mode
 web/src/lib/core/transaction/InsufficientFundsModal.svelte  which payer is short and the top-up of the signer as one flow
-web/src/lib/ui/navbar/navbar.svelte                    the account drawer with the signer's funding, portalled into its layer
+web/src/lib/ui/navbar/navbar.svelte                    the account drawer with the signer's funding, portalled into its layer, and the sync row
 web/src/routes/demo/+page.svelte                       the demo offers the signer's top-up when a send fails for want of gas
 web/src/routes/demo/lib/setGreeting.ts                 a greeting sent by the local signer through setMessageFor
 

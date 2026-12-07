@@ -21,6 +21,7 @@
 		DelegationRow,
 		createDelegationRowStore,
 	} from '#lib/ui/delegation/index.js';
+	import {SyncRow, createSyncRowStore} from '#lib/ui/account-sync/index.js';
 	import MenuIcon from '@lucide/svelte/icons/menu';
 	import MessageCircleIcon from '@lucide/svelte/icons/message-circle';
 	import ChevronDownIcon from '@lucide/svelte/icons/chevron-down';
@@ -71,6 +72,9 @@
 	// withdrawn from here. Subscribing is also what starts the delegation poll,
 	// so a page that never shows the panel never reads it.
 	const delegationRow = createDelegationRowStore(context);
+	// Syncing the account data across devices: renders only where the app has
+	// a sync service (`with/sync`), see lib/ui/account-sync.
+	const syncRow = createSyncRowStore(context);
 
 	// A transaction being handed over RIGHT NOW, which is the window before it
 	// becomes an operation the badge below can count. Wordless and immediate on
@@ -496,6 +500,8 @@
 					     withdraw is the failure delegation exists to avoid, so it is a
 					     row here rather than an entry point nobody can reach. -->
 					<DelegationRow view={$delegationRow} />
+
+					<SyncRow view={$syncRow} />
 
 					<div class="flex flex-col gap-1 rounded-md bg-muted/50 px-3 py-2">
 						<div class="flex items-center justify-between">

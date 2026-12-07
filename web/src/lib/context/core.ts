@@ -19,6 +19,11 @@ import {
 } from 'svelte/store';
 import {createAccountData} from '#lib/account/AccountData.js';
 import type {TransactionMetadata} from '#lib/account/AccountData.js';
+import {
+	accountDataOwner,
+	createSyncPreference,
+	type AccountDataSync,
+} from '#lib/account/sync.js';
 import {establishRemoteConnection} from '#lib/core/connection/index.js';
 import {
 	createPaymentRail,
@@ -400,6 +405,8 @@ function buildChainConfig(params: {
 	nodeURL: string | undefined;
 	/** Configured in the same-host notation, and no page yet (SSR, prerender). */
 	nodeURLAwaitsPage: boolean;
+	/** The account data's sync service, when the composition root has one. */
+	accountDataSync: AccountDataSync | undefined;
 }) {
 	const {
 		deployments,
@@ -410,6 +417,7 @@ function buildChainConfig(params: {
 		fatal,
 		nodeURL,
 		nodeURLAwaitsPage,
+		accountDataSync,
 	} = params;
 
 	// ----------------------------------------------------------------------------
@@ -492,8 +500,28 @@ function buildChainConfig(params: {
 	// reconciles against the operations it holds, and the wallet client is guarded
 	// by that ledger. Ordering the three by what they need keeps every reference
 	// forward-free.
+	// SYNCING THE ACCOUNT DATA, when the composition root handed a service (see
+	// account/sync). A signed-in account is then keyed by its data secret too,
+	// unless the user turned sync off on this device; without a service the
+	// account data is keyed by the address, exactly as before.
+	const syncPreference = createSyncPreference(
+		typeof localStorage !== 'undefined' ? localStorage : undefined,
+	);
+	const accountDataSyncControl = {
+		available: accountDataSync !== undefined,
+		enabled: syncPreference.enabled,
+		setEnabled: syncPreference.set,
+	};
+
 	const accountData = createAccountData({
-		accountStore: account,
+		accountStore: accountDataSync
+			? accountDataOwner({
+					account,
+					connection,
+					enabled: syncPreference.enabled,
+				})
+			: account,
+		sync: accountDataSync,
 		deployments: deployments.get(),
 		clock,
 		scopeAddress: operationScopeAddress(deployments.get()),
@@ -512,6 +540,7 @@ function buildChainConfig(params: {
 		chainFetchGate,
 		clock,
 		accountData,
+		accountDataSyncControl,
 	};
 }
 
@@ -1124,6 +1153,12 @@ export function createCoreContext<App extends AppContext>(params: {
 	 * was built against, which is the only world most apps have.
 	 */
 	establishConnection?: ConnectionFactory;
+	/**
+	 * A service the account data syncs through across devices (`with/sync`
+	 * hands waxdb). Omitted, the account data stays on this device. See
+	 * account/sync.
+	 */
+	accountDataSync?: AccountDataSync;
 }): {
 	context: CoreContext & Omit<App, 'start'>;
 	start: () => () => void;
@@ -1244,6 +1279,7 @@ export function createCoreContext<App extends AppContext>(params: {
 		chainFetchGate,
 		clock,
 		accountData,
+		accountDataSyncControl,
 		credits,
 		signerRpcUrl,
 	} = buildChainConfig({
@@ -1255,6 +1291,7 @@ export function createCoreContext<App extends AppContext>(params: {
 		fatal,
 		nodeURL,
 		nodeURLAwaitsPage,
+		accountDataSync: params.accountDataSync,
 	});
 
 	const {inFlight} = buildInFlight({
@@ -1557,6 +1594,7 @@ export function createCoreContext<App extends AppContext>(params: {
 		account,
 		deployments,
 		accountData,
+		accountDataSync: accountDataSyncControl,
 		clock,
 		txObserver,
 		txObserverDebug: {subscribe: txObserverDebug.subscribe},
