@@ -4,9 +4,6 @@
   "private": true,
   "type": "module",
   "license": "MIT",
-  "lan": {
-    "pnpmDepsHash": "sha256-5L79qC8IWq4zR1ZKyBL9I517+5jLhF9HAu7IkG5oTzc="
-  },
   "packageManager": "pnpm@11.29.0",
   "engines": {
     "node": ">=24"

@@ -28,8 +28,8 @@
  * `dist` has to come from the artifacts the run just compiled) would be
  * silently replaced by the main checkout's stale build: a contract change
  * that was only compiled there would pass a suite it should fail. So nothing is
- * linked unless the app names it, the same way the LAN build reads only what
- * the `"lan"` field says.
+ * linked unless the app names it, the same way a LAN build (ethereum-lan-node)
+ * reads only what a game's `"lan"` field says.
  *
  * ## What it refuses
  *
