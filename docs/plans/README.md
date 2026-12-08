@@ -10,6 +10,7 @@ The policy below is stated ONCE, here. A plan names what is its own (its scope, 
 |---|---|---|
 | `docs/plans/template-tree-review.md` | the review's 16 recommendations carried out, TR1 to TR13 (TR12: waxdb sync, `with/sync`; TR13: "do not ask again" and encrypted local storage), as a relay | done 2026-12-08 |
 | `docs/plans/demo.md` (and `demo-services.md`, the operator's commands) | the `demo` branch (every feature) against the real services, published at demo.etherplay.io (Vercel) and over IPNS at demo.jolly-roger.eth; a relay, DM1 to DM6 (DM4b the services box, in the private `etherplay-boxes`; DM7 to DM9 on the human's word), its pushes asked until the human grants it the relay rule | LIVE |
+| `docs/plans/demo-fixes.md` | what the human's first test of the demo found (missiv's room on Cloudflare, two UI defects at `main`, the faucet in "no way to pay", the room's own-account icon, the wallet host's consent page and email sign-in), each fixed at its home; a relay, DF1 to DF6, its pushes asked | LIVE |
 | `docs/plans/template-tree-features.md` | indexer, push notifications, messaging, the K cleanups and SvelteKit 3 across the tree (brief) | done 2026-12-02, but high scores (F4a to F4c) postponed by the human |
 | `docs/plans/local-dev.md` | the optional local dev environment: the packages (LD1 to LD7), then the tree (LD8 to LD27) (brief) | done 2026-12-06 |
 | `docs/plans/archive/<plan>-log.md` | the plan's whole file as it was before its brief, verbatim (six header lines, then the original): old prompts, every finished step's section (spec, decisions, "As built"), the Progress log | read only the step you need |
@@ -31,7 +32,7 @@ A new plan adds its row here, and reserves its preview prefix below.
 - Work in git worktrees under `~/dev/worktrees/<repo>/<branch>`, never beside a repo, never in a main checkout (a main checkout is analysed through `origin/<branch>`, not its working tree, and is never switched or fast-forwarded by a step).
 - A step builds on preview branches `tf-<step id>/<node branch>` (for example `tf-F1a/with/indexer`), one per node it changes, branched from that node's `origin/<branch>`, in `~/dev/worktrees/<repo>/tf-<step id>/<node branch>`. It never commits to a node branch directly.
 - A plan is updated on `tf-<step id>/work` of jolly-roger, from the fresh `origin/work`, in `~/dev/worktrees/jolly-roger/tf-<step id>/work`; stage before committing, and rebase on the fresh `origin/work` before pushing (another session may have pushed; keep both Progress log entries, yours last).
-- Reserved prefixes, never reused across plans: the features plan's step ids (`tf-L1a` to `tf-K5f`: L, I, H, C, V, F, S, P and K steps), `tf-LD*` (local-dev), `tf-QA*` (the QA baseline sessions), `tf-TR*` (the review plan), `tf-DM*` (the demo plan).
+- Reserved prefixes, never reused across plans: the features plan's step ids (`tf-L1a` to `tf-K5f`: L, I, H, C, V, F, S, P and K steps), `tf-LD*` (local-dev), `tf-QA*` (the QA baseline sessions), `tf-TR*` (the review plan), `tf-DM*` (the demo plan), `tf-DF*` (the demo-fixes plan).
 - **Remove what you create.** A step removes its own preview worktrees and its merged preview branches once its pushes are done; deleting anything else (another step's branch, a remote branch, a tag) is a human gate.
 
 ## Human gates
