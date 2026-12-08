@@ -13,8 +13,8 @@ import type {
  * A branch that brings a service (`with/sync` brings waxdb) hands an
  * {@link AccountDataSync} to `createCoreContext` (its `accountDataSync`, from
  * the composition root, `context/index.ts`), and the account data then syncs
- * every signed-in account through it. Without one, nothing here runs and the
- * account data is what it always was: local storage, keyed by the address.
+ * every signed-in account through it. Without one, nothing syncs: the account
+ * data stays on the device, keyed as below.
  *
  * THE ROOT IS connect's `account.dataSecret`: 32 secret bytes derived from the
  * origin entropy for the account's data, the same on every device and on both
