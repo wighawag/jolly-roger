@@ -1,4 +1,5 @@
 import {test, expect, describe} from '../fixtures/test';
+import {keptSignInOrigins} from '../fixtures/account-data';
 import type {BrowserContext, Page} from '@playwright/test';
 
 /**
@@ -103,14 +104,17 @@ describe('Messaging - a chat room and direct messages, two browsers', () => {
 	test('a room message, a direct message accepted and read, and its push', async ({
 		connectedPage,
 		browser,
+		baseURL,
 		connectWallet,
 	}) => {
 		test.setTimeout(240_000);
 		const sender = connectedPage;
 
 		// the recipient: a second browser, notified on this device
+		// The sign-in kept, as the fixture's own page keeps it: the pages the
+		// push opens in this browser load the app afresh.
 		const context = await browser.newContext({
-			storageState: {cookies: [], origins: []},
+			storageState: {cookies: [], origins: keptSignInOrigins(baseURL)},
 		});
 		await stubPush(context, RECIPIENT_ENDPOINT);
 		const recipient = await context.newPage();
