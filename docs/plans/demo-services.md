@@ -2,7 +2,7 @@
 
 What the human does for `demo.md` (DM2, DM3, DM5), in order. Each step says where to run it, what to type, and how to check it worked. Every secret stays on your machine or in Cloudflare: never paste one into a session, a file in a repository, or a chat.
 
-The demo's address is **`https://demo.etherplay.io`**. Every service names the app by it (push tokens, missiv, the trigger service), and so does sign-in (an account belongs to the origin it signed in on), so it must be a domain you control. `demo.jolly-roger.eth` serves the same build, but push and messaging work only at `demo.etherplay.io`.
+The demo's address is **`https://demo.etherplay.io`**. Every service names the app by it (push tokens, missiv, the trigger service), and so does sign-in (an account belongs to the origin it signed in on), so it must be a domain you control. `demo.jolly-roger.eth` serves the same commit, built separately, but push and messaging work only at `demo.etherplay.io`.
 
 Before you start: a terminal with Node 24 and pnpm, logged in to Cloudflare (`pnpm wrangler login` once, in any of the checkouts below), and the `etherplay.io` zone in that Cloudflare account.
 
@@ -84,13 +84,18 @@ In `~/dev/github/wighawag/missiv`, first `pnpm install && pnpm build` at the rep
 2. At the checkout's root: `pnpm install && pnpm contracts:deploy demo`.
 3. Check: `contracts/deployments/demo/` now holds the records (`GreetingsRegistry.json` and the others). Say so: a DM session commits them and pushes `demo` (on your word, since that push publishes).
 
-## 5. The site: IPNS, `demo.etherplay.io` and `demo.jolly-roger.eth` (DM5)
+## 5. The site: IPNS, `demo.jolly-roger.eth`, and `demo.etherplay.io` on Vercel (DM5)
 
 After `demo` is pushed (once step 4 is done), its workflow builds the app and publishes it with pinnace in `ipns` mode, as the site `jolly-roger-demo`; it needs the repository secret `PINNACE_HOST_PUBLISHER_TOKEN`, which jolly-roger already has (the `website` branch uses it). The run's summary prints the site's IPNS name (`k51...`). A new `ipns` site first needs `pinnace authorize jolly-roger-demo` once, from your machine with the master. Both done 2026-12-08: the name is `k51qzi5uqu5djkv9gnl4xruzpr1gaphnduj5lk3bujijvhzpufa2743wce5sb9`, the one to use below.
 
-1. Cloudflare dashboard, the `etherplay.io` zone: Web3, Create Gateway: hostname `demo.etherplay.io`, type IPFS DNSLink, DNSLink `/ipns/<the k51... name>`, Deploy. Cloudflare creates the DNS records (the `_dnslink` one included: do not add it by hand) and the certificate, and serves the site at `https://demo.etherplay.io`, following the IPNS name on every publish. Usage-billed (Cloudflare's IPFS gateway page lists 50 GB a month included on every plan; check the current pricing).
+1. `demo.etherplay.io` on Vercel (Cloudflare refuses an IPFS gateway on this account: "Account is not entitled to create ipfs hostnames", code 1010). Vercel builds `demo` itself on every push, through its Git integration; no token goes in the repository. A new Vercel project, imported from `wighawag/jolly-roger`:
+   - Root directory: the repository root. Framework preset: Other. Install command: `pnpm install --frozen-lockfile`. Build command: `SVELTEKIT_VERSION_NAME=$(echo $VERCEL_GIT_COMMIT_SHA | cut -c1-7) pnpm build demo` (the build's version, which `web/kit.config.ts` otherwise reads from git, so it names the commit, as the IPNS build does). Output directory: `web/build`. Node.js 24 (the root `package.json` asks `>=24`). Environment variable `ENABLE_EXPERIMENTAL_COREPACK=1`, so Vercel uses the root `package.json`'s `packageManager` (pnpm 11) rather than the pnpm it guesses from the lockfile.
+   - Git: production branch `demo`. Ignored Build Step, so the other branches of jolly-roger build nothing: `if [ "$VERCEL_GIT_COMMIT_REF" = "demo" ]; then exit 1; else exit 0; fi` (exit 0 skips the build).
+   - Domains: add `demo.etherplay.io`, then at Cloudflare (zone `etherplay.io`) the DNS record Vercel shows, DNS only (grey cloud: Vercel issues the certificate).
+   - A reload of an explorer tx or address (with or without its trailing slash) is rewritten to the SPA fallback `404.html` by `vercel.json` on `demo` (Vercel does not read `web/static/_redirects`); an unknown path gets the same page with status 404.
+   - The import screen sets neither the production branch nor the Ignored Build Step, so the deploy it starts builds `main` and fails (no `deployments/demo` there): expected. Once both are set, Redeploy (or push to `demo`).
 2. ENS: in the ENS app, create the subname `demo` of `jolly-roger.eth` and set its content hash to `ipns://<the k51... name>`. Once: a publish never touches it again.
-3. Check: `https://demo.etherplay.io` and `https://demo.jolly-roger.eth.limo` both show the demo.
+3. Check: `https://demo.etherplay.io` and `https://demo.jolly-roger.eth.limo` both show the demo, and both print `VERSION:` with the same commit in the browser console.
 
 ## Then (DM4, written when I have built it)
 
