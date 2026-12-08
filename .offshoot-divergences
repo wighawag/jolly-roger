@@ -118,9 +118,10 @@ web/src/routes/demo/lib/setGreeting.ts                 a greeting sent by the lo
 web/.env.localhost                                     nobody to impersonate: an impersonated address cannot sign in
 
 # The e2e
-web/e2e/fixtures/test.ts                               the delegation, the faucet and the burner's funding in the fixtures
+web/e2e/fixtures/test.ts                               the delegation, the faucet and the burner's funding in the fixtures; `keepWalletSignIn`
 web/e2e/accounts.json                                  a pool of 5: delegation and the faucet claim an account each
-web/e2e/tests/demo.e2e.ts                              a greeting belongs to the account, posted by its delegate
+web/e2e/tests/demo.e2e.ts                              a greeting belongs to the account, posted by its delegate; "do not ask again" at sign-in
+web/e2e/tests/pending-operation.e2e.ts                 the account data on disk is encrypted: read with the kept data secret, the sign-in kept
 
 # Unit tests of the above
 web/test/e2e-account-claims.test.ts                    the stalling-wallet guard matches an import, not a mention (967b10b2; generic, its home is main: a K item)
