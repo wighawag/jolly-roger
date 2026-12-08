@@ -30,20 +30,6 @@
 	const {topUp, errorDetails} = getAppContext();
 </script>
 
-<!-- `dismiss`, not `cancel`: this fires on a click anywhere outside the dialog,
-     and a wallet popup makes that click routine. See TopUpFlow.dismiss. -->
-<!-- SYSTEM, because this is opened FROM the insufficient-funds modal, which is
-     a system overlay, and it has to sit on top of the dialog whose button
-     opened it.
-
-     This is the bug that made `layer` a required prop. It named no layer, took
-     the default (`'modal'`, one rank below `'system'`), and a layer is a
-     stacking context - so it rendered UNDERNEATH the modal that opened it, and
-     the user saw "Let this browser play for you" through the dialog covering it.
-     AcrossPages declares this after the funds modal and said in a comment that
-     the ordering was what put it on top; declaration order ranks modals within
-     ONE layer and cannot reach across two, so it never did. Pinned by
-     test/lib/core/ui/modal/top-up-over-funds.svelte.test.ts. -->
 {#snippet consent()}
 	<!-- IMMEDIATELY BEFORE THE WALLET OPENS, which is what the button
 	     below does, so this is not a step of its own: a screen the user
@@ -85,6 +71,20 @@
 	</div>
 {/snippet}
 
+<!-- `dismiss`, not `cancel`: this fires on a click anywhere outside the dialog,
+     and a wallet popup makes that click routine. See TopUpFlow.dismiss. -->
+<!-- SYSTEM, because this is opened FROM the insufficient-funds modal, which is
+     a system overlay, and it has to sit on top of the dialog whose button
+     opened it.
+
+     This is the bug that made `layer` a required prop. It named no layer, took
+     the default (`'modal'`, one rank below `'system'`), and a layer is a
+     stacking context - so it rendered UNDERNEATH the modal that opened it, and
+     the user saw "Let this browser play for you" through the dialog covering it.
+     AcrossPages declares this after the funds modal and said in a comment that
+     the ordering was what put it on top; declaration order ranks modals within
+     ONE layer and cannot reach across two, so it never did. Pinned by
+     test/lib/core/ui/modal/top-up-over-funds.svelte.test.ts. -->
 <Modal.Root
 	layer="system"
 	openWhen={$topUp.open}
@@ -124,9 +124,7 @@
 				     account is one transaction and no second connection. -->
 				{#each $topUp.methods as method (method.id)}
 					<Button
-						variant={method.id === $topUp.methods.find((m) => m.available)?.id
-							? 'default'
-							: 'outline'}
+						variant={method.id === $topUp.primaryMethod ? 'default' : 'outline'}
 						class="h-auto w-full flex-col items-start gap-1 py-3 text-left whitespace-normal"
 						disabled={!method.available}
 						onclick={() => topUp.choose(method.id)}
@@ -175,7 +173,9 @@
 		{:else if $topUp.phase === 'claiming'}
 			<p class="flex items-center gap-2 text-muted-foreground">
 				<Spinner class="h-4 w-4" />
-				Waiting for the funds to arrive.
+				{$topUp.method === 'faucet' && $topUp.signatureAhead
+					? 'Waiting for your signature.'
+					: 'Waiting for the funds to arrive.'}
 			</p>
 		{:else if $topUp.phase === 'failed'}
 			<p class="text-muted-foreground">
@@ -194,7 +194,7 @@
 						That key then uses them to authorise itself.
 					{/if}
 				</p>
-				{#if $topUp.registering && $topUp.route === 'live-signature' && !$topUp.credentialHeld}
+				{#if $topUp.signatureAhead}
 					{@render consent()}
 				{/if}
 			{:else}
@@ -262,7 +262,7 @@
 				</p>
 			{/if}
 
-			{#if $topUp.registering && $topUp.route === 'live-signature' && !$topUp.credentialHeld}
+			{#if $topUp.signatureAhead}
 				{@render consent()}
 			{/if}
 
@@ -394,10 +394,7 @@
 					onclick={() => topUp.claim()}
 					disabled={$topUp.busy}
 				>
-					{$topUp.method === 'faucet' &&
-					$topUp.registering &&
-					$topUp.route === 'live-signature' &&
-					!$topUp.credentialHeld
+					{$topUp.method === 'faucet' && $topUp.signatureAhead
 						? 'Sign and get funds'
 						: 'Get funds from the faucet'}
 				</Button>
@@ -416,11 +413,7 @@
 				data-testid="confirm-top-up"
 			>
 				{#if $topUp.busy}<Spinner class="h-4 w-4" />{/if}
-				{$topUp.registering &&
-				$topUp.route === 'live-signature' &&
-				!$topUp.credentialHeld
-					? 'Sign and pay'
-					: 'Continue'}
+				{$topUp.signatureAhead ? 'Sign and pay' : 'Continue'}
 			</Button>
 			<Button
 				variant="outline"

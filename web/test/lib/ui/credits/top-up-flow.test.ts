@@ -1477,6 +1477,8 @@ describe('createTopUpFlow: the faucet, for an account that cannot send', () => {
 		expect(state.methods.filter((m) => m.available).map((m) => m.id)).toEqual([
 			'faucet',
 		]);
+		// The one that can be used is the primary action, not the disabled first.
+		expect(state.primaryMethod).toBe('faucet');
 	});
 
 	it('funds this browser’s key, then registers it FROM that key with the credential minted at sign-in', async () => {
@@ -1612,12 +1614,14 @@ describe('createTopUpFlow: the faucet, for an account that cannot send', () => {
 		expect(get(flow).phase).toBe('empty');
 		expect(get(flow).route).toBe('live-signature');
 		expect(get(flow).credentialHeld).toBe(false);
+		expect(get(flow).signatureAhead).toBe(true);
 
 		await flow.claim();
 		expect(order).toEqual(['sign', 'claim']);
 		expect(get(flow).phase).toBe('ready');
 		// Nothing left to sign, so `ready` must not explain a signature.
 		expect(get(flow).credentialHeld).toBe(true);
+		expect(get(flow).signatureAhead).toBe(false);
 
 		await flow.confirm();
 		expect(signMessage).toHaveBeenCalledTimes(1);

@@ -293,6 +293,14 @@ export type TopUpState = {
 	 * claim, so by the time it reaches `ready` there is no signature to explain.
 	 */
 	credentialHeld: boolean;
+	/**
+	 * A signature is still to come before this run can finish: a registration
+	 * on the live-signature route, with no credential in hand yet. Decides
+	 * whether the consent is shown and how the acting button is labelled.
+	 */
+	signatureAhead: boolean;
+	/** The first method that can be used, which the chooser makes primary. */
+	primaryMethod: PaymentMethodId | undefined;
 	error: string | undefined;
 	details: string | undefined;
 };
@@ -319,6 +327,8 @@ const CLOSED: Omit<TopUpState, 'purpose' | 'consent'> = {
 	explanation: undefined,
 	silentSigner: false,
 	credentialHeld: false,
+	signatureAhead: false,
+	primaryMethod: undefined,
 	error: undefined,
 	details: undefined,
 };
@@ -506,6 +516,11 @@ export function createTopUpFlow(
 		// Derived rather than set at each of the places the credential changes, so
 		// none of them can forget it.
 		state.credentialHeld = credential !== undefined;
+		state.signatureAhead =
+			state.registering &&
+			state.route === 'live-signature' &&
+			!state.credentialHeld;
+		state.primaryMethod = state.methods.find((m) => m.available)?.id;
 		state.open = state.phase !== 'idle';
 		state.busy =
 			state.phase === 'preparing' ||
