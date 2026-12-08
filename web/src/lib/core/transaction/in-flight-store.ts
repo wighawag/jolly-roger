@@ -318,7 +318,8 @@ export type InFlightLedgerParams = {
 	 *
 	 * `'locked'` when the answer may be in account data that waits for a sign-in
 	 * (encrypted, account/local-storage): a record of that account is then left
-	 * as it is, with no outcome and so no notice, until a pass after the sign-in
+	 * as it is, its outcome too (none, on a fresh load, so no notice), until a
+	 * pass after the sign-in
 	 * (the app reconciles again when the account data is ready).
 	 */
 	recordedNonces: (
