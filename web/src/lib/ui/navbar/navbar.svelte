@@ -360,9 +360,11 @@
 		     links and Cancel out of reach. `touch-pan-y!` because vaul sets
 		     `touch-action: none` on the drawer, unlayered, which would win over a
 		     plain utility and leave a finger unable to scroll it; a horizontal drag
-		     still closes it. -->
+		     still closes it. `overflow-x-hidden` because vaul paints the gap of an
+		     over-drag with a `::after` twice the drawer's width beside it, which a
+		     scroll container would otherwise let the panel scroll sideways to. -->
 		<Drawer.Content
-			class="touch-pan-y! overflow-y-auto overscroll-contain select-text **:select-text"
+			class="touch-pan-y! overflow-x-hidden overflow-y-auto overscroll-contain select-text **:select-text"
 		>
 			{#if connection.isTargetStepReached($connection)}
 				<!-- Account Section -->
