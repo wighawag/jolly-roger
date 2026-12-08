@@ -6,6 +6,10 @@
 
 **It is not a template to adopt.** No repository takes it as a stem: it exists to be published. A project that wants one of these features starts from the branch that has it ([`TEMPLATE-TREE.md`](TEMPLATE-TREE.md) lists them); jolly-roger.eth is `main`, with no backend at all.
 
+## Where it is
+
+At **`https://demo.etherplay.io`**, a Cloudflare IPFS gateway following the demo's IPNS name, and at `demo.jolly-roger.eth` (the same name, through any ENS gateway). The services name the app by `demo.etherplay.io`, and an account belongs to the origin it signed in on, so push and messaging work there and only there.
+
 ## What it runs against
 
 The build mode is `demo` (`pnpm build demo`): `web/.env.demo` names the services, and the rocketh environment `demo` is Sepolia (`contracts/rocketh/config.ts`). Each service is one deployment serving several apps, the demo among them:
