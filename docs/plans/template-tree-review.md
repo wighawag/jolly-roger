@@ -56,7 +56,7 @@ Order: TR1, TR2, TR3, TR4, TR5, TR6, TR7, TR8, TR9, TR10a, TR10b, TR11, TR12, TR
 - [x] **TR10b**: the tree takes templint: the check scripts out of the nodes, templint in the verify and CI (R11, D11); done 2026-12-07
 - [x] **TR11**: rocketh-playground joins the tree (R13, D13); done 2026-12-07
 - [x] **TR12**: waxdb sync as a package-shaped feature: a new `with/sync`, and `integration` takes it (R16, D16); done 2026-12-07
-- [ ] **TR13**: "do not ask again" at sign-in, and the account data encrypted in local storage (from TR12's decision 2)
+- [x] **TR13**: "do not ask again" at sign-in, and the account data encrypted in local storage (from TR12's decision 2); done 2026-12-08
 
 Not a step: web-ai-exploration stays out. The package-shaped feature pilot (R16, D16) became TR12 when the human decided the waxdb feature (2026-12-06).
 
@@ -274,6 +274,16 @@ Not a step: web-ai-exploration stays out. The package-shaped feature pilot (R16,
 - **Do**: (1) synqable: the local encryption adapter gains the `@noble` fallback `@synqable/waxdb` has, so plain http (the LAN dev stack from a phone) still loads (a release: the human's). (2) `with/local-signer`: the choice at sign-in; encrypted local storage when the account is SignedIn with a secret; what the in-flight ledger reads before sign-in (it reads "unknown" for an encrypted record), and what existing plaintext records meet. (3) Cascade. Decide with the human: the default of the choice, what an encrypted record means for the ledger, the migration of plaintext records.
 - **Done when**: with the choice off, a reload asks to sign in and the stored account data is unreadable without it; with it on, as today; every verify green; pushed.
 
+**As built (TR13, 2026-12-08; decisions 1 to 9, revised by the human: per-kind defaults, data only once signed in, the ledger waits for the sign-in; "go", h_OEmdRBQL; merges and publishes h_Tn_giJKT)**:
+
+- `@etherplay/connect` 0.24.0 (PR #56): `requestSignature({doNotStoreLocally})` for that sign-in only, and `ensureConnected`'s option reaches the signature it asks for. synqable 0.4.0 (PR #2): AES-GCM with a `@noble` fallback (same bytes, a 0.3.1 ciphertext pinned), an `{info}` label, large records. Both at jolly-roger `main` (d79a60ad).
+- `with/local-signer` (0882b508): `core/connection/sign-in-choice.ts` wraps the app connection once, so every connect, `ensureConnected` and `requestSignature` says the choice (a caller's own wins; the payment rail is not wrapped). Checkboxes: hosted "Keep me signed in on this device" (default on), wallet "Do not ask again on this device" (default off), in Confirm sign in and the account chooser, remembered per device.
+- The account data is a signed-in account's where the app signs in: no store before it, the lifecycle `loading` with `awaiting: 'sign-in'`. Its local storage is encrypted (`account/local-storage.ts`, label `account data: local storage, v1`) synced or not. A record in the clear is read and encrypted at once. One that the secret does not decrypt is an error. A load waits for a save of its key in flight (the store rebuilt on the sync toggle).
+- The ledger: the recorded-nonce reader answers `'locked'` (the account awaits its sign-in, or another account's list is encrypted); the record keeps no outcome, and reconciliation runs again when the account data is ready.
+- The e2e: `keepWalletSignIn` (default true, as the suites were written; `demo.e2e.ts` tests the app's default), `e2e/fixtures/account-data.ts` (read and rewrite the encrypted data off-app, a kept sign-in for a test's own context); the games' own e2e adapted (template-commit-reveal, reveal-or-die, bomber-world, infinite-gambit, stratagems, template-zk-game, duel, `with/messaging`). `README.sync.md` says local storage is encrypted.
+- One cascade, 27 nodes, previews `tf-TR13/*`, four rounds (the first, two reviews' fixes, the web package's format); every verify green with `OFFSHOOT_STEM_REFS`, then `offshoot tree check` on every pushed head with it empty; e2e green on 15 nodes (jolly-roger `with/local-signer` and the 5 below it, template-commit-reveal `main`, bleeps, mandalas, template-zk-game, reveal-or-die and the four LAN games); the four LAN hashes recomputed, `#lan` built on each, `lan.yml` green.
+- Left: the merged remote branches `tf-TR13/main` of etherplay-connect and synqable (a remote deletion, the human's). The transactions page says "Loading" while the data waits for the sign-in (the lifecycle says why; not changed).
+
 ## Progress log
 
 ### 2026-12-06, the plan
@@ -362,3 +372,10 @@ Written by the review's session from `docs/analysis/template-tree-review-2026-12
 - Decisions 1 to 11 as recommended, corrected by the human (h_AcSBdabg, h_2eCKbFwp): a user opt-out of sync in TR12, "do not ask again" and encrypted local storage as TR13, the app's name in the namespace with dots turned to dashes, a notice to users left to an app that upgrades.
 - One pass over the 39 nodes, two rounds. First review: no blocker; six should-fix (the namespace beyond the decision, comments naming an omitted page, an e2e claim, tests missing the real storage path, the test's process handling, a wrong function name) and two nits, fixed and cascaded. Second review: one should-fix (the opt-out test asserted before a push could happen) and two nits, fixed; the checks green on every node after the push.
 - Pushed on the relay rule (fast-forwards, `with/sync` a new branch). Next: TR13.
+
+### 2026-12-08, TR13
+
+- Decisions 1 to 9, revised on the human's answer (h_c563YCd4, then "go", h_OEmdRBQL): hosted kept and wallet asked by default, account data only once signed in, the ledger waiting for the sign-in.
+- connect 0.24.0 and synqable 0.4.0 test-first, a review each (connect's "fix" fixed with a test), PRs and Version PRs merged on the human's word (h_Tn_giJKT).
+- One cascade over 27 nodes, four rounds. Two reviews of the tree side: a data-loss race on the sync toggle, a re-save that turned readable data into an error, then a game whose e2e stepped out to an omitted file; fixed and cascaded.
+- Pushed on the relay rule (27 fast-forwards). The plan is done.
