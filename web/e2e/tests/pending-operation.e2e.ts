@@ -1,6 +1,7 @@
 import type {Page} from '@playwright/test';
 import {test, expect, describe} from '../fixtures/test';
 import {sendWrite} from '../fixtures/contracts-page';
+import {storedAccountData} from '../fixtures/account-data';
 
 /**
  * The transaction inspector, driven the way a user reaches it.
@@ -17,6 +18,9 @@ describe('Transaction inspector', () => {
 	// Sends transactions, so it takes its own burner account: files run in
 	// parallel workers and two sending from the same account race for a nonce.
 	test.use({walletAccountIndex: 2});
+	// Reloads that stay signed in, and reads of the account data on disk with
+	// the kept secret (the account data is encrypted: account/local-storage).
+	test.use({keepWalletSignIn: true});
 
 	// And serially WITHIN the file, for the same reason: `fullyParallel` applies
 	// to tests, not just files, so these four would otherwise race each other
@@ -91,26 +95,14 @@ describe('Transaction inspector', () => {
 	 * transaction means.
 	 */
 	async function storedTxSources(page: Page): Promise<unknown[]> {
-		return page.evaluate(() => {
-			type StoredOperation = {call?: {source?: unknown}};
-			const found: unknown[] = [];
-			for (let i = 0; i < localStorage.length; i++) {
-				const key = localStorage.key(i);
-				if (!key?.startsWith('__private__')) continue;
-				try {
-					const blob = JSON.parse(localStorage.getItem(key) ?? '') as {
-						data?: {operations?: Record<string, StoredOperation>};
-					};
-					for (const operation of Object.values(blob?.data?.operations ?? {})) {
-						const source = operation?.call?.source;
-						if (source !== undefined) found.push(source);
-					}
-				} catch {
-					// Other things share the prefix; only account data parses this way.
-				}
+		const found: unknown[] = [];
+		for (const blob of await storedAccountData(page)) {
+			for (const operation of Object.values(blob?.data?.operations ?? {})) {
+				const source = operation?.call?.source;
+				if (source !== undefined) found.push(source);
 			}
-			return found;
-		});
+		}
+		return found;
 	}
 
 	/**
@@ -121,22 +113,9 @@ describe('Transaction inspector', () => {
 	 * survive, not about one of them.
 	 */
 	async function storedOperations(page: Page): Promise<Record<string, any>[]> {
-		return page.evaluate(() => {
-			const found: Record<string, any>[] = [];
-			for (let i = 0; i < localStorage.length; i++) {
-				const key = localStorage.key(i);
-				if (!key?.startsWith('__private__')) continue;
-				try {
-					const blob = JSON.parse(localStorage.getItem(key) ?? '') as {
-						data?: {operations?: Record<string, Record<string, any>>};
-					};
-					found.push(...Object.values(blob?.data?.operations ?? {}));
-				} catch {
-					// Other things share the prefix; only account data parses this way.
-				}
-			}
-			return found;
-		});
+		return (await storedAccountData(page)).flatMap((blob) =>
+			Object.values(blob?.data?.operations ?? {}),
+		);
 	}
 
 	test('opens the inspector and puts the operation in the URL', async ({
@@ -202,6 +181,16 @@ describe('Transaction inspector', () => {
 		await expect
 			.poll(() => storedTxSources(page), {timeout: 15000})
 			.not.toHaveLength(0);
+
+		// On disk it is encrypted (account/local-storage): read above with the
+		// kept data secret, and nothing of it in the clear.
+		const raw = await page.evaluate(() =>
+			Object.keys(localStorage)
+				.filter((key) => key.startsWith('__private__'))
+				.map((key) => localStorage.getItem(key) ?? ''),
+		);
+		expect(raw.filter((value) => value.includes('"operations"'))).toEqual([]);
+		expect(raw.some((value) => value.startsWith('enc:'))).toBe(true);
 
 		// The route the app connection sends from, with the wallet named so a later
 		// reconnection can ask for THAT wallet instead of opening a picker.
@@ -313,15 +302,9 @@ describe('Transaction inspector', () => {
 		await expect
 			.poll(
 				async () =>
-					page.evaluate((id) => {
-						for (let i = 0; i < localStorage.length; i++) {
-							const key = localStorage.key(i);
-							if (key && (localStorage.getItem(key) ?? '').includes(id)) {
-								return true;
-							}
-						}
-						return false;
-					}, operationId as string),
+					(await storedAccountData(page)).some(
+						(blob) => !!blob?.data?.operations?.[operationId as string],
+					),
 				{timeout: 15000},
 			)
 			.toBe(true);
