@@ -8,7 +8,7 @@
 
 ## Where it is
 
-At **`https://demo.etherplay.io`**, a Cloudflare IPFS gateway following the demo's IPNS name, and at `demo.jolly-roger.eth` (the same name, through any ENS gateway). The services name the app by `demo.etherplay.io`, and an account belongs to the origin it signed in on, so push and messaging work there and only there.
+At **`https://demo.etherplay.io`**, served by Vercel, and at `demo.jolly-roger.eth` (its IPNS name, through any ENS gateway): two builds of the same commit. The services name the app by `demo.etherplay.io`, and an account belongs to the origin it signed in on, so push and messaging work there and only there.
 
 ## What it runs against
 
@@ -28,7 +28,7 @@ Each service names the demo's origin in its own configuration (the push server's
 
 ## How it is published
 
-`.github/workflows/ipfs-pin.yml`: every push to `demo` builds it and publishes it with pinnace in `ipns` mode, so a push IS the publish: demo.jolly-roger.eth's contenthash names the IPNS name once, and no deploy touches it again.
+`.github/workflows/ipfs-pin.yml`: every push to `demo` builds it and publishes it with pinnace in `ipns` mode, so a push IS the publish: demo.jolly-roger.eth's contenthash names the IPNS name once, and no deploy touches it again. Vercel builds the same push for `demo.etherplay.io` through its Git integration (its project settings are the operator's), and `vercel.json` rewrites a reload of a dynamic route (an explorer tx or address, with or without its trailing slash) to the SPA fallback `404.html`, as Vercel does not read `web/static/_redirects`.
 
 ## Running it locally
 
