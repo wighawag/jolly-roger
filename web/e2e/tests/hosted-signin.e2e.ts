@@ -252,6 +252,77 @@ describe('Hosted sign-in - the credential minted at the host', () => {
 		expect(filedUnder?.toLowerCase()).not.toBe(String(signer).toLowerCase());
 	});
 
+	test('with no wallet to pay, the faucet funds this browser, which registers itself', async ({
+		page,
+		isDelegateRegistered,
+		topUpState,
+	}) => {
+		// Found on a phone signed in by email (demo-fixes DF3): the account cannot
+		// send, there was no wallet to pay with, and the app said there was no way
+		// to pay while a faucet was configured. The faucet cannot help the ACCOUNT,
+		// but it can fund this browser's key, which then submits the credential
+		// minted at sign-in itself.
+		test.skip(
+			!(globalThis as any).process.env.E2E_FAUCET_URL,
+			'no faucet: run through scripts/run-e2e-tests.sh',
+		);
+		test.setTimeout(180_000);
+		await page.goto('/demo');
+
+		await signInByMnemonic(page, {index: 5, permission: 'grant'});
+		const account = String(await readStore(page, 'account')).toLowerCase();
+		expect(await isDelegateRegistered(page)).toBe(false);
+
+		const greeting = `Faucet-funded ${Date.now()}`;
+		await page.getByPlaceholder('Enter your greeting...').fill(greeting);
+		await page.getByRole('button', {name: /send/i}).click();
+
+		await expect(page.locator('[data-testid="payment-methods"]')).toBeVisible({
+			timeout: 30_000,
+		});
+		await page.locator('[data-testid="pay-with-faucet"]').click();
+		await expect(
+			page.locator('[data-testid="faucet-explanation"]'),
+		).toBeVisible({timeout: 30_000});
+
+		// Funded is THIS BROWSER'S key, not the account.
+		const signer = String(
+			(await readStore(page, 'signerExecutor'))?.address,
+		).toLowerCase();
+		expect(String((await topUpState(page)).payer).toLowerCase()).toBe(signer);
+
+		await page.getByRole('button', {name: 'Get funds from the faucet'}).click();
+		await expect(page.locator('[data-testid="confirm-top-up"]')).toBeVisible({
+			timeout: 60_000,
+		});
+		expect((await topUpState(page)).route).toBe('pre-signed');
+
+		await page.locator('[data-testid="confirm-top-up"]').click();
+		await expect(page.locator('[data-testid="confirm-top-up"]')).toHaveCount(
+			0,
+			{timeout: 90_000},
+		);
+		await expect
+			.poll(async () => isDelegateRegistered(page), {timeout: 90_000})
+			.toBe(true);
+
+		const resume = page.locator('[data-testid="confirmation-confirm"]');
+		await expect(resume).toBeVisible({timeout: 30_000});
+		await resume.click();
+
+		const row = page
+			.locator('[data-testid="message-row"]')
+			.filter({hasText: greeting});
+		await expect(row).toBeVisible({timeout: 90_000});
+		await expect(row.locator('[data-testid="message-pending"]')).toHaveCount(
+			0,
+			{timeout: 90_000},
+		);
+		expect((await row.getAttribute('data-account'))?.toLowerCase()).toBe(
+			account,
+		);
+	});
+
 	test('a denied permission still signs in, and lands on re-authorise when the authority is needed', async ({
 		page,
 		topUpState,
