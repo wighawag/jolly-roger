@@ -139,14 +139,20 @@ describe('the sync seam, on real local storage', () => {
 
 			// Opt-out: rebuilt local-only, the data still there, nothing pushed.
 			const pushedBefore = server.records.get(ACCOUNT)?.counter;
+			const synced = accountData.get();
 			preference.set(ACCOUNT, false);
 			expect(get(preference.enabled)(ACCOUNT)).toBe(false);
+			// A store of its own, rebuilt without the secret.
+			await vi.waitFor(() => expect(accountData.get()).not.toBe(synced));
 			await vi.waitFor(async () => {
 				await accountData.ready();
 				expect(Object.keys(accountData.read()!.operations)).toHaveLength(2);
 			});
 			accountData.addOperationFromTrackedTransaction(transaction(3));
 			await accountData.get()!.persisted();
+			// Past the push's debounce (0 here): a store still syncing would have
+			// pushed by now.
+			await new Promise((r) => setTimeout(r, 100));
 			expect(server.records.get(ACCOUNT)?.counter).toBe(pushedBefore);
 			expect(server.keys).toEqual([SECRET]);
 		} finally {
