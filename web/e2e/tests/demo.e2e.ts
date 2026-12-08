@@ -252,3 +252,50 @@ describe('Demo Page - Accessibility', () => {
 		await expect(button).toBeVisible();
 	});
 });
+
+/**
+ * "Do not ask again on this device" at sign-in (core/connection/sign-in-choice).
+ * Off by default for a wallet: connect then keeps no signed-in account, so a
+ * reload asks to sign in again (and the account data, encrypted, is unreadable
+ * until it does). On, as before: a reload is signed in at once.
+ *
+ * Here because it connects the default account, which this file already
+ * claims (test/e2e-account-claims.test.ts); it sends nothing.
+ */
+describe('Sign-in: do not ask again on this device', () => {
+	const confirmSignIn = (page: import('@playwright/test').Page) =>
+		page.getByRole('dialog').filter({hasText: /confirm sign in/i});
+
+	test('off by default: nothing kept, a reload asks to sign in', async ({
+		connectedPage: page,
+	}) => {
+		expect(
+			await page.evaluate(() => localStorage.getItem('__origin_account')),
+		).toBeNull();
+
+		await page.reload();
+		await expect(confirmSignIn(page)).toBeVisible({timeout: 30_000});
+		await expect(page.getByTestId('keep-signed-in-wallet')).toBeVisible();
+		await expect(
+			page.getByTestId('keep-signed-in-wallet').getByRole('checkbox'),
+		).not.toBeChecked();
+	});
+
+	describe('on', () => {
+		test.use({keepWalletSignIn: true});
+
+		test('the account is kept: a reload is signed in at once', async ({
+			connectedPage: page,
+		}) => {
+			expect(
+				await page.evaluate(() => localStorage.getItem('__origin_account')),
+			).not.toBeNull();
+
+			await page.reload();
+			await expect(
+				page.locator('[data-testid="wallet-status"]'),
+			).toHaveAttribute('data-connected', 'true', {timeout: 30_000});
+			await expect(confirmSignIn(page)).toHaveCount(0);
+		});
+	});
+});

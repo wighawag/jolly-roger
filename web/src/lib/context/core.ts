@@ -21,10 +21,16 @@ import {createAccountData} from '#lib/account/AccountData.js';
 import type {TransactionMetadata} from '#lib/account/AccountData.js';
 import {
 	accountDataOwner,
+	awaitingSignIn,
 	createSyncPreference,
+	signedInDataSecret,
 	type AccountDataSync,
 } from '#lib/account/sync.js';
 import {establishRemoteConnection} from '#lib/core/connection/index.js';
+import {
+	createSignInChoice,
+	withSignInChoice,
+} from '#lib/core/connection/sign-in-choice.js';
 import {
 	createPaymentRail,
 	payerAddressOf,
@@ -320,7 +326,7 @@ function buildConnection(params: {
 	// ----------------------------------------------------------------------------
 
 	const {
-		connection,
+		connection: rawConnection,
 		signer,
 		chainInfo,
 		walletClient: rawWalletClient,
@@ -379,8 +385,22 @@ function buildConnection(params: {
 	// the phone, and only when the user tried to PAY.
 	const rawPayment = createPaymentRail(chainInfo, {nodeURL});
 
+	// "DO NOT ASK AGAIN ON THIS DEVICE": whether a sign-in is kept, said on
+	// every call that can complete one (see core/connection/sign-in-choice). Only
+	// where the app signs in; one that stops at a connected wallet stores no
+	// sign-in at all.
+	const signInChoice = hasLocalSigner
+		? createSignInChoice(
+				typeof localStorage !== 'undefined' ? localStorage : undefined,
+			)
+		: undefined;
+	const connection = signInChoice
+		? withSignInChoice(rawConnection, signInChoice)
+		: rawConnection;
+
 	return {
 		connection,
+		signInChoice,
 		signer,
 		chainInfo,
 		rawPayment,
@@ -500,10 +520,12 @@ function buildChainConfig(params: {
 	// reconciles against the operations it holds, and the wallet client is guarded
 	// by that ledger. Ordering the three by what they need keeps every reference
 	// forward-free.
-	// SYNCING THE ACCOUNT DATA, when the composition root handed a service (see
-	// account/sync). A signed-in account is then keyed by its data secret too,
-	// unless the user turned sync off on this device; without a service the
-	// account data is keyed by the address, exactly as before.
+	// THE ACCOUNT DATA IS A SIGNED-IN ACCOUNT'S where the app signs in (see
+	// account/sync): no store before the sign-in, its local storage encrypted
+	// with a key from the data secret after. SYNCING IT, when the composition
+	// root handed a service: a signed-in account is then keyed by its data
+	// secret too, unless the user turned sync off on this device. An app that
+	// stops at a connected wallet keys it by the address, in the clear, as ever.
 	const syncPreference = createSyncPreference(
 		typeof localStorage !== 'undefined' ? localStorage : undefined,
 	);
@@ -513,14 +535,22 @@ function buildChainConfig(params: {
 		setEnabled: syncPreference.set,
 	};
 
+	const requireSignIn = targetStep === 'SignedIn';
+	const accountAwaitingSignIn = awaitingSignIn({
+		account,
+		connection,
+		requireSignIn,
+	});
 	const accountData = createAccountData({
-		accountStore: accountDataSync
-			? accountDataOwner({
-					account,
-					connection,
-					enabled: syncPreference.enabled,
-				})
-			: account,
+		accountStore: accountDataOwner({
+			account,
+			connection,
+			enabled: syncPreference.enabled,
+			syncAvailable: accountDataSync !== undefined,
+			requireSignIn,
+		}),
+		dataSecretOf: (address) => signedInDataSecret(get(connection), address),
+		awaitingSignIn: accountAwaitingSignIn,
 		sync: accountDataSync,
 		deployments: deployments.get(),
 		clock,
@@ -540,6 +570,7 @@ function buildChainConfig(params: {
 		chainFetchGate,
 		clock,
 		accountData,
+		accountAwaitingSignIn,
 		accountDataSyncControl,
 	};
 }
@@ -550,6 +581,9 @@ function buildInFlight(params: {
 	clock: ReturnType<typeof buildChainConfig>['clock'];
 	appRpcUrl: ReturnType<typeof buildChainConfig>['appRpcUrl'];
 	accountData: ReturnType<typeof buildChainConfig>['accountData'];
+	accountAwaitingSignIn: ReturnType<
+		typeof buildChainConfig
+	>['accountAwaitingSignIn'];
 	publicClient: ReturnType<typeof buildConnection>['publicClient'];
 	account: ReturnType<typeof buildConnection>['account'];
 	deployments: ReturnType<typeof buildConnection>['deployments'];
@@ -559,6 +593,7 @@ function buildInFlight(params: {
 		clock,
 		appRpcUrl,
 		accountData,
+		accountAwaitingSignIn,
 		publicClient,
 		account,
 		deployments,
@@ -603,6 +638,7 @@ function buildInFlight(params: {
 		recordedNonces: createRecordedNonceReader({
 			accountData,
 			account,
+			awaitingSignIn: accountAwaitingSignIn,
 			// So a record can be reconciled against the account IT names, rather
 			// than only the one that happens to be connected. On a reload with a
 			// locked wallet there is no connected account at all, which is exactly
@@ -1250,6 +1286,7 @@ export function createCoreContext<App extends AppContext>(params: {
 	// one is a type error here instead of an undefined capture at runtime.
 	const {
 		connection,
+		signInChoice,
 		signer,
 		chainInfo,
 		rawPayment,
@@ -1279,6 +1316,7 @@ export function createCoreContext<App extends AppContext>(params: {
 		chainFetchGate,
 		clock,
 		accountData,
+		accountAwaitingSignIn,
 		accountDataSyncControl,
 		credits,
 		signerRpcUrl,
@@ -1299,6 +1337,7 @@ export function createCoreContext<App extends AppContext>(params: {
 		clock,
 		appRpcUrl,
 		accountData,
+		accountAwaitingSignIn,
 		publicClient,
 		account,
 		deployments,
@@ -1585,6 +1624,7 @@ export function createCoreContext<App extends AppContext>(params: {
 		forceRpcFailure,
 		offline,
 		connection,
+		signInChoice,
 		walletClient,
 		accountExecutor,
 		senders,
@@ -1676,7 +1716,13 @@ export function createCoreContext<App extends AppContext>(params: {
 			// together and why the guard is registered from domain state.
 			const stopInFlightTracking = startInFlightTracking({
 				ledger: inFlight,
-				account,
+				// The account whose DATA is ready, not merely connected: where the app
+				// signs in, its data (encrypted) is read only after the sign-in, and a
+				// pass before it leaves its records waiting (`'locked'`), so the pass
+				// that answers them is this one.
+				account: derived(accountData.lifecycle$, ($lifecycle) =>
+					$lifecycle.status === 'ready' ? $lifecycle.account : undefined,
+				),
 				navigation,
 			});
 

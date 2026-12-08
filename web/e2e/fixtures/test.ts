@@ -431,6 +431,14 @@ export interface WalletOptions {
 	 * a burner across contexts.
 	 */
 	walletAccountIndex: number;
+	/**
+	 * Whether a wallet sign-in is kept on the device ("do not ask again"),
+	 * which it is not by default (core/connection/sign-in-choice): a reload
+	 * then asks to sign in again, and the account data is unreadable until it
+	 * does. A file that reloads a signed-in page and expects to stay signed in
+	 * says `test.use({keepWalletSignIn: true})`.
+	 */
+	keepWalletSignIn: boolean;
 }
 
 export interface WalletFixtures {
@@ -1184,6 +1192,7 @@ export const test = base.extend<WalletFixtures & WalletOptions>({
 	// Option fixture: which burner account the connect flow selects.
 	// Override per file/describe with `test.use({walletAccountIndex: 1})`.
 	walletAccountIndex: [0, {option: true}],
+	keepWalletSignIn: [false, {option: true}],
 	/**
 	 * Override the default page fixture to ensure each test starts with clean storage.
 	 *
@@ -1191,7 +1200,7 @@ export const test = base.extend<WalletFixtures & WalletOptions>({
 	 * then navigates to the app to clear any storage on the correct origin,
 	 * ensuring no previous wallet connection state persists between tests.
 	 */
-	page: async ({browser}, use) => {
+	page: async ({browser, baseURL, keepWalletSignIn}, use) => {
 		// A brand-new context is already storage-isolated, and the explicit
 		// storageState states that: no cookies, no origin storage. So there is
 		// nothing to clear before the test runs.
@@ -1207,7 +1216,23 @@ export const test = base.extend<WalletFixtures & WalletOptions>({
 		// addInitScript): the app persists the wallet connection there, and tests
 		// that navigate between pages rely on it surviving.
 		const context = await browser.newContext({
-			storageState: {cookies: [], origins: []},
+			storageState: {
+				cookies: [],
+				origins:
+					keepWalletSignIn && baseURL
+						? [
+								{
+									origin: new URL(baseURL).origin,
+									localStorage: [
+										{
+											name: '__sign_in_keep__',
+											value: JSON.stringify({hosted: true, wallet: true}),
+										},
+									],
+								},
+							]
+						: [],
+			},
 		});
 
 		const page = await context.newPage();

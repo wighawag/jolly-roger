@@ -9,6 +9,8 @@
 	import * as Modal from '#lib/core/ui/modal/index.js';
 	import BasicModal from '../ui/modal/basic-modal.svelte';
 	import NoWalletFlow from './NoWalletFlow.svelte';
+	import KeepSignedIn from './KeepSignedIn.svelte';
+	import type {SignInChoice} from './sign-in-choice';
 	import GoogleIcon from '#lib/core/ui/oauth/GoogleIcon.svelte';
 	import FacebookIcon from '#lib/core/ui/oauth/FacebookIcon.svelte';
 	import {
@@ -66,9 +68,20 @@
 		 * work/notes/findings/one-ledger-two-connections-two-wallet-modals.md).
 		 */
 		inFlight?: ActivityLedger;
+		/**
+		 * Whether a sign-in is kept on this device, asked where this flow signs
+		 * in (see ./sign-in-choice). Only the connection the app signs in with
+		 * has one.
+		 */
+		signInChoice?: SignInChoice;
 	}
 
-	let {connection, name = 'connection', inFlight}: Props = $props();
+	let {
+		connection,
+		name = 'connection',
+		inFlight,
+		signInChoice,
+	}: Props = $props();
 
 	// The escape hatch (ADR-0004, `work` branch). A PROMPT overlay opened from
 	// inside a SYSTEM overlay: the waiting modal stays, because the wallet really
@@ -403,6 +416,7 @@
 				<FacebookIcon class="h-5 w-5" />
 				<span>Continue with Facebook</span>
 			</Button>
+			<KeepSignedIn choice={signInChoice} kind="hosted" />
 		</div>
 	{/if}
 
@@ -597,6 +611,8 @@
 		</div>
 	{/if}
 
+	<KeepSignedIn choice={signInChoice} kind="wallet" />
+
 	<Modal.Footer>
 		<Button variant="outline" onclick={() => connection.cancel()}>Cancel</Button
 		>
@@ -653,6 +669,8 @@
 						</button>
 					{/each}
 				</div>
+
+				<KeepSignedIn choice={signInChoice} kind="wallet" />
 
 				<Modal.Footer>
 					<Button

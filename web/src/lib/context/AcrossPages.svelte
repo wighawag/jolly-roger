@@ -13,7 +13,8 @@
 	import InFlightRequestsModal from '#lib/core/transaction/InFlightRequestsModal.svelte';
 	import MessagingPanel from '#lib/ui/messaging/MessagingPanel.svelte';
 
-	const {connection, payment, inFlight, messaging} = getAppContext();
+	const {connection, payment, inFlight, messaging, signInChoice} =
+		getAppContext();
 </script>
 
 <!-- with/messaging: the launcher (fixed) and its side panel (the drawer layer),
@@ -92,7 +93,7 @@
 
      This is the connection the app dispatches through: context/index guards its
      client, and the local signer's. -->
-<ConnectionFlow {connection} name="connection" {inFlight} />
+<ConnectionFlow {connection} name="connection" {inFlight} {signInChoice} />
 <!-- The PAYMENT connection needs its own flow, or any step that requires the
      user (choosing between two installed wallets, approving a connection)
      happens with nothing on screen: the click just hangs. It is a separate
