@@ -485,14 +485,13 @@
 			{/each}
 		</div>
 	{:else}
-		<!-- `cancel`, not `dismiss`: this is a Cancel BUTTON inside the flow, which
-		     is a deliberate act. Only clicking away is second-guessed. -->
-		<NoWalletFlow
-			onCancel={() => connection.cancel()}
-			secondary={hasOtherSignInOptions}
-		/>
+		<NoWalletFlow secondary={hasOtherSignInOptions} />
 	{/if}
 
+	<!-- The dialog's ONE Cancel, the no-wallet layout's included: NoWalletFlow
+	     draws none of its own (it once did, beside this one). `cancel`, not
+	     `dismiss`: a Cancel BUTTON is a deliberate act; only clicking away is
+	     second-guessed. -->
 	{#if !hasOtherSignInOptions}
 		<Button
 			variant="outline"
