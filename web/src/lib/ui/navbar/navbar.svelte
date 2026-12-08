@@ -353,8 +353,17 @@
 		     ABOVE the panel itself. The target has to be on Content, which supplies
 		     its own portal: a bare `<Drawer.Portal to="..." />` sibling has no
 		     children and silently does nothing, which is what once put this drawer
-		     on top of every modal. -->
-		<Drawer.Content class="select-text **:select-text">
+		     on top of every modal.
+		     THE PANEL SCROLLS, ITS FOOTER STAYS. The drawer is fixed and exactly the
+		     viewport's height, so on a phone a long panel (a variant's funding, sync
+		     and browser-access rows) ran off the screen with nothing to scroll, its
+		     links and Cancel out of reach. `touch-pan-y!` because vaul sets
+		     `touch-action: none` on the drawer, unlayered, which would win over a
+		     plain utility and leave a finger unable to scroll it; a horizontal drag
+		     still closes it. -->
+		<Drawer.Content
+			class="touch-pan-y! overflow-y-auto overscroll-contain select-text **:select-text"
+		>
 			{#if connection.isTargetStepReached($connection)}
 				<!-- Account Section -->
 				<div class="flex flex-col gap-2 px-4 pt-4">
@@ -559,7 +568,8 @@
 				</a>
 			</div>
 
-			<Drawer.Footer class="pt-2">
+			<!-- Sticky: always on screen, the body scrolling under it. -->
+			<Drawer.Footer class="sticky bottom-0 bg-background pt-2">
 				<!-- THE WAY HOME, in the drawer too. The bar's page links are the first
 				     thing to go when the bar does not fit (a phone, or an app whose
 				     skin hides them on a full-bleed page), and the drawer is then the
