@@ -94,7 +94,10 @@ describe('without it', () => {
 	});
 
 	it('is locked on an encrypted record: never read as empty', async () => {
-		await createAccountDataStorage({serializer, secret: SECRET}).save(KEY, DATA);
+		await createAccountDataStorage({serializer, secret: SECRET}).save(
+			KEY,
+			DATA,
+		);
 		await expect(
 			createAccountDataStorage({serializer}).load(KEY),
 		).rejects.toBeInstanceOf(AccountDataLockedError);
@@ -102,6 +105,8 @@ describe('without it', () => {
 
 	it('reads a record in the clear it cannot parse as nothing, as before', async () => {
 		localStorage.setItem(KEY, '{not json');
-		expect(await createAccountDataStorage({serializer}).load(KEY)).toBeUndefined();
+		expect(
+			await createAccountDataStorage({serializer}).load(KEY),
+		).toBeUndefined();
 	});
 });

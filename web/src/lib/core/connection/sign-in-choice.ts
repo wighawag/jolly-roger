@@ -75,7 +75,11 @@ type Mechanism = {type: string} & Record<string, unknown>;
 export type SignInChoiceConnection = {
 	subscribe: Readable<unknown>['subscribe'];
 	targetStep: string;
-	connect(mechanism?: Mechanism, options?: Options, ...rest: unknown[]): unknown;
+	connect(
+		mechanism?: Mechanism,
+		options?: Options,
+		...rest: unknown[]
+	): unknown;
 	requestSignature(options?: {doNotStoreLocally?: boolean}): Promise<void>;
 	ensureConnected(...args: unknown[]): Promise<unknown>;
 };
@@ -113,15 +117,12 @@ export function withSignInChoice<C extends SignInChoiceConnection>(
 	function kindOf(mechanism: Mechanism | undefined): SignInKind {
 		const type =
 			mechanism?.type ??
-			(get(connection) as {mechanism?: {type?: string}} | undefined)
-				?.mechanism?.type;
+			(get(connection) as {mechanism?: {type?: string}} | undefined)?.mechanism
+				?.type;
 		return type === undefined || type === 'wallet' ? 'wallet' : 'hosted';
 	}
 
-	function withChoice(
-		options: Options | undefined,
-		kind: SignInKind,
-	): Options {
+	function withChoice(options: Options | undefined, kind: SignInKind): Options {
 		return options?.doNotStoreLocally !== undefined
 			? options
 			: {...options, doNotStoreLocally: doNotStore(kind)};
