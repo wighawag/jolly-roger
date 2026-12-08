@@ -115,9 +115,12 @@ describe('withSignInChoice', () => {
 		expect(connection.requestSignature).toHaveBeenLastCalledWith({
 			doNotStoreLocally: false,
 		});
-		await c.connect({type: 'email', mode: 'otp', email: 'a@b.c'}, {
-			doNotStoreLocally: true,
-		});
+		await c.connect(
+			{type: 'email', mode: 'otp', email: 'a@b.c'},
+			{
+				doNotStoreLocally: true,
+			},
+		);
 		expect(connection.connect).toHaveBeenLastCalledWith(
 			{type: 'email', mode: 'otp', email: 'a@b.c'},
 			{doNotStoreLocally: true},
