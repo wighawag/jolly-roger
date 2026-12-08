@@ -4,6 +4,7 @@ import type {Schema, SyncAdapter} from 'synqable';
 import {createAccountData} from '../../../src/lib/account/AccountData';
 import {
 	accountDataOwner,
+	awaitingSignIn,
 	createSyncPreference,
 	type AccountDataScope,
 	type AccountDataSync,
@@ -149,8 +150,7 @@ describe('the account data with a sync service', () => {
 				trackedTransaction(ALICE, 2),
 			);
 			await a.accountData.get()!.persisted();
-			// Stored in the clear, as before: the in-flight ledger reads it
-			// without the account (readStoredOperations).
+			// Saved through the storage alone, nothing asked of a service.
 			const [stored] = a.storage.saved.values() as Iterable<{
 				data: {operations: object};
 			}>;
@@ -166,35 +166,63 @@ describe('accountDataOwner', () => {
 		account: `0x${string}` | undefined;
 		connection: unknown;
 		enabled?: boolean;
+		syncAvailable?: boolean;
+		requireSignIn?: boolean;
 	}) {
 		const account = writable<`0x${string}` | undefined>(initial.account);
 		const connection = writable(initial.connection);
 		const enabled = writable((_: `0x${string}`) => initial.enabled ?? true);
-		const owner = accountDataOwner({account, connection, enabled});
-		return {account, connection, enabled, owner};
+		const owner = accountDataOwner({
+			account,
+			connection,
+			enabled,
+			syncAvailable: initial.syncAvailable ?? true,
+			requireSignIn: initial.requireSignIn ?? true,
+		});
+		const awaiting = awaitingSignIn({
+			account,
+			connection,
+			requireSignIn: initial.requireSignIn ?? true,
+		});
+		return {account, connection, enabled, owner, awaiting};
 	}
 	const signedIn = (address: string, dataSecret?: string) => ({
 		step: 'SignedIn',
 		account: {address, dataSecret},
 	});
 
-	it('is the account and its data secret once signed in', () => {
-		const {owner} = setup({
+	it('is the account and its data secret once signed in, when it syncs', () => {
+		const {owner, awaiting} = setup({
 			account: ALICE,
 			connection: signedIn(ALICE, SECRET),
 		});
 		expect(get(owner)).toEqual({owner: ALICE, privateKey: SECRET});
+		expect(get(awaiting)).toBeUndefined();
 	});
 
-	it('is the address alone before sign-in', () => {
-		const {owner} = setup({
+	it('is nothing before sign-in, and the account awaits it', () => {
+		const {owner, awaiting, connection} = setup({
 			account: ALICE,
 			connection: {step: 'WalletConnected', account: {address: ALICE}},
 		});
-		expect(get(owner)).toBe(ALICE);
+		expect(get(owner)).toBeUndefined();
+		expect(get(awaiting)).toBe(ALICE);
+		connection.set(signedIn(ALICE, SECRET));
+		expect(get(owner)).toEqual({owner: ALICE, privateKey: SECRET});
+		expect(get(awaiting)).toBeUndefined();
 	});
 
-	it('is the address alone when this device does not sync the account', () => {
+	it('is the address alone before sign-in where the app does not sign in', () => {
+		const {owner, awaiting} = setup({
+			account: ALICE,
+			connection: {step: 'WalletConnected', account: {address: ALICE}},
+			requireSignIn: false,
+		});
+		expect(get(owner)).toBe(ALICE);
+		expect(get(awaiting)).toBeUndefined();
+	});
+
+	it('is the address alone when the signed-in account does not sync', () => {
 		const {owner, enabled} = setup({
 			account: ALICE,
 			connection: signedIn(ALICE, SECRET),
@@ -203,22 +231,34 @@ describe('accountDataOwner', () => {
 		expect(get(owner)).toBe(ALICE);
 		enabled.set(() => true);
 		expect(get(owner)).toEqual({owner: ALICE, privateKey: SECRET});
+
+		const noService = setup({
+			account: ALICE,
+			connection: signedIn(ALICE, SECRET),
+			syncAvailable: false,
+		});
+		expect(get(noService.owner)).toBe(ALICE);
 	});
 
 	it('never pairs a secret with another account', () => {
-		const {owner} = setup({account: BOB, connection: signedIn(ALICE, SECRET)});
-		expect(get(owner)).toBe(BOB);
+		const {owner, awaiting} = setup({
+			account: BOB,
+			connection: signedIn(ALICE, SECRET),
+		});
+		expect(get(owner)).toBeUndefined();
+		expect(get(awaiting)).toBe(BOB);
 	});
 
-	it('is the address alone with no secret, and nothing with no account', () => {
-		const {owner, account, connection} = setup({
+	it('is nothing with no secret, or with no account', () => {
+		const {owner, account, connection, awaiting} = setup({
 			account: ALICE,
 			connection: signedIn(ALICE),
 		});
-		expect(get(owner)).toBe(ALICE);
+		expect(get(owner)).toBeUndefined();
 		account.set(undefined);
 		connection.set({step: 'Idle'});
 		expect(get(owner)).toBeUndefined();
+		expect(get(awaiting)).toBeUndefined();
 	});
 });
 

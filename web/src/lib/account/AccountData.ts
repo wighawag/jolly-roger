@@ -20,8 +20,8 @@ import {
 	upgradeStoredOperations,
 } from './operations-migration';
 import {
-	createLocalStorageAdapter,
 	createMultiAccountStore,
+	isEncrypted,
 	createSyncableStore,
 	defineSchema,
 	map,
@@ -39,6 +39,7 @@ import {
 	type AddedFieldsSchema,
 } from './added-fields';
 import {createAccountDataLifecycle} from './lifecycle';
+import {createAccountDataStorage} from './local-storage';
 import {createDurableWrite} from './durable-write';
 import {
 	DEFAULT_SYNC_OPTIONS,
@@ -271,6 +272,11 @@ function parseStoredOperations(
  * envelope that would not parse). A caller may trust a HIT either way, since
  * finding the transaction is definite; only a MISS needs completeness, because
  * the thing we failed to read is exactly where the answer might have been.
+ *
+ * `encrypted` lists the accounts whose list is encrypted (./local-storage): it
+ * cannot be read here, without their sign-in, and is not read as incomplete
+ * either, since it can be once they sign in. The caller decides (the live store
+ * of a signed-in account is its content; any other waits for its sign-in).
  */
 export function readAllStoredOperations(params: {
 	deployments: TypedDeployments;
@@ -278,10 +284,11 @@ export function readAllStoredOperations(params: {
 }): {
 	operations: Record<string, OnchainOperation>[];
 	complete: boolean;
+	encrypted: string[];
 } {
 	const {deployments, scopeAddress} = params;
 	if (typeof localStorage === 'undefined') {
-		return {operations: [], complete: false};
+		return {operations: [], complete: false, encrypted: []};
 	}
 
 	const prefix = operationsStorageKeyPrefix({
@@ -291,12 +298,18 @@ export function readAllStoredOperations(params: {
 	});
 
 	const operations: Record<string, OnchainOperation>[] = [];
+	const encrypted: string[] = [];
 	let complete = true;
 	try {
 		for (let i = 0; i < localStorage.length; i++) {
 			const key = localStorage.key(i);
 			if (!key || !key.startsWith(prefix)) continue;
-			const parsed = parseStoredOperations(localStorage.getItem(key));
+			const raw = localStorage.getItem(key);
+			if (raw && isEncrypted(raw)) {
+				encrypted.push(key.slice(prefix.length));
+				continue;
+			}
+			const parsed = parseStoredOperations(raw);
 			// An envelope under our own prefix that we cannot read is the one case
 			// that must not be silently skipped: it may be the list holding the
 			// transaction being asked about.
@@ -309,7 +322,7 @@ export function readAllStoredOperations(params: {
 		complete = false;
 	}
 
-	return {operations, complete};
+	return {operations, complete, encrypted};
 }
 
 export function createAccountData<F extends AddedFieldsSchema = {}>(params: {
@@ -325,11 +338,23 @@ export function createAccountData<F extends AddedFieldsSchema = {}>(params: {
 	scopeAddress: `0x${string}`;
 	/**
 	 * Where an account's data is persisted. `localStorage` when omitted, which
-	 * is what the app uses; a test supplies an adapter it controls (one whose
-	 * load or save fails). Handed the account's data secret when the account
-	 * store carries one; the default adapter ignores it (see ./sync).
+	 * is what the app uses, encrypted with a key from the account's data secret
+	 * when `dataSecretOf` gives one (./local-storage); a test supplies an
+	 * adapter it controls (one whose load or save fails).
 	 */
 	storageAdapter?: StorageAdapterFactory<InternalStorage<AccountDataSchema<F>>>;
+	/**
+	 * The data secret of a signed-in account, read when its store is built:
+	 * its local storage is then encrypted. Omitted, or `undefined` for an
+	 * account, it is stored in the clear.
+	 */
+	dataSecretOf?: (account: `0x${string}`) => `0x${string}` | undefined;
+	/**
+	 * The account whose data waits for its sign-in (./sync, `awaitingSignIn`):
+	 * the lifecycle then says `loading`, `awaiting: 'sign-in'`, rather than that
+	 * no account is connected.
+	 */
+	awaitingSignIn?: Readable<`0x${string}` | undefined>;
 	/**
 	 * Fields the app adds to its account data, beside `operations`, typed
 	 * through synqable's `defineSchema`: the app then reads and writes them
@@ -356,12 +381,19 @@ export function createAccountData<F extends AddedFieldsSchema = {}>(params: {
 	const defaultData = () =>
 		({...fields?.defaults(), operations: {}}) as DataOf<S>;
 
-	const baseAdapter: StorageAdapterFactory<InternalStorage<S>> =
-		params.storageAdapter ??
-		((_privateKey) => createLocalStorageAdapter(serializer));
-	const storageAdapter = fields
-		? withAddedFieldDefaults(baseAdapter, fields.defaults)
-		: baseAdapter;
+	/** Per account, since the key of its local storage is its own. */
+	function storageAdapterFor(
+		account: `0x${string}`,
+	): StorageAdapterFactory<InternalStorage<S>> {
+		const base: StorageAdapterFactory<InternalStorage<S>> =
+			params.storageAdapter ??
+			(() =>
+				createAccountDataStorage<InternalStorage<S>>({
+					serializer,
+					secret: params.dataSecretOf?.(account),
+				}));
+		return fields ? withAddedFieldDefaults(base, fields.defaults) : base;
+	}
 
 	let lastId: number = 0;
 	function generateId() {
@@ -389,9 +421,9 @@ export function createAccountData<F extends AddedFieldsSchema = {}>(params: {
 			createSyncableStore<S>({
 				schema: fullSchema,
 				account,
-				// The data secret when the account syncs. The storage adapter is
-				// handed it too and ignores it: local storage stays in the clear
-				// (see ./sync for why).
+				// The data secret when the account syncs, for the service. The
+				// storage adapter is handed it too and ignores it: its key comes
+				// from `dataSecretOf`, synced or not (see ./sync).
 				privateKey,
 				sync:
 					privateKey && syncAdapterFactory
@@ -414,7 +446,7 @@ export function createAccountData<F extends AddedFieldsSchema = {}>(params: {
 				},
 				clock: () => clock.now(),
 				storage: {
-					adapterFactory: storageAdapter,
+					adapterFactory: storageAdapterFor(account),
 					key: operationsStorageKey({
 						chainId: deployments.chain.id,
 						genesisHash: deployments.chain.genesisHash,
@@ -683,7 +715,7 @@ export function createAccountData<F extends AddedFieldsSchema = {}>(params: {
 	 * must not act on data it has not got (the submission, the HUD) derives
 	 * from; see {@link createAccountDataLifecycle}.
 	 */
-	const lifecycle$ = createAccountDataLifecycle(store);
+	const lifecycle$ = createAccountDataLifecycle(store, params.awaitingSignIn);
 
 	/**
 	 * Write through the current account's handle and resolve only once the data
