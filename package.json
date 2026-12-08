@@ -67,7 +67,8 @@
     "zellij-remote-chain": "node dev/session.mjs attach --suffix remote-chain || node dev/session.mjs new dev/zellij-remote-chain.kdl --suffix remote-chain",
     "remote-chain": "ldrun -d localhost pnpm run zellij-remote-chain @@",
     "---------------------- RUN FULL LOCAL SETUP ----------------------": "",
-    "zellij": "node dev/session.mjs attach || node dev/session.mjs new dev/zellij.kdl",
+    "zellij": "node dev/session.mjs attach || grun zellij:new",
+    "zellij:new": "pnpm --filter ./web notifier:reset && node dev/session.mjs new dev/zellij.kdl",
     "stop": "node dev/session.mjs stop",
     "start": "pnpm zellij"
   }

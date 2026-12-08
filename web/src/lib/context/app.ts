@@ -2,7 +2,42 @@ import {
 	createOnchainState,
 	type OnchainStateStore,
 } from '#lib/onchain/state.js';
-import {createViewState, type ViewStateStore} from '#lib/view/index.js';
+import {createViewState} from '#lib/view/index.js';
+import {
+	createGreetingCounts,
+	withGreetingCounts,
+	type CountedViewStateStore,
+} from '#lib/onchain/indexer/counts.js';
+import type {EIP1193Provider} from 'viem';
+import {derived, type Readable} from 'svelte/store';
+// three optional services a deployment configures (`./app.env.ts`), read
+// through the app's one door to the environment
+import * as env from '#lib/kit/env.js';
+import {resolveURLForThisPage} from '#lib/core/env/same-host.js';
+import {
+	createNotifications,
+	type Notifications,
+} from '#lib/push/notifications.js';
+import {
+	notificationsConfig,
+	notifiedAccount,
+	pushServiceWorker,
+	publicationSigner,
+	type ConnectionLike,
+	type PublicationSigning,
+} from '#lib/push/sources.js';
+import {NEW_GREETING} from '#lib/onchain/notifier/greetings.js';
+import {createMessaging, type Messaging} from '#lib/messaging/messaging.js';
+import {
+	messagingAccount,
+	messagingConfig,
+	missivPushRecipient,
+} from '#lib/messaging/sources.js';
+import {
+	serviceWorker as appServiceWorker,
+	pushRecipients,
+	notifications as inAppNotifications,
+} from '#lib';
 import type {TypedDeployments} from '#lib/deployments-store.js';
 import type {CoreServices} from './core.js';
 import type {SignerGrant} from '#lib/ui/delegation/grant.js';
@@ -54,8 +89,14 @@ export const SIGNER_GRANT: SignerGrant = {action: 'post greetings'};
  * `delegationRegistry` and `MAIN_PAGE`.
  */
 export function createAppContext(core: CoreServices): AppMembers {
-	const {publicClient, deployments, account, accountData, chainFetchGate} =
-		core;
+	const {
+		publicClient,
+		deployments,
+		account,
+		accountData,
+		chainFetchGate,
+		connection,
+	} = core;
 
 	// The demo needs one field of the resolved chain configuration. It takes it
 	// from `core.appConfig` rather than having core hand that field over, so an
@@ -70,7 +111,16 @@ export function createAppContext(core: CoreServices): AppMembers {
 		fetchGate: chainFetchGate,
 	});
 
-	const viewState = createViewState({
+	// THE INDEXER (`with/indexer`), BESIDE the poll above, never instead of it:
+	// how many greetings each account has sent, folded in a worker
+	// (`#lib/onchain/indexer`), laid over the view as an optional field.
+	const greetingCounts = createGreetingCounts({
+		provider: connection.provider as unknown as EIP1193Provider,
+		deployments: deployments.get(),
+		gate: chainFetchGate,
+	});
+
+	const directViewState = createViewState({
 		onchainState,
 		operations: accountData.watchField('operations'),
 		// Which address a pending greeting is filed under: it has to be the one the
@@ -84,9 +134,84 @@ export function createAppContext(core: CoreServices): AppMembers {
 		config,
 	});
 
+	const viewState = withGreetingCounts(directViewState, greetingCounts);
+
+	// PUSH NOTIFICATIONS (`with/push-notifications`): "notify me of new
+	// greetings", this device registered at the push server and the account's
+	// trigger at the trigger service, both proven by the key set connect
+	// derives for this app (`#lib/push`, README.push-notifications.md). With
+	// either service unset it says notifications are not configured.
+	// the BUILD's mode, as +layout.ts reads it (`$app/env`), not `#lib`'s
+	// `dev`, which a `?dev` query sets too
+	const dev = import.meta.env.DEV;
+	const signedInAccount = notifiedAccount(
+		connection as Readable<ConnectionLike>,
+	);
+	// a posted push for another account says so (QA F22): who is signed in
+	if (typeof window !== 'undefined') {
+		pushRecipients.follow(derived(signedInAccount, ($a) => $a?.address));
+		// with/messaging: a direct message's push names its recipient in
+		// data.missiv (missiv 0.5), labelled too (QA F23)
+		pushRecipients.readRecipientWith(missivPushRecipient);
+	}
+	const notifications = createNotifications({
+		config: notificationsConfig(
+			{
+				PUBLIC_PUSH_SERVER: resolveURLForThisPage(env.PUBLIC_PUSH_SERVER),
+				PUBLIC_VAPID_PUBLIC_KEY: env.PUBLIC_VAPID_PUBLIC_KEY,
+				PUBLIC_NOTIFIER: resolveURLForThisPage(env.PUBLIC_NOTIFIER),
+			},
+			typeof location !== 'undefined' ? location.origin : undefined,
+		),
+		kind: NEW_GREETING,
+		account: signedInAccount,
+		// the registration, or why there is none (off in dev, `+layout.ts`), so
+		// a signed-in account is not told to sign in (QA F13)
+		serviceWorker: pushServiceWorker({
+			registers: !dev || env.PUBLIC_ENABLE_SW_IN_DEV === 'true',
+			dev,
+			state: appServiceWorker,
+			container:
+				typeof navigator !== 'undefined' ? navigator.serviceWorker : undefined,
+		}),
+		signOwnership: publicationSigner(connection as PublicationSigning),
+		// what the line offers with no account: the same as a send does
+		signIn: () => connection.ensureConnected(),
+		// ONE ACCOUNT PER DEVICE (QA F21): enabling here makes this device the
+		// current account's alone, so a browser switched to another account stops
+		// receiving the previous one's pushes (its direct messages included, which
+		// it could not read here). An app that wants one device notified for
+		// several accounts sets false; the line then offers both.
+		replaceOtherAccounts: true,
+	});
+
+	// MESSAGING (`with/messaging`): the domain's chat room and direct messages
+	// on missiv, proven by the same delegate key and the same wallet signature as
+	// the notifications (`#lib/messaging`, README.messaging.md). With
+	// PUBLIC_MISSIV unset the panel says messaging is not configured.
+	const messaging = createMessaging({
+		config: messagingConfig(
+			{PUBLIC_MISSIV: resolveURLForThisPage(env.PUBLIC_MISSIV)},
+			typeof location !== 'undefined' ? location.origin : undefined,
+			MESSAGING_NAMESPACE,
+		),
+		account: messagingAccount(connection as Readable<ConnectionLike>),
+		signOwnership: publicationSigner(connection as PublicationSigning),
+		// what the panel offers with no account, as the notifications line does
+		signIn: () => connection.ensureConnected(),
+		// a direct message's push, clicked, opens its conversation (QA F19), the
+		// worker's click or the hand-off of its URL where no worker runs (QA F23)
+		notificationClicks: appServiceWorker.notificationClicks,
+		// one for another account says so and offers the switch (QA F23)
+		otherAccount: {
+			notify: (notification) => inAppNotifications.add(notification),
+			connectTo: (address) => connection.connectToAddress(address),
+		},
+	});
+
 	// `config` is not returned: it is this half's own construction detail, and
 	// core neither uses it nor puts it in the context.
-	return {onchainState, viewState};
+	return {onchainState, viewState, notifications, messaging};
 }
 
 /**
@@ -114,8 +239,15 @@ export const MAIN_PAGE = {
  */
 export type AppMembers = {
 	onchainState: OnchainStateStore;
-	viewState: ViewStateStore;
+	viewState: CountedViewStateStore;
+	/** "notify me of new greetings": this device and the account's trigger */
+	notifications: Notifications;
+	/** the chat room and direct messages (`with/messaging`) */
+	messaging: Messaging;
 };
+
+/** The app's conversations within missiv's domain (the page's host). */
+const MESSAGING_NAMESPACE = 'greetings';
 
 /**
  * The address that scopes local operation data: which of this app's contracts

@@ -37,6 +37,21 @@ layout {
 	}
 
 	pane split_direction="vertical" {
+		pane name="push server" command="grun"  {
+			args "--filter" "./web" "notifier:push"
+		}
+		pane name="indexer (etherfold run)" command="grun"  {
+			args "--filter" "./web" "notifier:index"
+		}
+		pane name="notifier (trigger service)" command="grun"  {
+			args "--filter" "./web" "notifier:triggers"
+		}
+		pane name="missiv (messaging)" command="grun"  {
+			args "--filter" "./web" "notifier:missiv"
+		}
+	}
+
+	pane split_direction="vertical" {
 		pane name="watch and compile" command="grun"  {
 			args "contracts:compile:watch"
 		}

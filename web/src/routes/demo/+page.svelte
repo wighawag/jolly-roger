@@ -2,16 +2,19 @@
 	import DefaultHead from '../../lib/metadata/DefaultHead.svelte';
 	import {Button} from '#lib/shadcn/ui/button/index.js';
 	import {Input} from '#lib/shadcn/ui/input/index.js';
+	import {Badge} from '#lib/shadcn/ui/badge/index.js';
 	import {Spinner} from '#lib/shadcn/ui/spinner/index.js';
 	import MessageSquareIcon from '@lucide/svelte/icons/message-square';
 	import SendIcon from '@lucide/svelte/icons/send';
 	import AlertCircleIcon from '@lucide/svelte/icons/alert-circle';
+	import MailIcon from '@lucide/svelte/icons/mail';
 	import {getAppContext} from '#lib';
 	import Address from '#lib/core/ui/ethereum/Address.svelte';
 	import EthereumAvatar from '#lib/core/ui/ethereum/EthereumAvatar.svelte';
 	import {toast} from 'svelte-sonner';
 	import {setGreeting as submitGreeting} from './lib/setGreeting';
 	import {formatRelativeTime, getStaleMessage} from './lib/staleness';
+	import NotifyMe from './lib/NotifyMe.svelte';
 
 	const context = getAppContext();
 	const {
@@ -23,6 +26,8 @@
 		accountCannotSend,
 		errorDetails,
 		topUp,
+		notifications,
+		messaging,
 	} = context;
 
 	const viewStatus = viewState.status;
@@ -126,6 +131,11 @@
 			</Button>
 		</form>
 
+		<NotifyMe
+			{notifications}
+			directMessages={$messaging.status === 'registered'}
+		/>
+
 		<!-- Messages List -->
 		<div class="space-y-3">
 			{#if $viewStatus.error && $viewState.step === 'Unloaded'}
@@ -219,6 +229,33 @@
 								value={message.account}
 								class="hidden shrink-0 text-sm sm:inline-flex"
 							/>
+							{#if $messaging.status !== 'not-configured'}
+								<!-- with/messaging: a direct conversation with this account, in
+								     the shell's messaging panel. -->
+								<Button
+									variant="ghost"
+									size="sm"
+									class="shrink-0"
+									title="Message this account"
+									data-testid="message-author"
+									onclick={() =>
+										messaging.panel.openConversation(message.account)}
+								>
+									<MailIcon class="h-4 w-4" />
+								</Button>
+							{/if}
+							{#if message.greetingCount !== undefined}
+								<!-- with/indexer: how many greetings this account has sent, from
+								     the indexer; absent until it answers (lib/onchain/indexer). -->
+								<Badge
+									variant="secondary"
+									class="shrink-0"
+									title="greetings sent by this account"
+									data-testid="greeting-count"
+								>
+									{message.greetingCount}
+								</Badge>
+							{/if}
 							<p class="min-w-0 flex-1 truncate text-base">{message.message}</p>
 							<span
 								class="overflow-hidden text-sm whitespace-nowrap text-muted-foreground"

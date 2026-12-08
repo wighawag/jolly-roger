@@ -36,7 +36,6 @@ package.json                                           the monorepo of web and c
 pnpm-lock.yaml                                         the lockfile of this workspace's own dependencies (contracts, viem, @etherplay/connect, ...)
 pnpm-workspace.yaml                                    the contracts package in the workspace, @parcel/watcher's build skipped, and the cookie override for SvelteKit's vulnerable range
 .gitignore                                             the contracts' and the e2e's generated files, and a nix build's output link
-.offshoot-omissions                                    jolly-roger's own omissions from template-svelte-shadcn (Head.svelte moved, the svg icon, the dev layouts)
 
 # The web package's configuration
 web/package.json                                       the web app's dependencies (viem, @etherplay/connect, the account-data stack), its scripts, and the `#app-specific` subpath import, the slot an app on this template is composed through
@@ -66,6 +65,19 @@ web/src/lib/core/utils/format/index.ts                 the web3 formatters (bala
 # The e2e
 web/e2e/tests/service-worker-gateway.e2e.ts            the gateway navigation retried: it races the worker's clients.claim(), which Chromium can abort
 
+[with/indexer]
+# AND BELOW THIS LINE, WHAT `with/indexer` MODIFIES FROM `main`: an app's
+# state folded by an etherfold processor in a worker in the tab, read BESIDE the
+# direct read, never instead of it (README.indexer.md).
+
+pnpm-lock.yaml                                         etherfold's packages, libSQL and fake-indexeddb
+contracts/package.json                                 etherfold's packages, the ./utils/* export and utils/ built at install (prepare), for indexInProcess and deployInProcess in Node
+contracts/tsconfig.json                                compiles utils/ (indexInProcess, deployInProcess) beside the two generated indexes
+web/package.json                                       etherfold's browser packages; fake-indexeddb and the contracts package for the indexer's tests
+web/src/lib/context/app.ts                             the composition: the greetings' indexed counts, beside the poll, laid over the view
+web/src/routes/demo/+page.svelte                       a greeting-count badge beside each message, shown only when the indexer has answered
+web/e2e/accounts.json                                  a pool of 6, so the greeting-count suite has its own (5; 3 and 4 are with/local-signer's)
+
 [with/local-signer]
 # AND BELOW THIS LINE, WHAT `with/local-signer` MODIFIES FROM `main`: the app
 # sends through a LOCAL SIGNER, a key it holds and the account delegates to on
@@ -74,7 +86,6 @@ web/e2e/tests/service-worker-gateway.e2e.ts            the gateway navigation re
 
 # The repo and its workspace
 README.md                                              the LAN rehearsal script this branch adds (scripts/rehearse-lan.sh)
-.offshoot-omissions                                    this branch's own omission below main's: contracts/deployments/sepolia, which is main's contracts
 pnpm-lock.yaml                                         @etherplay/delegation in the contracts package
 scripts/run-e2e-tests.sh                               a faucet in the e2e stack, since the local signer's gas is funded and not Hardhat's
 
@@ -192,3 +203,52 @@ web/.env                                               the wallet host's URL and
 web/package.json                                       the hosted sign-in's packages, and the wallet host's script (on @@PORT_WALLET_HOST through ldenv)
 web/playwright.config.ts                               two workers feeding the node, and the workers note corrected
 web/e2e/tests/delegation.e2e.ts                        the delegation flow with a hosted account among the sign-in choices
+[with/push-notifications]
+# AND BELOW THIS LINE, WHAT `with/push-notifications` MODIFIES FROM ITS TWO
+# STEMS, `with/indexer` then `with/local-signer` (merged in that order): a
+# device subscribed to Web Push (@push-notification/client) and a trigger
+# registered with the trigger service (@etherfold/platform-nodejs-triggers),
+# both proven by the key set connect derives from the local signer's origin
+# key, so a new greeting by anyone else reaches the account as a push
+# (README.push-notifications.md).
+
+# Where the two stems meet, a file holds both
+contracts/package.json                                 both stems' changes: @etherplay/delegation (local-signer) and etherfold's packages with the utils export (indexer)
+pnpm-lock.yaml                                         both stems' dependencies, re-resolved together, and this node's: the push client, the push server and the trigger service
+web/src/lib/context/app.ts                             both stems' compositions in one (the indexed counts, the payment dialog's purpose), and this node's notifications store
+web/src/lib/index.ts                                   the in-app notifications the worker feeds say when a push is for another account (QA F22, #lib/push/recipient-label.js)
+web/src/routes/demo/+page.svelte                       both stems' changes (the count badge, the signer's top-up), and this node's "notify me" toggle under the form
+
+# This node's own changes
+package.json                                           `zellij:new`, a new dev stack clears the notifier's databases first (QA F20)
+web/package.json                                       the push client and delegated-identity; the push server, the trigger service, etherfold and esbuild for the dev stack and the tests; the notifier's scripts, and `check` type-checking it
+dev/zellij.kdl                                         three panes for the notifier: the push server, `etherfold run` of the greetings, the trigger service
+dev/ports.env                                          the notifier's three ports (NOTIFIER_PUSH_PORT, NOTIFIER_INDEXER_PORT, NOTIFIER_TRIGGERS_PORT)
+web/.env.localhost                                     the dev stack's push server and trigger service, same-host, and the notifier's app origin and RPC; nobody to impersonate (with/local-signer's)
+web/.env                                               the push server, its VAPID public key and the trigger service, empty: notifications not configured
+web/.prettierignore                                    the notifier's build output (web/notifier/.generated) is not formatted
+web/README.md                                          the solved problems list #lib/push, the account's Web Push through @push-notification/client and the trigger service
+scripts/run-e2e-tests.sh                               the notifier started for the run (recording push server, indexer, trigger service), the app built against it
+web/e2e/accounts.json                                  a pool of 7: a seventh account (6), the push-notifications suite's subscriber
+
+[with/messaging]
+# AND BELOW THIS LINE, WHAT `with/messaging` MODIFIES FROM ITS STEM,
+# `with/push-notifications`: a chat room and direct messages on missiv
+# (@missiv/client), proven by the same key set and wallet signature as the
+# notifications, a direct message pushed to its recipient by missiv
+# through the same push server (README.messaging.md).
+
+pnpm-lock.yaml                                         the missiv client, its protocol and its Node.js server
+web/package.json                                       @missiv/client and @missiv/common for the app, missiv (its Node.js server) for the dev stack and the tests, and the notifier:missiv script
+web/src/lib/context/app.ts                             the messaging store composed beside the notifications, on the same identity
+web/src/lib/context/AcrossPages.svelte                 the messaging panel's launcher and side panel, on every page: AcrossPages holds what is fixed or portalled across pages
+web/src/routes/demo/+page.svelte                       a greeting's author opens a direct conversation with them, in the messaging panel
+web/src/routes/demo/lib/NotifyMe.svelte               a second line once notifications are on: direct messages are notified too (missiv pushes them to the same devices)
+web/notifier/serve.ts                                  a fourth service, missiv, its direct messages pushed through the push server, which accepts missiv's token for this app
+web/notifier/keys.mjs                                  the dev stack's missiv token at the push server
+dev/zellij.kdl                                         a fourth notifier pane: missiv on Node.js
+dev/ports.env                                          missiv's port, NOTIFIER_MISSIV_PORT
+web/.env                                               PUBLIC_MISSIV, empty: messaging not configured
+web/.env.localhost                                     the dev stack's missiv, same-host
+scripts/run-e2e-tests.sh                               missiv started with the notifier for the run (its own port, its pushes to the recording push server), the app built against it
+web/e2e/accounts.json                                  a pool of 8: an eighth account (7), the messaging suite's (its two browsers each get their own burner account at that index)

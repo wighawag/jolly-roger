@@ -21,6 +21,7 @@ import {resolvePath} from './kit/paths';
 import {openFromNotification} from './kit/notification-navigation';
 import {pushHandoffs} from './push-handoffs';
 import {createNotificationsService} from './core/notifications';
+import {createRecipientLabels} from './push/recipient-label';
 import {createContext} from 'svelte';
 import type {Context} from './context/types';
 import type {SendingIndicatorPlacement} from './ui/in-flight/sending';
@@ -107,9 +108,15 @@ export const burnerOverride = _parseBurnerParam(params.burner);
  * the second kind costs when it gets this wrong.
  */
 export const notifications = createNotificationsService();
+// with/push-notifications: a posted push for another account says so (QA F22,
+// `#lib/push/recipient-label.js`); the app context tells it who is signed in
+export const pushRecipients = createRecipientLabels(
+	notifications,
+	typeof navigator !== 'undefined' ? navigator.serviceWorker : undefined,
+);
 export const serviceWorker = createServiceWorker(
 	{resolvePath, navigateTo: openFromNotification},
-	notifications,
+	pushRecipients.notifications,
 	// a push's hand-off the page read from its URL (`src/hooks.client.ts`),
 	// published as a click with the worker's (QA F23)
 	pushHandoffs.reads,
