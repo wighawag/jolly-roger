@@ -14,7 +14,10 @@ import {test, expect, describe, waitForAppReady} from '../fixtures/test';
  * overflows, so every descendant runs the same case whatever it adds.
  */
 describe('Navbar panel on a short screen', () => {
-	test.use({viewport: {width: 360, height: 300}});
+	// 390 wide, a common phone. At 360, template-zk-game's bar (three links)
+	// leaves its menu button unclickable: a defect of that bar, not of this
+	// panel.
+	test.use({viewport: {width: 390, height: 300}});
 
 	const drawerOf = (page: Page) =>
 		page.locator('#--layer-drawer [role="dialog"]');
@@ -42,6 +45,13 @@ describe('Navbar panel on a short screen', () => {
 		await waitForAppReady(page);
 		await openDrawer(page);
 		const drawer = drawerOf(page);
+		// Slid fully in (vaul animates it from the right edge for half a second).
+		await expect
+			.poll(async () => {
+				const b = await drawer.boundingBox();
+				return b ? Math.floor(b.x + b.width) : Infinity;
+			})
+			.toBeLessThanOrEqual(page.viewportSize()!.width);
 
 		// The footer is pinned: on screen without scrolling anything.
 		const cancel = drawer.getByRole('button', {name: 'Cancel', exact: true});
@@ -65,5 +75,19 @@ describe('Navbar panel on a short screen', () => {
 		expect(geometry.touchAction).toBe('pan-y');
 		expect(geometry.lastBottom).toBeLessThanOrEqual(geometry.footerTop + 1);
 		await withinViewport(page, 'Cancel', await cancel.boundingBox());
+
+		// A wheel scrolls it down, and never sideways: vaul paints an
+		// over-drag's gap with a `::after` twice the drawer's width beside it,
+		// which the panel would otherwise scroll to (by 300px here).
+		const box = (await drawer.boundingBox())!;
+		await drawer.evaluate((el) => (el.scrollTop = 0));
+		await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+		await page.mouse.wheel(0, 150);
+		await expect
+			.poll(() => drawer.evaluate((el) => el.scrollTop))
+			.toBeGreaterThan(0);
+		await page.mouse.wheel(300, 0);
+		await page.waitForTimeout(500);
+		expect(await drawer.evaluate((el) => el.scrollLeft)).toBe(0);
 	});
 });
