@@ -167,9 +167,10 @@ function remedyFor(
 				? {kind: 'faucet', target: address}
 				: {kind: 'none'};
 		case 'signer':
-			// The faucet deliberately will not fund the signer (it would let local
-			// development skip the purchase flow that production has to use), so the
-			// remedy is the purchase itself.
+			// The faucet deliberately will not fund the signer from here (it would
+			// let local development skip the purchase flow that production has to
+			// use), so the remedy is the purchase itself. The purchase may still end
+			// at the faucet, for an account that cannot send: see `paymentMethods`.
 			return {kind: 'top-up'};
 		case 'unknown':
 			return {kind: 'none'};

@@ -1584,6 +1584,69 @@ describe('createTopUpFlow: the faucet, for an account that cannot send', () => {
 		expect(faucet?.unavailableReason).toContain('withdrew');
 	});
 
+	it('asks an owner who signs live BEFORE the claim, and never twice', async () => {
+		// An owner whose signature is asked for on demand, on an account that
+		// cannot send. The consent is shown on the faucet step, the signature comes
+		// before the claim, and the registration that follows asks for nothing.
+		const {flowDeps, signMessage, signerWriteContract} = hosted({
+			ownerHasWallet: true,
+			savedDelegationSignature: undefined,
+			permissions: [refusedDelegation('sign-on-demand')],
+		});
+		const flow = createTopUpFlow(flowDeps, FAUCET_CONFIG);
+		const order: string[] = [];
+		signMessage.mockImplementation(async () => {
+			order.push('sign');
+			return LIVE_SIGNATURE;
+		});
+		vi.stubGlobal(
+			'fetch',
+			vi.fn(async () => {
+				order.push('claim');
+				return {ok: true, json: async () => ({txHash: '0x' + '11'.repeat(32)})};
+			}),
+		);
+
+		await flow.start(PURPOSE);
+		await flow.choose('faucet');
+		expect(get(flow).phase).toBe('empty');
+		expect(get(flow).route).toBe('live-signature');
+		expect(get(flow).credentialHeld).toBe(false);
+
+		await flow.claim();
+		expect(order).toEqual(['sign', 'claim']);
+		expect(get(flow).phase).toBe('ready');
+		// Nothing left to sign, so `ready` must not explain a signature.
+		expect(get(flow).credentialHeld).toBe(true);
+
+		await flow.confirm();
+		expect(signMessage).toHaveBeenCalledTimes(1);
+		const call = signerWriteContract.mock.calls[0][0];
+		expect(call.functionName).toBe('registerDelegateViaSignature');
+		expect(call.args).toEqual([OWNER, SIGNER, 0n, LIVE_SIGNATURE]);
+
+		vi.unstubAllGlobals();
+	});
+
+	it('starts over after signing in again, since the key it would fund may have changed', async () => {
+		const {flowDeps} = hosted({
+			savedDelegationSignature: undefined,
+			permissions: [refusedDelegation('denied')],
+			credentialAfterSignIn: SAVED_SIGNATURE,
+			permissionsAfterSignIn: [grantedDelegation()],
+		});
+		const flow = createTopUpFlow(flowDeps, FAUCET_CONFIG);
+
+		await flow.start(PURPOSE);
+		await flow.choose('faucet');
+		expect(get(flow).phase).toBe('re-authorise');
+
+		await flow.reauthorise();
+
+		expect(get(flow).phase).toBe('choosing');
+		expect(get(flow).purpose).toEqual(PURPOSE);
+	});
+
 	it('is not offered when this browser has no key of its own to fund', async () => {
 		const {flowDeps} = hosted({signerCanSend: false});
 		const flow = createTopUpFlow(flowDeps, FAUCET_CONFIG);
