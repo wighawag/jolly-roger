@@ -198,8 +198,8 @@ importers:
         specifier: 0.2.1
         version: 0.2.1(viem@2.55.19(typescript@6.0.3)(zod@4.4.3))
       '@etherplay/connect':
-        specifier: ^0.23.1
-        version: 0.23.1
+        specifier: ^0.24.0
+        version: 0.24.0
       '@internationalized/date':
         specifier: ^3.12.3
         version: 3.12.3
@@ -306,8 +306,8 @@ importers:
         specifier: ^1.2.1
         version: 1.2.1(svelte@5.59.2)
       synqable:
-        specifier: ^0.3.1
-        version: 0.3.1
+        specifier: ^0.4.0
+        version: 0.4.0
       tailwind-merge:
         specifier: ^3.6.0
         version: 3.6.0
@@ -586,8 +586,8 @@ packages:
   '@etherplay/connect-core@0.10.0':
     resolution: {integrity: sha512-dnCp0XBbAMQXQozKNn4iesy54HLwzy4rwYgs4vkDEL0CU6iWkcRlhvB8tm75szfuinGDGOXjeVjbrD51Uq1Bzw==}
 
-  '@etherplay/connect@0.23.1':
-    resolution: {integrity: sha512-k2hWykuirM21C40ULjiSrb6PGgfk08CNnVIm9Gw0w1X/pjtiIaYyKnqvGJowSA3xr6HBXnDxuE+7jEmz8q7p6A==}
+  '@etherplay/connect@0.24.0':
+    resolution: {integrity: sha512-FaHEP0aDpkr2pnOjMFK897MrYSnu++j4yUe1yY1Auttl4quJEAlukc0unMnvWxyrKXv1MMr+0AUiNGCdO2T8Hw==}
 
   '@etherplay/delegation@0.2.0':
     resolution: {integrity: sha512-q7HXzj9IytIrlDqyDEDj2JhcsIOL9nZHQdyx344oAtShjbQLuaq3J7aJ3/eyd0ov6fYEgRwWJ46F32ufi4jRtA==}
@@ -2987,8 +2987,8 @@ packages:
     engines: {node: '>=14.17.0'}
     hasBin: true
 
-  synqable@0.3.1:
-    resolution: {integrity: sha512-hq56RyOrDdiObF8araov/bv1ItQWZq1wT98FrqlNPZ4grrY/PYi5LLoaI4L+RHj2Ce0q0AxBfqMF2A7giDYZcg==}
+  synqable@0.4.0:
+    resolution: {integrity: sha512-lzRcXUbJut55mWngHnv5vCsqH/dU1CaOW7l7BbTCWWmHvymzTrXVzpshCsfJ2kQQe0iNiIaDvNGriZwg0N6ghA==}
 
   tabbable@6.5.0:
     resolution: {integrity: sha512-wieBHXygIm7OyQOu5hQlkk62/WyCFYGlWg7L6/ZCUZwx0o398Zkn4pVmMyfYhfMG8kGrj/Krt8eIk6UKC6VzwA==}
@@ -3551,7 +3551,7 @@ snapshots:
       '@scure/bip39': 1.6.0
       delegated-identity: 0.2.0
 
-  '@etherplay/connect@0.23.1':
+  '@etherplay/connect@0.24.0':
     dependencies:
       '@etherplay/connect-core': 0.10.0
       '@etherplay/wallet-connector': 0.3.0
@@ -5918,8 +5918,10 @@ snapshots:
       syncpack-windows-arm64: 15.3.3
       syncpack-windows-x64: 15.3.3
 
-  synqable@0.3.1:
+  synqable@0.4.0:
     dependencies:
+      '@noble/ciphers': 1.3.0
+      '@noble/hashes': 1.8.0
       named-logs: 0.4.1
       object-hash: 3.0.0
       radiate: 0.3.2
