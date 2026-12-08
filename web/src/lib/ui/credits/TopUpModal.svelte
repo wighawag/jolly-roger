@@ -139,13 +139,29 @@
 				Nothing was charged. You can close this and try again.
 			</p>
 		{:else if $topUp.phase === 'empty'}
-			<p class="text-muted-foreground">
-				The account you chose to pay from is empty, so there is nothing to
-				transfer yet.
-			</p>
+			{#if $topUp.method === 'faucet'}
+				<!-- The faucet funds THIS BROWSER'S key, not the account: an account
+				     that cannot send could not spend what it was given. -->
+				<p class="text-muted-foreground" data-testid="faucet-explanation">
+					The faucet sends free test funds to the key this browser holds.
+					{#if $topUp.registering}
+						That key then uses them to authorise itself, with the permission
+						your account gave when you signed in.
+					{/if}
+				</p>
+			{:else}
+				<p class="text-muted-foreground">
+					The account you chose to pay from is empty, so there is nothing to
+					transfer yet.
+				</p>
+			{/if}
 			{#if $topUp.payer}
 				<div class="rounded-lg bg-muted p-4">
-					<span class="text-sm text-muted-foreground">Paying account</span>
+					<span class="text-sm text-muted-foreground">
+						{$topUp.method === 'faucet'
+							? 'This browser’s key'
+							: 'Paying account'}
+					</span>
 					<Address value={$topUp.payer} size="xs" mono />
 				</div>
 			{/if}
@@ -171,7 +187,17 @@
 			     be trusted to. This is additive to the purpose above rather than a
 			     replacement for it: a user who asked to top up and is also, in the
 			     same transaction, authorising this browser is owed both sentences. -->
-			{#if $topUp.registering}
+			{#if $topUp.registering && $topUp.method === 'faucet'}
+				<p class="text-muted-foreground">
+					This browser's key now holds the faucet's funds, and sends the
+					transaction that authorises it to act in your name, paying its own
+					gas.
+					{#if $topUp.route === 'pre-signed'}
+						Your account already authorised this browser when you signed in, so
+						there is nothing to sign.
+					{/if}
+				</p>
+			{:else if $topUp.registering}
 				<p class="text-muted-foreground">
 					This same transaction authorises this browser to act in your name, and
 					sends it the gas it needs to do so.
@@ -251,24 +277,34 @@
 			{/if}
 
 			<div class="space-y-2 rounded-lg bg-muted p-4">
-				{#if $topUp.creditsText}
+				{#if $topUp.method === 'faucet'}
+					<!-- No amount: the key sends nothing on, it only pays its gas. -->
+					{#if $topUp.payer}
+						<div class="flex items-center justify-between">
+							<span class="text-muted-foreground">Sent by:</span>
+							<Address value={$topUp.payer} size="xs" mono />
+						</div>
+					{/if}
+				{:else}
+					{#if $topUp.creditsText}
+						<div class="flex justify-between">
+							<span class="text-muted-foreground">You get:</span>
+							<span class="font-mono">{$topUp.creditsText} credits</span>
+						</div>
+					{/if}
 					<div class="flex justify-between">
-						<span class="text-muted-foreground">You get:</span>
-						<span class="font-mono">{$topUp.creditsText} credits</span>
+						<span class="text-muted-foreground">Cost:</span>
+						<span class="font-mono">
+							{$topUp.valueText}
+							{$deployments.chain.nativeCurrency.symbol}
+						</span>
 					</div>
-				{/if}
-				<div class="flex justify-between">
-					<span class="text-muted-foreground">Cost:</span>
-					<span class="font-mono">
-						{$topUp.valueText}
-						{$deployments.chain.nativeCurrency.symbol}
-					</span>
-				</div>
-				{#if $topUp.payer}
-					<div class="flex items-center justify-between">
-						<span class="text-muted-foreground">Paid by:</span>
-						<Address value={$topUp.payer} size="xs" mono />
-					</div>
+					{#if $topUp.payer}
+						<div class="flex items-center justify-between">
+							<span class="text-muted-foreground">Paid by:</span>
+							<Address value={$topUp.payer} size="xs" mono />
+						</div>
+					{/if}
 				{/if}
 			</div>
 		{/if}
