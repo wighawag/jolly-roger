@@ -19,8 +19,9 @@ import {sameAddress} from '#lib/core/utils/ethereum/address.js';
  *
  * - `account`: the account the user signed in as. The faucet funds it.
  * - `signer`: the local signer this browser holds, which the user never chose
- *   and may not know exists. The faucet cannot fund it (see the faucet's own
- *   note on why not); a top-up through the payment rail can.
+ *   and may not know exists. The faucet cannot fund it from here (see the
+ *   faucet's own note on why not); a top-up can, and for an account that
+ *   cannot send, the top-up's faucet method funds it directly.
  * - `rail`: a wallet the user picked to pay with, on the payment rail. Neither
  *   of the above, and the faucet CAN fund it, because the faucet takes a target.
  * - `unknown`: the sender matched none of the payers this app knows about, or

@@ -22,8 +22,9 @@
  *
  * ALL CAN BE UNAVAILABLE. An account with no wallet, in a browser with no
  * wallet installed, on a chain with no faucet, can do nothing here: it cannot
- * send, and there is nothing to pay with. That is a real, reachable state, so it gets an honest
- * explanation rather than a disabled button with no reason (or a spinner).
+ * send, and there is nothing to pay with. That is a real, reachable state, so
+ * it gets an honest explanation rather than a disabled button with no reason
+ * (or a spinner).
  *
  * PURE, so the whole of "who can pay" is answered by stating a few facts and
  * reading a list. A descendant that needs this answer should call it rather
