@@ -56,6 +56,35 @@ describe('with the data secret', () => {
 	});
 });
 
+describe('one record, two adapters (a store rebuilt for the same account)', () => {
+	it('a load waits for a save of the same record still being encrypted', async () => {
+		const old = createAccountDataStorage({serializer, secret: SECRET});
+		const fresh = createAccountDataStorage({serializer, secret: SECRET});
+		await old.save(KEY, {$version: 1, data: {operations: {}}});
+		// The old store's last save, not awaited (stop() starts it), then the
+		// new store's load at once: it must read what that save writes.
+		const saving = old.save(KEY, DATA);
+		expect(await fresh.load(KEY)).toEqual(DATA);
+		await saving;
+	});
+});
+
+describe('a record in the clear that cannot be saved again encrypted', () => {
+	it('is still read: the next write encrypts it', async () => {
+		localStorage.setItem(KEY, serializer.serialize(DATA) as string);
+		const setItem = Storage.prototype.setItem;
+		Storage.prototype.setItem = () => {
+			throw new DOMException('full', 'QuotaExceededError');
+		};
+		try {
+			const storage = createAccountDataStorage({serializer, secret: SECRET});
+			expect(await storage.load(KEY)).toEqual(DATA);
+		} finally {
+			Storage.prototype.setItem = setItem;
+		}
+	});
+});
+
 describe('without it', () => {
 	it('stores and reads in the clear, as before', async () => {
 		const storage = createAccountDataStorage({serializer});
