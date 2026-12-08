@@ -48,7 +48,7 @@ In `~/dev/github/wighawag/push-notification-server`, first `pnpm install && pnpm
    pnpm deploy:production
    ```
    Cloudflare dashboard: the Worker `push-notification-cf-worker-production`, Settings, Domains & Routes, Add, Custom domain: `push.etherplay.io`.
-5. Check: `curl -s https://push.etherplay.io/api/` (or `/`) answers rather than failing to connect. Tell me the VAPID PUBLIC key (it is public): it goes in the demo's `web/.env.demo`.
+5. Check: `curl -s https://push.etherplay.io/api/` (or `/`) answers rather than failing to connect. Give the VAPID PUBLIC key (it is public) to the DM session that asks: it goes in the demo's `web/.env.demo`.
 
 ## 3. missiv at `missiv.etherplay.io`
 
