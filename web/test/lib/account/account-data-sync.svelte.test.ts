@@ -99,7 +99,11 @@ describe('the sync seam, on real local storage', () => {
 				requireSignIn: true,
 			}),
 			dataSecretOf: (address) => signedInDataSecret(get(connection), address),
-			awaitingSignIn: awaitingSignIn({account, connection, requireSignIn: true}),
+			awaitingSignIn: awaitingSignIn({
+				account,
+				connection,
+				requireSignIn: true,
+			}),
 			deployments,
 			clock,
 			scopeAddress: SCOPE,
@@ -138,8 +142,15 @@ describe('the sync seam, on real local storage', () => {
 			// an encrypted list of this account and reads nothing from it.
 			const key = `__private__31337_0xgenesis_${SCOPE}_${ACCOUNT}`;
 			expect(localStorage.getItem(key)!.startsWith('enc:')).toBe(true);
-			const stored = readAllStoredOperations({deployments, scopeAddress: SCOPE});
-			expect(stored).toEqual({operations: [], complete: true, encrypted: [ACCOUNT]});
+			const stored = readAllStoredOperations({
+				deployments,
+				scopeAddress: SCOPE,
+			});
+			expect(stored).toEqual({
+				operations: [],
+				complete: true,
+				encrypted: [ACCOUNT],
+			});
 
 			// Opt-out: rebuilt local-only, still encrypted, the data still there.
 			const synced = accountData.get();
@@ -165,7 +176,9 @@ describe('the sync seam, on real local storage', () => {
 			);
 			expect(accountData.read()).toBeUndefined();
 			expect(localStorage.getItem(key)!.startsWith('enc:')).toBe(true);
-			expect(lifecycle.some((l) => (l as {status: string}).status === 'error')).toBe(false);
+			expect(
+				lifecycle.some((l) => (l as {status: string}).status === 'error'),
+			).toBe(false);
 		} finally {
 			stopLifecycle();
 			stop();
@@ -190,8 +203,7 @@ describe('the sync seam, on real local storage', () => {
 					syncAvailable: false,
 					requireSignIn,
 				}),
-				dataSecretOf: (address) =>
-					signedInDataSecret(get(connection), address),
+				dataSecretOf: (address) => signedInDataSecret(get(connection), address),
 				deployments,
 				clock,
 				scopeAddress: SCOPE,

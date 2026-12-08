@@ -169,9 +169,9 @@ describe('createRecordedNonceReader: senders who own no list', () => {
 		store(PLAYER, operations(operation(PAYER, 9)));
 		store(SIGNER, operations(operation(PAYER, 11)));
 		const {read} = reader({account: undefined});
-		expect([...((await read(PAYER)) as number[])].sort((a, b) => a - b)).toEqual([
-			9, 11,
-		]);
+		expect(
+			[...((await read(PAYER)) as number[])].sort((a, b) => a - b),
+		).toEqual([9, 11]);
 	});
 
 	it('counts a nonce once when live and storage both hold it', async () => {
@@ -246,7 +246,7 @@ describe('createRecordedNonceReader: account data that waits for a sign-in', () 
 		expect(await read(PLAYER)).toBe(LOCKED);
 	});
 
-	it('answers LOCKED when another account\'s list is encrypted, with nobody connected', async () => {
+	it("answers LOCKED when another account's list is encrypted, with nobody connected", async () => {
 		localStorage.clear();
 		store(PLAYER, operations(operation(PAYER, 9)));
 		storeEncrypted(SIGNER);
@@ -254,7 +254,7 @@ describe('createRecordedNonceReader: account data that waits for a sign-in', () 
 		expect(await read(PAYER)).toBe(LOCKED);
 	});
 
-	it('reads the connected account\'s encrypted list from the live store', async () => {
+	it("reads the connected account's encrypted list from the live store", async () => {
 		localStorage.clear();
 		storeEncrypted(PLAYER);
 		const {read} = reader({
