@@ -97,6 +97,10 @@ export type SignInChoiceConnection = {
  * connects again, saying its own). A signature is always a wallet's.
  *
  * Everything else is the connection's own: the same store, the same methods.
+ * `connectToAddress` among them, which connects through connect's own
+ * `connect` (so says "store"): harmless while the app asks for the signature
+ * itself, through `requestSignature` above. An app that turns on connect's
+ * `requestSignatureAutomaticallyIfPossible` must pass the choice there too.
  */
 export function withSignInChoice<C extends SignInChoiceConnection>(
 	connection: C,
