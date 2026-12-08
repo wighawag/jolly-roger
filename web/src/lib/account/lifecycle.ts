@@ -78,17 +78,16 @@ export function createAccountDataLifecycle(
 	source: LifecycleSource,
 	awaitingSignIn?: Readable<`0x${string}` | undefined>,
 ): Readable<AccountDataLifecycle> {
-	const states: Readable<
-		[StoreLifecycleState, `0x${string}` | undefined]
-	> = awaitingSignIn
-		? derived(
-				[source.state$, awaitingSignIn],
-				(pair): [StoreLifecycleState, `0x${string}` | undefined] => pair,
-			)
-		: derived(
-				source.state$,
-				(state): [StoreLifecycleState, undefined] => [state, undefined],
-			);
+	const states: Readable<[StoreLifecycleState, `0x${string}` | undefined]> =
+		awaitingSignIn
+			? derived(
+					[source.state$, awaitingSignIn],
+					(pair): [StoreLifecycleState, `0x${string}` | undefined] => pair,
+				)
+			: derived(source.state$, (state): [StoreLifecycleState, undefined] => [
+					state,
+					undefined,
+				]);
 	return readable<AccountDataLifecycle>({status: 'no-account'}, (set) => {
 		let last: AccountDataLifecycle | undefined;
 		return states.subscribe(([state, awaiting]) => {
