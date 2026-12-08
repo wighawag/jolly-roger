@@ -20,12 +20,12 @@
  *   itself. Listed only when all three hold: on a chain with no faucet it is not
  *   a choice at all, and a dead button for it would be noise.
  *
- * BOTH CAN BE UNAVAILABLE. An account with no wallet, in a browser with no
- * wallet installed, can do nothing here: it cannot send, and there is nothing
- * to pay with. That is a real, reachable state, so it gets an honest
+ * ALL CAN BE UNAVAILABLE. An account with no wallet, in a browser with no
+ * wallet installed, on a chain with no faucet, can do nothing here: it cannot
+ * send, and there is nothing to pay with. That is a real, reachable state, so it gets an honest
  * explanation rather than a disabled button with no reason (or a spinner).
  *
- * PURE, so the whole of "who can pay" is answered by stating three facts and
+ * PURE, so the whole of "who can pay" is answered by stating a few facts and
  * reading a list. A descendant that needs this answer should call it rather
  * than re-derive a "prefer the account, fall back to a wallet" rule, which is
  * the same rule with none of the reasons attached.
