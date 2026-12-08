@@ -71,15 +71,27 @@ export default defineConfig({
 	// forever instead of failing. The loop never reached its own deadline, so the
 	// test died on Playwright's 120s timeout with nothing ever dispatched.
 	//
-	// It is called out because that failure mode is indistinguishable from this
-	// one at a glance (a suite that hangs, and hangs less often when the box is
-	// quieter, because worker count moves the timing of the race) and it cost an
-	// afternoon. The tell is that a genuinely starved node makes the stalling
-	// wallet's error name the RPC method it is waiting on; the fixture bug never
-	// let that error print at all. The cap below is unaffected - the other three
-	// suites are real - but it is not what makes the stalling-wallet suites pass.
+	// It is called out because that failure mode is indistinguishable from real
+	// contention at a glance (a suite that hangs, and hangs less often when the
+	// box is quieter, because worker count moves the timing of the race) and it
+	// cost an afternoon. The tell is that a genuinely starved node makes the
+	// stalling wallet's error name the RPC method it is waiting on; the fixture
+	// bug never let that error print at all.
+	//
+	// THEN LOWERED TO 2 HERE, FOR THAT SAME WRONG REASON, and left at 2. The
+	// story was that a SECOND suite now walked all the way to a held transaction
+	// and two of those against one node was more than 4 could feed. The
+	// measurements were real - it did fail at 4 and pass at 2 - and the
+	// conclusion was still wrong, because what was failing was the bug above.
+	// The full suite failed at ONE worker too, which should have settled it.
+	//
+	// The cap is kept because the paragraph two up stands on its own evidence
+	// (the other three suites in that list are real), and because it has not been
+	// re-derived since. If you want the wall clock back, raising it is a
+	// reasonable thing to measure - just do not read a stalling-wallet failure as
+	// proof that you cannot.
 	// The real-wallet run takes one worker too (see `projects`).
-	workers: env.CI || env.E2E_REAL_WALLETS ? 1 : 4,
+	workers: env.CI || env.E2E_REAL_WALLETS ? 1 : 2,
 
 	// Reporter to use
 	reporter: [

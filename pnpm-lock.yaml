@@ -171,6 +171,9 @@ importers:
       '@etherplay/connect':
         specifier: ^0.24.0
         version: 0.24.0
+      '@etherplay/dev-wallet-host':
+        specifier: ^0.4.0
+        version: 0.4.0
       '@etherplay/wallet-connector':
         specifier: ^0.3.0
         version: 0.3.0
@@ -585,6 +588,11 @@ packages:
 
   '@etherplay/delegation@0.2.0':
     resolution: {integrity: sha512-q7HXzj9IytIrlDqyDEDj2JhcsIOL9nZHQdyx344oAtShjbQLuaq3J7aJ3/eyd0ov6fYEgRwWJ46F32ufi4jRtA==}
+
+  '@etherplay/dev-wallet-host@0.4.0':
+    resolution: {integrity: sha512-kU4lko4GYPs/ljMlDFqw3Q2dqlrONlbWt9sTwj880XtdlHytih/pGad4GigGT4x+zyLfIeNPZ//uo9gay/ZMHA==}
+    engines: {node: '>=18'}
+    hasBin: true
 
   '@etherplay/wallet-connector-ethereum@0.5.0':
     resolution: {integrity: sha512-1xYEUxZGlhN+xl5BSKcZ1TkzaWF4xRkYXtOJtZPB2MmE2PJdUstyVJOrgMRTEi00tsvJ+OPQ9ofB3tjB8kw1/g==}
@@ -3561,6 +3569,8 @@ snapshots:
   '@etherplay/delegation@0.2.0':
     dependencies:
       '@noble/hashes': 1.8.0
+
+  '@etherplay/dev-wallet-host@0.4.0': {}
 
   '@etherplay/wallet-connector-ethereum@0.5.0':
     dependencies:
