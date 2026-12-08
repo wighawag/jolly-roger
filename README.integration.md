@@ -6,7 +6,7 @@
 
 ## What it is for
 
-A project, or a template built on jolly-roger, grows from exactly one branch of it. One that wants both capabilities therefore needs a branch that already has both, and this is that branch: template-commit-reveal and template-zk-game grow from it. It holds almost no code of its own: every file is one stem's, except the few where two meet, listed in `.offshoot-divergences` under `[integration]`.
+A project, or a template built on jolly-roger, grows from exactly one branch of it. One that wants these capabilities together therefore needs a branch that already has them, and this is that branch: template-commit-reveal and template-zk-game grow from it. It holds almost no code of its own: every file is one stem's, except the few where two meet, listed in `.offshoot-divergences` under `[integration]`.
 
 ## Why `with/hosted-account` is out, which is a judgement and reversible
 
