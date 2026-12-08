@@ -11,7 +11,7 @@
  * Each is the published package, configured here: `createNodeServer` from
  * @push-notification/cli, the `etherfold` command, and `createNodeService`
  * from @etherfold/platform-nodejs-triggers with the app's own trigger
- * definitions (`#lib/onchain/notifier/greetings.js`), bundled in. One thing is
+ * definitions (`triggers.ts`, over `#lib/onchain/notifier/greetings.js`), bundled in. One thing is
  * added, which is why this is not the services' own commands: a RECORDING push
  * sender when NOTIFIER_PUSH_RECORDING is set (the e2e): a push is kept, not
  * sent to the browser's push service, and listed at `GET /recorded`, so a test
@@ -45,7 +45,7 @@ import {
 	delegatedIdentityVerifier,
 	pushAction,
 } from '@etherfold/platform-nodejs-triggers';
-import {greetingTriggers} from '#lib/onchain/notifier/greetings.js';
+import {triggers} from './triggers';
 import {createNodeServer as createMissivServer} from 'missiv';
 import {waitForServer} from './wait-for-server';
 import {notifierDataLayout} from './data-layout.mjs';
@@ -305,7 +305,8 @@ async function serveTriggers(signal: AbortSignal) {
 				chainId: source.chainId,
 				etherfold: {url: `http://${HOST}:${INDEXER_PORT}`, indexer: INDEXER},
 				gate: {rpcUrl: RPC_URL, depth: 0},
-				triggers: greetingTriggers(source.contracts[0].address),
+				// as a hosted trigger service loads them (triggers.ts)
+				triggers: triggers(source),
 				actions: {
 					push: pushAction({
 						url: `http://${HOST}:${PUSH_PORT}/api`,

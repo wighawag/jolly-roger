@@ -269,3 +269,6 @@ web/.env                                               every stem's settings: th
 web/.env.localhost                                     the dev stack's waxdb and the notifier's services together
 scripts/run-e2e-tests.sh                               the e2e starts the wallet host (hosted-account) and the notifier with missiv (messaging)
 contracts/rocketh/config.ts                            the environment `demo`, Sepolia, that the published demo is built for
+web/notifier/build.mjs                                 also bundles `triggers.ts` into `.generated/triggers.js`, the app's triggers for the hosted trigger service (etherplay-boxes)
+web/notifier/serve.ts                                  takes the app's triggers from `triggers.ts`, the module the hosted trigger service loads, so the dev stack runs that one
+web/notifier/tsconfig.json                             type-checks `triggers.ts`

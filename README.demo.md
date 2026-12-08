@@ -14,17 +14,19 @@ At **`https://demo.etherplay.io`**, served by Vercel, and at `demo.jolly-roger.e
 
 The build mode is `demo` (`pnpm build demo`): `web/.env.demo` names the services, and the rocketh environment `demo` is Sepolia (`contracts/rocketh/config.ts`). Each service is one deployment serving several apps, the demo among them:
 
-| what                     | where                                                                                               | the app's setting                               |
-| ------------------------ | --------------------------------------------------------------------------------------------------- | ----------------------------------------------- |
-| the chain                | Sepolia, the contracts deployed in the environment `demo`                                           | `PUBLIC_NODE_URL`                               |
-| hosted sign-in           | the wallet host                                                                                     | `PUBLIC_WALLET_HOST`                            |
-| the synced account data  | waxdb, `waxdb.etherplay.io`                                                                         | `PUBLIC_WAXDB_URL`                              |
-| push notifications       | push-notification-server, `push.etherplay.io`                                                       | `PUBLIC_PUSH_SERVER`, `PUBLIC_VAPID_PUBLIC_KEY` |
-| the greetings' triggers  | etherfold's trigger service, this app under its name, following an `etherfold run` of the greetings | `PUBLIC_NOTIFIER`                               |
-| messaging                | missiv, `missiv.etherplay.io`                                                                       | `PUBLIC_MISSIV`                                 |
-| gas for the local signer | the faucet, `faucet.etherplay.io`                                                                   | `PUBLIC_FAUCET_LINK`                            |
+| what                     | where                                                                                                                                                          | the app's setting                               |
+| ------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------- |
+| the chain                | Sepolia, the contracts deployed in the environment `demo`                                                                                                      | `PUBLIC_NODE_URL`                               |
+| hosted sign-in           | the wallet host                                                                                                                                                | `PUBLIC_WALLET_HOST`                            |
+| the synced account data  | waxdb, `waxdb.etherplay.io`                                                                                                                                    | `PUBLIC_WAXDB_URL`                              |
+| push notifications       | push-notification-server, `push.etherplay.io`                                                                                                                  | `PUBLIC_PUSH_SERVER`, `PUBLIC_VAPID_PUBLIC_KEY` |
+| the greetings' triggers  | etherfold's trigger service, `triggers.etherplay.io`, this app as `jolly-roger-demo`, following the indexer `etherfold run` serves at `etherfold.etherplay.io` | `PUBLIC_NOTIFIER`                               |
+| messaging                | missiv, `missiv.etherplay.io`                                                                                                                                  | `PUBLIC_MISSIV`                                 |
+| gas for the local signer | the faucet, `faucet.etherplay.io`                                                                                                                              | `PUBLIC_FAUCET_LINK`                            |
 
 Each service names the demo's origin in its own configuration (the push server's tokens, the trigger service's app, missiv's push token): that is the operator's, not this repository's.
+
+The indexer and the trigger service run on a box of `etherplay-boxes` (the operator's NixOS fleet for these services, a private repository), which takes the app from `pnpm --filter ./web notifier:build demo`: the processor's bundle, `source.json`, and `triggers.js` (`web/notifier/triggers.ts`, the app's triggers as a function of `source.json`).
 
 ## How it is published
 

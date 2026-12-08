@@ -4,6 +4,8 @@
 //   (`src/lib/onchain/indexer/processor.bundle.ts`), for `etherfold run -p`;
 // - source.json: what to index (INDEXING_SOURCE), GreetingsRegistry's address,
 //   start block and handled events, read from the contracts' deployment;
+// - triggers.js: `triggers.ts`, the app's trigger definitions as a function of
+//   source.json, a module that imports nothing, for a hosted trigger service;
 // - serve.js: `serve.ts`, the push server, the indexer and the trigger service
 //   (the app's trigger definitions bundled in, the services' packages not).
 //
@@ -77,6 +79,17 @@ await bundle({
 	platform: 'browser',
 	minify: true,
 	outfile: path.join(out, 'processor.bundle.js'),
+});
+
+await bundle({
+	entryPoints: [path.join(here, 'triggers.ts')],
+	bundle: true,
+	format: 'esm',
+	platform: 'node',
+	target: 'node22',
+	// the definitions import types only, so nothing is left to resolve
+	packages: 'external',
+	outfile: path.join(out, 'triggers.js'),
 });
 
 // the services' log sink, its own module so serve.js loads it BEFORE the
