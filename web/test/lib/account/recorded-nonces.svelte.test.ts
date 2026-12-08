@@ -3,6 +3,7 @@ import {writable, type Writable} from 'svelte/store';
 import {
 	collectRecordedNonces,
 	createRecordedNonceReader,
+	LOCKED,
 } from '../../../src/lib/account/recorded-nonces';
 import type {OnchainOperation} from '../../../src/lib/account/AccountData';
 import type {TypedDeployments} from '../../../src/lib/core/connection/types';
@@ -77,6 +78,7 @@ function reader(params: {
 	live?: Record<string, OnchainOperation>;
 	ready?: boolean;
 	timeoutMs?: number;
+	awaitingSignIn?: `0x${string}`;
 }) {
 	const live: Writable<Record<string, OnchainOperation>> = writable(
 		params.live ?? {},
@@ -95,6 +97,7 @@ function reader(params: {
 		read: createRecordedNonceReader({
 			accountData,
 			account: writable(params.account) as never,
+			awaitingSignIn: writable(params.awaitingSignIn),
 			deployments,
 			scopeAddress: SCOPE,
 			timeoutMs: params.timeoutMs ?? 10_000,
@@ -166,7 +169,9 @@ describe('createRecordedNonceReader: senders who own no list', () => {
 		store(PLAYER, operations(operation(PAYER, 9)));
 		store(SIGNER, operations(operation(PAYER, 11)));
 		const {read} = reader({account: undefined});
-		expect([...(await read(PAYER))!].sort((a, b) => a - b)).toEqual([9, 11]);
+		expect([...((await read(PAYER)) as number[])].sort((a, b) => a - b)).toEqual([
+			9, 11,
+		]);
 	});
 
 	it('counts a nonce once when live and storage both hold it', async () => {
@@ -219,5 +224,43 @@ describe('createRecordedNonceReader: what NOT KNOWN means', () => {
 		const pending = read(PLAYER);
 		setReady(true);
 		expect(await pending).toEqual([4]);
+	});
+});
+
+describe('createRecordedNonceReader: account data that waits for a sign-in', () => {
+	function storeEncrypted(account: string) {
+		localStorage.setItem(
+			`__private__31337_0xgenesis_${SCOPE}_${account}`,
+			'enc:AAAA',
+		);
+	}
+
+	it('answers LOCKED at once while the connected account waits for its sign-in', async () => {
+		localStorage.clear();
+		const {read} = reader({
+			account: PLAYER,
+			ready: false,
+			awaitingSignIn: PLAYER,
+			timeoutMs: 5000,
+		});
+		expect(await read(PLAYER)).toBe(LOCKED);
+	});
+
+	it('answers LOCKED when another account\'s list is encrypted, with nobody connected', async () => {
+		localStorage.clear();
+		store(PLAYER, operations(operation(PAYER, 9)));
+		storeEncrypted(SIGNER);
+		const {read} = reader({account: undefined});
+		expect(await read(PAYER)).toBe(LOCKED);
+	});
+
+	it('reads the connected account\'s encrypted list from the live store', async () => {
+		localStorage.clear();
+		storeEncrypted(PLAYER);
+		const {read} = reader({
+			account: PLAYER,
+			live: operations(operation(PLAYER, 4)),
+		});
+		expect(await read(PLAYER)).toEqual([4]);
 	});
 });

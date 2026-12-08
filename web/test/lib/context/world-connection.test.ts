@@ -61,7 +61,13 @@ describe('the context describes the world it is given', () => {
 		// two. `deployments` is the sharpest of the four: a second world has its
 		// own contracts at its own addresses.
 		expect(established).toBeDefined();
-		expect(context.connection).toBe(established!.connection);
+		// The connection is the world's, wrapped where the app signs in so every
+		// call says the user's "do not ask again" (core/connection/sign-in-choice):
+		// the same store, the same members but those three.
+		expect(context.connection.subscribe).toBe(
+			established!.connection.subscribe,
+		);
+		expect(context.connection.cancel).toBe(established!.connection.cancel);
 		expect(context.publicClient).toBe(established!.publicClient);
 		expect(context.deployments).toBe(established!.deployments);
 		expect(context.forceRpcFailure).toBe(established!.forceRpcFailure);
