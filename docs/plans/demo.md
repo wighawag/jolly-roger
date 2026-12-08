@@ -8,7 +8,10 @@ Written 2026-12-08 from `work/specs/proposed/demo-branch-and-games-opt-in.md` (i
 - **The chain**: Sepolia. The rocketh environment and the build mode are both named `demo` (`pnpm build demo`). The contracts are `with/local-signer`'s, deployed deterministically, so their addresses are the ones that branch would get on Sepolia.
 - **Its settings**: the public ones in `web/.env.demo`, committed on the branch (nothing there is secret).
 - **Publishing**: pinnace in `ipns` mode, from a workflow on `demo`: a push is a publish. `demo.jolly-roger.eth`'s contenthash is set ONCE to the IPNS name, and never touched again.
-- **Sign-in**: hosted accounts by email and Google, and Facebook once it is set up at the host.
+- **Sign-in**: hosted accounts by email and Google, and Facebook once it is set up at the host, at the wallet host `https://accounts.etherplay.io` (h_dsLCN6O2).
+- **The Node services** run on a VPS (Hetzner, the human's).
+- **The faucet** is a link (`faucet.etherplay.io` serves Sepolia).
+- **The indexer is an API too** (h_dsLCN6O2: "we want a indexer api too ... a graphql client as another page, like contracts"): etherfold's split deployment (its ADR-0003), the indexer-server as a Cloudflare Worker at `etherfold.etherplay.io` (D1; it hosts the demo's greetings processor as a named indexer, and serves GraphQL and the canonical feed the trigger service follows), and a Node fetcher on the VPS reading Sepolia and pushing to it. Cloudflare serves the data, the VPS writes it. A later page of the app queries it (DM7).
 - **The services, each one deployment serving several apps, under etherplay.io**:
   - waxdb: `waxdb.etherplay.io` (today `waxdb.rim.workers.dev`);
   - missiv: `missiv.etherplay.io` (today `api.missiv.dev`, which the human then retires);
@@ -18,17 +21,17 @@ Written 2026-12-08 from `work/specs/proposed/demo-branch-and-games-opt-in.md` (i
 
 ## Open (see each step)
 
-- The wallet host's production URL (etherplay-connect's README names `https://wallet.etherplay.io`, which did not resolve on 2026-12-08).
-- Where the Node services run (the trigger service and the indexer it follows), and the trigger service's name.
-- The indexer the trigger service follows: `etherfold run` beside it (one process, fetch and process), or the split of etherfold ADR-0003 (a Worker at `etherfold.etherplay.io` receiving, a Node fetcher pushing). Recommended: beside it for now, since the trigger service is that feed's only reader (the app indexes in the tab); the split when a second reader comes.
+- The trigger service's name: `triggers.etherplay.io` (recommended: one instance, several apps) or `push-trigger.etherplay.io`.
+- Whether etherfold's Worker can host several apps' processors at once (one bundle per named indexer) or needs one Worker per app: to read in etherfold when DM4 starts.
 
 ## Steps
 
-- [ ] **DM1**: the `demo` branch (mine): the three stems merged, conflicts by intent, its `.offshoot-divergences` section, the `offshoot` entry, the rocketh environment `demo` (Sepolia), `web/.env.demo` with the endpoints (a placeholder where one is open), the IPNS workflow, a `README.demo.md` (what it shows, the services it needs, not a template to adopt). Every verify and the e2e green. Push: asked.
+- [ ] **DM1**: the `demo` branch (mine): the three stems merged, conflicts by intent, its `.offshoot-divergences` section, the `offshoot` entry, the rocketh environment `demo` (Sepolia), `web/.env.demo` with the endpoints (a placeholder where one is open), the IPNS workflow, a `README.demo.md` (what it shows, the services it needs, not a template to adopt). Every verify and the e2e green. Pushed after DM3, since `pnpm build demo` (the workflow's) needs the deployment. Push: asked.
 - [ ] **DM2**: the services' domains (the human's, at Cloudflare): `waxdb.etherplay.io` and `missiv.etherplay.io` as custom domains of the existing Workers (missiv's `SERVER_ORIGIN` if it signs its origin), then `push.etherplay.io`: the push Worker deployed by its README (`platforms/cf-worker`: D1, `pnpm init-db`, the VAPID keys and `PUSH_TOKENS` as secrets, `pnpm deploy:production`). I write the exact commands and the tokens' list (the demo's origin, missiv's, the trigger service's); the secrets never pass through me.
 - [ ] **DM3**: the contracts on Sepolia, environment `demo` (the deploy key is the human's: run by the human, or by me through their `.local` file in place, on their word).
-- [ ] **DM4**: the trigger service and its indexer (host: the human's), the demo as one app of its config (its triggers from `web/src/lib/onchain/notifier/greetings.ts`, its push token); missiv's push token for the demo's domain.
+- [ ] **DM4**: the indexer and the triggers. (a) `etherfold.etherplay.io`: etherfold's `platforms/cf-worker` with the demo's greetings processor (the bundle `web/notifier/build.mjs` makes) as a named indexer, D1, its schema by `POST /admin/setup`; deployed by the human. (b) On the VPS (the human's): `etherfold fetch` against Sepolia pushing to it (`--ingest-endpoint`), and the trigger service with the demo as one app of its config (its triggers from `web/src/lib/onchain/notifier/greetings.ts`, its feed `etherfold.etherplay.io`'s canonical one, its push token). I write the config and the commands. (c) missiv's push token for the demo's domain.
 - [ ] **DM5**: the publish: pinnace site `jolly-roger-demo` in `ipns` mode, `demo.jolly-roger.eth` created and its contenthash set to the IPNS name (the human's), then a push to `demo` publishes.
+- [ ] **DM7** (later, not part of this demo's first publish): a page that queries the indexer's GraphQL API, beside the contracts page, at the branch that carries the indexer (`with/indexer`), so the demo and every node below it gain it.
 - [ ] **DM6**: measured on the live site, in two browsers: sign in by email and by wallet, a greeting, a synced account on a second device, a push for a greeting, a direct message and its push, a reload with "do not ask again" off. Findings written here.
 
 ## Progress log
