@@ -1204,8 +1204,9 @@ export const test = base.extend<WalletFixtures & WalletOptions>({
 	 */
 	page: async ({browser, baseURL, keepWalletSignIn}, use) => {
 		// A brand-new context is already storage-isolated, and the explicit
-		// storageState states that: no cookies, no origin storage. So there is
-		// nothing to clear before the test runs.
+		// storageState states that: no cookies, and no origin storage but the
+		// sign-in choice when `keepWalletSignIn` is set. So there is nothing to
+		// clear before the test runs.
 		//
 		// This used to prime the context by navigating to the app origin with
 		// `waitUntil: 'commit'`, clearing storage, then navigating to about:blank.
