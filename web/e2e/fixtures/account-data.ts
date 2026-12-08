@@ -54,7 +54,9 @@ export async function rewriteStoredAccountData(
 	mutate: (envelope: Envelope) => Envelope,
 ): Promise<void> {
 	const back = page.url();
-	await page.goto('/icon.svg');
+	// A static file every node serves (a game may omit the app's icon), so no
+	// app runs while the data is rewritten.
+	await page.goto('/wallets/metamask/MetaMask-icon-fox.svg');
 	for (const record of await readRecords(page)) {
 		await writeRecord(page, record.key, mutate(record.envelope));
 	}
