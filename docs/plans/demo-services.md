@@ -1,53 +1,96 @@
-# The demo's services: what the operator runs (DM2 to DM4 of `demo.md`)
+# The demo's services: a step-by-step guide for the operator
 
-Commands for the human, who holds the Cloudflare account, the VPS and every secret. Nothing here is run by an agent, and no secret is written to this repository or passes through a session. `APP` is the demo's canonical origin, the one every service names it by (see `demo.md`, "Open"); written below as `https://demo.jolly-roger.eth.limo`.
+What the human does for `demo.md` (DM2, DM3, DM5), in order. Each step says where to run it, what to type, and how to check it worked. Every secret stays on your machine or in Cloudflare: never paste one into a session, a file in a repository, or a chat.
 
-## waxdb at `waxdb.etherplay.io` (DM2)
+The demo's address is **`https://demo.etherplay.io`**. Every service names the app by it (push tokens, missiv, the trigger service), and so does sign-in (an account belongs to the origin it signed in on), so it must be a domain you control. `demo.jolly-roger.eth` serves the same build, but push and messaging work only at `demo.etherplay.io`.
 
-The existing Worker (`waxdb.rim.workers.dev`) gains a custom domain: Cloudflare dashboard, the Worker, Settings, Domains & Routes, Add, Custom domain `waxdb.etherplay.io`. waxdb keys records by their owner key and namespace, so nothing names the demo.
+Before you start: a terminal with Node 24 and pnpm, logged in to Cloudflare (`pnpm wrangler login` once, in any of the checkouts below), and the `etherplay.io` zone in that Cloudflare account.
 
-## missiv at `missiv.etherplay.io` (DM2, then DM4)
+## 1. waxdb at `waxdb.etherplay.io`
 
-In `missiv/platforms/cf-worker`:
+1. Cloudflare dashboard: Workers & Pages, the waxdb Worker (the one serving `waxdb.rim.workers.dev`), Settings, Domains & Routes, Add, Custom domain: `waxdb.etherplay.io`.
+2. Check: `curl -s -o /dev/null -w '%{http_code}\n' https://waxdb.etherplay.io/` answers (any HTTP code, not a connection error).
 
-1. Add the custom domain `missiv.etherplay.io` to the Worker `missiv-server` (as above).
-2. `wrangler.toml` `[vars]`: `SERVER_ORIGIN = "https://missiv.etherplay.io"` (request signatures name it, so the clients of `api.missiv.dev` must move with it) and `PUSH_SERVER_URL = "https://push.etherplay.io"`. Then `pnpm deploy`.
-3. Once push.etherplay.io exists: `pnpm wrangler secret put PUSH_TOKENS` with `<the demo's host>=<the token the push server issued missiv for it>`, comma-separated beside any other app's (missiv names an app by its bare host: `demo.jolly-roger.eth.limo`).
-4. Retire `api.missiv.dev` when nothing uses it.
+Nothing in waxdb names the app: it keys a record by its owner's key and namespace.
 
-## push-notification-server at `push.etherplay.io` (DM2)
+## 2. push-notification-server at `push.etherplay.io`
 
-In `push-notification-server/platforms/cf-worker` (its README):
+In `~/dev/github/wighawag/push-notification-server/platforms/cf-worker`, after `pnpm install` at the repository root:
 
-```sh
-# the Web Push keys, once
-npx web-push generate-vapid-keys --json
-pnpm wrangler -e production secret put VAPID_PUBLIC_KEY
-pnpm wrangler -e production secret put VAPID_PRIVATE_KEY
-pnpm wrangler -e production secret put VAPID_SUBJECT        # mailto:you@...
+1. The database. `pnpm wrangler d1 list` must show `push-notification-db`. If it does not, create it (`pnpm wrangler d1 create push-notification-db`) and put the id it prints in `wrangler.toml` (`database_id`, under `[env.production]`). Then apply the schema to the REMOTE database:
+   ```sh
+   pnpm wrangler -e production d1 execute push-notification-db --remote --file=node_modules/@push-notification/server/src/schema/sql/db.sql
+   ```
+   (`pnpm init-db` does the same without `--remote`, so on the local copy only.)
+2. The Web Push key pair, once (a new pair orphans every device registered with the old one). This prints two lines; keep them in your password manager:
+   ```sh
+   node -e "const c=require('crypto');const {privateKey}=c.generateKeyPairSync('ec',{namedCurve:'prime256v1'});const j=privateKey.export({format:'jwk'});console.log('VAPID_PUBLIC_KEY='+Buffer.concat([Buffer.from([4]),Buffer.from(j.x,'base64url'),Buffer.from(j.y,'base64url')]).toString('base64url'));console.log('VAPID_PRIVATE_KEY='+j.d)"
+   ```
+   ```sh
+   pnpm wrangler -e production secret put VAPID_PUBLIC_KEY     # paste the public value
+   pnpm wrangler -e production secret put VAPID_PRIVATE_KEY    # paste the private value
+   pnpm wrangler -e production secret put VAPID_SUBJECT        # mailto:<your address>
+   pnpm wrangler -e production secret put PUBLIC_ORIGIN        # https://push.etherplay.io
+   ```
+3. Two tokens for the demo, one for each service that pushes for it (the trigger service and missiv). For each, run:
+   ```sh
+   TOKEN=$(openssl rand -hex 32); echo "token: $TOKEN"; printf %s "$TOKEN" | sha256sum | cut -d' ' -f1
+   ```
+   Keep each token (the service will need it: missiv in step 3, the trigger service in DM4) and its hash. Then:
+   ```sh
+   pnpm wrangler -e production secret put PUSH_TOKENS
+   # paste: demo.etherplay.io:<hash of the trigger service's token>,demo.etherplay.io:<hash of missiv's token>
+   ```
+   (Another app later is more entries in the same list: `<its host>:<hash>`.)
+4. Deploy, then give it its domain:
+   ```sh
+   pnpm deploy:production
+   ```
+   Cloudflare dashboard: the Worker `push-notification-cf-worker-production`, Settings, Domains & Routes, Add, Custom domain: `push.etherplay.io`.
+5. Check: `curl -s https://push.etherplay.io/api/` (or `/`) answers rather than failing to connect. Tell me the VAPID PUBLIC key (it is public): it goes in the demo's `web/.env.demo`.
 
-# one token per calling service and app domain: the trigger service's and missiv's for the demo
-TOKEN=$(openssl rand -hex 32); echo "$TOKEN"                # keep it for that service
-printf %s "$TOKEN" | sha256sum | cut -d' ' -f1              # its hash
-pnpm wrangler -e production secret put PUSH_TOKENS          # "https://demo.jolly-roger.eth.limo:<hash>,https://demo.jolly-roger.eth.limo:<hash>"
+## 3. missiv at `missiv.etherplay.io`
 
-pnpm wrangler -e production secret put PUBLIC_ORIGIN       # https://push.etherplay.io
-pnpm init-db
-pnpm deploy:production
-```
+In `~/dev/github/wighawag/missiv/platforms/cf-worker`:
 
-Then add the custom domain `push.etherplay.io` to the Worker. The VAPID PUBLIC key goes in the demo's `web/.env.demo` (`PUBLIC_VAPID_PUBLIC_KEY`), which is public.
+1. Cloudflare dashboard: the Worker `missiv-server`, Settings, Domains & Routes, Add, Custom domain: `missiv.etherplay.io`.
+2. In `wrangler.toml`, under `[vars]` (`pnpm deploy` applies them and replaces what the dashboard holds):
+   ```toml
+   SERVER_ORIGIN = "https://missiv.etherplay.io"
+   PUSH_SERVER_URL = "https://push.etherplay.io"
+   ```
+   Requests are signed for `SERVER_ORIGIN`, so a client still using `api.missiv.dev` stops working at this point: move or retire it.
+3. Its push token for the demo (missiv's token from step 2.3):
+   ```sh
+   pnpm wrangler secret put PUSH_TOKENS
+   # paste: demo.etherplay.io=<missiv's token>
+   ```
+   (missiv writes `<host>=<token>`, with `=`; the push server writes `<host>:<hash>`.)
+4. `pnpm deploy`, then check `curl -s -o /dev/null -w '%{http_code}\n' https://missiv.etherplay.io/api/`.
+5. Commit the `wrangler.toml` change in missiv.
+6. When nothing uses `api.missiv.dev` any more, remove its route or custom domain.
 
-## The contracts (DM3)
+## 4. The contracts on Sepolia (DM3)
 
-In a checkout of the `demo` branch, with `contracts/.env.local` holding `ETH_NODE_URI_demo=<a Sepolia RPC>` and `MNEMONIC_demo="<the deployer's mnemonic>"` (funded on Sepolia):
+`with/local-signer` has no Sepolia deployment: the one on `main` is main's contracts, without `setMessageFor` or the delegation (that is why `with/local-signer` omits `contracts/deployments/sepolia`). So the demo deploys its own, in its environment `demo`. Every contract is deterministic, so a later Sepolia deployment of `with/local-signer` gets the same addresses.
 
-```sh
-pnpm contracts:deploy demo
-```
+1. A Sepolia account with some Sepolia ETH (from `faucet.etherplay.io`), its mnemonic in `contracts/.env.local` of a checkout of the `demo` branch (I push the branch for this, or you use my worktree `~/dev/worktrees/jolly-roger/tf-DM1/demo`):
+   ```sh
+   ETH_NODE_URI_demo=<a Sepolia RPC URL>
+   MNEMONIC_demo="<the deployer's mnemonic>"
+   ```
+2. At the checkout's root: `pnpm install && pnpm contracts:deploy demo`.
+3. Check: `contracts/deployments/demo/` now holds the records (`GreetingsRegistry.json` and the others). Tell me, and I commit them on `demo`.
 
-Every contract is deterministic, so the addresses are `with/local-signer`'s on Sepolia. Commit `contracts/deployments/demo/` on `demo`.
+## 5. The site: IPNS, `demo.etherplay.io` and `demo.jolly-roger.eth` (DM5)
 
-## The indexer and the triggers (DM4)
+After I push `demo` (once step 4 is done), its workflow builds the app and publishes it with pinnace in `ipns` mode, as the site `jolly-roger-demo`; it needs the repository secret `PINNACE_HOST_PUBLISHER_TOKEN`, which jolly-roger already has (the `website` branch uses it). The run's summary prints the site's IPNS name (`k51...`).
 
-To be written when DM4 starts, from etherfold's `platforms/cf-worker` (the indexer-server at `etherfold.etherplay.io`), `etherfold fetch` and `etherfold-triggers` on the VPS. What they will need from the operator: a D1 database, the VPS with Node 24, a Sepolia RPC for the fetcher, and the trigger service's push token above.
+1. DNSLink for `demo.etherplay.io`, in the `etherplay.io` zone: a TXT record named `_dnslink.demo` with the value `dnslink=/ipns/<the k51... name>`.
+2. Cloudflare dashboard: Web3, Create Gateway: hostname `demo.etherplay.io`, type IPFS DNSLink. (Usage-billed, included up to 50 GB a month on every plan.) Cloudflare then serves the site at `https://demo.etherplay.io`, following the IPNS name on every publish.
+3. ENS: in the ENS app, create the subname `demo` of `jolly-roger.eth` and set its content hash to `ipns://<the k51... name>`. Once: a publish never touches it again.
+4. Check: `https://demo.etherplay.io` and `https://demo.jolly-roger.eth.limo` both show the demo.
+
+## Then (DM4, written when I have built it)
+
+The indexer at `etherfold.etherplay.io` (a Worker on D1 with the demo's processor), and, on the Hetzner VPS, the fetcher feeding it and the trigger service at `triggers.etherplay.io`. That part needs a Worker I prepare first; its guide will follow the same shape as this one. It will use the trigger service's token from step 2.3.

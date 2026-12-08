@@ -8,6 +8,9 @@ Written 2026-12-08 from `work/specs/proposed/demo-branch-and-games-opt-in.md` (i
 - **The chain**: Sepolia. The rocketh environment and the build mode are both named `demo` (`pnpm build demo`). The contracts are `with/local-signer`'s, deployed deterministically, so their addresses are the ones that branch would get on Sepolia.
 - **Its settings**: the public ones in `web/.env.demo`, committed on the branch (nothing there is secret).
 - **Publishing**: pinnace in `ipns` mode, from a workflow on `demo`: a push is a publish. `demo.jolly-roger.eth`'s contenthash is set ONCE to the IPNS name, and never touched again.
+- **The demo's address is `https://demo.etherplay.io`** (the human: eth.limo is a third party's, and every service and every account is keyed by the origin), served by a Cloudflare IPFS DNSLink gateway following the same IPNS name. The services name the app by it; `demo.jolly-roger.eth.limo` serves the same build, without push and messaging.
+- **The contracts**: the demo deploys its own in `demo` (`with/local-signer` has no Sepolia deployment: `main`'s is main's contracts).
+- **The trigger service**: `triggers.etherplay.io`.
 - **Sign-in**: hosted accounts by email and Google, and Facebook once it is set up at the host, at the wallet host `https://accounts.etherplay.io` (h_dsLCN6O2).
 - **The Node services** run on a VPS (Hetzner, the human's).
 - **The faucet** is a link (`faucet.etherplay.io` serves Sepolia).
@@ -21,8 +24,9 @@ Written 2026-12-08 from `work/specs/proposed/demo-branch-and-games-opt-in.md` (i
 
 ## Open (see each step)
 
-- The trigger service's name: `triggers.etherplay.io` (recommended: one instance, several apps) or `push-trigger.etherplay.io`.
 - Whether etherfold's Worker can host several apps' processors at once (one bundle per named indexer) or needs one Worker per app: to read in etherfold when DM4 starts.
+
+The operator's part is a guide of its own: `demo-services.md`.
 
 ## Steps
 
