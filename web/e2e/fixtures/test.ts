@@ -432,11 +432,12 @@ export interface WalletOptions {
 	 */
 	walletAccountIndex: number;
 	/**
-	 * Whether a wallet sign-in is kept on the device ("do not ask again"),
-	 * which it is not by default (core/connection/sign-in-choice): a reload
+	 * Whether a wallet sign-in is kept on the device ("do not ask again").
+	 * The app's default is not to (core/connection/sign-in-choice): a reload
 	 * then asks to sign in again, and the account data is unreadable until it
-	 * does. A file that reloads a signed-in page and expects to stay signed in
-	 * says `test.use({keepWalletSignIn: true})`.
+	 * does. The suites keep it by default, since they navigate and reload a
+	 * signed-in page as a user who ticked it would; a test of the app's own
+	 * default says `test.use({keepWalletSignIn: false})`.
 	 */
 	keepWalletSignIn: boolean;
 }
@@ -1192,7 +1193,7 @@ export const test = base.extend<WalletFixtures & WalletOptions>({
 	// Option fixture: which burner account the connect flow selects.
 	// Override per file/describe with `test.use({walletAccountIndex: 1})`.
 	walletAccountIndex: [0, {option: true}],
-	keepWalletSignIn: [false, {option: true}],
+	keepWalletSignIn: [true, {option: true}],
 	/**
 	 * Override the default page fixture to ensure each test starts with clean storage.
 	 *

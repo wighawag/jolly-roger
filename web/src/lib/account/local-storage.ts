@@ -45,6 +45,38 @@ export class AccountDataUnreadableError extends Error {
 	}
 }
 
+/**
+ * Saves still being written, by key, across every adapter of this page.
+ *
+ * An encrypted save is asynchronous (AES-GCM), so its `setItem` lands after the
+ * call returns. When the store of an account is rebuilt (sync switched on or
+ * off), the old store's last save is started by its `stop()` and the new
+ * store's load runs at once: reading before that save lands would load stale
+ * data, and the new store's next save would then overwrite the old one's. So a
+ * load waits for the saves of its key that are in flight.
+ */
+const savesInFlight = new Map<string, Set<Promise<unknown>>>();
+
+function track(key: string, saving: Promise<unknown>): void {
+	const pending = savesInFlight.get(key) ?? new Set();
+	savesInFlight.set(key, pending);
+	pending.add(saving);
+	void saving
+		.catch(() => {})
+		.finally(() => {
+			pending.delete(saving);
+			if (pending.size === 0) savesInFlight.delete(key);
+		});
+}
+
+async function savesDone(key: string): Promise<void> {
+	let pending = savesInFlight.get(key);
+	while (pending && pending.size > 0) {
+		await Promise.allSettled([...pending]);
+		pending = savesInFlight.get(key);
+	}
+}
+
 export function createAccountDataStorage<T>(params: {
 	serializer: Serializer<T>;
 	/** The account's data secret, when it is signed in. */
@@ -63,7 +95,13 @@ export function createAccountDataStorage<T>(params: {
 
 	return {
 		...adapter,
+		save(key, data) {
+			const saving = adapter.save(key, data);
+			track(key, saving);
+			return saving;
+		},
 		async load(key) {
+			await savesDone(key);
 			const raw = localStorage.getItem(key);
 			if (!raw) return undefined;
 			if (isEncrypted(raw)) {
@@ -76,8 +114,18 @@ export function createAccountDataStorage<T>(params: {
 			}
 			// In the clear: as synqable reads it (a record it cannot parse is
 			// nothing, as it always was), and encrypted at once when it can be.
+			// A save that fails (a full storage) leaves it readable: the next
+			// write tries again.
 			const data = await adapter.load(key);
-			if (secret && data !== undefined) await adapter.save(key, data);
+			if (secret && data !== undefined) {
+				try {
+					const saving = adapter.save(key, data);
+					track(key, saving);
+					await saving;
+				} catch {
+					// Kept in the clear for now.
+				}
+			}
 			return data;
 		},
 	};
