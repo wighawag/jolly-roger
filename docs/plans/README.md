@@ -9,7 +9,7 @@ The policy below is stated ONCE, here. A plan names what is its own (its scope, 
 | Path | What | State |
 |---|---|---|
 | `docs/plans/template-tree-review.md` | the review's 16 recommendations carried out, TR1 to TR13 (TR12: waxdb sync, `with/sync`; TR13: "do not ask again" and encrypted local storage), as a relay | done 2026-12-08 |
-| `docs/plans/demo.md` (and `demo-services.md`, the operator's commands) | the `demo` branch (every feature) against the real services, published at demo.etherplay.io (Vercel) and over IPNS at demo.jolly-roger.eth; a relay, DM1 to DM6 (DM7 and DM8 on the human's word), its pushes asked until the human grants it the relay rule | LIVE |
+| `docs/plans/demo.md` (and `demo-services.md`, the operator's commands) | the `demo` branch (every feature) against the real services, published at demo.etherplay.io (Vercel) and over IPNS at demo.jolly-roger.eth; a relay, DM1 to DM6 (DM4b the services box, in the private `etherplay-boxes`; DM7 to DM9 on the human's word), its pushes asked until the human grants it the relay rule | LIVE |
 | `docs/plans/template-tree-features.md` | indexer, push notifications, messaging, the K cleanups and SvelteKit 3 across the tree (brief) | done 2026-12-02, but high scores (F4a to F4c) postponed by the human |
 | `docs/plans/local-dev.md` | the optional local dev environment: the packages (LD1 to LD7), then the tree (LD8 to LD27) (brief) | done 2026-12-06 |
 | `docs/plans/archive/<plan>-log.md` | the plan's whole file as it was before its brief, verbatim (six header lines, then the original): old prompts, every finished step's section (spec, decisions, "As built"), the Progress log | read only the step you need |

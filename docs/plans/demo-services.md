@@ -1,6 +1,6 @@
 # The demo's services: a step-by-step guide for the operator
 
-What the human does for `demo.md` (DM2, DM3, DM5), in order. Each step says where to run it, what to type, and how to check it worked. Every secret stays on your machine or in Cloudflare: never paste one into a session, a file in a repository, or a chat.
+What the human does for `demo.md` (DM2, DM3, DM5, DM4b), in order. Each step says where to run it, what to type, and how to check it worked. Every secret stays on your machine or in Cloudflare: never paste one into a session, a file in a repository, or a chat.
 
 The demo's address is **`https://demo.etherplay.io`**. Every service names the app by it (push tokens, missiv, the trigger service), and so does sign-in (an account belongs to the origin it signed in on), so it must be a domain you control. `demo.jolly-roger.eth` serves the same commit, built separately, but push and messaging work only at `demo.etherplay.io`.
 
@@ -97,6 +97,12 @@ After `demo` is pushed (once step 4 is done), its workflow builds the app and pu
 2. ENS: in the ENS app, create the subname `demo` of `jolly-roger.eth` and set its content hash to `ipns://<the k51... name>`. Once: a publish never touches it again.
 3. Check: `https://demo.etherplay.io` and `https://demo.jolly-roger.eth.limo` both show the demo, and both print `VERSION:` with the same commit in the browser console.
 
-## Then (DM4, written when I have built it)
+## 6. The indexer and the trigger service: the box `etherplay-01` (DM4b)
 
-The indexer at `etherfold.etherplay.io` (a Worker on D1 with the demo's processor), and, on the Hetzner VPS, the fetcher feeding it and the trigger service at `triggers.etherplay.io`. That part needs a Worker I prepare first; its guide will follow the same shape as this one. It will use the trigger service's token from step 2.3.
+They run on a NixOS box declared in `etherplay-boxes` (private, `~/dev/github/wighawag/etherplay-boxes`), whose README is the guide: its "Birth of a box" (mint the host key, fill the secrets, birth it on Hetzner, the DNS records) and its "Converge". For the demo you need:
+
+1. In `secrets/etherplay-01/etherfold.env` (with `sops`, never in a chat): `RPC_URL_11155111`, a Sepolia JSON-RPC URL that allows `eth_getLogs` over ranges (the indexer fetches from it, the trigger service's gate reads its tip), and `PUSH_TOKEN_JOLLY_ROGER_DEMO`, the trigger service's token of step 2.3 (the token itself; its hash is already in the push server's `PUSH_TOKENS`).
+2. In Cloudflare, the `etherplay.io` zone: `A` records `etherfold`, `triggers` and `etherplay-01` to the box's IPv4, DNS only (grey cloud), so Caddy gets their certificates.
+3. Check: `curl -s https://etherfold.etherplay.io/jolly-roger-demo/status` answers `"healthy":true`, and on the box `sudo etherfold-triggers-ctl status` names `jolly-roger-demo`.
+
+When the demo's contracts or its processor change, refresh the box's copy of the app (`etherplay-boxes` README, "jolly-roger's demo") and converge; once the new generation is promoted, the trigger service pauses the app until `sudo etherfold-triggers-ctl resume --app jolly-roger-demo` on the box.
