@@ -263,6 +263,9 @@ describe('Demo Page - Accessibility', () => {
  * claims (test/e2e-account-claims.test.ts); it sends nothing.
  */
 describe('Sign-in: do not ask again on this device', () => {
+	// The app's default, which the fixture does not take (see `keepWalletSignIn`).
+	test.use({keepWalletSignIn: false});
+
 	const confirmSignIn = (page: import('@playwright/test').Page) =>
 		page.getByRole('dialog').filter({hasText: /confirm sign in/i});
 

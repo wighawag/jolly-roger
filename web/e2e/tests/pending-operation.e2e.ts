@@ -18,9 +18,6 @@ describe('Transaction inspector', () => {
 	// Sends transactions, so it takes its own burner account: files run in
 	// parallel workers and two sending from the same account race for a nonce.
 	test.use({walletAccountIndex: 2});
-	// Reloads that stay signed in, and reads of the account data on disk with
-	// the kept secret (the account data is encrypted: account/local-storage).
-	test.use({keepWalletSignIn: true});
 
 	// And serially WITHIN the file, for the same reason: `fullyParallel` applies
 	// to tests, not just files, so these four would otherwise race each other
