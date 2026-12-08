@@ -14,10 +14,11 @@ import {test, expect, describe, waitForAppReady} from '../fixtures/test';
  * overflows, so every descendant runs the same case whatever it adds.
  */
 describe('Navbar panel on a short screen', () => {
-	// 390 wide, a common phone. At 360, template-zk-game's bar (three links)
-	// leaves its menu button unclickable: a defect of that bar, not of this
-	// panel.
-	test.use({viewport: {width: 390, height: 300}});
+	// The HEIGHT is the case. 480 wide leaves room for every descendant's bar
+	// beside the desktop browser's scrollbar gutters (15px each side here): at
+	// 390, bomber-world's bar and template-zk-game's run their menu button into
+	// the gutter, where a click lands on `html`.
+	test.use({viewport: {width: 480, height: 300}});
 
 	const drawerOf = (page: Page) =>
 		page.locator('#--layer-drawer [role="dialog"]');
