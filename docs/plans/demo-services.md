@@ -15,9 +15,9 @@ Nothing in waxdb names the app: it keys a record by its owner's key and namespac
 
 ## 2. push-notification-server at `push.etherplay.io`
 
-In `~/dev/github/wighawag/push-notification-server/platforms/cf-worker`, after `pnpm install` at the repository root:
+In `~/dev/github/wighawag/push-notification-server`, first `pnpm install && pnpm build` at the repository root (the Worker bundles the built server), then in `platforms/cf-worker`:
 
-1. The database. `pnpm wrangler d1 list` must show `push-notification-db`. If it does not, create it (`pnpm wrangler d1 create push-notification-db`) and put the id it prints in `wrangler.toml` (`database_id`, under `[env.production]`). Then apply the schema to the REMOTE database:
+1. The database. `pnpm wrangler d1 list` must show `push-notification-db`. If it does not, create it (`pnpm wrangler d1 create push-notification-db`) and put the id it prints in `wrangler.toml` (`database_id`, under `[env.production]`; commit that change in push-notification-server). Then apply the schema to the REMOTE database:
    ```sh
    pnpm wrangler -e production d1 execute push-notification-db --remote --file=node_modules/@push-notification/server/src/schema/sql/db.sql
    ```
@@ -26,6 +26,7 @@ In `~/dev/github/wighawag/push-notification-server/platforms/cf-worker`, after `
    ```sh
    node -e "const c=require('crypto');const {privateKey}=c.generateKeyPairSync('ec',{namedCurve:'prime256v1'});const j=privateKey.export({format:'jwk'});console.log('VAPID_PUBLIC_KEY='+Buffer.concat([Buffer.from([4]),Buffer.from(j.x,'base64url'),Buffer.from(j.y,'base64url')]).toString('base64url'));console.log('VAPID_PRIVATE_KEY='+j.d)"
    ```
+   The Worker does not exist yet, so wrangler asks whether to create it on the first `secret put`: answer yes.
    ```sh
    pnpm wrangler -e production secret put VAPID_PUBLIC_KEY     # paste the public value
    pnpm wrangler -e production secret put VAPID_PRIVATE_KEY    # paste the private value
@@ -51,11 +52,12 @@ In `~/dev/github/wighawag/push-notification-server/platforms/cf-worker`, after `
 
 ## 3. missiv at `missiv.etherplay.io`
 
-In `~/dev/github/wighawag/missiv/platforms/cf-worker`:
+In `~/dev/github/wighawag/missiv`, first `pnpm install && pnpm build` at the repository root, then in `platforms/cf-worker`. If the deployed Worker predates missiv 0.6, first follow its README's "Deploying" sections 1 and 2 (the database replaced, `SESSION_SECRET` set: without it every authenticated route is refused).
 
 1. Cloudflare dashboard: the Worker `missiv-server`, Settings, Domains & Routes, Add, Custom domain: `missiv.etherplay.io`.
-2. In `wrangler.toml`, under `[vars]` (`pnpm deploy` applies them and replaces what the dashboard holds):
+2. In `wrangler.toml`, a `[vars]` table (add it if absent; a deploy applies it and replaces what the dashboard holds):
    ```toml
+   [vars]
    SERVER_ORIGIN = "https://missiv.etherplay.io"
    PUSH_SERVER_URL = "https://push.etherplay.io"
    ```
@@ -66,30 +68,29 @@ In `~/dev/github/wighawag/missiv/platforms/cf-worker`:
    # paste: demo.etherplay.io=<missiv's token>
    ```
    (missiv writes `<host>=<token>`, with `=`; the push server writes `<host>:<hash>`.)
-4. `pnpm deploy`, then check `curl -s -o /dev/null -w '%{http_code}\n' https://missiv.etherplay.io/api/`.
+4. `pnpm migrate:remote && pnpm run deploy` (`pnpm run deploy`, not `pnpm deploy`, which is pnpm's own command), then check `curl -s -o /dev/null -w '%{http_code}\n' https://missiv.etherplay.io/api/`.
 5. Commit the `wrangler.toml` change in missiv.
 6. When nothing uses `api.missiv.dev` any more, remove its route or custom domain.
 
 ## 4. The contracts on Sepolia (DM3)
 
-`with/local-signer` has no Sepolia deployment: the one on `main` is main's contracts, without `setMessageFor` or the delegation (that is why `with/local-signer` omits `contracts/deployments/sepolia`). So the demo deploys its own, in its environment `demo`. Every contract is deterministic, so a later Sepolia deployment of `with/local-signer` gets the same addresses.
+`with/local-signer` has no Sepolia deployment: the one on `main` is main's contracts, without `setMessageFor` or the delegation (that is why `with/local-signer` omits `contracts/deployments/sepolia`). So the demo deploys its own, in its environment `demo`. Every contract is deterministic, so a later Sepolia deployment of `with/local-signer` with the same deployer mnemonic gets the same addresses (the proxies' owner is the deployer's admin account).
 
-1. A Sepolia account with some Sepolia ETH (from `faucet.etherplay.io`), its mnemonic in `contracts/.env.local` of a checkout of the `demo` branch (I push the branch for this, or you use my worktree `~/dev/worktrees/jolly-roger/tf-DM1/demo`):
+1. A Sepolia account with some Sepolia ETH (from `faucet.etherplay.io`), its mnemonic in `contracts/.env.local` of the worktree `~/dev/worktrees/jolly-roger/tf-DM1/demo` (the `demo` branch, not pushed yet: its first push publishes, so it waits for the deployment):
    ```sh
    ETH_NODE_URI_demo=<a Sepolia RPC URL>
    MNEMONIC_demo="<the deployer's mnemonic>"
    ```
 2. At the checkout's root: `pnpm install && pnpm contracts:deploy demo`.
-3. Check: `contracts/deployments/demo/` now holds the records (`GreetingsRegistry.json` and the others). Tell me, and I commit them on `demo`.
+3. Check: `contracts/deployments/demo/` now holds the records (`GreetingsRegistry.json` and the others). Say so: a DM session commits them and pushes `demo` (on your word, since that push publishes).
 
 ## 5. The site: IPNS, `demo.etherplay.io` and `demo.jolly-roger.eth` (DM5)
 
-After I push `demo` (once step 4 is done), its workflow builds the app and publishes it with pinnace in `ipns` mode, as the site `jolly-roger-demo`; it needs the repository secret `PINNACE_HOST_PUBLISHER_TOKEN`, which jolly-roger already has (the `website` branch uses it). The run's summary prints the site's IPNS name (`k51...`).
+After `demo` is pushed (once step 4 is done), its workflow builds the app and publishes it with pinnace in `ipns` mode, as the site `jolly-roger-demo`; it needs the repository secret `PINNACE_HOST_PUBLISHER_TOKEN`, which jolly-roger already has (the `website` branch uses it). The run's summary prints the site's IPNS name (`k51...`).
 
-1. DNSLink for `demo.etherplay.io`, in the `etherplay.io` zone: a TXT record named `_dnslink.demo` with the value `dnslink=/ipns/<the k51... name>`.
-2. Cloudflare dashboard: Web3, Create Gateway: hostname `demo.etherplay.io`, type IPFS DNSLink. (Usage-billed, included up to 50 GB a month on every plan.) Cloudflare then serves the site at `https://demo.etherplay.io`, following the IPNS name on every publish.
-3. ENS: in the ENS app, create the subname `demo` of `jolly-roger.eth` and set its content hash to `ipns://<the k51... name>`. Once: a publish never touches it again.
-4. Check: `https://demo.etherplay.io` and `https://demo.jolly-roger.eth.limo` both show the demo.
+1. Cloudflare dashboard, the `etherplay.io` zone: Web3, Create Gateway: hostname `demo.etherplay.io`, type IPFS DNSLink, DNSLink `/ipns/<the k51... name>`, Deploy. Cloudflare creates the DNS records (the `_dnslink` one included: do not add it by hand) and the certificate, and serves the site at `https://demo.etherplay.io`, following the IPNS name on every publish. Usage-billed (Cloudflare's IPFS gateway page lists 50 GB a month included on every plan; check the current pricing).
+2. ENS: in the ENS app, create the subname `demo` of `jolly-roger.eth` and set its content hash to `ipns://<the k51... name>`. Once: a publish never touches it again.
+3. Check: `https://demo.etherplay.io` and `https://demo.jolly-roger.eth.limo` both show the demo.
 
 ## Then (DM4, written when I have built it)
 
