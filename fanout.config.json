@@ -35,6 +35,13 @@
     },
     "website": {
       "stem": "main"
+    },
+    "demo": {
+      "stem": [
+        "integration",
+        "with/hosted-account",
+        "with/messaging"
+      ]
     }
   },
   "verify": "pnpm install && pnpm --filter ./web check && pnpm --filter ./web run test:unit && pnpm --filter ./contracts typescript && npx -y templint@0.1"
