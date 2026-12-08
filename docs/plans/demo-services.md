@@ -35,9 +35,9 @@ In `~/dev/github/wighawag/push-notification-server`, first `pnpm install && pnpm
    ```
 3. Two tokens for the demo, one for each service that pushes for it (the trigger service and missiv). For each, run:
    ```sh
-   TOKEN=$(openssl rand -hex 32); echo "token: $TOKEN"; printf %s "$TOKEN" | sha256sum | cut -d' ' -f1
+   node -e "const c=require('crypto');const t=c.randomBytes(32).toString('hex');console.log('token: '+t);console.log('hash:  '+c.createHash('sha256').update(t).digest('hex'))"
    ```
-   Keep each token (the service will need it: missiv in step 3, the trigger service in DM4) and its hash. Then:
+   (No `openssl` on telemaque: this is node's. The hash is the SHA-256 of the token's text, in hex, as the push server computes it.) Keep each token (the service will need it: missiv in step 3, the trigger service in DM4) and its hash. Then:
    ```sh
    pnpm wrangler -e production secret put PUSH_TOKENS
    # paste: demo.etherplay.io:<hash of the trigger service's token>,demo.etherplay.io:<hash of missiv's token>
@@ -52,7 +52,7 @@ In `~/dev/github/wighawag/push-notification-server`, first `pnpm install && pnpm
 
 ## 3. missiv at `missiv.etherplay.io`
 
-In `~/dev/github/wighawag/missiv`, first `pnpm install && pnpm build` at the repository root, then in `platforms/cf-worker`. If the deployed Worker predates missiv 0.6, first follow its README's "Deploying" sections 1 and 2 (the database replaced, `SESSION_SECRET` set: without it every authenticated route is refused).
+In `~/dev/github/wighawag/missiv`, first `pnpm install && pnpm build` at the repository root, then in `platforms/cf-worker`. If the deployed Worker predates missiv 0.6, first follow `platforms/cf-worker/README.md`'s "Deploying" sections 1 and 2 (the database replaced, `SESSION_SECRET` set: without it every authenticated route is refused). Done for the demo by DM3's session on 2026-12-08 (missiv `main` 60d6246: the 0.6 database, `SESSION_SECRET` unsaved, the `[vars]` below, deployed); the human added the domain (step 1) and set `PUSH_TOKENS` (step 3); what remains is step 6, retiring `api.missiv.dev`.
 
 1. Cloudflare dashboard: the Worker `missiv-server`, Settings, Domains & Routes, Add, Custom domain: `missiv.etherplay.io`.
 2. In `wrangler.toml`, a `[vars]` table (add it if absent; a deploy applies it and replaces what the dashboard holds):
@@ -76,7 +76,7 @@ In `~/dev/github/wighawag/missiv`, first `pnpm install && pnpm build` at the rep
 
 `with/local-signer` has no Sepolia deployment: the one on `main` is main's contracts, without `setMessageFor` or the delegation (that is why `with/local-signer` omits `contracts/deployments/sepolia`). So the demo deploys its own, in its environment `demo`. Every contract is deterministic, so a later Sepolia deployment of `with/local-signer` with the same deployer mnemonic gets the same addresses (the proxies' owner is the deployer's admin account).
 
-1. A Sepolia account with some Sepolia ETH (from `faucet.etherplay.io`), its mnemonic in `contracts/.env.local` of the worktree `~/dev/worktrees/jolly-roger/tf-DM1/demo` (the `demo` branch, not pushed yet: its first push publishes, so it waits for the deployment):
+1. A Sepolia account with some Sepolia ETH (from `faucet.etherplay.io`), its mnemonic in `contracts/.env.local` of the worktree `~/dev/worktrees/jolly-roger/tf-DM1/demo` (the `demo` branch; done 2026-12-08, and `demo` pushed at b6fa7376):
    ```sh
    ETH_NODE_URI_demo=<a Sepolia RPC URL>
    MNEMONIC_demo="<the deployer's mnemonic>"
@@ -86,7 +86,7 @@ In `~/dev/github/wighawag/missiv`, first `pnpm install && pnpm build` at the rep
 
 ## 5. The site: IPNS, `demo.etherplay.io` and `demo.jolly-roger.eth` (DM5)
 
-After `demo` is pushed (once step 4 is done), its workflow builds the app and publishes it with pinnace in `ipns` mode, as the site `jolly-roger-demo`; it needs the repository secret `PINNACE_HOST_PUBLISHER_TOKEN`, which jolly-roger already has (the `website` branch uses it). The run's summary prints the site's IPNS name (`k51...`).
+After `demo` is pushed (once step 4 is done), its workflow builds the app and publishes it with pinnace in `ipns` mode, as the site `jolly-roger-demo`; it needs the repository secret `PINNACE_HOST_PUBLISHER_TOKEN`, which jolly-roger already has (the `website` branch uses it). The run's summary prints the site's IPNS name (`k51...`). A new `ipns` site first needs `pinnace authorize jolly-roger-demo` once, from your machine with the master. Both done 2026-12-08: the name is `k51qzi5uqu5djkv9gnl4xruzpr1gaphnduj5lk3bujijvhzpufa2743wce5sb9`, the one to use below.
 
 1. Cloudflare dashboard, the `etherplay.io` zone: Web3, Create Gateway: hostname `demo.etherplay.io`, type IPFS DNSLink, DNSLink `/ipns/<the k51... name>`, Deploy. Cloudflare creates the DNS records (the `_dnslink` one included: do not add it by hand) and the certificate, and serves the site at `https://demo.etherplay.io`, following the IPNS name on every publish. Usage-billed (Cloudflare's IPFS gateway page lists 50 GB a month included on every plan; check the current pricing).
 2. ENS: in the ENS app, create the subname `demo` of `jolly-roger.eth` and set its content hash to `ipns://<the k51... name>`. Once: a publish never touches it again.
