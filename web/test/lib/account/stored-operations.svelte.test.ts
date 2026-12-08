@@ -163,7 +163,7 @@ describe('readAllStoredOperations: what it can and cannot see', () => {
 		// A real answer: with nobody connected there is no live list to be behind,
 		// so an empty storage means the app genuinely recorded nothing.
 		localStorage.clear();
-		expect(read()).toEqual({operations: [], complete: true});
+		expect(read()).toEqual({operations: [], complete: true, encrypted: []});
 	});
 });
 
@@ -176,7 +176,7 @@ describe('readAllStoredOperations: an envelope it cannot read', () => {
 			`__private__31337_0xgenesis_${SCOPE}_${ACCOUNT}`,
 			JSON.stringify({$version: 2, somethingElse: {operations: {}}}),
 		);
-		expect(read()).toEqual({operations: [], complete: false});
+		expect(read()).toEqual({operations: [], complete: false, encrypted: []});
 	});
 
 	it('reports incomplete when the contents are not JSON at all', () => {

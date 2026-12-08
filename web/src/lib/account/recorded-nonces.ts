@@ -1,4 +1,4 @@
-import {get} from 'svelte/store';
+import {get, type Readable} from 'svelte/store';
 import type {
 	AccountStore,
 	TypedDeployments,
@@ -97,9 +97,18 @@ export function collectRecordedNonces(
 	return nonces;
 }
 
+/**
+ * The answer while a list that could hold it is encrypted and its account not
+ * signed in (account/local-storage): neither "none" nor NOT KNOWN, but "after
+ * the sign-in". The in-flight ledger then leaves the record as it is and asks
+ * again when the account data is ready.
+ */
+export const LOCKED = 'locked';
+export type Locked = typeof LOCKED;
+
 export type RecordedNonceReader = (
 	address: `0x${string}`,
-) => Promise<readonly number[] | undefined>;
+) => Promise<readonly number[] | undefined | Locked>;
 
 /**
  * Read the recorded nonces for an address, waiting out the restore.
@@ -107,6 +116,11 @@ export type RecordedNonceReader = (
  * `undefined` means NOT KNOWN and is returned for an address that is not the
  * account whose data we hold, or when the restore has not finished within
  * `timeoutMs`. Never an empty array standing in for either.
+ *
+ * {@link LOCKED} when a list is encrypted and not readable now: the connected
+ * account waits for its sign-in, or a stored list is another account's
+ * encrypted one. No timeout applies to it: it is answered at once, and the
+ * ledger asks again once the data is ready.
  */
 export function createRecordedNonceReader(params: {
 	accountData: MultiAccountDataStore;
@@ -114,6 +128,8 @@ export function createRecordedNonceReader(params: {
 	/** Identifies the storage scope, for reading an account we are not on. */
 	deployments: TypedDeployments;
 	scopeAddress: `0x${string}`;
+	/** The account whose data waits for its sign-in (account/sync). */
+	awaitingSignIn?: Readable<`0x${string}` | undefined>;
 	/**
 	 * How long to wait for account data to be restored. Generous: this runs
 	 * during reconciliation, where nothing is on screen waiting for it, and
@@ -124,6 +140,7 @@ export function createRecordedNonceReader(params: {
 	const {
 		accountData,
 		account,
+		awaitingSignIn,
 		deployments,
 		scopeAddress,
 		timeoutMs = 10_000,
@@ -140,8 +157,9 @@ export function createRecordedNonceReader(params: {
 	 * which is genuinely not knowing rather than knowing nothing.
 	 */
 	function liveOperations(): Promise<
-		Record<string, OnchainOperation> | undefined
+		Record<string, OnchainOperation> | undefined | Locked
 	> {
+		if (awaitingSignIn && get(awaitingSignIn)) return Promise.resolve(LOCKED);
 		if (!get(account)) return Promise.resolve({});
 		if (accountData.isReady()) return Promise.resolve(get(operations));
 
@@ -179,9 +197,15 @@ export function createRecordedNonceReader(params: {
 
 	return async (address) => {
 		const live = await liveOperations();
-		if (live === undefined) return undefined;
+		if (live === undefined || live === LOCKED) return live;
 
 		const stored = readAllStoredOperations({deployments, scopeAddress});
+		// The connected account's own list is the live one, ready: its encrypted
+		// copy in storage says nothing more. Any other waits for its sign-in.
+		const connected = get(account)?.toLowerCase();
+		if (stored.encrypted.some((owner) => owner.toLowerCase() !== connected)) {
+			return LOCKED;
+		}
 		// ANY unread list makes the whole answer NOT KNOWN, even though the nonces
 		// we did gather are perfectly good. This reader answers with a LIST and is
 		// never told which nonce is being asked about, so it cannot say "the one you

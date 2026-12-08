@@ -315,10 +315,15 @@ export type InFlightLedgerParams = {
 	 * cannot know (account data belongs to one account at a time and is restored
 	 * asynchronously). Resolving, so the caller can wait for that restore instead
 	 * of answering "none" while it is still happening.
+	 *
+	 * `'locked'` when the answer may be in account data that waits for a sign-in
+	 * (encrypted, account/local-storage): a record of that account is then left
+	 * as it is, with no outcome and so no notice, until a pass after the sign-in
+	 * (the app reconciles again when the account data is ready).
 	 */
 	recordedNonces: (
 		address: `0x${string}`,
-	) => Promise<readonly number[] | undefined>;
+	) => Promise<readonly number[] | undefined | 'locked'>;
 	/**
 	 * How long to wait for the baseline nonce before dispatching anyway.
 	 *
@@ -701,6 +706,11 @@ export function createInFlightLedger(
 				continue;
 			}
 			const reading = byAccount.get(request.account);
+			// Its answer waits for a sign-in: left as it is, for a later pass.
+			if (reading?.recorded === 'locked') {
+				kept.push(request);
+				continue;
+			}
 			const outcome = reconcileRequest({
 				request,
 				nodeNonce: reading?.nodeNonce,

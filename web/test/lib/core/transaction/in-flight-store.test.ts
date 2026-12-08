@@ -278,6 +278,23 @@ describe('in-flight ledger: reconciling', () => {
 		expect(store.read()).toHaveLength(0);
 	});
 
+	it('leaves a record whose answer waits for a sign-in, with no outcome, and answers it after', async () => {
+		let recorded: readonly number[] | 'locked' = 'locked';
+		const {ledger, store, id} = await unresolvedLedger({
+			readNodeNonce: async () => 8,
+			recordedNonces: async () => recorded,
+		});
+		await ledger.reconcile();
+		expect(get(ledger).requests).toHaveLength(1);
+		expect(get(ledger).outcomes[id]).toBeUndefined();
+
+		// Signed in: the list is readable, and holds the transaction.
+		recorded = [7];
+		await ledger.reconcile();
+		expect(get(ledger).requests).toHaveLength(0);
+		expect(store.read()).toHaveLength(0);
+	});
+
 	it('keeps and classifies a record the app cannot account for', async () => {
 		const {ledger, id} = await unresolvedLedger({
 			readNodeNonce: async () => 8,
