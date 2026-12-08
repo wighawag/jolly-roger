@@ -41,7 +41,7 @@ If you cannot go on, ask the human with human_ask; never skip a gate. No em dash
 
 ## Steps
 
-Order: TR1, TR2, TR3, TR4, TR5, TR6, TR7, TR8, TR9, TR10a, TR10b, TR11, TR12. Each section names the review's recommendation numbers (R) and decisions (D).
+Order: TR1, TR2, TR3, TR4, TR5, TR6, TR7, TR8, TR9, TR10a, TR10b, TR11, TR12, TR13. Each section names the review's recommendation numbers (R) and decisions (D).
 
 - [x] **TR1**: the maintainer's space made readable (R5, R6, D5, D6); done 2026-12-06
 - [x] **TR2**: one `work` branch for the templates (R7, D7); done 2026-12-06
@@ -55,7 +55,8 @@ Order: TR1, TR2, TR3, TR4, TR5, TR6, TR7, TR8, TR9, TR10a, TR10b, TR11, TR12. Ea
 - [x] **TR10a**: the dev-stack checks become templint, a maintainer's tool (R11, D11); done 2026-12-07
 - [x] **TR10b**: the tree takes templint: the check scripts out of the nodes, templint in the verify and CI (R11, D11); done 2026-12-07
 - [x] **TR11**: rocketh-playground joins the tree (R13, D13); done 2026-12-07
-- [ ] **TR12**: waxdb sync as a package-shaped feature: a new `with/sync`, and `integration` takes it (R16, D16)
+- [x] **TR12**: waxdb sync as a package-shaped feature: a new `with/sync`, and `integration` takes it (R16, D16); done 2026-12-07
+- [ ] **TR13**: "do not ask again" at sign-in, and the account data encrypted in local storage (from TR12's decision 2)
 
 Not a step: web-ai-exploration stays out. The package-shaped feature pilot (R16, D16) became TR12 when the human decided the waxdb feature (2026-12-06).
 
@@ -255,6 +256,24 @@ Not a step: web-ai-exploration stays out. The package-shaped feature pilot (R16,
 - **Decide with the human**: the namespace (waxdb's charset is lowercase with no `:`; per app and chain); whether a deployed app points at `waxdb.rim.workers.dev` by default or at nothing; what an account stored before the data secret meets (connect treats it as outdated: it signs in again); whether the games' account data (the commit-reveal submission is in it) syncs as soon as `integration` has the branch, or stays off until a game sets the URL.
 - **Done when**: with no URL set, every verify is as before; with a local waxdb, two stores of one account converge; `integration` and its descendants green; the pilot's measurement written here; pushed.
 
+**As built (TR12, 2026-12-07; decisions 1 to 11 as recommended with the human's corrections, h_AcSBdabg, h_2eCKbFwp)**:
+
+- `@etherplay/connect` ^0.23.1 at jolly-roger `main` (the whole tree), `@etherplay/dev-wallet-host` ^0.4.0 at `with/hosted-account`.
+- `with/local-signer`, the seam (`web/src/lib/account/sync.ts`): `createCoreContext` takes an optional `accountDataSync`; a SignedIn account's store then gets `privateKey: account.dataSecret` and a sync (debounce 2000), unless the user turned it off on this device (the account panel's "Sync across devices" row, `ui/account-sync/`). Without a service nothing changes. Local storage stays in the clear (the human accepted why: connect keeps the secret beside it, synqable's encrypted adapter is WebCrypto only, the in-flight ledger reads it before sign-in); encryption is TR13.
+- `with/sync` (new): `@synqable/waxdb`, `PUBLIC_WAXDB_URL` (empty in `web/.env`, the dev stack's local waxdb in `.env.localhost`), the `waxdb` CLI as a devDependency and a pane on `PORT_WAXDB` 34008, one line in `context/index.ts` (the app's chain only; a world is not synced), `README.sync.md`. Namespace `<name>.account-data.<chainId>.<genesisHash>.<scopeAddress>`, `<name>` web-config.json's, each character outside `[a-z0-9-]` (dots included) a dash, cut at 64, `app` when empty. Tests: two devices converging through the spawned waxdb CLI; the seam on real local storage (sign-in, opt-out, the ledger's reader).
+- Decision 5: an app upgrading with users should tell them why they sign in again (said in `README.sync.md`, nothing built).
+- `integration` takes `with/sync` as a third stem (`offshoot` branch); template-commit-reveal `main` and template-zk-game omit `README.sync.md`; `TEMPLATE-TREE.md` (template-svelte) lists `with/sync`.
+- One top-down pass over the 39 nodes, previews `tf-TR12/*`, two rounds (the first, the review's fixes); every verify green with `OFFSHOOT_STEM_REFS`; e2e of `with/sync` (82, with no waxdb running), `with/hosted-account` (84), `integration` (85); the four LAN hashes recomputed and `#lan` built on each.
+- The pilot, measured: `with/sync` modifies 7 shared files (its own section; `with/messaging`'s own is 14, 115 with inherited ones), one of them source (the composition root's line); the seam cost `with/local-signer` 4 shared files (AccountData, core, types, navbar). The only source conflicts of the cascade were template-commit-reveal's own `context/index.ts` and `core.ts`, resolved by adding the line. The shape holds; moving the existing service branches to it is not started (no step).
+- Found: the e2e build reads `.env.localhost`, so with a dev stack up its accounts sync to the dev waxdb (said in `README.sync.md`, the e2e script unchanged); `E2E_GATEWAY_PATH_PORT` (4275) is a slot port the README did not list.
+
+### TR13: "do not ask again" at sign-in, and the account data encrypted in local storage
+
+- **From TR12's decision 2 (the human, h_2eCKbFwp: "yes go with your recs for 2")**: conquest's sign-in choice "do not ask again (trust this computer)", mapped to connect's `doNotStoreLocally` (jolly-roger's flow never passes it today, so the signed-in account, data secret included, is always kept in local storage), and, only then meaningful, the account data encrypted in local storage with a key derived from `account.dataSecret` under a label of its own.
+- **Start here**: mirror-etherplay-conquest-eth `web/src/lib/account/privateWallet.ts` and `web/src/lib/blockchain/WalletAccess.svelte` (the two checkboxes); etherplay-connect `doNotStoreLocally`; jolly-roger `with/local-signer` `web/src/lib/core/connection/ensure-can-sign.ts`, `web/src/lib/account/sync.ts` (TR12's seam) and `readAllStoredOperations` in `AccountData.ts`; synqable `packages/synqable/src/encryption/aes-gcm.ts` (WebCrypto only).
+- **Do**: (1) synqable: the local encryption adapter gains the `@noble` fallback `@synqable/waxdb` has, so plain http (the LAN dev stack from a phone) still loads (a release: the human's). (2) `with/local-signer`: the choice at sign-in; encrypted local storage when the account is SignedIn with a secret; what the in-flight ledger reads before sign-in (it reads "unknown" for an encrypted record), and what existing plaintext records meet. (3) Cascade. Decide with the human: the default of the choice, what an encrypted record means for the ledger, the migration of plaintext records.
+- **Done when**: with the choice off, a reload asks to sign in and the stored account data is unreadable without it; with it on, as today; every verify green; pushed.
+
 ## Progress log
 
 ### 2026-12-06, the plan
@@ -337,3 +356,9 @@ Written by the review's session from `docs/analysis/template-tree-review-2026-12
 - Decisions 1 to 6 as recommended (h_-u2sCagY): the levelling merge on `tf-TR11/main`, its own CI hardened and kept, an `offshoot` branch with its verify, offshoot 0.4.2 for the generated import.
 - offshoot PR #18 and Version PR #19 merged on the human's word (h_fGZ8L7mz); 0.4.2 published by the workflow. Two reviews: the `offshoot` branch and the bump workflow's stem fetch, templint without install scripts, the ignore rule narrowed; fixed with tests.
 - Pushed on the relay rule: rocketh-playground `main` (fast-forward) and its new `offshoot` branch; CI green. Next: TR12.
+
+### 2026-12-07, TR12
+
+- Decisions 1 to 11 as recommended, corrected by the human (h_AcSBdabg, h_2eCKbFwp): a user opt-out of sync in TR12, "do not ask again" and encrypted local storage as TR13, the app's name in the namespace with dots turned to dashes, a notice to users left to an app that upgrades.
+- One pass over the 39 nodes, two rounds. First review: no blocker; six should-fix (the namespace beyond the decision, comments naming an omitted page, an e2e claim, tests missing the real storage path, the test's process handling, a wrong function name) and two nits, fixed and cascaded. Second review: one should-fix (the opt-out test asserted before a push could happen) and two nits, fixed; the checks green on every node after the push.
+- Pushed on the relay rule (fast-forwards, `with/sync` a new branch). Next: TR13.
