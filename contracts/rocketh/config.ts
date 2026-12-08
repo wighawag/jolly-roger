@@ -27,6 +27,12 @@ export const config = {
 				autoMine: true,
 			},
 		},
+		// The demo (README.demo.md): Sepolia, published at demo.jolly-roger.eth.
+		// Its node and deployer come from ETH_NODE_URI_demo and MNEMONIC_demo
+		// (contracts/.env.local, the operator's).
+		demo: {
+			chain: 11155111,
+		},
 	},
 	// Chain properties are exported with the deployments and read by the web app
 	// (see web/src/lib/context/config.ts). Uncomment to denominate the local

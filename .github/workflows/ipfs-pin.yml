@@ -1,0 +1,48 @@
+name: Build and publish the demo (IPNS)
+
+# The demo (README.demo.md): every push to `demo` builds it against the real
+# services (web/.env.demo) and publishes it under its IPNS name, which
+# demo.jolly-roger.eth's contenthash names once and for all. A pull request
+# builds only.
+on:
+  push:
+    branches: [demo]
+  pull_request:
+    branches: [demo]
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build_and_publish:
+    runs-on: ubuntu-latest
+    name: Build and publish
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      - name: Install pnpm
+        uses: pnpm/action-setup@v6
+      - name: Setup Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: "24"
+          cache: "pnpm"
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Build
+        run: pnpm build demo
+
+      - name: Publish to IPNS
+        if: github.event_name != 'pull_request'
+        uses: wighawag/pinnace/actions/deploy@main
+        with:
+          endpoint: https://ipfs-publisher.ska.sh
+          site: jolly-roger-demo
+          mode: ipns
+          dir: web/build
+        env:
+          PINNACE_HOST_PUBLISHER_TOKEN: ${{ secrets.PINNACE_HOST_PUBLISHER_TOKEN }}

@@ -252,3 +252,20 @@ web/.env                                               PUBLIC_MISSIV, empty: mes
 web/.env.localhost                                     the dev stack's missiv, same-host
 scripts/run-e2e-tests.sh                               missiv started with the notifier for the run (its own port, its pushes to the recording push server), the app built against it
 web/e2e/accounts.json                                  a pool of 8: an eighth account (7), the messaging suite's (its two browsers each get their own burner account at that index)
+
+[demo]
+# AND BELOW THIS LINE, WHAT `demo` MODIFIES FROM ITS STEMS, `integration`,
+# `with/hosted-account` and `with/messaging`: every feature in one app,
+# published at demo.jolly-roger.eth against the real services (README.demo.md).
+# A LEAF: no repository takes it as a stem. Where two stems meet, a file holds
+# both; every other file is one stem's.
+
+package.json                                           both stems' scripts: the wallet host's (hosted-account) and the notifier's `zellij:new` (messaging)
+pnpm-lock.yaml                                         the stems' dependencies, re-resolved together
+web/package.json                                       the stems' packages together: the chain in the tab's and waxdb's (integration), the wallet host's (hosted-account), the notifier's and missiv's (messaging)
+dev/ports.env                                          every stem's ports: waxdb, the wallet host, the notifier's four services
+dev/zellij.kdl                                         every stem's panes: waxdb, the wallet host, the push server, the indexer, the trigger service, missiv
+web/.env                                               every stem's settings: the dev wallet host, waxdb, the push server, the trigger service, missiv
+web/.env.localhost                                     the dev stack's waxdb and the notifier's services together
+scripts/run-e2e-tests.sh                               the e2e starts the wallet host (hosted-account) and the notifier with missiv (messaging)
+contracts/rocketh/config.ts                            the environment `demo`, Sepolia, that the published demo is built for
