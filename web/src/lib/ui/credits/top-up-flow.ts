@@ -287,6 +287,12 @@ export type TopUpState = {
 	 * that never appears leaves the user waiting for it.
 	 */
 	silentSigner: boolean;
+	/**
+	 * The owner's credential is already in hand for this run, so nothing more
+	 * will be signed. Wording only: the faucet route asks for it before the
+	 * claim, so by the time it reaches `ready` there is no signature to explain.
+	 */
+	credentialHeld: boolean;
 	error: string | undefined;
 	details: string | undefined;
 };
@@ -312,6 +318,7 @@ const CLOSED: Omit<TopUpState, 'purpose' | 'consent'> = {
 	fundsPending: false,
 	explanation: undefined,
 	silentSigner: false,
+	credentialHeld: false,
 	error: undefined,
 	details: undefined,
 };
@@ -496,6 +503,9 @@ export function createTopUpFlow(
 	const set = (patch: Partial<TopUpState>) => {
 		const was = state.phase;
 		state = {...state, ...patch};
+		// Derived rather than set at each of the places the credential changes, so
+		// none of them can forget it.
+		state.credentialHeld = credential !== undefined;
 		state.open = state.phase !== 'idle';
 		state.busy =
 			state.phase === 'preparing' ||
@@ -966,8 +976,11 @@ export function createTopUpFlow(
 			// `remember: true`: this is the user's own wallet on the app connection,
 			// which auto-connects to whichever it saw last. Getting it onto the owner
 			// account to sign must not cost them that memory.
+			// Not on the faucet route: an owner that cannot send has no wallet on
+			// the connection to switch, and the signature comes from its host.
 			if (
 				asksLive &&
+				state.method !== 'faucet' &&
 				!(await ensureWalletIsOn(connection, account.owner, {remember: true}))
 			) {
 				return;
@@ -1080,6 +1093,15 @@ export function createTopUpFlow(
 	const fundOnly = async (to: `0x${string}`): Promise<GetCreditsResult> => {
 		if (state.method === 'account') {
 			return fundSignerFromAccount(deps, {to, value: state.value});
+		}
+		if (state.method === 'faucet') {
+			// The faucet's claim already WAS the top-up (see `claim`); there is no
+			// transfer to make, and treating it as a wallet would open one.
+			return {
+				status: 'error',
+				message: 'Nothing to send: the faucet funds this browser directly.',
+				details: 'fundOnly reached on the faucet route',
+			};
 		}
 		return getCredits({payment, signerBalance}, {to, value: state.value});
 	};
@@ -1496,7 +1518,9 @@ export function createTopUpFlow(
 				if (sendable.value === 0n) {
 					set({
 						error:
-							'The faucet reported success but this account still has nothing to send. Continue to look again.',
+							state.method === 'faucet'
+								? 'The faucet sent too little to cover the gas of authorising this browser.'
+								: 'The faucet reported success but this account still has nothing to send. Continue to look again.',
 					});
 				}
 			} catch (error) {
@@ -1544,7 +1568,10 @@ export function createTopUpFlow(
 		async confirm() {
 			// The faucet route sends no value: the key pays only its own gas.
 			if (state.busy) return;
-			if (state.value === 0n && state.method !== 'faucet') return;
+			if (state.method === 'faucet') {
+				// Only a registration sends anything on this route, from `ready`.
+				if (state.phase !== 'ready' || !state.registering) return;
+			} else if (state.value === 0n) return;
 			await perform();
 		},
 
@@ -1561,7 +1588,9 @@ export function createTopUpFlow(
 		async reauthorise() {
 			if (state.phase !== 're-authorise' || state.busy) return;
 			const mine = session;
-			const payer = state.payer;
+			// On the faucet route the payer is this browser's key, which a sign-in
+			// as another account replaces: start over rather than fund the old one.
+			const payer = state.method === 'faucet' ? undefined : state.payer;
 			credential = undefined;
 			set({phase: 'signing-in', error: undefined, details: undefined});
 			try {
@@ -1582,6 +1611,10 @@ export function createTopUpFlow(
 				// the user asked to buy something, was sent to sign in again, and must
 				// come back to a dialog that still says what they were buying.
 				if (!payer) {
+					// Out of `signing-in` first: it is a busy phase, and `start` ignores a
+					// call made while busy, which left this run spinning forever. `start`
+					// moves on to `preparing` synchronously, so this is never drawn.
+					set({phase: 'choosing', methods: []});
 					await flow.start(state.purpose);
 					return;
 				}
