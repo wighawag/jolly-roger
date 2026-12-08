@@ -12,7 +12,7 @@
 	import ErrorDetailsModal from '#lib/core/transaction/ErrorDetailsModal.svelte';
 	import InFlightRequestsModal from '#lib/core/transaction/InFlightRequestsModal.svelte';
 
-	const {connection, payment, inFlight} = getAppContext();
+	const {connection, payment, inFlight, signInChoice} = getAppContext();
 </script>
 
 {#if params.transactions}
@@ -87,7 +87,7 @@
 
      This is the connection the app dispatches through: context/index guards its
      client, and the local signer's. -->
-<ConnectionFlow {connection} name="connection" {inFlight} />
+<ConnectionFlow {connection} name="connection" {inFlight} {signInChoice} />
 <!-- The PAYMENT connection needs its own flow, or any step that requires the
      user (choosing between two installed wallets, approving a connection)
      happens with nothing on screen: the click just hangs. It is a separate
