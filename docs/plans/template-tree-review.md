@@ -376,6 +376,6 @@ Written by the review's session from `docs/analysis/template-tree-review-2026-12
 ### 2026-12-08, TR13
 
 - Decisions 1 to 9, revised on the human's answer (h_c563YCd4, then "go", h_OEmdRBQL): hosted kept and wallet asked by default, account data only once signed in, the ledger waiting for the sign-in.
-- connect 0.24.0 and synqable 0.4.0 test-first, a review each (connect's "fix" fixed with a test), PRs and Version PRs merged on the human's word (h_Tn_giJKT).
+- connect 0.24.0 and synqable 0.4.0 test-first, a review each (connect's review asked for a fix, made with a test), PRs and Version PRs merged on the human's word (h_Tn_giJKT).
 - One cascade over 27 nodes, four rounds. Two reviews of the tree side: a data-loss race on the sync toggle, a re-save that turned readable data into an error, then a game whose e2e stepped out to an omitted file; fixed and cascaded.
 - Pushed on the relay rule (27 fast-forwards). The plan is done.
