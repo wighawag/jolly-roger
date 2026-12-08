@@ -354,11 +354,14 @@ describe('Messaging - before an account', () => {
 		await expect(panel).toBeVisible();
 		await panel.getByTestId('messaging-tab-room').click();
 		await panel.getByTestId('messaging-sign-in').click();
-		// the connection flow opens OVER the panel, and takes the click
-		// (a trial click: actionable, nothing pressed)
+		// the connection flow opens OVER the panel, and takes the click (a trial
+		// click: actionable, nothing pressed). Its first dialog is "Confirm sign
+		// in" with a wallet only, "Sign In" where a wallet host offers email and
+		// social sign-in too (the demo branch).
 		await page
-			.getByRole('dialog', {name: /confirm sign in/i})
-			.getByRole('button', {name: /^cancel$/i})
+			.getByRole('dialog', {name: /sign in/i})
+			.getByRole('button')
+			.first()
 			.click({trial: true, timeout: 30_000});
 		// the fixture drives the first `[role="dialog"]`, which the panel also is
 		await page.evaluate(() =>
