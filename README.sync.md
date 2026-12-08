@@ -18,10 +18,10 @@ The node for an app whose account data (the operations, and whatever fields the 
 ## How it behaves
 
 - **Off until the project chooses a service.** `PUBLIC_WAXDB_URL` is empty in `web/.env`: the app then keeps the data on each device, and the account panel shows no sync row. Set it to a waxdb deployment of your own, or to `https://waxdb.rim.workers.dev`. In the dev stack it is the local waxdb (`web/.env.localhost`).
-- **Only a signed-in account syncs**, since only then is there a data secret. Before sign-in the data is local, as on `with/local-signer`.
+- **Only a signed-in account syncs**, since only then is there a data secret. Before sign-in there is no account data to sync: on `with/local-signer` it waits for the sign-in.
 - **The user can stop it on a device.** The account panel's "Sync across devices" row says what the sync is doing and switches it off (or on again) for this account on this device. Off, the data stays on the device; the record on the service stays as it was.
 - **One record per app, deployment and account.** The namespace is `<name>.account-data.<chainId>.<genesisHash>.<scopeAddress>`: the app's name (web-config.json's `name`, lowercased, each character outside `[a-z0-9-]` a dash, cut at 64, `app` if empty), then the scope of the local storage key. A reset dev chain, or another deployment, starts from an empty record instead of pulling another chain's operations. Renaming the app starts a new record too: each device pushes its data again, but a new device finds nothing until one has.
-- **Local storage stays in the clear**, as on `with/local-signer`: connect keeps the signed-in account, data secret included, in the same storage, and the in-flight ledger reads the stored operations before sign-in.
+- **Local storage is encrypted**, as on `with/local-signer`, under a key of its own derived from the same secret, whether or not the account syncs. A user who did not tick "do not ask again" at sign-in has nothing on the device that reads it until they sign in again.
 - **A push at most every two seconds** (`debounceMs: 2000`): a waxdb deployment takes one write per second per record.
 
 ## Upgrading an app that has users
