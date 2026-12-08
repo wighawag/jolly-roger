@@ -8,6 +8,7 @@ import {
 import {createPublicClient, createWalletClient, http} from 'viem';
 import {mnemonicToAccount} from 'viem/accounts';
 import {E2E_ACCOUNT_POOL_SIZE, assertImpersonationOff} from './accounts';
+import {keptSignInOrigins} from './account-data';
 
 /**
  * Extended test fixtures for E2E testing with wallet interactions.
@@ -1219,20 +1220,7 @@ export const test = base.extend<WalletFixtures & WalletOptions>({
 		const context = await browser.newContext({
 			storageState: {
 				cookies: [],
-				origins:
-					keepWalletSignIn && baseURL
-						? [
-								{
-									origin: new URL(baseURL).origin,
-									localStorage: [
-										{
-											name: '__sign_in_keep__',
-											value: JSON.stringify({hosted: true, wallet: true}),
-										},
-									],
-								},
-							]
-						: [],
+				origins: keepWalletSignIn ? keptSignInOrigins(baseURL) : [],
 			},
 		});
 
