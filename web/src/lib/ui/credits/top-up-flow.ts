@@ -326,6 +326,9 @@ export type TopUpFlowDeps = FaucetClaimDeps &
 		| 'deployments'
 		| 'delegation'
 		| 'confirmation'
+		// This browser's own key, which the faucet funds when the account
+		// cannot send: it then pays for its own registration. See `choose`.
+		| 'signerExecutor'
 		// What this app's key is for. Configuration, like `credits`, and for the
 		// same reason: the flow needs an answer on every run, whoever opened it,
 		// so it cannot be an argument to one call site. See ui/delegation/grant.
@@ -406,6 +409,7 @@ export function createTopUpFlow(
 		deployments,
 		delegation,
 		accountExecutor,
+		signerExecutor,
 		publicClient,
 		balanceCheck,
 		confirmation,
@@ -554,7 +558,7 @@ export function createTopUpFlow(
 	 * call that needs it.
 	 */
 	const readerFor = (method: PaymentMethodId | undefined) =>
-		method === 'account' ? publicClient : payment.publicClient;
+		method === 'wallet' ? payment.publicClient : publicClient;
 
 	/**
 	 * What this payer could send right now, after the gas of sending it.
@@ -661,6 +665,24 @@ export function createTopUpFlow(
 		// payer, and saying so beats sending a transaction that reverts.
 		if (route?.kind === 'unavailable' || route?.kind === 're-authorise') {
 			park(route, payer);
+			return;
+		}
+
+		// THE FAUCET ROUTE SENDS NOTHING ON. The key pays only its own gas, from
+		// what the faucet gave it, so there is no amount to offer: `ready` means
+		// it can cover the registration, and only a registration gets there (a
+		// plain top-up through the faucet is the claim itself, see `claim`).
+		if (state.method === 'faucet') {
+			set({
+				phase: state.registering && value > 0n ? 'ready' : 'empty',
+				payer,
+				fundsPending: sendable.pending,
+				route: route?.kind,
+				silentSigner: signsWithoutPrompt(get(connection)),
+				value: 0n,
+				valueText: '0',
+				creditsText: undefined,
+			});
 			return;
 		}
 
@@ -1111,19 +1133,35 @@ export function createTopUpFlow(
 			};
 		}
 
+		// The faucet route: this browser's key submits the owner's credential
+		// itself, paying its own gas from what the faucet sent it.
+		const $signerExecutor = get(signerExecutor);
+		const viaSigner = state.method === 'faucet';
+		if (viaSigner && $signerExecutor.status !== 'ready') {
+			return {
+				status: 'error',
+				message: 'This browser has no key to send with.',
+				details: `signer executor status: ${$signerExecutor.status}`,
+			};
+		}
+
 		const client =
-			viaAccount && $executor.status === 'ready'
-				? $executor.client
-				: payment.walletClient;
+			viaSigner && $signerExecutor.status === 'ready'
+				? $signerExecutor.client
+				: viaAccount && $executor.status === 'ready'
+					? $executor.client
+					: payment.walletClient;
 
 		const result = await submitRegistration({
 			registry: {address: registry.address, abi: registry.abi},
 			client,
 			publicClient: readerFor(state.method),
 			account:
-				viaAccount && $executor.status === 'ready'
-					? $executor.account
-					: (state.payer as `0x${string}`),
+				viaSigner && $signerExecutor.status === 'ready'
+					? $signerExecutor.account
+					: viaAccount && $executor.status === 'ready'
+						? $executor.account
+						: (state.payer as `0x${string}`),
 			request,
 		});
 
@@ -1169,6 +1207,11 @@ export function createTopUpFlow(
 				if (stale(mine)) return;
 
 				const $delegation = get(delegation);
+				// Withdrawal is per delegate and only an owner-sent registration
+				// clears it, so EVERY route that is not the owner sending is closed
+				// by it: another wallet, and this browser's own key alike.
+				const withdrawnHere =
+					registering && $delegation.step === 'Loaded' && $delegation.withdrawn;
 				const methods = paymentMethods({
 					accountSpendable,
 					ownerCanSend: canSend,
@@ -1182,15 +1225,23 @@ export function createTopUpFlow(
 					// rather than living in `core/funding`. Withdrawal is per delegate:
 					// only an owner-sent `registerDelegate` clears it, so re-authorising
 					// the SAME signer cannot go through another wallet.
-					walletRouteBlocked:
-						registering &&
-						$delegation.step === 'Loaded' &&
-						$delegation.withdrawn
-							? {
-									reason:
-										"You withdrew this browser's access before, and only your own account can authorise it again.",
-								}
-							: undefined,
+					walletRouteBlocked: withdrawnHere
+						? {
+								reason:
+									"You withdrew this browser's access before, and only your own account can authorise it again.",
+							}
+						: undefined,
+					// An account that cannot send, on a chain with a faucet: the faucet
+					// funds THIS BROWSER'S key, which then pays for itself. Found on a
+					// phone signed in by email, which was told there was no way to pay
+					// while the faucet was right there.
+					signerFundable: get(signerExecutor).status === 'ready',
+					signerRouteBlocked: withdrawnHere
+						? {
+								reason:
+									"You withdrew this browser's access before, and only your own account can authorise it again.",
+							}
+						: undefined,
 				});
 
 				const available = availablePaymentMethods(methods);
@@ -1262,6 +1313,42 @@ export function createTopUpFlow(
 				return;
 			}
 
+			if (method === 'faucet') {
+				// The payer is this browser's own key. Nothing to connect, and the
+				// route is settled HERE, before any claim: a credential that is
+				// missing or spent parks on re-authorise without costing the user a
+				// faucet claim they may only get once a day.
+				set({phase: 'preparing'});
+				try {
+					const signer = signerAccountOf(get(connection));
+					if (!signer) {
+						set({
+							phase: 'failed',
+							error: 'Signed out, so there is nothing to pay with',
+						});
+						return;
+					}
+					// The key may hold enough already, from a claim whose registration
+					// did not go through: then it registers without asking again.
+					const sendable = await readSendable(
+						signer.address,
+						'faucet',
+						state.registering,
+					);
+					if (stale(mine)) return;
+					settle(signer.address, sendable);
+				} catch (error) {
+					if (stale(mine)) return;
+					console.error('Could not read this browser’s key', error);
+					set({
+						phase: 'failed',
+						error: 'Could not read this browser’s key',
+						details: error instanceof Error ? error.stack : String(error),
+					});
+				}
+				return;
+			}
+
 			set({phase: 'connecting'});
 			try {
 				// ALWAYS ask which account pays, every time.
@@ -1310,6 +1397,45 @@ export function createTopUpFlow(
 				});
 				return;
 			}
+			// THE CREDENTIAL FIRST, on the faucet route: a hosted account hands over
+			// the one it minted at sign-in, and one it cannot produce is a
+			// re-authorise, which must not cost a claim. Kept for the run, so the
+			// registration that follows does not ask again.
+			if (state.method === 'faucet' && state.registering && !credential) {
+				const account = delegationAccount();
+				const route = routeFor(state.payer);
+				if (!account) {
+					set({error: 'Signed out, so there is nothing to top up'});
+					return;
+				}
+				if (route.kind === 'unavailable' || route.kind === 're-authorise') {
+					park(route);
+					return;
+				}
+				if (route.kind === 'live-signature' || route.kind === 'pre-signed') {
+					set({phase: 'claiming', error: undefined, details: undefined});
+					const signed = await obtainCredential(account, mine);
+					if (stale(mine)) return;
+					if (signed.status === 'cancelled') {
+						set({phase: 'empty'});
+						return;
+					}
+					if (signed.status !== 'signed') {
+						if (route.kind === 'live-signature') {
+							set({
+								phase: 'empty',
+								error: signed.message,
+								details: signed.details,
+							});
+						} else {
+							park({kind: 're-authorise', reason: 'expired'});
+						}
+						return;
+					}
+					credential = signed.credential;
+				}
+			}
+
 			set({phase: 'claiming', error: undefined, details: undefined});
 			try {
 				// The faucet returns once its transaction is IN, not merely accepted,
@@ -1349,6 +1475,15 @@ export function createTopUpFlow(
 				// believing it told a user who had just been funded that their account
 				// was still empty, with a Continue that could only re-read the same
 				// stale figure.
+				// A plain top-up through the faucet is DONE: the faucet's money went
+				// straight to the key the top-up is for, so there is nothing to send.
+				if (state.method === 'faucet' && !state.registering) {
+					balanceCheck.markFundingRequested(payer);
+					void signerBalance.update();
+					set({...CLOSED});
+					return;
+				}
+
 				const sendable = await readSendable(
 					payer,
 					state.method,
@@ -1407,7 +1542,9 @@ export function createTopUpFlow(
 		},
 
 		async confirm() {
-			if (state.busy || state.value === 0n) return;
+			// The faucet route sends no value: the key pays only its own gas.
+			if (state.busy) return;
+			if (state.value === 0n && state.method !== 'faucet') return;
 			await perform();
 		},
 
