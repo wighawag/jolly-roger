@@ -16,12 +16,11 @@
 	} from './wallet-catalog';
 
 	interface Props {
-		onCancel?: () => void;
 		/** When true, shows as a secondary option (no title, compact buttons) */
 		secondary?: boolean;
 	}
 
-	let {onCancel, secondary = false}: Props = $props();
+	let {secondary = false}: Props = $props();
 
 	let showDownloadModal = $state(false);
 	let showMobileModal = $state(false);
@@ -144,11 +143,6 @@
 				</div>
 			</Button>
 		</div>
-		{#if onCancel}
-			<Button variant="outline" class="w-full" onclick={onCancel}>
-				Cancel
-			</Button>
-		{/if}
 	</div>
 {/if}
 
