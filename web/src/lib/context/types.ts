@@ -1,3 +1,4 @@
+import type {SignInChoice} from '#lib/core/connection/sign-in-choice.js';
 import type {Account, CustomTransport} from 'viem';
 import type {Readable} from 'svelte/store';
 import type {BalanceStore} from '#lib/core/connection/balance.js';
@@ -257,6 +258,13 @@ export type CoreContext = {
 	account: AccountStore;
 	deployments: DeploymentsStore;
 	accountData: MultiAccountDataStore;
+	/**
+	 * Whether a sign-in is kept on this device ("do not ask again"), per kind of
+	 * sign-in; `undefined` where the app does not sign in. The connection says
+	 * it on every call; the connection flow asks it. See
+	 * core/connection/sign-in-choice.
+	 */
+	signInChoice: SignInChoice | undefined;
 	/**
 	 * Syncing the account data across devices. `available` when the app was
 	 * built with a sync service (`with/sync`), and then on for every signed-in

@@ -23,11 +23,12 @@ import type {
  * `signer.privateKey` (its public key is public) and never a key-set key (they
  * sign and decrypt for other services).
  *
- * LOCAL STORAGE STAYS IN THE CLEAR, even with a secret: the storage adapter is
- * handed the key and ignores it. connect keeps the signed-in account, secret
- * included, in the same local storage, so a key derived from it would protect
- * nothing, and the in-flight ledger reads stored operations without the account
- * (`readStoredOperations`).
+ * THE ACCOUNT DATA IS A SIGNED-IN ACCOUNT'S, where the app signs in
+ * (`requireSignIn`): before sign-in there is no store at all, and the account
+ * data says it is waiting for the sign-in ({@link awaitingSignIn}). It is stored
+ * encrypted with a key derived from the same secret (./local-storage), whether
+ * or not it syncs, so the device cannot read it without signing in when the
+ * user chose not to be kept signed in (core/connection/sign-in-choice).
  */
 
 /**
@@ -64,9 +65,11 @@ export type SyncEnabled = Readable<(account: `0x${string}`) => boolean>;
 
 /**
  * What the account data is keyed by: the account and its data secret when it
- * is signed in AND this device syncs it, the address alone otherwise, nothing
- * with no account. synqable rebuilds the account's store when this changes (a
- * sign-in, a sync switched on or off), from local storage.
+ * is signed in AND syncs (a service, and the user did not turn it off on this
+ * device), the address alone otherwise, nothing with no account, and nothing
+ * either before sign-in where the app signs in (`requireSignIn`). synqable
+ * rebuilds the account's store when this changes (a sign-in, a sync switched
+ * on or off), from local storage.
  *
  * `connection` is read structurally (`step`, `account.address`,
  * `account.dataSecret`), so a world's connection fits as well as the app's.
@@ -75,22 +78,54 @@ export function accountDataOwner(params: {
 	account: Readable<`0x${string}` | undefined>;
 	connection: Readable<unknown>;
 	enabled: SyncEnabled;
+	/** Whether a sync service was handed in. */
+	syncAvailable: boolean;
+	/** Whether the account data waits for the sign-in (target `SignedIn`). */
+	requireSignIn: boolean;
 }): Readable<AccountDataOwner> {
 	return derived(
 		[params.account, params.connection, params.enabled],
 		([$account, $connection, $enabled]) => {
 			if (!$account) return undefined;
-			const secret = dataSecretOf($connection, $account);
-			if (!secret || !$enabled($account)) return $account;
+			const secret = signedInDataSecret($connection, $account);
+			if (!secret) return params.requireSignIn ? undefined : $account;
+			if (!params.syncAvailable || !$enabled($account)) return $account;
 			return {owner: $account, privateKey: secret};
 		},
+	);
+}
+
+/**
+ * The account whose data waits for its sign-in: known by its address (the
+ * wallet connected, a signature asked, a stored session restoring) but not
+ * signed in, where the app signs in. `undefined` otherwise. The account data
+ * reports it as `loading` with `awaiting: 'sign-in'`, and the in-flight ledger
+ * leaves its records for after the sign-in.
+ */
+export function awaitingSignIn(params: {
+	account: Readable<`0x${string}` | undefined>;
+	connection: Readable<unknown>;
+	requireSignIn: boolean;
+}): Readable<`0x${string}` | undefined> {
+	return derived(
+		[params.account, params.connection],
+		([$account, $connection]) =>
+			params.requireSignIn &&
+			$account &&
+			!signedInDataSecret($connection, $account)
+				? $account
+				: undefined,
 	);
 }
 
 /** Who the account data is of: see {@link accountDataOwner}. */
 export type AccountDataOwner = `0x${string}` | AccountWithSigner | undefined;
 
-function dataSecretOf(
+/**
+ * The data secret of `account` when the connection is signed in as it, read
+ * structurally; `undefined` otherwise.
+ */
+export function signedInDataSecret(
 	connection: unknown,
 	account: `0x${string}`,
 ): `0x${string}` | undefined {
