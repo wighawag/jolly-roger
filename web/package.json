@@ -69,9 +69,8 @@
 	},
 	"scripts": {
 		"prepare": "pnpm generate-pwa-icons && svelte-kit sync",
-		"generate-pwa-icons-and-tags": "pwag static/icon.png src/web-config.json",
 		"dev": "ldenv -d localhost -w vite dev --host --port @@PORT_WEB @@",
-		"build": "ldenv vite build @@",
+		"build": "pnpm generate-pwa-icons && ldenv vite build @@",
 		"preview": "vite preview",
 		"check": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json && tsc -p src/service-worker/tsconfig.json --noEmit",
 		"test": "npm run test:unit && npm run test:e2e",
