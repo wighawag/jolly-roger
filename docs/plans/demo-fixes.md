@@ -6,12 +6,12 @@ Written 2026-12-08 from the human's first test of `demo` on Vercel (a `vercel.ap
 
 ## The prompt for a step
 
-`session_spawn(folder: /home/wighawag/dev/github/wighawag/jolly-roger, role: demo-fixes/<step id in lower case>, model: etherplay/claude-opus-5-5, prompt: <this block, verbatim>)`.
+`session_spawn(folder: /home/wighawag/dev/github/wighawag/jolly-roger, role: demo-fixes/<step id in lower case>, model: aireiter/claude-opus-5-5, prompt: <this block, verbatim>)`.
 
 ```
 You are a session of the demo-fixes relay. Fetch (`git -C ~/dev/github/wighawag/jolly-roger fetch origin --prune`) and read jolly-roger origin/work docs/plans/demo-fixes.md in full. Take the next step: the first whose box is unticked and whose prerequisites hold. Call session_register with role demo-fixes/<that step id, lower case>. Read origin/work docs/plans/README.md (the maintainer's policy), ~/.pi/agent/AGENTS.md and the AGENTS.md of each repo you touch; for a cascade, /home/wighawag/.agents/skills/reconcile-template-tree/SKILL.md and README's "Cascade rules".
 
-Do that ONE step: re-derive against today's origin heads (reproduce the defect first); bring every open decision to the human with human_ask as numbered recommendations; build test-first; a read-only reviewer subagent (model etherplay/claude-opus-5-5, with the README's command-cost rules) before each push; ask for every push, release, deploy and human gate. Record the step on a branch tf-<step id>/work of jolly-roger from the fresh origin/work (tick it, "As built" in ten lines at most, a Progress log entry in five at most, fix any later step it changed), and push it (asked). If a step up to DF5 remains, spawn its session with this prompt (the plan's copy, verbatim), then end your turn; after DF5, notify the human with assistant_notify (DF6 runs with demo.md's DM6, or on the human's word once DM4b and DM5 are done). No em dashes; no hard-wrapped Markdown prose.
+Do that ONE step: re-derive against today's origin heads (reproduce the defect first); bring every open decision to the human with human_ask as numbered recommendations; build test-first; a read-only reviewer subagent (model aireiter/claude-opus-5-5, with the README's command-cost rules) before each push; ask for every push, release, deploy and human gate. Record the step on a branch tf-<step id>/work of jolly-roger from the fresh origin/work (tick it, "As built" in ten lines at most, a Progress log entry in five at most, fix any later step it changed), and push it (asked). If a step up to DF5 remains, spawn its session with this prompt (the plan's copy, verbatim), then end your turn; after DF5, notify the human with assistant_notify (DF6 runs with demo.md's DM6, or on the human's word once DM4b and DM5 are done). No em dashes; no hard-wrapped Markdown prose.
 ```
 
 ## Steps
