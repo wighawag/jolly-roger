@@ -77,12 +77,8 @@ web/static/icon.png
 # (favicons, maskable icons, apple-touch). A single stem-supplied png is both the
 # wrong artwork and the wrong format.
 #
-# MIND THE STALE SCRIPT THIS LEFT BEHIND, which is a real thing to trip over:
-# `web/package.json` still carries the stem's `generate-pwa-icons-and-tags`,
-# spelled `pwag static/icon.png ...`, so running it fails on a missing file. This
-# repo's `prepare` was re-pointed at the svg script and the old one was never
-# removed. Recorded rather than deleted here because a script is code and this is
-# a list; see the finding on the `work` branch.
+# The stem's script has the same name, `generate-pwa-icons` (pwag over its png),
+# so this repo's svg line replaces it, and `prepare` and `build` both call it.
 
 zellij.kdl
 # MOVED INTO `dev/`, where it is one of three layouts rather than the only one:
