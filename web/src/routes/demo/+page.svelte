@@ -246,8 +246,7 @@
 									class="shrink-0"
 									title="Message this account"
 									data-testid="message-author"
-									onclick={() =>
-										messaging.panel.openConversation(author)}
+									onclick={() => messaging.panel.openConversation(author)}
 								>
 									<MailIcon class="h-4 w-4" />
 								</Button>
