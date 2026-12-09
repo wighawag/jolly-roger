@@ -15,7 +15,8 @@ import type {BrowserContext, Page} from '@playwright/test';
  *
  * ITS OWN ACCOUNT INDEX (7). The burner generates its accounts per browser
  * context, so the second browser, connected at the same index, is another
- * account; neither sends a transaction (messaging is off chain).
+ * account. Messaging is off chain; the one transaction is the greeting "a
+ * greeting's author" sends from this index (DF4).
  *
  * The direct conversation is opened through the panel's store
  * (`messaging.panel.openConversation`), which the demo's "message this
@@ -342,7 +343,7 @@ describe('Messaging - a chat room and direct messages, two browsers', () => {
 describe("Messaging - a greeting's author", () => {
 	test.skip(!MISSIV, 'the run did not start missiv');
 
-	test('offered on others\' greetings only', async ({
+	test("offered on others' greetings only", async ({
 		connectedPage,
 		submitGreeting,
 		browser,
@@ -360,7 +361,9 @@ describe("Messaging - a greeting's author", () => {
 		);
 		await expect(own.getByTestId('message-author')).toHaveCount(0);
 
-		// another browser, no account: the same greeting is someone else's
+		// another browser, no account: the same greeting is someone else's. It
+		// reads the chain's last `maxMessages` (10) greetings, so this fails only
+		// if the parallel workers post more than that in between.
 		const context = await browser.newContext();
 		try {
 			const other = await context.newPage();
