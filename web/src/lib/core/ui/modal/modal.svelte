@@ -65,6 +65,14 @@
 		children?: Snippet;
 		elementToFocus?: HTMLElement | null;
 		/**
+		 * Focus the dialog itself on opening, rather than its first field.
+		 *
+		 * Without this the dialog library focuses the first focusable element, and
+		 * a focused field brings a phone's keyboard up over whatever is below it.
+		 * A dialog that offers more than that field sets this.
+		 */
+		focusDialog?: boolean;
+		/**
 		 * Where focus goes once the dialog has closed, in place of restoring it to
 		 * whatever opened the dialog.
 		 *
@@ -82,6 +90,7 @@
 		onCancel,
 		children,
 		elementToFocus,
+		focusDialog,
 		focusOnClose,
 		...restProps
 	}: Props = $props();
@@ -90,11 +99,15 @@
 		layer === 'system' ? SYSTEM_LAYER : MODAL_LAYER,
 	);
 
+	let content: HTMLElement | null = $state(null);
 	let focusedElementWhenOpened: HTMLElement | null = null;
 	function onOpenAutoFocus(e: Event) {
 		focusedElementWhenOpened = document.querySelector(':focus-visible');
 		if (elementToFocus) {
 			elementToFocus.focus();
+			e.preventDefault();
+		} else if (focusDialog && content) {
+			content.focus();
 			e.preventDefault();
 		}
 	}
@@ -147,6 +160,7 @@
 		from inside the drawer opened the wallet picker underneath it.
 	-->
 	<Dialog.Content
+		bind:ref={content}
 		portalProps={{to: portalTarget}}
 		interactOutsideBehavior={onCancel ? 'close' : 'ignore'}
 		{onInteractOutside}
