@@ -1,0 +1,39 @@
+import {test, expect, describe} from '../fixtures/test';
+
+// THE DEMO BRANCH'S OWN, where `with/embedded-chain` and `with/messaging` meet
+// (demo-fixes DF4). On `/offline-demo/` the greetings list runs in the world's
+// nested context, so every greeting there is the tab's own account's, a fresh
+// one the world generated, not the account in the navbar. "Message this
+// account" is not offered on one's own greeting, so it is not offered here:
+// that context's messaging panel is never mounted, and the button did nothing.
+
+const MESSAGING = !!process.env.E2E_MISSIV;
+
+describe('Offline demo - no "message this account" on the tab account', () => {
+	test.skip(!MESSAGING, 'the run did not start missiv');
+
+	test("a greeting sent on the tab's chain offers no conversation", async ({
+		page,
+	}) => {
+		test.setTimeout(240_000);
+		await page.goto('/offline-demo');
+		await expect(
+			page.getByText('This demo runs on a test chain inside this tab'),
+		).toBeVisible({timeout: 90_000});
+
+		const message = `Offline author ${Date.now()}`;
+		const input = page.getByPlaceholder('Enter your greeting...');
+		const send = page.getByRole('button', {name: /send/i});
+		await expect(input).toBeEnabled({timeout: 60_000});
+		await input.fill(message);
+		await expect(send).toBeEnabled({timeout: 30_000});
+		await send.click();
+
+		const row = page.getByTestId('message-row').filter({hasText: message});
+		await expect(row).toBeVisible({timeout: 60_000});
+		await expect(row.getByTestId('message-pending')).toHaveCount(0, {
+			timeout: 60_000,
+		});
+		await expect(row.getByTestId('message-author')).toHaveCount(0);
+	});
+});
