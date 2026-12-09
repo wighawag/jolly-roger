@@ -13,20 +13,26 @@
  *   fund it first (`faucetCanFund`);
  * - paying with another wallet needs a wallet to exist to connect to, read from
  *   the payment connection's OWN wallet list, since that is the connection that
- *   will be used.
+ *   will be used;
+ * - using the faucet needs a faucet, an account that cannot send (otherwise the
+ *   account method already leads to the faucet), and a key of the app's own in
+ *   this browser for the faucet to fund, which then carries out the payment
+ *   itself. Listed only when all three hold: on a chain with no faucet it is not
+ *   a choice at all, and a dead button for it would be noise.
  *
- * BOTH CAN BE UNAVAILABLE. An account with no wallet, in a browser with no
- * wallet installed, can do nothing here: it cannot send, and there is nothing
- * to pay with. That is a real, reachable state, so it gets an honest
- * explanation rather than a disabled button with no reason (or a spinner).
+ * ALL CAN BE UNAVAILABLE. An account with no wallet, in a browser with no
+ * wallet installed, on a chain with no faucet, can do nothing here: it cannot
+ * send, and there is nothing to pay with. That is a real, reachable state, so
+ * it gets an honest explanation rather than a disabled button with no reason
+ * (or a spinner).
  *
- * PURE, so the whole of "who can pay" is answered by stating three facts and
+ * PURE, so the whole of "who can pay" is answered by stating a few facts and
  * reading a list. A descendant that needs this answer should call it rather
  * than re-derive a "prefer the account, fall back to a wallet" rule, which is
  * the same rule with none of the reasons attached.
  */
 
-export type PaymentMethodId = 'account' | 'wallet';
+export type PaymentMethodId = 'account' | 'wallet' | 'faucet';
 
 export type PaymentMethod = {
 	id: PaymentMethodId;
@@ -77,6 +83,22 @@ export type PaymentMethodsInput = {
 	 * offered only to a payer already chosen.
 	 */
 	faucetCanFund?: boolean;
+	/**
+	 * Whether the app holds a key of its own in this browser (a local signer)
+	 * that the faucet could fund and that can then send for itself.
+	 *
+	 * Together with `faucetCanFund` and an account that cannot send, this puts
+	 * the faucet on offer as a way to pay of its own. Found on a phone: an email
+	 * account cannot send, the browser had no wallet, and a faucet was right
+	 * there, yet the user was told there was no way to pay at all.
+	 */
+	signerFundable?: boolean;
+	/**
+	 * A veto on the faucet route, from whatever this payment ALSO has to
+	 * accomplish, worded by the caller for the same reason as
+	 * `walletRouteBlocked`.
+	 */
+	signerRouteBlocked?: {reason: string};
 };
 
 const ACCOUNT_DESCRIPTION =
@@ -85,6 +107,8 @@ const EMPTY_ACCOUNT_DESCRIPTION =
 	'Your account is empty: the faucet funds it first, then it pays.';
 const WALLET_DESCRIPTION =
 	'Connect any wallet and pay from it. It does not have to be the account you signed in with.';
+const FAUCET_DESCRIPTION =
+	'Free test funds: the faucet funds this browser, which then pays for itself. No wallet needed.';
 
 export function paymentMethods(
 	input: PaymentMethodsInput,
@@ -96,8 +120,10 @@ export function paymentMethods(
 		!accountCanPay && ownerCanSend && !!input.faucetCanFund;
 	const accountAvailable = accountCanPay || accountFundable;
 	const walletAvailable = walletsAvailable > 0 && !input.walletRouteBlocked;
+	const faucetListed =
+		!ownerCanSend && !!input.faucetCanFund && !!input.signerFundable;
 
-	return [
+	const methods: PaymentMethod[] = [
 		{
 			id: 'account',
 			label: 'Pay from your account',
@@ -123,6 +149,16 @@ export function paymentMethods(
 					: 'No wallet was found in this browser.',
 		},
 	];
+	if (faucetListed) {
+		methods.push({
+			id: 'faucet',
+			label: 'Use the faucet',
+			description: FAUCET_DESCRIPTION,
+			available: !input.signerRouteBlocked,
+			unavailableReason: input.signerRouteBlocked?.reason,
+		});
+	}
+	return methods;
 }
 
 /** The subset the user can actually act on. Empty is a real answer. */

@@ -30,6 +30,47 @@
 	const {topUp, errorDetails} = getAppContext();
 </script>
 
+{#snippet consent()}
+	<!-- IMMEDIATELY BEFORE THE WALLET OPENS, which is what the button
+	     below does, so this is not a step of its own: a screen the user
+	     reads and dismisses before reaching the one that acts just puts a
+	     click between understanding and doing. Same shape and tone as the
+	     sign-in modal (see core/connection/ConnectionFlow.svelte): what is
+	     being signed, what it allows, what it does not, how to undo it. -->
+	<div class="space-y-2" data-testid="delegation-consent">
+		<p class="text-muted-foreground">
+			{#if $topUp.silentSigner}
+				<!-- The development burner signs from a key in this browser,
+				     with no prompt at all. Promising one leaves the user
+				     waiting for a window that never opens. -->
+				This also signs a message saying that the key held by this browser may act
+				for your account. Your development wallet signs it for you, so nothing will
+				pop up.
+			{:else}
+				Your wallet will first ask you to sign a message. It says that the key
+				held by this browser may act for your account.
+			{/if}
+		</p>
+		<!-- WHAT THE KEY MAY AND MAY NOT DO, in the app's own terms. These
+		     three lines were written out here with the greeting demo's words
+		     in them, so every app on this tree told its users that the key
+		     they were about to authorise was for posting greetings. The
+		     sentences are the template's and the verb phrase inside them is
+		     the app's: see ui/delegation/grant.ts. -->
+		<ul
+			class="list-disc space-y-1 pl-5 text-sm text-muted-foreground marker:text-muted-foreground"
+			data-testid="delegation-consent-list"
+		>
+			{#each $topUp.consent as line (line)}
+				<li>{line}</li>
+			{/each}
+		</ul>
+		<p class="text-sm text-muted-foreground">
+			Only sign this on websites you trust.
+		</p>
+	</div>
+{/snippet}
+
 <!-- `dismiss`, not `cancel`: this fires on a click anywhere outside the dialog,
      and a wallet popup makes that click routine. See TopUpFlow.dismiss. -->
 <!-- SYSTEM, because this is opened FROM the insufficient-funds modal, which is
@@ -81,9 +122,9 @@
 				<!-- Order is the order they are declared in ./payment-methods.ts, and
 				     the first available one is the primary action: paying from the
 				     account is one transaction and no second connection. -->
-				{#each $topUp.methods as method, i (method.id)}
+				{#each $topUp.methods as method (method.id)}
 					<Button
-						variant={i === 0 ? 'default' : 'outline'}
+						variant={method.id === $topUp.primaryMethod ? 'default' : 'outline'}
 						class="h-auto w-full flex-col items-start gap-1 py-3 text-left whitespace-normal"
 						disabled={!method.available}
 						onclick={() => topUp.choose(method.id)}
@@ -132,20 +173,43 @@
 		{:else if $topUp.phase === 'claiming'}
 			<p class="flex items-center gap-2 text-muted-foreground">
 				<Spinner class="h-4 w-4" />
-				Waiting for the funds to arrive.
+				{$topUp.method === 'faucet' && $topUp.signatureAhead
+					? 'Waiting for your signature.'
+					: 'Waiting for the funds to arrive.'}
 			</p>
 		{:else if $topUp.phase === 'failed'}
 			<p class="text-muted-foreground">
 				Nothing was charged. You can close this and try again.
 			</p>
 		{:else if $topUp.phase === 'empty'}
-			<p class="text-muted-foreground">
-				The account you chose to pay from is empty, so there is nothing to
-				transfer yet.
-			</p>
+			{#if $topUp.method === 'faucet'}
+				<!-- The faucet funds THIS BROWSER'S key, not the account: an account
+				     that cannot send could not spend what it was given. -->
+				<p class="text-muted-foreground" data-testid="faucet-explanation">
+					The faucet sends free test funds to the key this browser holds.
+					{#if $topUp.registering && $topUp.route === 'pre-signed'}
+						That key then uses them to authorise itself, with the permission
+						your account gave when you signed in.
+					{:else if $topUp.registering}
+						That key then uses them to authorise itself.
+					{/if}
+				</p>
+				{#if $topUp.signatureAhead}
+					{@render consent()}
+				{/if}
+			{:else}
+				<p class="text-muted-foreground">
+					The account you chose to pay from is empty, so there is nothing to
+					transfer yet.
+				</p>
+			{/if}
 			{#if $topUp.payer}
 				<div class="rounded-lg bg-muted p-4">
-					<span class="text-sm text-muted-foreground">Paying account</span>
+					<span class="text-sm text-muted-foreground">
+						{$topUp.method === 'faucet'
+							? 'This browser’s key'
+							: 'Paying account'}
+					</span>
 					<Address value={$topUp.payer} size="xs" mono />
 				</div>
 			{/if}
@@ -171,7 +235,17 @@
 			     be trusted to. This is additive to the purpose above rather than a
 			     replacement for it: a user who asked to top up and is also, in the
 			     same transaction, authorising this browser is owed both sentences. -->
-			{#if $topUp.registering}
+			{#if $topUp.registering && $topUp.method === 'faucet'}
+				<p class="text-muted-foreground">
+					This browser's key now holds the faucet's funds, and sends the
+					transaction that authorises it to act in your name, paying its own
+					gas.
+					{#if $topUp.route === 'pre-signed'}
+						Your account already authorised this browser when you signed in, so
+						there is nothing to sign.
+					{/if}
+				</p>
+			{:else if $topUp.registering}
 				<p class="text-muted-foreground">
 					This same transaction authorises this browser to act in your name, and
 					sends it the gas it needs to do so.
@@ -188,48 +262,11 @@
 				</p>
 			{/if}
 
-			{#if $topUp.registering && $topUp.route === 'live-signature'}
-				<!-- IMMEDIATELY BEFORE THE WALLET OPENS, which is what the button
-				     below does, so this is not a step of its own: a screen the user
-				     reads and dismisses before reaching the one that acts just puts a
-				     click between understanding and doing. Same shape and tone as the
-				     sign-in modal (see core/connection/ConnectionFlow.svelte): what is
-				     being signed, what it allows, what it does not, how to undo it. -->
-				<div class="space-y-2" data-testid="delegation-consent">
-					<p class="text-muted-foreground">
-						{#if $topUp.silentSigner}
-							<!-- The development burner signs from a key in this browser,
-							     with no prompt at all. Promising one leaves the user
-							     waiting for a window that never opens. -->
-							This also signs a message saying that the key held by this browser may
-							act for your account. Your development wallet signs it for you, so nothing
-							will pop up.
-						{:else}
-							Your wallet will first ask you to sign a message. It says that the
-							key held by this browser may act for your account.
-						{/if}
-					</p>
-					<!-- WHAT THE KEY MAY AND MAY NOT DO, in the app's own terms. These
-					     three lines were written out here with the greeting demo's words
-					     in them, so every app on this tree told its users that the key
-					     they were about to authorise was for posting greetings. The
-					     sentences are the template's and the verb phrase inside them is
-					     the app's: see ui/delegation/grant.ts. -->
-					<ul
-						class="list-disc space-y-1 pl-5 text-sm text-muted-foreground marker:text-muted-foreground"
-						data-testid="delegation-consent-list"
-					>
-						{#each $topUp.consent as line (line)}
-							<li>{line}</li>
-						{/each}
-					</ul>
-					<p class="text-sm text-muted-foreground">
-						Only sign this on websites you trust.
-					</p>
-				</div>
+			{#if $topUp.signatureAhead}
+				{@render consent()}
 			{/if}
 
-			{#if $topUp.fundsPending}
+			{#if $topUp.fundsPending && $topUp.method !== 'faucet'}
 				<!-- The money is on chain; the WALLET may not know yet. Sending is safe
 				     (nonce ordering takes care of it) but the wallet has to agree before
 				     it will sign, and one that is behind shows the old balance and
@@ -251,24 +288,34 @@
 			{/if}
 
 			<div class="space-y-2 rounded-lg bg-muted p-4">
-				{#if $topUp.creditsText}
+				{#if $topUp.method === 'faucet'}
+					<!-- No amount: the key sends nothing on, it only pays its gas. -->
+					{#if $topUp.payer}
+						<div class="flex items-center justify-between">
+							<span class="text-muted-foreground">Sent by:</span>
+							<Address value={$topUp.payer} size="xs" mono />
+						</div>
+					{/if}
+				{:else}
+					{#if $topUp.creditsText}
+						<div class="flex justify-between">
+							<span class="text-muted-foreground">You get:</span>
+							<span class="font-mono">{$topUp.creditsText} credits</span>
+						</div>
+					{/if}
 					<div class="flex justify-between">
-						<span class="text-muted-foreground">You get:</span>
-						<span class="font-mono">{$topUp.creditsText} credits</span>
+						<span class="text-muted-foreground">Cost:</span>
+						<span class="font-mono">
+							{$topUp.valueText}
+							{$deployments.chain.nativeCurrency.symbol}
+						</span>
 					</div>
-				{/if}
-				<div class="flex justify-between">
-					<span class="text-muted-foreground">Cost:</span>
-					<span class="font-mono">
-						{$topUp.valueText}
-						{$deployments.chain.nativeCurrency.symbol}
-					</span>
-				</div>
-				{#if $topUp.payer}
-					<div class="flex items-center justify-between">
-						<span class="text-muted-foreground">Paid by:</span>
-						<Address value={$topUp.payer} size="xs" mono />
-					</div>
+					{#if $topUp.payer}
+						<div class="flex items-center justify-between">
+							<span class="text-muted-foreground">Paid by:</span>
+							<Address value={$topUp.payer} size="xs" mono />
+						</div>
+					{/if}
 				{/if}
 			</div>
 		{/if}
@@ -347,7 +394,9 @@
 					onclick={() => topUp.claim()}
 					disabled={$topUp.busy}
 				>
-					Get funds from the faucet
+					{$topUp.method === 'faucet' && $topUp.signatureAhead
+						? 'Sign and get funds'
+						: 'Get funds from the faucet'}
 				</Button>
 			{/if}
 			<Button variant="outline" onclick={() => topUp.back()}>Back</Button>
@@ -364,9 +413,7 @@
 				data-testid="confirm-top-up"
 			>
 				{#if $topUp.busy}<Spinner class="h-4 w-4" />{/if}
-				{$topUp.registering && $topUp.route === 'live-signature'
-					? 'Sign and pay'
-					: 'Continue'}
+				{$topUp.signatureAhead ? 'Sign and pay' : 'Continue'}
 			</Button>
 			<Button
 				variant="outline"
