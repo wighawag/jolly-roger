@@ -1,8 +1,0 @@
-{
-  "rewrites": [
-    { "source": "/explorer/address/:address", "destination": "/404.html" },
-    { "source": "/explorer/address/:address/", "destination": "/404.html" },
-    { "source": "/explorer/tx/:hash", "destination": "/404.html" },
-    { "source": "/explorer/tx/:hash/", "destination": "/404.html" }
-  ]
-}

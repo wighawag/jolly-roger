@@ -30,7 +30,7 @@ The indexer and the trigger service run on a box of `etherplay-boxes` (the opera
 
 ## How it is published
 
-`.github/workflows/ipfs-pin.yml`: every push to `demo` builds it and publishes it with pinnace in `ipns` mode, so a push IS the publish: demo.jolly-roger.eth's contenthash names the IPNS name once, and no deploy touches it again. Vercel builds the same push for `demo.etherplay.io` through its Git integration (its project settings are the operator's), and `vercel.json` rewrites a reload of a dynamic route (an explorer tx or address, with or without its trailing slash) to the SPA fallback `404.html`, as Vercel does not read `web/static/_redirects`.
+`.github/workflows/ipfs-pin.yml`: every push to `demo` builds it and publishes it with pinnace in `ipns` mode, so a push IS the publish: demo.jolly-roger.eth's contenthash names the IPNS name once, and no deploy touches it again. Vercel builds the same push for `demo.etherplay.io` through its Git integration (its project settings are the operator's). Vercel does not read `web/static/_redirects` and the branch has no `vercel.json`: a path with no file, such as a reload of an explorer tx or address, gets the SPA fallback `404.html`, which renders the route (status 404).
 
 ## Running it locally
 
