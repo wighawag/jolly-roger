@@ -116,7 +116,11 @@ export type FaucetClaimDeps = Pick<
  * signer is funded by buying credits through the payment connection, which is
  * the flow a real deployment uses; pointing the faucet at it would let local
  * development take a shortcut production does not have, and hide the flow that
- * matters.
+ * matters. ONE EXCEPTION, chosen by the payment flow and passed as `target`: an
+ * account that cannot send at all (a hosted one, signed in by email) on a chain
+ * with a faucet. There the purchase has no payer to go through, so the faucet
+ * funds the signer and the signer pays for itself (`paymentMethods`' `faucet`
+ * method, demo-fixes DF3).
  *
  * `target` OVERRIDES THAT ADDRESS, for the one account that is neither of those:
  * a PAYER on the payment connection. That happens two ways, and they are worth
