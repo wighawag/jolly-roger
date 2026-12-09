@@ -109,12 +109,14 @@ export function inboxOf(list: ConversationList): Inbox {
 }
 
 /**
- * The author a room message offers a direct conversation with (QA F15), or
- * undefined for one's own message: writing to yourself is no conversation.
- * Only a registered account writes in the room, so `me` is the registered
- * address, when there is one.
+ * The author a room message or a greeting offers a direct conversation with
+ * (QA F15, DF4), or undefined for one's own: writing to yourself is no
+ * conversation. `me` is the account the message would be one's own under: the
+ * registered address in the room (only a registered account writes there), the
+ * connected account for a greeting (which, on a page in a nested world, is that
+ * world's account).
  */
-export function roomAuthorToMessage(
+export function authorToMessage(
 	from: string,
 	me: string | undefined,
 ): `0x${string}` | undefined {

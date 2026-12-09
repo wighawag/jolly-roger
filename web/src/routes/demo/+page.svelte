@@ -13,6 +13,7 @@
 	import EthereumAvatar from '#lib/core/ui/ethereum/EthereumAvatar.svelte';
 	import {toast} from 'svelte-sonner';
 	import {setGreeting as submitGreeting} from './lib/setGreeting';
+	import {authorToMessage} from '#lib/messaging/panel.js';
 	import {formatRelativeTime, getStaleMessage} from './lib/staleness';
 	import NotifyMe from './lib/NotifyMe.svelte';
 
@@ -28,6 +29,7 @@
 		topUp,
 		notifications,
 		messaging,
+		account,
 	} = context;
 
 	const viewStatus = viewState.status;
@@ -208,6 +210,12 @@
 					</div>
 				{:else}
 					{#each $viewState.messages as message}
+						<!-- with/messaging: whom "message this account" opens with, none on
+						     one's own greeting (DF4) -->
+						{@const author =
+							$messaging.status === 'not-configured'
+								? undefined
+								: authorToMessage(message.account, $account)}
 						<!-- data-testid so e2e can address rows without coupling to the
 						     Tailwind class string, which it previously matched on via
 						     [class*="rounded-lg border px-4 py-3"]. -->
@@ -229,7 +237,7 @@
 								value={message.account}
 								class="hidden shrink-0 text-sm sm:inline-flex"
 							/>
-							{#if $messaging.status !== 'not-configured'}
+							{#if author}
 								<!-- with/messaging: a direct conversation with this account, in
 								     the shell's messaging panel. -->
 								<Button
@@ -239,7 +247,7 @@
 									title="Message this account"
 									data-testid="message-author"
 									onclick={() =>
-										messaging.panel.openConversation(message.account)}
+										messaging.panel.openConversation(author)}
 								>
 									<MailIcon class="h-4 w-4" />
 								</Button>

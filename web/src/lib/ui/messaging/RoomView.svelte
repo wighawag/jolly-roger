@@ -7,7 +7,7 @@
 	import Address from '#lib/core/ui/ethereum/Address.svelte';
 	import Composer from './Composer.svelte';
 	import Join from './Join.svelte';
-	import {createComposer, roomAuthorToMessage} from '#lib/messaging/panel.js';
+	import {createComposer, authorToMessage} from '#lib/messaging/panel.js';
 	import type {Messaging, Room} from '#lib/messaging/messaging.js';
 
 	let {room, messaging}: {room: Room; messaging: Messaging} = $props();
@@ -23,7 +23,7 @@
 	{:else}
 		<ul class="min-h-0 flex-1 space-y-2 overflow-y-auto">
 			{#each $room.messages as message, i (i)}
-				{@const author = roomAuthorToMessage(
+				{@const author = authorToMessage(
 					message.from,
 					$messaging.status === 'registered' ? $messaging.address : undefined,
 				)}

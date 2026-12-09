@@ -336,6 +336,47 @@ describe('Messaging - a chat room and direct messages, two browsers', () => {
 	});
 });
 
+// DF4: a greeting's "message this account" is for others' greetings: on one's
+// own it is no conversation, and on `/offline-demo/` (the demo branch) every
+// greeting is the tab's own account's, whose panel is never mounted.
+describe("Messaging - a greeting's author", () => {
+	test.skip(!MISSIV, 'the run did not start missiv');
+
+	test('offered on others\' greetings only', async ({
+		connectedPage,
+		submitGreeting,
+		browser,
+	}) => {
+		test.setTimeout(120_000);
+		const greeting = `Author ${Date.now()}`;
+		await submitGreeting(connectedPage, greeting);
+		const own = connectedPage
+			.getByTestId('message-row')
+			.filter({hasText: greeting});
+		await expect(own).toHaveAttribute(
+			'data-account',
+			await accountOf(connectedPage),
+			{ignoreCase: true},
+		);
+		await expect(own.getByTestId('message-author')).toHaveCount(0);
+
+		// another browser, no account: the same greeting is someone else's
+		const context = await browser.newContext();
+		try {
+			const other = await context.newPage();
+			await other.goto('/demo');
+			await expect(
+				other
+					.getByTestId('message-row')
+					.filter({hasText: greeting})
+					.getByTestId('message-author'),
+			).toBeVisible({timeout: 30_000});
+		} finally {
+			await context.close();
+		}
+	});
+});
+
 // QA F13: with no account the panel said "Sign in to write." with nothing to
 // click; it now signs in from there, then offers to join.
 describe('Messaging - before an account', () => {
