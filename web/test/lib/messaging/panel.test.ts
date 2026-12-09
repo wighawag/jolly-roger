@@ -6,7 +6,7 @@ import {
 	conversationFromNotification,
 	createComposer,
 	openConversationsFromClicks,
-	roomAuthorToMessage,
+	authorToMessage,
 	createMessagingPanel,
 	inboxOf,
 } from '#lib/messaging/panel.js';
@@ -244,18 +244,19 @@ describe('createMessagingPanel', () => {
 	});
 });
 
-// QA F15: a room message's author opens a direct conversation
-describe('roomAuthorToMessage', () => {
+// QA F15: a room message's author opens a direct conversation; DF4: so does a
+// greeting's, never one's own
+describe('authorToMessage', () => {
 	const me = '0xAbCdEf0000000000000000000000000000000001';
 	const other = '0x00000000000000000000000000000000000000AA';
 	it('is the author, lower case, for another account', () => {
-		expect(roomAuthorToMessage(other, me)).toBe(other.toLowerCase());
+		expect(authorToMessage(other, me)).toBe(other.toLowerCase());
 	});
 	it('is nothing for my own message, whatever the case', () => {
-		expect(roomAuthorToMessage(me.toLowerCase(), me)).toBeUndefined();
+		expect(authorToMessage(me.toLowerCase(), me)).toBeUndefined();
 	});
-	it('is the author when I am not registered', () => {
-		expect(roomAuthorToMessage(me, undefined)).toBe(me.toLowerCase());
+	it('is the author when I am not known', () => {
+		expect(authorToMessage(me, undefined)).toBe(me.toLowerCase());
 	});
 });
 

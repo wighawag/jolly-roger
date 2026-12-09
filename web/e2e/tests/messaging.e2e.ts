@@ -15,7 +15,8 @@ import type {BrowserContext, Page} from '@playwright/test';
  *
  * ITS OWN ACCOUNT INDEX (7). The burner generates its accounts per browser
  * context, so the second browser, connected at the same index, is another
- * account; neither sends a transaction (messaging is off chain).
+ * account. Messaging is off chain; the one transaction is the greeting "a
+ * greeting's author" sends from this index (DF4).
  *
  * The direct conversation is opened through the panel's store
  * (`messaging.panel.openConversation`), which the demo's "message this
@@ -330,6 +331,49 @@ describe('Messaging - a chat room and direct messages, two browsers', () => {
 				sender.getByRole('button', {name: 'Switch account'}),
 			).toBeVisible();
 			await expect(sender.getByTestId('messaging-conversation')).toBeHidden();
+		} finally {
+			await context.close();
+		}
+	});
+});
+
+// DF4: a greeting's "message this account" is for others' greetings: on one's
+// own it is no conversation, and on `/offline-demo/` (the demo branch) every
+// greeting is the tab's own account's, whose panel is never mounted.
+describe("Messaging - a greeting's author", () => {
+	test.skip(!MISSIV, 'the run did not start missiv');
+
+	test("offered on others' greetings only", async ({
+		connectedPage,
+		submitGreeting,
+		browser,
+	}) => {
+		test.setTimeout(120_000);
+		const greeting = `Author ${Date.now()}`;
+		await submitGreeting(connectedPage, greeting);
+		const own = connectedPage
+			.getByTestId('message-row')
+			.filter({hasText: greeting});
+		await expect(own).toHaveAttribute(
+			'data-account',
+			await accountOf(connectedPage),
+			{ignoreCase: true},
+		);
+		await expect(own.getByTestId('message-author')).toHaveCount(0);
+
+		// another browser, no account: the same greeting is someone else's. It
+		// reads the chain's last `maxMessages` (10) greetings, so this fails only
+		// if the parallel workers post more than that in between.
+		const context = await browser.newContext();
+		try {
+			const other = await context.newPage();
+			await other.goto('/demo');
+			await expect(
+				other
+					.getByTestId('message-row')
+					.filter({hasText: greeting})
+					.getByTestId('message-author'),
+			).toBeVisible({timeout: 30_000});
 		} finally {
 			await context.close();
 		}
