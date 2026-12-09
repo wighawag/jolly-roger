@@ -122,7 +122,6 @@
 	});
 
 	let email: string = $state('');
-	let emailInput: HTMLInputElement | undefined = $state(undefined);
 
 	// Whether the nested wallet picker (for the multi-wallet case) is open. This
 	// is UI-only state: the connection store stays in `WalletToChoose` throughout.
@@ -348,14 +347,13 @@
 	layer="system"
 	openWhen={choosing}
 	onCancel={dismissable ? dismiss : undefined}
-	elementToFocus={emailInput}
+	focusDialog
 >
 	{#if connection.targetStep == 'SignedIn' && !connection.walletOnly}
 		<Modal.Title>Sign In</Modal.Title>
 		<!-- Email option first -->
 		<div class="mb-4 flex flex-col gap-3">
 			<input
-				bind:this={emailInput}
 				bind:value={email}
 				placeholder="Enter your email"
 				class="w-full rounded-md border border-input bg-background px-3 py-2 text-sm placeholder:text-muted-foreground focus:ring-2 focus:ring-ring focus:outline-none"
