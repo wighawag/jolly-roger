@@ -4,6 +4,11 @@
 # node modules
 node_modules/
 
+# a host's own files at the checkout's root (pnpm's store, Vercel's folder):
+# untracked, they would mark the build's version -dirty
+.pnpm-store/
+.vercel/
+
 .vscode/*
 !.vscode/*.default
 
