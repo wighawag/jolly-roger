@@ -150,6 +150,10 @@ type DepsParams = {
 	accountBalance?: bigint;
 	/** Whether the account has a wallet and can therefore send. */
 	ownerCanSend?: boolean;
+	/** Whether this browser's own key (the signer) can send. Defaults to yes. */
+	signerCanSend?: boolean;
+	/** What the signer holds on chain, as the app's client reads it. */
+	signerChainBalance?: bigint;
 	/** Whether the account's own wallet is on hand to sign a message. */
 	ownerHasWallet?: boolean;
 	/** The signature the connection carries for this contract, if any. */
@@ -224,6 +228,7 @@ function deps(params: DepsParams) {
 	};
 	const paymentWriteContract = vi.fn(async (_args: WriteCall) => '0xhash');
 	const accountWriteContract = vi.fn(async (_args: WriteCall) => '0xhash');
+	const signerWriteContract = vi.fn(async (_args: WriteCall) => '0xhash');
 	const signMessage = vi.fn(
 		async (_message: string, _address: string) => LIVE_SIGNATURE,
 	);
@@ -468,12 +473,28 @@ function deps(params: DepsParams) {
 					}
 				: {status: 'cannot-send'},
 		),
+		signerExecutor: writable(
+			(params.signerCanSend ?? true)
+				? {
+						status: 'ready',
+						address: SIGNER,
+						account: SIGNER,
+						client: {writeContract: signerWriteContract},
+					}
+				: {status: 'cannot-send'},
+		),
 		accountBalance: Object.assign(writable({step: 'Loaded', value: 0n}), {
 			update: vi.fn(),
 		}),
 		// The APP's client, which is what the account route reads and waits on.
 		publicClient: {
-			getBalance: vi.fn(async () => accountBalance),
+			// By address, because the signer is read through this client too when the
+			// faucet funds it: it is this app's key, on this app's chain.
+			getBalance: vi.fn(async ({address}: {address: `0x${string}`}) =>
+				address.toLowerCase() === SIGNER.toLowerCase()
+					? (params.signerChainBalance ?? 0n)
+					: accountBalance,
+			),
 
 			estimateFeesPerGas: vi.fn(async () => ({maxFeePerGas: GWEI})),
 			getGasPrice: vi.fn(async () => GWEI),
@@ -505,6 +526,7 @@ function deps(params: DepsParams) {
 		accountSendTransaction,
 		paymentWriteContract,
 		accountWriteContract,
+		signerWriteContract,
 		signMessage,
 		getDelegation,
 		markFundingRequested,
@@ -721,8 +743,9 @@ describe('createTopUpFlow: who can pay', () => {
 	});
 
 	it('explains itself when NOTHING can pay, rather than showing a dead button', async () => {
-		// A hosted account meeting a browser with no wallet: it cannot send, and
-		// there is no wallet to pay with. Real and reachable, not a bug.
+		// A hosted account meeting a browser with no wallet, on a chain with no
+		// faucet: it cannot send, and there is no wallet to pay with. Real and
+		// reachable, not a bug. (With a faucet, see "the faucet" below.)
 		const {flowDeps} = deps({
 			payerBalance: 0n,
 			accountBalance: 0n,
@@ -734,7 +757,7 @@ describe('createTopUpFlow: who can pay', () => {
 			allowed: false,
 			credits: CREDITS,
 		});
-		const flow = createTopUpFlow(flowDeps, CONFIG);
+		const flow = createTopUpFlow(flowDeps, {...CONFIG, hasFaucet: false});
 
 		await flow.start(PURPOSE);
 
@@ -1399,6 +1422,242 @@ describe('createTopUpFlow: the first top-up is the registration', () => {
 
 		expect(paymentWriteContract).not.toHaveBeenCalled();
 		expect(sendTransaction).toHaveBeenCalled();
+	});
+});
+
+describe('createTopUpFlow: the faucet, for an account that cannot send', () => {
+	/**
+	 * THE BUG THIS GROUP EXISTS FOR (demo-fixes DF3).
+	 *
+	 * An email account on a phone, on a test chain with a faucet: the account
+	 * cannot send, the browser has no wallet, and "Let this browser act for you"
+	 * answered "There is no way to pay from this browser yet". The faucet could
+	 * not help the ACCOUNT, but it can fund this browser's key, and the
+	 * credential minted at sign-in lets anyone submit the registration,
+	 * including that key itself.
+	 */
+	const hosted = (extra: Partial<DepsParams> = {}) =>
+		deps({
+			payerBalance: 0n,
+			accountBalance: 0n,
+			ownerCanSend: false,
+			ownerHasWallet: false,
+			savedDelegationSignature: SAVED_SIGNATURE,
+			permissions: [grantedDelegation()],
+			walletsAvailable: 0,
+			allowed: false,
+			credits: CREDITS,
+			dispensed: ETH / 10n,
+			...extra,
+		});
+
+	const FAUCET_CONFIG = {...CONFIG, faucetApi: 'http://faucet.test'};
+
+	/** The faucet's API, recording who it was asked to fund. */
+	const stubFaucet = () => {
+		const claimed: string[] = [];
+		vi.stubGlobal(
+			'fetch',
+			vi.fn(async (_url: string, init: {body: string}) => {
+				claimed.push(JSON.parse(init.body).address);
+				return {ok: true, json: async () => ({txHash: '0x' + '11'.repeat(32)})};
+			}),
+		);
+		return claimed;
+	};
+
+	it('offers the faucet instead of saying there is no way to pay', async () => {
+		const {flowDeps} = hosted();
+		const flow = createTopUpFlow(flowDeps, FAUCET_CONFIG);
+
+		await flow.start(PURPOSE);
+
+		const state = get(flow);
+		expect(state.phase).toBe('choosing');
+		expect(state.methods.filter((m) => m.available).map((m) => m.id)).toEqual([
+			'faucet',
+		]);
+		// The one that can be used is the primary action, not the disabled first.
+		expect(state.primaryMethod).toBe('faucet');
+	});
+
+	it('funds this browser’s key, then registers it FROM that key with the credential minted at sign-in', async () => {
+		const {
+			flowDeps,
+			signerWriteContract,
+			paymentWriteContract,
+			accountWriteContract,
+		} = hosted();
+		const flow = createTopUpFlow(flowDeps, FAUCET_CONFIG);
+		const claimed = stubFaucet();
+
+		await flow.start(PURPOSE);
+		await flow.choose('faucet');
+		expect(get(flow).phase).toBe('empty');
+		expect(get(flow).payer).toBe(SIGNER);
+
+		await flow.claim();
+		expect(claimed).toEqual([SIGNER]);
+		expect(get(flow).phase).toBe('ready');
+		expect(get(flow).route).toBe('pre-signed');
+
+		await flow.confirm();
+
+		expect(signerWriteContract).toHaveBeenCalledTimes(1);
+		const call = signerWriteContract.mock.calls[0][0];
+		expect(call.functionName).toBe('registerDelegateViaSignature');
+		expect(call.args).toEqual([OWNER, SIGNER, 0n, SAVED_SIGNATURE]);
+		// Nothing to forward: the key is paying for itself, with the faucet's money.
+		expect(call.value).toBe(0n);
+		expect(paymentWriteContract).not.toHaveBeenCalled();
+		expect(accountWriteContract).not.toHaveBeenCalled();
+		expect(get(flow).open).toBe(false);
+
+		vi.unstubAllGlobals();
+	});
+
+	it('settles the credential BEFORE claiming, so a re-authorise costs no faucet claim', async () => {
+		const {flowDeps} = hosted({
+			savedDelegationSignature: undefined,
+			permissions: [refusedDelegation('denied')],
+		});
+		const flow = createTopUpFlow(flowDeps, FAUCET_CONFIG);
+		const claimed = stubFaucet();
+
+		await flow.start(PURPOSE);
+		await flow.choose('faucet');
+
+		expect(get(flow).phase).toBe('re-authorise');
+		expect(claimed).toEqual([]);
+
+		vi.unstubAllGlobals();
+	});
+
+	it('skips the claim when the key already holds enough to register', async () => {
+		// A claim that went through before a registration that did not: asking the
+		// faucet again would be refused (one claim a day), and is not needed.
+		const {flowDeps, signerWriteContract} = hosted({signerChainBalance: ETH});
+		const flow = createTopUpFlow(flowDeps, FAUCET_CONFIG);
+		const claimed = stubFaucet();
+
+		await flow.start(PURPOSE);
+		await flow.choose('faucet');
+		expect(get(flow).phase).toBe('ready');
+
+		await flow.confirm();
+		expect(claimed).toEqual([]);
+		expect(signerWriteContract).toHaveBeenCalledTimes(1);
+
+		vi.unstubAllGlobals();
+	});
+
+	it('is the top-up itself once the key is already a delegate: the claim, and nothing to send', async () => {
+		const {
+			flowDeps,
+			signerWriteContract,
+			paymentWriteContract,
+			markFundingRequested,
+		} = hosted({allowed: true});
+		const flow = createTopUpFlow(flowDeps, FAUCET_CONFIG);
+		const claimed = stubFaucet();
+
+		await flow.start(PURPOSE);
+		await flow.choose('faucet');
+		expect(get(flow).phase).toBe('empty');
+		await flow.claim();
+
+		expect(claimed).toEqual([SIGNER]);
+		expect(signerWriteContract).not.toHaveBeenCalled();
+		expect(paymentWriteContract).not.toHaveBeenCalled();
+		expect(markFundingRequested).toHaveBeenCalledWith(SIGNER);
+		expect(get(flow).open).toBe(false);
+
+		vi.unstubAllGlobals();
+	});
+
+	it('is closed once the account has withdrawn this signer, which only the account can undo', async () => {
+		const {flowDeps} = hosted({withdrawn: true});
+		const flow = createTopUpFlow(flowDeps, FAUCET_CONFIG);
+
+		await flow.start(PURPOSE);
+
+		const faucet = get(flow).methods.find((m) => m.id === 'faucet');
+		expect(faucet?.available).toBe(false);
+		expect(faucet?.unavailableReason).toContain('withdrew');
+	});
+
+	it('asks an owner who signs live BEFORE the claim, and never twice', async () => {
+		// An owner whose signature is asked for on demand, on an account that
+		// cannot send. The consent is shown on the faucet step, the signature comes
+		// before the claim, and the registration that follows asks for nothing.
+		const {flowDeps, signMessage, signerWriteContract} = hosted({
+			ownerHasWallet: true,
+			savedDelegationSignature: undefined,
+			permissions: [refusedDelegation('sign-on-demand')],
+		});
+		const flow = createTopUpFlow(flowDeps, FAUCET_CONFIG);
+		const order: string[] = [];
+		signMessage.mockImplementation(async () => {
+			order.push('sign');
+			return LIVE_SIGNATURE;
+		});
+		vi.stubGlobal(
+			'fetch',
+			vi.fn(async () => {
+				order.push('claim');
+				return {ok: true, json: async () => ({txHash: '0x' + '11'.repeat(32)})};
+			}),
+		);
+
+		await flow.start(PURPOSE);
+		await flow.choose('faucet');
+		expect(get(flow).phase).toBe('empty');
+		expect(get(flow).route).toBe('live-signature');
+		expect(get(flow).credentialHeld).toBe(false);
+		expect(get(flow).signatureAhead).toBe(true);
+
+		await flow.claim();
+		expect(order).toEqual(['sign', 'claim']);
+		expect(get(flow).phase).toBe('ready');
+		// Nothing left to sign, so `ready` must not explain a signature.
+		expect(get(flow).credentialHeld).toBe(true);
+		expect(get(flow).signatureAhead).toBe(false);
+
+		await flow.confirm();
+		expect(signMessage).toHaveBeenCalledTimes(1);
+		const call = signerWriteContract.mock.calls[0][0];
+		expect(call.functionName).toBe('registerDelegateViaSignature');
+		expect(call.args).toEqual([OWNER, SIGNER, 0n, LIVE_SIGNATURE]);
+
+		vi.unstubAllGlobals();
+	});
+
+	it('starts over after signing in again, since the key it would fund may have changed', async () => {
+		const {flowDeps} = hosted({
+			savedDelegationSignature: undefined,
+			permissions: [refusedDelegation('denied')],
+			credentialAfterSignIn: SAVED_SIGNATURE,
+			permissionsAfterSignIn: [grantedDelegation()],
+		});
+		const flow = createTopUpFlow(flowDeps, FAUCET_CONFIG);
+
+		await flow.start(PURPOSE);
+		await flow.choose('faucet');
+		expect(get(flow).phase).toBe('re-authorise');
+
+		await flow.reauthorise();
+
+		expect(get(flow).phase).toBe('choosing');
+		expect(get(flow).purpose).toEqual(PURPOSE);
+	});
+
+	it('is not offered when this browser has no key of its own to fund', async () => {
+		const {flowDeps} = hosted({signerCanSend: false});
+		const flow = createTopUpFlow(flowDeps, FAUCET_CONFIG);
+
+		await flow.start(PURPOSE);
+
+		expect(get(flow).phase).toBe('unavailable');
 	});
 });
 

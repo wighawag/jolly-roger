@@ -16,7 +16,7 @@ The reusable half of this lives on `main`, in [`core/funding`](../../core/fundin
 
 ## The dialog asks one question, and is told why
 
-The payment dialog's job is to ask **who pays**: the account you signed in with, another wallet, and later a card. That question is the same every time, which is what makes the dialog reusable. What the money is FOR is not, and the dialog cannot know it, so `start()` takes a `FundingPurpose` (a headline and a line of explanation) and renders it.
+The payment dialog's job is to ask **who pays**: the account you signed in with, another wallet, the faucet (for an account that cannot send, on a chain with one: it funds this browser's key, which then pays for itself), and later a card. That question is the same every time, which is what makes the dialog reusable. What the money is FOR is not, and the dialog cannot know it, so `start()` takes a `FundingPurpose` (a headline and a line of explanation) and renders it.
 
 It used to guess, by branching on `registering`. That flag means "this payment also authorises the browser", and it was being read as "this payment is an onboarding" - one caller's purpose standing in for every caller's. Two consequences, both real. A descendant that needed to take a payment for a third reason had no way to say so, so it built a second chooser dialog that duplicated the method list, the ordering and the rules in order to change a title and one sentence. And a template whose demo posts greetings told every downstream app's users, in the dialog asking them to authorise a key, that the key was for posting greetings.
 

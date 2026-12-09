@@ -105,6 +105,22 @@ describe('paymentMethods: who can pay, as a set', () => {
 			accountSpendable: 0n,
 			ownerCanSend: false,
 			walletsAvailable: 0,
+			faucetCanFund: true,
+			signerFundable: true,
+			signerRouteBlocked: {reason: 'You withdrew it.'},
+		});
+		expect(methods.map((m) => m.id)).toEqual(['account', 'wallet', 'faucet']);
+		for (const method of methods) {
+			expect(method.available).toBe(false);
+			expect(method.unavailableReason).toBeTruthy();
+		}
+	});
+
+	it('says WHY with no faucet either', () => {
+		const methods = paymentMethods({
+			accountSpendable: 0n,
+			ownerCanSend: false,
+			walletsAvailable: 0,
 		});
 		for (const method of methods) {
 			expect(method.available).toBe(false);
@@ -113,10 +129,63 @@ describe('paymentMethods: who can pay, as a set', () => {
 	});
 });
 
+describe('paymentMethods: the faucet, for an account that cannot send', () => {
+	// An email account on a phone, on a test chain: its account cannot send, the
+	// browser has no wallet, and a faucet is right there. The faucet cannot help
+	// the ACCOUNT, which could not spend what it got, but it can fund this
+	// browser's own key, which then carries out the payment itself.
+	const hosted = {
+		accountSpendable: 0n,
+		ownerCanSend: false,
+		walletsAvailable: 0,
+		faucetCanFund: true,
+		signerFundable: true,
+	};
+
+	it('offers the faucet when the account cannot send and the browser has a key to fund', () => {
+		const methods = paymentMethods(hosted);
+		expect(methods.map((m) => m.id)).toEqual(['account', 'wallet', 'faucet']);
+		const faucet = methods.find((m) => m.id === 'faucet');
+		expect(faucet?.available).toBe(true);
+		expect(faucet?.description).toMatch(/faucet/);
+		expect(availablePaymentMethods(methods).map((m) => m.id)).toEqual([
+			'faucet',
+		]);
+	});
+
+	it('is not listed without a faucet', () => {
+		const methods = paymentMethods({...hosted, faucetCanFund: false});
+		expect(methods.map((m) => m.id)).toEqual(['account', 'wallet']);
+	});
+
+	it('is not listed without a key in this browser to fund', () => {
+		const methods = paymentMethods({...hosted, signerFundable: false});
+		expect(methods.map((m) => m.id)).toEqual(['account', 'wallet']);
+	});
+
+	it('is not listed when the account can send, which the faucet already funds', () => {
+		// Then the account method leads to the faucet itself (see above), and a
+		// second faucet button would be two ways to say one thing.
+		const methods = paymentMethods({...hosted, ownerCanSend: true});
+		expect(methods.map((m) => m.id)).toEqual(['account', 'wallet']);
+	});
+
+	it('takes the caller’s veto, with the caller’s words', () => {
+		const faucet = paymentMethods({
+			...hosted,
+			signerRouteBlocked: {reason: 'Only your own account can do that.'},
+		}).find((m) => m.id === 'faucet');
+		expect(faucet?.available).toBe(false);
+		expect(faucet?.unavailableReason).toBe(
+			'Only your own account can do that.',
+		);
+	});
+});
+
 describe('availablePaymentMethods: the empty set is a real answer', () => {
 	it('is empty for an account with no wallet in a browser with no wallet', () => {
-		// A hosted account here can currently do nothing: it cannot send, and there
-		// is nothing to pay with. Reachable, and not a bug.
+		// A hosted account here, on a chain with no faucet, can do nothing: it
+		// cannot send, and there is nothing to pay with. Reachable, and not a bug.
 		expect(
 			availablePaymentMethods(
 				paymentMethods({
