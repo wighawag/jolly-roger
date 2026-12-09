@@ -27,10 +27,10 @@
 		"vitest": "^4.1.11"
 	},
 	"scripts": {
-		"prepare": "pnpm generate-pwa-icons-and-tags && svelte-kit sync || echo ''",
-		"generate-pwa-icons-and-tags": "pwag static/icon.png src/web-config.json",
+		"prepare": "pnpm generate-pwa-icons && svelte-kit sync || echo ''",
+		"generate-pwa-icons": "pwag static/icon.png src/web-config.json",
 		"dev": "vite dev",
-		"build": "vite build",
+		"build": "pnpm generate-pwa-icons && vite build",
 		"preview": "vite preview",
 		"check": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json && tsc -p src/service-worker/tsconfig.json --noEmit",
 		"test": "vitest run",
