@@ -8,6 +8,9 @@ node_modules/
 # untracked, they would mark the build's version -dirty
 .pnpm-store/
 .vercel/
+# the demo commits no vercel.json; Vercel writes one into its checkout while it
+# builds, which would mark the deployed version -dirty
+/vercel.json
 
 .vscode/*
 !.vscode/*.default

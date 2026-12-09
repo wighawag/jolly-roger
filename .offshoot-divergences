@@ -272,3 +272,4 @@ contracts/rocketh/config.ts                            the environment `demo`, S
 web/notifier/build.mjs                                 also bundles `triggers.ts` into `.generated/triggers.js`, the app's triggers for the hosted trigger service (etherplay-boxes)
 web/notifier/serve.ts                                  takes the app's triggers from `triggers.ts`, the module the hosted trigger service loads, so the dev stack runs that one
 web/notifier/tsconfig.json                             type-checks `triggers.ts`
+.gitignore                                             also `/vercel.json`: Vercel writes one into its checkout while it builds the demo (which commits none), and an untracked file marks the version -dirty
