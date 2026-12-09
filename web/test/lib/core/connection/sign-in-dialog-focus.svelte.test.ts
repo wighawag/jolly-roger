@@ -33,6 +33,7 @@ describe('the sign-in dialog, on opening', () => {
 		await opened();
 		expect(document.activeElement).not.toBe(emailInput());
 		expect(document.activeElement?.tagName).not.toBe('INPUT');
+		expect(document.activeElement).toBe(dialog());
 	});
 
 	it('does not focus the email field beside the get-a-wallet options', async () => {
@@ -40,5 +41,6 @@ describe('the sign-in dialog, on opening', () => {
 		await opened();
 		expect(document.activeElement).not.toBe(emailInput());
 		expect(document.activeElement?.tagName).not.toBe('INPUT');
+		expect(document.activeElement).toBe(dialog());
 	});
 });
