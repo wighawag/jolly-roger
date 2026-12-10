@@ -28,6 +28,7 @@ import {
 } from '#lib/push/sources.js';
 import {NEW_GREETING} from '#lib/onchain/notifier/greetings.js';
 import {createMessaging, type Messaging} from '#lib/messaging/messaging.js';
+import {switchToAccount} from '#lib/messaging/other-account.js';
 import {
 	messagingAccount,
 	messagingConfig,
@@ -202,10 +203,11 @@ export function createAppContext(core: CoreServices): AppMembers {
 		// a direct message's push, clicked, opens its conversation (QA F19), the
 		// worker's click or the hand-off of its URL where no worker runs (QA F23)
 		notificationClicks: appServiceWorker.notificationClicks,
-		// one for another account says so and offers the switch (QA F23)
+		// one for another account says so and offers the switch (QA F23), a
+		// wallet asked for it, an email or social account signed out first (DF12)
 		otherAccount: {
 			notify: (notification) => inAppNotifications.add(notification),
-			connectTo: (address) => connection.connectToAddress(address),
+			switchTo: (address) => switchToAccount(connection, address),
 		},
 	});
 

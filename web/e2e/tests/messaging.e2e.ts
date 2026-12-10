@@ -419,3 +419,164 @@ describe('Messaging - before an account', () => {
 		});
 	});
 });
+
+/**
+ * A push's hand-off (`#push-handoff=...`, QA F23) for a direct message to
+ * `recipient` from `sender`, as missiv's push carries it: the page reads it
+ * from its URL as a click on that push.
+ */
+function handoffFor(recipient: string, sender: string): string {
+	const [a, b] = [recipient.toLowerCase(), sender.toLowerCase()].sort();
+	const handoff = {
+		missiv: {
+			type: 'message',
+			namespace: 'greetings',
+			conversationID: a + b,
+			recipient: recipient.toLowerCase(),
+		},
+	};
+	return `#push-handoff=${Buffer.from(JSON.stringify(handoff)).toString('base64url')}`;
+}
+
+const SENDER = '0x00000000000000000000000000000000000d0d0d';
+const short = (address: string) =>
+	`${address.slice(0, 6)}...${address.slice(-4)}`;
+
+// DF12: a direct message's push for another account than the one connected.
+// connect's `connectToAddress` throws without a wallet, so with nobody
+// connected the notice's "Switch account" did nothing.
+describe('Messaging - a direct message for another account', () => {
+	test('with nobody signed in, it offers to sign in, and the sign-in opens', async ({
+		page,
+	}) => {
+		const errors: string[] = [];
+		page.on('pageerror', (error) => errors.push(error.message));
+		const recipient = '0x00000000000000000000000000000000000a0a0a';
+		await page.goto(`/${handoffFor(recipient, SENDER)}`);
+		await expect(
+			page.getByText(`For ${short(recipient)}: from ${short(SENDER)}`),
+		).toBeVisible({timeout: 30_000});
+		await expect(
+			page.getByRole('button', {name: 'Switch account'}),
+		).toHaveCount(0);
+		await page.getByRole('button', {name: 'Sign in', exact: true}).click();
+		await expect(page.getByRole('dialog', {name: /sign in/i})).toBeVisible({
+			timeout: 30_000,
+		});
+		expect(errors).toEqual([]);
+	});
+
+	test("with a wallet, it switches to the wallet's other account and opens the conversation", async ({
+		connectedPage,
+		walletAccounts,
+	}) => {
+		test.setTimeout(120_000);
+		const page = connectedPage;
+		const me = await accountOf(page);
+		const recipient = (await walletAccounts(page))
+			.map((address) => address.toLowerCase())
+			.find((address) => address !== me)!;
+		await page.goto(`/${handoffFor(recipient, SENDER)}`);
+		await expect(
+			page.getByText(
+				`For another account (${short(recipient)}): from ${short(SENDER)}`,
+			),
+		).toBeVisible({timeout: 30_000});
+		await page.getByRole('button', {name: 'Switch account'}).click();
+		// the wallet holds it: the app asks it to sign in as that account
+		const confirm = page.getByRole('dialog', {name: /confirm sign in/i});
+		await expect(confirm).toBeVisible({timeout: 30_000});
+		await confirm.getByRole('button', {name: 'Sign In'}).click();
+		await expect.poll(() => accountOf(page), {timeout: 30_000}).toBe(recipient);
+		await expect
+			.poll(
+				() =>
+					page.evaluate(() => {
+						let view: any;
+						(globalThis as any).context.messaging.panel.subscribe(
+							(s: any) => (view = s.open ? s.view : undefined),
+						)();
+						return view;
+					}),
+				{timeout: 30_000},
+			)
+			.toEqual({kind: 'conversation', address: SENDER});
+	});
+});
+
+// DF13: joining opened a new socket for the account, which emptied the room's
+// list ("Connecting...", then "No message yet.") before its backlog refilled it.
+describe("Messaging - joining keeps the room's lines", () => {
+	test.skip(!MISSIV, 'the run did not start missiv');
+
+	test('no empty list between the lines before joining and after', async ({
+		connectedPage,
+		browser,
+		connectWallet,
+	}) => {
+		test.setTimeout(180_000);
+		// someone else's line in the room first
+		const context = await browser.newContext();
+		try {
+			const other = await context.newPage();
+			await other.goto('/demo');
+			await other
+				.getByRole('button', {name: /^connect$/i})
+				.first()
+				.click({timeout: 30_000});
+			await connectWallet(other, {fund: false});
+			const otherPanel = await joinChat(other);
+			const page = connectedPage;
+			await page.getByTestId('messaging-launcher').click();
+			const panel = page.getByTestId('messaging-panel');
+			await panel.getByTestId('messaging-tab-room').click();
+			// the room is rate limited by IP, which every browser of the run
+			// shares: a refused line is said again
+			let line = '';
+			await expect(async () => {
+				line = `Before joining ${Date.now()}`;
+				const composer = otherPanel.getByTestId('room-composer');
+				await composer.getByRole('textbox').fill(line);
+				await composer.getByRole('button').click();
+				await expect(
+					panel.getByTestId('room-message').filter({hasText: line}),
+				).toBeVisible({timeout: 5_000});
+			}).toPass({timeout: 60_000, intervals: [2_000]});
+			// every state of the list from now on
+			await page.evaluate(() => {
+				const g = globalThis as any;
+				g.__roomStates = [];
+				const record = () => {
+					const room = document.querySelector('[data-testid="messaging-room"]');
+					g.__roomStates.push({
+						lines: document.querySelectorAll('[data-testid="room-message"]')
+							.length,
+						text: room?.textContent ?? '',
+					});
+				};
+				record();
+				new MutationObserver(record).observe(document.body, {
+					subtree: true,
+					childList: true,
+					characterData: true,
+				});
+			});
+			await panel.getByTestId('messaging-register').click();
+			await expect(panel.getByTestId('room-composer')).toBeVisible({
+				timeout: 30_000,
+			});
+			await expect(
+				panel.getByTestId('room-message').filter({hasText: line}),
+			).toBeVisible();
+			const states: {lines: number; text: string}[] = await page.evaluate(
+				() => (globalThis as any).__roomStates,
+			);
+			expect(states.filter((s) => s.lines === 0)).toEqual([]);
+			expect(states.some((s) => /Connecting to the chat/.test(s.text))).toBe(
+				false,
+			);
+		} finally {
+			await context.close();
+		}
+	});
+});
