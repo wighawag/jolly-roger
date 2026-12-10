@@ -37,3 +37,41 @@ describe('Offline demo - no "message this account" on the tab account', () => {
 		await expect(row.getByTestId('message-author')).toHaveCount(0);
 	});
 });
+
+// DF12: the world's nested context built its own messaging, which listened to
+// the app's notification clicks for the rest of the visit: each click on a
+// direct message's push gave two notices, the world's for its own account.
+describe('Offline demo - one notice per notification click', () => {
+	test.skip(!MESSAGING, 'the run did not start missiv');
+
+	test("a direct message's push clicked on /offline-demo/ is said once", async ({
+		page,
+	}) => {
+		test.setTimeout(240_000);
+		await page.goto('/offline-demo');
+		await expect(
+			page.getByText('This demo runs on a test chain inside this tab'),
+		).toBeVisible({timeout: 90_000});
+
+		// a click on a push for someone, read from the page's URL (QA F23)
+		const recipient = '0x00000000000000000000000000000000000a0a0a';
+		const sender = '0x00000000000000000000000000000000000d0d0d';
+		const handoff = {
+			missiv: {
+				type: 'message',
+				namespace: 'greetings',
+				conversationID: recipient + sender,
+				recipient,
+			},
+		};
+		await page.evaluate(
+			(hash) => (location.hash = hash),
+			`#push-handoff=${Buffer.from(JSON.stringify(handoff)).toString('base64url')}`,
+		);
+		const notices = page.getByText(/: from 0x0000\.\.\.0d0d$/);
+		await expect(notices.first()).toBeVisible({timeout: 30_000});
+		// the app's waits for an account to come back (5 s) before deciding
+		await page.waitForTimeout(7_000);
+		await expect(notices).toHaveCount(1);
+	});
+});
