@@ -5,6 +5,7 @@ import type {Page} from '@playwright/test';
 // (demo-fixes DF12): a direct message's push for another account, clicked
 // while signed in with an account the wallet host keeps (no wallet).
 
+const MESSAGING = !!process.env.E2E_MISSIV;
 const MNEMONIC = 'test test test test test test test test test test test junk';
 
 async function readStore(page: Page, name: string) {
@@ -45,6 +46,8 @@ async function signInByMnemonic(page: Page, index: number): Promise<void> {
 // a direct message's notice for another account offered "Switch account" and
 // did nothing. It now signs out, then opens the sign-in.
 describe('Hosted sign-in - a direct message for another account', () => {
+	test.skip(!MESSAGING, 'the run did not start missiv');
+
 	test('"Switch account" signs out and opens the sign-in', async ({page}) => {
 		const errors: string[] = [];
 		page.on('pageerror', (error) => errors.push(error.message));
