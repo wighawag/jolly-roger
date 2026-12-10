@@ -78,8 +78,11 @@ type BeforeInstallPromptEvent = Event & {
 const INSTALLED_DISPLAYS = ['standalone', 'fullscreen', 'minimal-ui'];
 
 export function detectPlatform(target: InstallWindow | undefined): Platform {
-	if (!target) return {ios: false, installed: false};
-	const {userAgent, maxTouchPoints, standalone} = target.navigator;
+	// a partial window (a test's stub, an odd embedding) offers nothing
+	if (!target?.navigator || typeof target.matchMedia !== 'function') {
+		return {ios: false, installed: false};
+	}
+	const {userAgent = '', maxTouchPoints, standalone} = target.navigator;
 	// iPadOS asks for the desktop site by default, as a Mac that has a touch screen
 	const ios =
 		/iPhone|iPad|iPod/.test(userAgent) ||
@@ -112,7 +115,11 @@ export function createInstallOffer(
 	const platform = detectPlatform(target);
 
 	const none: InstallOfferState = {kind: 'none'};
-	if (!target || platform.installed) {
+	if (
+		!target ||
+		typeof target.addEventListener !== 'function' ||
+		platform.installed
+	) {
 		return {
 			subscribe: readable(none).subscribe,
 			install: async () => 'unavailable',
