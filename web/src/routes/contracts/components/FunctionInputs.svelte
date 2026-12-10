@@ -67,7 +67,7 @@
 					type={getInputFieldType(input.type)}
 					placeholder={getInputPlaceholder(input.type)}
 					bind:value={values[getInputKey(input, index)]}
-					class="font-mono text-sm"
+					class="font-mono"
 				/>
 			{/if}
 
