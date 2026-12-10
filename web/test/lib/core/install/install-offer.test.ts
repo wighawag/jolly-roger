@@ -174,6 +174,22 @@ describe('createInstallOffer', () => {
 		expect(get(offer)).toEqual({kind: 'prompt'});
 	});
 
+	it('tells a live subscriber, and a later one, what changed', () => {
+		const {target, fire} = fakeWindow();
+		const offer = createInstallOffer(target);
+		const seen: string[] = [];
+		const stop = offer.subscribe((state) => seen.push(state.kind));
+		fire('beforeinstallprompt', promptEvent().event);
+		expect(seen).toEqual(['none', 'prompt']);
+		stop();
+		// installed while nobody listened: a later subscriber starts from it
+		fire('appinstalled');
+		const later: string[] = [];
+		offer.subscribe((state) => later.push(state.kind))();
+		expect(later).toEqual(['none']);
+		expect(seen).toEqual(['none', 'prompt']);
+	});
+
 	it('offers the Home Screen steps on an iPhone tab, nothing installed', () => {
 		expect(
 			get(createInstallOffer(fakeWindow({userAgent: UA.iphone}).target)),
