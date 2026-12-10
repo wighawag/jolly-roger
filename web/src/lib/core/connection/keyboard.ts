@@ -12,14 +12,26 @@
  *
  * Measured on that phone: blurring the field on submit and opening the popup in
  * the same moment did NOT help (the tab left with the keyboard still up), while
- * waiting until the visual viewport had grown back (180ms) did. So `run` (what
- * opens the popup) waits for the keyboard, at most `KEYBOARD_WAIT_MS`: a popup
- * is still allowed then, the tap's activation lasting seconds in Chrome and
- * Firefox. With no keyboard up (a desktop, or nothing focused) it runs at once,
- * in the same call, so nothing changes for the browsers that never had the
- * problem.
+ * waiting until the visual viewport had grown back (180ms) did. So with a
+ * keyboard up, `run` (what opens the popup) waits for it to go, about
+ * `KEYBOARD_WAIT_MS` at most, in every browser that shows one (Chrome for
+ * Android and iOS Safari too, where the problem was not seen: on an iPhone the
+ * wait ran to its end, 500ms, and the popup still opened).
+ *
+ * WHY A TIMER AND NOT THE VIEWPORT'S `resize` EVENT. A popup is only allowed
+ * while the tap that asked for it still counts: Chrome and Firefox give it
+ * about 5s, whatever runs; WebKit carries it into timers set from the tap
+ * (within about 1s) but not into an unrelated event such as `resize`. So the
+ * wait polls on a chain of timers started in the tap's handler, and `run`
+ * always runs from one of them.
+ *
+ * With no keyboard up (a desktop, a phone with nothing focused), `run` runs at
+ * once, in the same call, so the popup opens as it always did.
  */
 export const KEYBOARD_WAIT_MS = 500;
+
+/** How often the wait looks at the visible height. */
+const POLL_MS = 25;
 
 /**
  * The visible height below which the keyboard counts as up, as a margin under
@@ -28,52 +40,50 @@ export const KEYBOARD_WAIT_MS = 500;
  */
 const KEYBOARD_MARGIN = 100;
 
-type Listening = {
-	addEventListener(type: string, listener: () => void): void;
-	removeEventListener(type: string, listener: () => void): void;
-};
-
 /** The part of `window` this reads, so a test can stand in for it. */
 export type KeyboardWindow = {
 	innerHeight: number;
-	visualViewport?: (Listening & {height: number}) | null;
+	visualViewport?: {height: number} | null;
 	document: {activeElement: unknown};
 	setTimeout(handler: () => void, ms: number): unknown;
-	clearTimeout(id: unknown): void;
 };
 
-export function afterKeyboardCloses(
+/**
+ * `whenKeyboardGone(run)` blurs the focused field and runs `run` once the
+ * keyboard has gone (see above). A call while an earlier one still waits is
+ * ignored, so a second tap or Enter does not sign in twice.
+ */
+export function createKeyboardGate(
 	win: KeyboardWindow | undefined,
-	run: () => void,
-): void {
-	const vv = win?.visualViewport;
-	if (!win || !vv) {
-		run();
-		return;
-	}
-	const keyboardGone = () => vv.height >= win.innerHeight - KEYBOARD_MARGIN;
-	const focused = win.document.activeElement as {blur?: unknown} | null;
-	if (!focused || typeof focused.blur !== 'function') {
-		run();
-		return;
-	}
-	const wasUp = !keyboardGone();
-	(focused as {blur(): void}).blur();
-	if (!wasUp) {
-		run();
-		return;
-	}
-	let done = false;
-	const finish = () => {
-		if (done) return;
-		done = true;
-		vv.removeEventListener('resize', check);
-		win.clearTimeout(timer);
-		run();
+): (run: () => void) => void {
+	let waiting = false;
+	return (run) => {
+		if (waiting) return;
+		const vv = win?.visualViewport;
+		if (!win || !vv) {
+			run();
+			return;
+		}
+		const keyboardGone = () => vv.height >= win.innerHeight - KEYBOARD_MARGIN;
+		const focused = win.document.activeElement as {blur?: unknown} | null;
+		if (focused && typeof focused.blur === 'function') {
+			(focused as {blur(): void}).blur();
+		}
+		if (keyboardGone()) {
+			run();
+			return;
+		}
+		waiting = true;
+		let waited = 0;
+		const poll = () => {
+			waited += POLL_MS;
+			if (keyboardGone() || waited >= KEYBOARD_WAIT_MS) {
+				waiting = false;
+				run();
+			} else {
+				win.setTimeout(poll, POLL_MS);
+			}
+		};
+		win.setTimeout(poll, POLL_MS);
 	};
-	const check = () => {
-		if (keyboardGone()) finish();
-	};
-	vv.addEventListener('resize', check);
-	const timer = win.setTimeout(finish, KEYBOARD_WAIT_MS);
 }

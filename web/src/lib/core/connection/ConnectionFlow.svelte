@@ -31,7 +31,7 @@
 	import {stopWaitingPromptFor} from './overlays';
 	import {connectionFailureView} from './refusal';
 	import {addressUnavailableView} from './address-unavailable';
-	import {afterKeyboardCloses} from './keyboard';
+	import {createKeyboardGate} from './keyboard';
 	import {untrack} from 'svelte';
 	import {dev, getAppContext} from '#lib';
 
@@ -123,6 +123,10 @@
 	});
 
 	let email: string = $state('');
+	// One per dialog: a second submit while the keyboard goes is ignored (DF15).
+	const whenKeyboardGone = createKeyboardGate(
+		typeof window === 'undefined' ? undefined : window,
+	);
 
 	// Whether the nested wallet picker (for the multi-wallet case) is open. This
 	// is UI-only state: the connection store stays in `WalletToChoose` throughout.
@@ -359,14 +363,12 @@
 			onsubmit={(event) => {
 				event.preventDefault();
 				// the keyboard goes before the popup opens (DF15, keyboard.ts)
-				afterKeyboardCloses(
-					typeof window === 'undefined' ? undefined : window,
-					() =>
-						connection.connect({
-							type: 'email',
-							mode: 'otp',
-							email,
-						}),
+				whenKeyboardGone(() =>
+					connection.connect({
+						type: 'email',
+						mode: 'otp',
+						email,
+					}),
 				);
 			}}
 		>
