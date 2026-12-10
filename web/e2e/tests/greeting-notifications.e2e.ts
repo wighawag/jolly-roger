@@ -441,3 +441,55 @@ describe('Demo Page - a device notified for another account', () => {
 		},
 	);
 });
+
+/**
+ * demo-fixes DF14, the human's report on Firefox for Android: a browser that
+ * gets no push subscription. Firefox for Android resolves
+ * `pushManager.subscribe()` with null instead of rejecting (Mozilla bug
+ * 1807382, likely a phone without Google Play services, as its push goes
+ * through FCM), and the page said `TypeError: can't access property "toJSON",
+ * i is null`. From @push-notification/client 0.3.4 it says the browser could
+ * not get a push subscription, and the toggle stays off. Nothing is
+ * registered.
+ */
+const nullSubscription = base.extend({
+	page: async ({page}, use) => {
+		await page.context().grantPermissions(['notifications']);
+		await page.addInitScript(() => {
+			const N = (globalThis as any).Notification;
+			if (N) {
+				Object.defineProperty(N, 'permission', {get: () => 'granted'});
+				N.requestPermission = async () => 'granted';
+			}
+			const proto = (globalThis as any).PushManager?.prototype;
+			if (!proto) return;
+			proto.getSubscription = async () => null;
+			proto.subscribe = async () => null;
+		});
+		await use(page);
+	},
+});
+
+describe('Demo Page - a browser that gets no push subscription', () => {
+	nullSubscription.skip(!PUSH_SERVER, 'the run did not start the notifier');
+	nullSubscription.use({walletAccountIndex: 6});
+
+	nullSubscription(
+		'says the browser could not get a push subscription, and stays off',
+		async ({connectedPage}) => {
+			const page = connectedPage;
+			const toggle = page.getByTestId('notify-me');
+			await expect(toggle).toHaveAttribute('data-status', 'off', {
+				timeout: 30_000,
+			});
+			await page.getByTestId('notify-me-on').click();
+			const error = page.getByTestId('notify-me-error');
+			await expect(error).toHaveText(
+				/this browser could not get a push subscription/,
+				{timeout: 30_000},
+			);
+			await expect(error).not.toHaveText(/toJSON/);
+			await expect(toggle).toHaveAttribute('data-status', 'off');
+		},
+	);
+});

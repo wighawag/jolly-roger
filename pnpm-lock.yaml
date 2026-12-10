@@ -229,8 +229,8 @@ importers:
         specifier: ^0.4.0
         version: 0.4.0(hono@4.13.23)
       '@push-notification/client':
-        specifier: ^0.3.2
-        version: 0.3.2
+        specifier: ^0.3.4
+        version: 0.3.4
       '@push-notification/server':
         specifier: ^0.4.1
         version: 0.4.1
@@ -1422,8 +1422,8 @@ packages:
     resolution: {integrity: sha512-UM/4FXZrCJe+V95/YPYatu8luClLlVVpuUtmIu5cwNSczVIoqE2H60mBFiiSCii+OghTaDnfBl2yele+0oVngA==}
     hasBin: true
 
-  '@push-notification/client@0.3.2':
-    resolution: {integrity: sha512-tOHS0E0CO8biQN+ikNnIKCVkApekgjKYRf+bAjhC65lZTf9fVKAwcUqMgkro6WH8FoZcvE3Hn1Fua3Z9oADeOg==}
+  '@push-notification/client@0.3.4':
+    resolution: {integrity: sha512-53OyzYYbtNwXm8xFnhUWawUO1My/eES/ftQLFBdkJYHIWvmZhny44TaluIdPM6sNuSu9eBVH2dtLDd6dPZ5okg==}
 
   '@push-notification/server@0.4.1':
     resolution: {integrity: sha512-Pb/2wCknHkIQxGVzbpF/UkzpY1dh4vaEqzIPY/PpsXcEZ2BmuNMnidFSz/b0Ojs+CSWfEcGFIm8kZrryJiNGdw==}
@@ -4762,7 +4762,7 @@ snapshots:
       - zod-openapi
       - zod-to-json-schema
 
-  '@push-notification/client@0.3.2':
+  '@push-notification/client@0.3.4':
     dependencies:
       delegated-identity: 0.2.0
       sveltore: 1.0.0
