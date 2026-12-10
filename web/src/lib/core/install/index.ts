@@ -14,9 +14,9 @@
  *   push (an iOS tab has no `PushManager`), so the offer is the steps, and
  *   `pushNeedsHomeScreen` says when a push line should give them too.
  *
- * An app running installed (any display the manifest may ask for, or iOS's
- * `navigator.standalone`) is offered nothing, and so is any other browser
- * (Firefox, desktop Safari), whose menus differ by version.
+ * An app running installed (display mode standalone, fullscreen or
+ * minimal-ui, or iOS's `navigator.standalone`) is offered nothing, and so is
+ * any other browser (Firefox, desktop Safari), whose menus differ by version.
  *
  * PROCESS-SCOPED, created in `lib/index.ts` at module scope: the browser may
  * fire `beforeinstallprompt` once, early, before any app context exists, and a
