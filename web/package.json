@@ -31,7 +31,7 @@
 		"@playwright/test": "^1.62.1",
 		"@rocketh/web": "^0.20.3",
 		"@push-notification/cli": "^0.4.0",
-		"@push-notification/client": "^0.3.2",
+		"@push-notification/client": "^0.3.4",
 		"@push-notification/server": "^0.4.1",
 		"@sveltejs/adapter-static": "^4.0.1",
 		"@sveltejs/kit": "^3.4.1",
