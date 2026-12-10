@@ -378,7 +378,7 @@
 				autocomplete="email"
 				required
 				placeholder="Enter your email"
-				class="w-full rounded-md border border-input bg-background px-3 py-2 text-sm placeholder:text-muted-foreground focus:ring-2 focus:ring-ring focus:outline-none"
+				class="w-full rounded-md border border-input bg-background px-3 py-2 text-base placeholder:text-muted-foreground focus:ring-2 focus:ring-ring focus:outline-none md:text-sm"
 			/>
 			<Button class="w-full" type="submit">Sign in with Email</Button>
 		</form>
