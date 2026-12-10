@@ -27,6 +27,7 @@ import {
 	type PublicationSigning,
 } from '#lib/push/sources.js';
 import {NEW_GREETING} from '#lib/onchain/notifier/greetings.js';
+import {pushNeedsHomeScreen} from '#lib/core/install/index.js';
 import {createMessaging, type Messaging} from '#lib/messaging/messaging.js';
 import {switchToAccount} from '#lib/messaging/other-account.js';
 import {
@@ -184,6 +185,12 @@ export function createAppContext(core: CoreServices): AppMembers {
 		// it could not read here). An app that wants one device notified for
 		// several accounts sets false; the line then offers both.
 		replaceOtherAccounts: true,
+		// AN IPHONE OR IPAD TAB gets push only from the app added to the Home
+		// Screen, so the line says how instead of only that it cannot
+		// (demo-fixes DF9). An app that does not want the nudge sets false.
+		homeScreenHint: pushNeedsHomeScreen(
+			typeof window !== 'undefined' ? window : undefined,
+		),
 	});
 
 	// MESSAGING (`with/messaging`): the domain's chat room and direct messages
