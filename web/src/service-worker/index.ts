@@ -3,6 +3,7 @@ import {assets, immutable, prerendered} from '$app/manifest';
 import {asset, resolve} from '$app/paths';
 import {cachedResponse} from './cached';
 import {createFetchAndUpdateCache} from './fetch-and-update-cache';
+import {answeredByWorker} from './intercept';
 import {isPrecached} from './precache';
 import {
 	askClient,
@@ -204,6 +205,10 @@ async function getResponse(event: FetchEvent): Promise<Response> {
 }
 
 sw.addEventListener('fetch', (event: FetchEvent) => {
+	// anything but a GET goes to the network untouched (intercept.ts says why)
+	if (!answeredByWorker(event.request)) {
+		return;
+	}
 	event.respondWith(getResponse(event));
 });
 
