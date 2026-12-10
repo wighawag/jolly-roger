@@ -9,7 +9,13 @@
 	// The connect flow resting on its sign-in choice, for an app that signs in
 	// (email offered beside the wallets). Only what the flow reads is faked; the
 	// layer is normally supplied by +layout.svelte.
-	let {wallets}: {wallets: {info: {name: string; icon: string}}[]} = $props();
+	let {
+		wallets,
+		connect = () => {},
+	}: {
+		wallets: {info: {name: string; icon: string}}[];
+		connect?: (mechanism: unknown) => void;
+	} = $props();
 
 	const overlays = createOverlayRegistry(createNavigationService());
 	setAppContext(() => ({overlays}) as any);
@@ -26,7 +32,7 @@
 		targetStep: 'SignedIn',
 		walletOnly: false,
 		cancel: () => {},
-		connect: () => {},
+		connect: (mechanism: unknown) => connect(mechanism),
 		isTargetStepReached: () => false,
 	} as any;
 </script>
