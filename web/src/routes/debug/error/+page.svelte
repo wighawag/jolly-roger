@@ -51,7 +51,7 @@
 						min="400"
 						max="599"
 						value="500"
-						class="w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
+						class="w-full rounded-md border border-input bg-background px-3 py-2 text-base md:text-sm"
 					/>
 				</div>
 				<div class="min-w-48 flex-[2]">
@@ -63,7 +63,7 @@
 						id="message"
 						name="message"
 						placeholder="Custom error message"
-						class="w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
+						class="w-full rounded-md border border-input bg-background px-3 py-2 text-base md:text-sm"
 					/>
 				</div>
 				<Button type="submit" variant="destructive">Trigger Error</Button>
