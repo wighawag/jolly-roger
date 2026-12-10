@@ -250,7 +250,8 @@ export function createNotifications(
 		);
 	}
 
-	// as the push client decides it (its own default, when the app gives none)
+	// the one check of push support, the push client's and the store's (the
+	// client's own default, when the app gives none)
 	const pushSupported =
 		options.supported ??
 		(() =>
@@ -270,7 +271,7 @@ export function createNotifications(
 		signOwnership: options.signOwnership,
 		fetch: doFetch,
 		permission: options.permission,
-		supported: options.supported,
+		supported: pushSupported,
 		replaceOtherAccounts: options.replaceOtherAccounts,
 	});
 
