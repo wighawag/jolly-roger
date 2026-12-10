@@ -8,7 +8,11 @@
  * a greeting's author), hence a store rather than a component's own state.
  */
 import {derived, get, writable, type Readable} from 'svelte/store';
-import type {ConversationList, CurrentConversation} from '@missiv/client';
+import type {
+	ConversationList,
+	CurrentConversation,
+	Room as RoomState,
+} from '@missiv/client';
 import type {MessagingServices} from './messaging';
 import {
 	isUnread,
@@ -62,6 +66,8 @@ export type ConversationView = {
 export type MessagingPanel = Readable<PanelState> & {
 	/** undefined when messaging is not configured */
 	inbox: Readable<Inbox> | undefined;
+	/** the room as shown, its lines kept while joining (`keepRoomLines`, DF13); undefined when not configured */
+	room: Readable<RoomState> | undefined;
 	/** undefined unless a conversation is open AND the inbox has answered (shown loading) */
 	conversationView: Readable<ConversationView | undefined>;
 	toggle(): void;
@@ -201,9 +207,21 @@ export type OtherAccountDM = {
 export const ACCOUNT_WAIT_MS = 5_000;
 
 /**
+ * The last click taken from each clicks store, by whichever context took it
+ * (DF12). The clicks are the app's, process-scoped like its service worker, but
+ * a page with a nested world (`/offline-demo/`) builds a second app context,
+ * whose messaging listens to them too: it would answer each click a second
+ * time, for an account of its own. So a click is taken ONCE per app, by the
+ * first context that listens (the app's own, built at start), and a context
+ * that starts listening later does not replay the last one.
+ */
+const takenFrom = new WeakMap<object, number>();
+
+/**
  * Open the panel on the conversation each clicked notification leads to (QA
  * F19: a DM's push opens that conversation). Every click is taken once, the one
- * already there when this subscribes included (a tab opened by the click).
+ * already there when this subscribes included (a tab opened by the click),
+ * unless another context of the app took it (`takenFrom`, DF12).
  * A push for another account than the one connected (QA F23) does not open a
  * conversation that account is not in: it goes to `onOtherAccount` (the app
  * says so and offers the switch). With no account connected yet, it waits up
@@ -221,13 +239,12 @@ export function openConversationsFromClicks(
 		waitMs?: number;
 	},
 ): () => void {
-	let taken = 0;
 	let pending: (() => void) | undefined;
 	const stopClicks = clicks.subscribe((click) => {
-		if (!click || click.id <= taken) {
+		if (!click || click.id <= (takenFrom.get(clicks) ?? 0)) {
 			return;
 		}
-		taken = click.id;
+		takenFrom.set(clicks, click.id);
 		const conversation = conversationFromNotification(click.data, app);
 		if (!conversation) {
 			return;
@@ -279,6 +296,46 @@ export function openConversationsFromClicks(
 	};
 }
 
+type ChatLines = Extract<RoomState, {step: 'Connected'}>['messages'];
+
+/**
+ * THE ROOM AS THE PANEL SHOWS IT (DF13): missiv's room, keeping the lines
+ * already shown while a new socket of an account connects.
+ *
+ * missiv's room store opens a new socket when the account changes (joining is
+ * one: it is keyed by the registered account) and on a reconnect, and a new
+ * socket starts at `Connecting`, then an empty list the server's backlog
+ * refills line by line: "Join the chat" emptied the list and filled it again.
+ * The server sends a socket its backlog BEFORE its login challenge, so for an
+ * account's socket the backlog is complete once the challenge arrived
+ * (`session`, or logged in): until then the last complete lines are shown, as
+ * a connected room not logged in yet (the panel says "Joining the room...").
+ * A socket with no account keeps no challenge, so it marks no end: it is shown
+ * as it comes, as before.
+ */
+export function keepRoomLines(room: Readable<RoomState>): Readable<RoomState> {
+	let kept: ChatLines | undefined;
+	return derived(room, ($room): RoomState => {
+		const complete =
+			$room.step === 'Connected' &&
+			($room.loginStatus !== 'LoggedOut' || !!$room.session);
+		if (complete) {
+			kept = $room.messages;
+			return $room;
+		}
+		if (!kept || kept.length === 0 || $room.address === undefined) {
+			return $room;
+		}
+		return {
+			step: 'Connected',
+			address: $room.address,
+			loginStatus: 'LoggedOut',
+			messages: kept,
+			users: $room.step === 'Connected' ? $room.users : [],
+			error: $room.error,
+		};
+	});
+}
 export function createMessagingPanel(
 	services: MessagingServices | undefined,
 ): MessagingPanel {
@@ -287,6 +344,7 @@ export function createMessagingPanel(
 	const acceptedHere = writable(new Set<string>());
 
 	const inbox = services ? derived(services.conversations, inboxOf) : undefined;
+	const room = services ? keepRoomLines(services.room) : undefined;
 
 	const conversationView = derived(
 		[state, inbox ?? writable<Inbox>({step: 'Idle'}), acceptedHere] as const,
@@ -324,6 +382,7 @@ export function createMessagingPanel(
 	return {
 		subscribe: state.subscribe,
 		inbox,
+		room,
 		conversationView,
 		toggle() {
 			state.update((s) => ({...s, open: !s.open}));

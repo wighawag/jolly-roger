@@ -13,16 +13,18 @@
 	let {room, messaging}: {room: Room; messaging: Messaging} = $props();
 
 	const composer = createComposer((text) => room.sendMessage(text));
+	// the lines already shown stay while joining (DF13)
+	const shown = $derived(messaging.panel.room ?? room);
 </script>
 
 <div class="flex min-h-0 flex-1 flex-col gap-3" data-testid="messaging-room">
-	{#if $room.step === 'Connecting'}
+	{#if $shown.step === 'Connecting'}
 		<span class="flex items-center gap-2 text-sm text-muted-foreground"
 			><Spinner class="h-4 w-4" /> Connecting to the chat...</span
 		>
 	{:else}
 		<ul class="min-h-0 flex-1 space-y-2 overflow-y-auto">
-			{#each $room.messages as message, i (i)}
+			{#each $shown.messages as message, i (i)}
 				{@const author = authorToMessage(
 					message.from,
 					$messaging.status === 'registered' ? $messaging.address : undefined,
@@ -57,7 +59,7 @@
 				<li class="text-sm text-muted-foreground">No message yet.</li>
 			{/each}
 		</ul>
-		{#if $room.loginStatus === 'LoggedIn'}
+		{#if $shown.loginStatus === 'LoggedIn'}
 			<Composer
 				{composer}
 				placeholder="Say something..."

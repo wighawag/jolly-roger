@@ -5,6 +5,7 @@ import {get, writable} from 'svelte/store';
 import {
 	createOtherAccountNotices,
 	otherAccountNotice,
+	switchToAccount,
 } from '#lib/messaging/other-account.js';
 import {createNotificationsService} from '#lib/core/notifications/index.js';
 
@@ -24,6 +25,12 @@ describe('otherAccountNotice', () => {
 			otherAccountNotice({...dm, connected: undefined}, () => {}).body,
 		).toBe('For 0x1111...1111: from 0x2222...2222');
 	});
+
+	// DF12a: nobody is connected, so there is no account to switch from
+	it('offers to sign in when nobody is connected', () => {
+		const dm = {recipient: ALICE, with: BOB, connected: undefined} as const;
+		expect(otherAccountNotice(dm, () => {}).action?.label).toBe('Sign in');
+	});
 });
 
 describe('createOtherAccountNotices', () => {
@@ -34,7 +41,8 @@ describe('createOtherAccountNotices', () => {
 		const open = vi.fn();
 		const notice = createOtherAccountNotices({
 			notify: service.add,
-			connectTo,
+			switchTo: connectTo,
+			signIn: vi.fn(),
 			account,
 			open,
 		});
@@ -63,7 +71,8 @@ describe('createOtherAccountNotices', () => {
 		const open = vi.fn();
 		const notice = createOtherAccountNotices({
 			notify: service.add,
-			connectTo,
+			switchTo: connectTo,
+			signIn: vi.fn(),
 			account,
 			open,
 		});
@@ -72,5 +81,75 @@ describe('createOtherAccountNotices', () => {
 		service.onAction(get(service)[0].id);
 		expect(open).toHaveBeenCalledWith(BOB);
 		expect(connectTo).not.toHaveBeenCalled();
+	});
+});
+
+// DF12a and DF12b: with nobody connected the action signs in (connect's
+// `connectToAddress` throws without a wallet, so the button did nothing)
+describe('createOtherAccountNotices, nobody connected', () => {
+	it('signs in on the action, and opens the conversation once the recipient is the one connected', () => {
+		const service = createNotificationsService();
+		const account = writable<{address: string} | undefined>(undefined);
+		const switchTo = vi.fn();
+		const signIn = vi.fn();
+		const open = vi.fn();
+		const notice = createOtherAccountNotices({
+			notify: service.add,
+			switchTo,
+			signIn,
+			account,
+			open,
+		});
+		notice({recipient: ALICE, with: BOB, connected: undefined});
+		const [shown] = get(service);
+		expect(shown.action?.label).toBe('Sign in');
+		service.onAction(shown.id);
+		expect(signIn).toHaveBeenCalledTimes(1);
+		expect(switchTo).not.toHaveBeenCalled();
+
+		// signed in as someone else: nothing opens
+		account.set({address: CAROL});
+		expect(open).not.toHaveBeenCalled();
+		account.set({address: ALICE});
+		expect(open).toHaveBeenCalledWith(BOB);
+	});
+});
+
+describe('switchToAccount', () => {
+	function connection(state: {wallet?: unknown; step: string}) {
+		const store = writable(state);
+		return {
+			subscribe: store.subscribe,
+			connectToAddress: vi.fn(),
+			disconnect: vi.fn(),
+			ensureConnected: vi.fn(async () => {}),
+		};
+	}
+
+	it('asks the wallet for the address, when the account is a wallet', () => {
+		const c = connection({step: 'SignedIn', wallet: {accounts: [CAROL]}});
+		switchToAccount(c, ALICE);
+		expect(c.connectToAddress).toHaveBeenCalledWith(ALICE);
+		expect(c.disconnect).not.toHaveBeenCalled();
+		expect(c.ensureConnected).not.toHaveBeenCalled();
+	});
+
+	// DF12b: an email or social account has no wallet to ask
+	it('signs out, then opens the sign-in, for an account with no wallet', () => {
+		const c = connection({step: 'SignedIn'});
+		switchToAccount(c, ALICE);
+		expect(c.connectToAddress).not.toHaveBeenCalled();
+		expect(c.disconnect).toHaveBeenCalledTimes(1);
+		expect(c.ensureConnected).toHaveBeenCalledTimes(1);
+		expect(c.disconnect.mock.invocationCallOrder[0]).toBeLessThan(
+			c.ensureConnected.mock.invocationCallOrder[0],
+		);
+	});
+
+	it('takes a cancelled sign-in quietly', async () => {
+		const c = connection({step: 'SignedIn'});
+		c.ensureConnected.mockRejectedValueOnce(new Error('cancelled'));
+		expect(() => switchToAccount(c, ALICE)).not.toThrow();
+		await Promise.resolve();
 	});
 });

@@ -9,7 +9,9 @@ import {
 	authorToMessage,
 	createMessagingPanel,
 	inboxOf,
+	keepRoomLines,
 } from '#lib/messaging/panel.js';
+import type {Room as RoomState} from '@missiv/client';
 import type {MessagingServices} from '#lib/messaging/messaging.js';
 import {getConversationID} from '@missiv/common';
 
@@ -420,6 +422,34 @@ describe('openConversationsFromClicks', () => {
 		expect(panel.openConversation).toHaveBeenCalledTimes(2);
 		stop();
 	});
+
+	// DF12: a page with a nested world (`/offline-demo/`) builds a second app
+	// context, whose messaging listened to the same clicks: two notices per
+	// click, for the rest of the visit.
+	it('takes a click once per app: the first context that listens takes it, a later one neither takes it nor replays the last', () => {
+		const clicks = writable<{id: number; data?: unknown} | undefined>(
+			undefined,
+		);
+		const app1 = {openConversation: vi.fn()};
+		const stop1 = openConversationsFromClicks(clicks, app1, app);
+		clicks.set({id: 1, data: dm(BOB)});
+		expect(app1.openConversation).toHaveBeenCalledTimes(1);
+
+		const nested = {openConversation: vi.fn()};
+		const stop2 = openConversationsFromClicks(clicks, nested, app);
+		expect(nested.openConversation).not.toHaveBeenCalled();
+
+		clicks.set({id: 2, data: dm(CAROL)});
+		expect(app1.openConversation).toHaveBeenLastCalledWith(CAROL);
+		expect(app1.openConversation).toHaveBeenCalledTimes(2);
+		expect(nested.openConversation).not.toHaveBeenCalled();
+
+		// once the first has stopped, the next context takes the next click
+		stop1();
+		clicks.set({id: 3, data: dm(BOB)});
+		expect(nested.openConversation).toHaveBeenCalledWith(BOB);
+		stop2();
+	});
 });
 
 describe('openConversationsFromClicks, for another account (QA F23)', () => {
@@ -489,5 +519,124 @@ describe('openConversationsFromClicks, for another account (QA F23)', () => {
 		} finally {
 			vi.useRealTimers();
 		}
+	});
+});
+
+// DF13: joining opens a new socket for the account (missiv's room store is
+// keyed by it), which starts at "Connecting", then an empty list the server's
+// backlog refills, line by line, before its login challenge.
+describe('keepRoomLines', () => {
+	const line = (message: string) => ({from: BOB, message});
+	const noAccount = (
+		messages: {from: string; message: string}[],
+	): RoomState => ({
+		step: 'Connected',
+		address: undefined,
+		loginStatus: 'NoAccount',
+		messages,
+		users: [],
+	});
+
+	it('keeps the lines shown while a socket for an account connects, until its backlog is complete', () => {
+		const room = writable<RoomState>({step: 'Connecting', address: undefined});
+		const shown = keepRoomLines(room);
+		const seen: RoomState[] = [];
+		const stop = shown.subscribe((v) => seen.push(v));
+		room.set(noAccount([line('a'), line('b')]));
+		expect(get(shown)).toMatchObject({
+			step: 'Connected',
+			messages: [line('a'), line('b')],
+		});
+
+		// joined: a new socket for ME
+		room.set({step: 'Connecting', address: ME});
+		expect(get(shown)).toMatchObject({
+			step: 'Connected',
+			address: ME,
+			loginStatus: 'LoggedOut',
+			messages: [line('a'), line('b')],
+		});
+		room.set({
+			step: 'Connected',
+			address: ME,
+			loginStatus: 'LoggedOut',
+			messages: [],
+			users: [],
+		});
+		expect(get(shown)).toMatchObject({messages: [line('a'), line('b')]});
+		room.set({
+			step: 'Connected',
+			address: ME,
+			loginStatus: 'LoggedOut',
+			messages: [line('a')],
+			users: [],
+		});
+		expect(get(shown)).toMatchObject({messages: [line('a'), line('b')]});
+
+		// the challenge comes after the backlog: the socket's own lines from then on
+		const session = {id: 's', challenge: 'c'};
+		room.set({
+			step: 'Connected',
+			address: ME,
+			loginStatus: 'LoggedOut',
+			session,
+			messages: [line('a'), line('b'), line('c')],
+			users: [],
+		});
+		expect(get(shown)).toMatchObject({
+			messages: [line('a'), line('b'), line('c')],
+		});
+		room.set({
+			step: 'Connected',
+			address: ME,
+			loginStatus: 'LoggedIn',
+			session,
+			messages: [line('a'), line('b'), line('c')],
+			users: [],
+		});
+		expect(get(shown)).toMatchObject({loginStatus: 'LoggedIn'});
+
+		// never an empty list nor "Connecting" in between
+		const lengths = seen
+			.slice(1)
+			.map((v) => (v.step === 'Connected' ? v.messages.length : -1));
+		expect(Math.min(...lengths)).toBeGreaterThan(0);
+		stop();
+	});
+
+	it('keeps them through a reconnect of a joined socket too', () => {
+		const room = writable<RoomState>({
+			step: 'Connected',
+			address: ME,
+			loginStatus: 'LoggedIn',
+			session: {id: 's', challenge: 'c'},
+			messages: [line('a')],
+			users: [],
+		});
+		const shown = keepRoomLines(room);
+		const stop = shown.subscribe(() => {});
+		room.set({
+			step: 'Connecting',
+			address: ME,
+			error: {message: 'disconnected'},
+		});
+		expect(get(shown)).toMatchObject({
+			step: 'Connected',
+			messages: [line('a')],
+		});
+		stop();
+	});
+
+	it('passes the room through when there is nothing to keep, or no account to mark the end of the backlog', () => {
+		const room = writable<RoomState>({step: 'Connecting', address: undefined});
+		const shown = keepRoomLines(room);
+		const stop = shown.subscribe(() => {});
+		expect(get(shown)).toEqual({step: 'Connecting', address: undefined});
+		room.set({step: 'Connecting', address: ME});
+		expect(get(shown)).toEqual({step: 'Connecting', address: ME});
+		room.set(noAccount([line('a')]));
+		room.set({step: 'Connecting', address: undefined});
+		expect(get(shown)).toEqual({step: 'Connecting', address: undefined});
+		stop();
 	});
 });
