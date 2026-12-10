@@ -52,4 +52,21 @@ describe('the sign-in dialog, signing in by email', () => {
 		await new Promise((resolve) => setTimeout(resolve, 200));
 		expect(connect).not.toHaveBeenCalled();
 	});
+
+	// DF15: on Firefox for Android, a popup opened with the keyboard still up
+	// leaves this tab a layout viewport taller than the screen once the code
+	// typed in the popup closes the popup's keyboard. Signing in first lets go
+	// of the field, so the keyboard goes away before the popup opens.
+	it('lets go of the field before signing in', async () => {
+		let focusedAtConnect: Element | null = null;
+		const connect = vi.fn(() => {
+			focusedAtConnect = document.activeElement;
+		});
+		const {field} = await openedWith(connect);
+		await field.fill('someone@example.com');
+		await userEvent.keyboard('{Enter}');
+		await vi.waitFor(() => expect(connect).toHaveBeenCalledTimes(1));
+		expect(focusedAtConnect).not.toBe(field.element());
+		expect((focusedAtConnect as Element | null)?.tagName).not.toBe('INPUT');
+	});
 });
