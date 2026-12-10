@@ -31,6 +31,7 @@
 	import {stopWaitingPromptFor} from './overlays';
 	import {connectionFailureView} from './refusal';
 	import {addressUnavailableView} from './address-unavailable';
+	import {afterKeyboardCloses} from './keyboard';
 	import {untrack} from 'svelte';
 	import {dev, getAppContext} from '#lib';
 
@@ -357,11 +358,16 @@
 			class="mb-4 flex flex-col gap-3"
 			onsubmit={(event) => {
 				event.preventDefault();
-				connection.connect({
-					type: 'email',
-					mode: 'otp',
-					email,
-				});
+				// the keyboard goes before the popup opens (DF15, keyboard.ts)
+				afterKeyboardCloses(
+					typeof window === 'undefined' ? undefined : window,
+					() =>
+						connection.connect({
+							type: 'email',
+							mode: 'otp',
+							email,
+						}),
+				);
 			}}
 		>
 			<input
