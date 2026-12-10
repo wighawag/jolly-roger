@@ -27,6 +27,7 @@ import {
 	type PublicationSigning,
 } from '#lib/push/sources.js';
 import {NEW_GREETING} from '#lib/onchain/notifier/greetings.js';
+import {pushNeedsHomeScreen} from '#lib/core/install/index.js';
 import {serviceWorker as appServiceWorker, pushRecipients} from '#lib';
 import type {TypedDeployments} from '#lib/deployments-store.js';
 import type {CoreServices} from './core.js';
@@ -170,6 +171,12 @@ export function createAppContext(core: CoreServices): AppMembers {
 		// it could not read here). An app that wants one device notified for
 		// several accounts sets false; the line then offers both.
 		replaceOtherAccounts: true,
+		// AN IPHONE OR IPAD TAB gets push only from the app added to the Home
+		// Screen, so the line says how instead of only that it cannot
+		// (demo-fixes DF9). An app that does not want the nudge sets false.
+		homeScreenHint: pushNeedsHomeScreen(
+			typeof window !== 'undefined' ? window : undefined,
+		),
 	});
 
 	// `config` is not returned: it is this half's own construction detail, and

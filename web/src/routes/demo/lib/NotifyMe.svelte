@@ -36,7 +36,16 @@
 			Notifications are not configured for this app.
 		</p>
 	{:else if $notifications.status === 'unsupported'}
-		<p>This browser cannot receive push notifications.</p>
+		{#if $notifications.hint === 'home-screen'}
+			<!-- an iPhone or iPad tab: the Home Screen app gets push (DF9) -->
+			<p data-testid="notify-me-home-screen">
+				On iPhone and iPad, notifications reach the app once it is on your Home
+				Screen: tap Share, then Add to Home Screen, and open it from there (iOS
+				16.4 or later).
+			</p>
+		{:else}
+			<p>This browser cannot receive push notifications.</p>
+		{/if}
 	{:else if $notifications.status === 'no-account'}
 		<!-- not a bare "Sign in": the connection flow's own button is named that -->
 		<p class="flex items-center gap-2">

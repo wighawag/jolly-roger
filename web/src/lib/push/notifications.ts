@@ -40,6 +40,12 @@
  * failed) is `no-worker`, with the reason in `worker`; an account whose worker
  * may still come is `loading`.
  *
+ * A browser with no push at all is `unsupported`, and an iPhone or iPad tab is
+ * one: iOS gives push to a web app only once it is on the Home Screen. With
+ * `homeScreenHint` (the app's call, demo-fixes DF9) that state says so in
+ * `hint`, from the start, signed in or not, so the line gives the steps rather
+ * than a sign-in for push this tab cannot get.
+ *
  * ONE ACCOUNT PER DEVICE (QA F21), when the app asks for it
  * (`replaceOtherAccounts`, this app's composition does): push-notification-server
  * keys a device by (account, app, endpoint), so one browser can be registered
@@ -126,6 +132,11 @@ export type NotificationsState =
 			status: PushStatus | 'no-worker';
 			/** with `no-worker`: why there is none */
 			worker?: WorkerAbsence;
+			/**
+			 * with `unsupported`: `'home-screen'` when the app says this browser
+			 * gets push once the app is on the Home Screen (`homeScreenHint`)
+			 */
+			hint?: 'home-screen';
 			trigger: TriggerStatus;
 			/** an action (enable, disable) is running */
 			busy: boolean;
@@ -188,6 +199,14 @@ export type NotificationsOptions = {
 	fetch?: typeof fetch;
 	permission?: () => NotificationPermission | undefined;
 	supported?: () => boolean;
+	/**
+	 * This browser gets push only from the app added to the Home Screen: an
+	 * iPhone or iPad tab, whose PushManager iOS gives a Home Screen app alone
+	 * (`pushNeedsHomeScreen` of #lib/core/install). With `unsupported`, the
+	 * state then carries `hint: 'home-screen'`, so the line says how
+	 * (demo-fixes DF9). Default false: the line says only that it cannot.
+	 */
+	homeScreenHint?: boolean;
 };
 
 export function createNotifications(
@@ -344,6 +363,20 @@ export function createNotifications(
 							trigger: renewing === $account ? 'checking' : 'unknown',
 							busy: false,
 						};
+			if (
+				$push.status === 'unsupported' ||
+				// the client checks only once an account comes, but with the hint
+				// the app knows already: no "sign in" for push this tab cannot get
+				(options.homeScreenHint && !$account)
+			) {
+				set({
+					status: 'unsupported',
+					...(options.homeScreenHint ? {hint: 'home-screen' as const} : {}),
+					trigger: mine.trigger,
+					busy: false,
+				});
+				return;
+			}
 			if (!$account && $push.status === 'loading') {
 				// the client checks only once its account or worker CHANGES, so with
 				// neither from the start (dev, no wallet) it would load forever

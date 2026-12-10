@@ -568,6 +568,48 @@ describe('createNotifications, before notifications can be turned on', () => {
 		expect(signIn).toHaveBeenCalledTimes(1);
 	});
 
+	// An iPhone or iPad tab has no PushManager: since iOS 16.4 push reaches a
+	// web app only once it is on the Home Screen (demo-fixes DF9, the human's
+	// report on iOS 18.3.2). The app says when that is the case
+	// (`pushNeedsHomeScreen` of #lib/core/install), and may turn the hint off.
+	describe('in a browser that cannot receive push', () => {
+		function unsupported(account: NotifiedAccount, homeScreenHint?: boolean) {
+			return createNotifications({
+				config,
+				kind: NEW_GREETING,
+				account: writable(account),
+				serviceWorker: writable(fakeBrowser().registration),
+				signOwnership: async () => {
+					throw new Error('no signature is asked here');
+				},
+				fetch: noNetwork,
+				permission: () => undefined,
+				supported: () => false,
+				homeScreenHint,
+			});
+		}
+
+		it('says the Home Screen app gets it, where the app says so', async () => {
+			for (const account of [someAccount(), undefined]) {
+				expect(
+					await until(unsupported(account, true), (s) =>
+						['unsupported', 'no-account'].includes(s.status),
+					),
+				).toMatchObject({status: 'unsupported', hint: 'home-screen'});
+			}
+		});
+
+		it('says only that it cannot, otherwise', async () => {
+			for (const homeScreenHint of [false, undefined]) {
+				const state = await until(
+					unsupported(someAccount(), homeScreenHint),
+					(s) => s.status === 'unsupported',
+				);
+				expect(state).not.toHaveProperty('hint');
+			}
+		});
+	});
+
 	it('takes a cancelled sign-in quietly', async () => {
 		const notifications = line(undefined, writable(undefined), async () => {
 			throw new Error('cancelled');
