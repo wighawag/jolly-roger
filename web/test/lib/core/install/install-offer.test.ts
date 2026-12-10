@@ -111,8 +111,12 @@ describe('detectPlatform', () => {
 		expect(detectPlatform(fakeWindow().target).installed).toBe(false);
 	});
 
-	it('is nothing off the browser', () => {
+	it('is nothing off the browser, or in a partial window', () => {
 		expect(detectPlatform(undefined)).toEqual({ios: false, installed: false});
+		// as a test stands one up: an EventTarget for the context's listeners
+		const partial = new EventTarget() as unknown as InstallWindow;
+		expect(detectPlatform(partial)).toEqual({ios: false, installed: false});
+		expect(get(createInstallOffer(partial))).toEqual({kind: 'none'});
 	});
 });
 
