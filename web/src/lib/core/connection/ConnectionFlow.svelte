@@ -366,25 +366,29 @@
 >
 	{#if connection.targetStep == 'SignedIn' && !connection.walletOnly}
 		<Modal.Title>Sign In</Modal.Title>
-		<!-- Email option first -->
-		<div class="mb-4 flex flex-col gap-3">
+		<!-- Email option first: a form, so Enter (or a phone's Go) submits it,
+		     and the browser refuses an empty or malformed address. -->
+		<form
+			class="mb-4 flex flex-col gap-3"
+			onsubmit={(event) => {
+				event.preventDefault();
+				connection.connect({
+					type: 'email',
+					mode: 'otp',
+					email,
+				});
+			}}
+		>
 			<input
 				bind:value={email}
+				type="email"
+				autocomplete="email"
+				required
 				placeholder="Enter your email"
 				class="w-full rounded-md border border-input bg-background px-3 py-2 text-sm placeholder:text-muted-foreground focus:ring-2 focus:ring-ring focus:outline-none"
 			/>
-			<Button
-				class="w-full"
-				onclick={() =>
-					connection.connect({
-						type: 'email',
-						mode: 'otp',
-						email,
-					})}
-			>
-				Sign in with Email
-			</Button>
-		</div>
+			<Button class="w-full" type="submit">Sign in with Email</Button>
+		</form>
 
 		<!-- Social login options -->
 		<div class="mb-4 flex flex-col gap-3">
