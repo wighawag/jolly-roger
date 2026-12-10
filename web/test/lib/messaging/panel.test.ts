@@ -604,13 +604,14 @@ describe('keepRoomLines', () => {
 		stop();
 	});
 
-	it('keeps them through a reconnect of a joined socket too', () => {
+	it('says a lost socket is connecting, then keeps the lines until its backlog is complete again', () => {
+		const session = {id: 's', challenge: 'c'};
 		const room = writable<RoomState>({
 			step: 'Connected',
 			address: ME,
 			loginStatus: 'LoggedIn',
-			session: {id: 's', challenge: 'c'},
-			messages: [line('a')],
+			session,
+			messages: [line('a'), {from: ME, message: 'mine', pending: true}],
 			users: [],
 		});
 		const shown = keepRoomLines(room);
@@ -620,10 +621,29 @@ describe('keepRoomLines', () => {
 			address: ME,
 			error: {message: 'disconnected'},
 		});
+		expect(get(shown)).toMatchObject({step: 'Connecting'});
+		room.set({
+			step: 'Connected',
+			address: ME,
+			loginStatus: 'LoggedOut',
+			messages: [],
+			users: [],
+		});
+		// a line still pending on the lost socket is not kept
 		expect(get(shown)).toMatchObject({
 			step: 'Connected',
 			messages: [line('a')],
 		});
+		stop();
+	});
+
+	it('keeps nothing from one subscription to the next', () => {
+		const room = writable<RoomState>(noAccount([line('a')]));
+		const shown = keepRoomLines(room);
+		shown.subscribe(() => {})();
+		room.set({step: 'Connecting', address: ME});
+		const stop = shown.subscribe(() => {});
+		expect(get(shown)).toEqual({step: 'Connecting', address: ME});
 		stop();
 	});
 

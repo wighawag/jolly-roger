@@ -38,43 +38,50 @@ export function otherAccountNotice(
 }
 
 /** What `switchToAccount` uses of connect's connection. */
-export type SwitchableConnection = Readable<{wallet?: unknown}> & {
+export type SwitchableConnection = Readable<{
+	step: string;
+	wallet?: unknown;
+}> & {
 	connectToAddress(address: `0x${string}`): void;
 	disconnect(): void;
 	ensureConnected(): Promise<unknown>;
 };
 
 /**
- * Switch the connection to `address` (DF12). A wallet is asked for it
- * (connect's `connectToAddress`, which waits for the wallet to move to it). An
- * account with no wallet (email, social) cannot be asked, and connect's
- * `connectToAddress` throws for it: it is signed out, and the sign-in opens,
- * for the user to sign in as that account. A cancelled sign-in is no error.
+ * Switch the connection to `address`, or sign in as it (DF12), as the
+ * connection stands when asked. A wallet (signed in or not) is asked for it:
+ * connect's `connectToAddress`, which asks the wallet to move to it. Without
+ * a wallet connect's `connectToAddress` throws: an account with none (email,
+ * social) is signed out, and the sign-in opens, for the user to sign in as
+ * that account; with nobody connected the sign-in opens. A cancelled sign-in
+ * is no error.
  */
 export function switchToAccount(
 	connection: SwitchableConnection,
 	address: `0x${string}`,
 ): void {
-	if (get(connection).wallet) {
+	const state = get(connection);
+	if (state.wallet) {
 		connection.connectToAddress(address);
 		return;
 	}
-	connection.disconnect();
+	if (state.step !== 'Idle') {
+		connection.disconnect();
+	}
 	connection.ensureConnected().catch(() => {});
 }
 
 /**
  * What `openConversationsFromClicks` calls for a DM for another account: show
- * the notice; its action asks for the recipient (`switchTo`, or `signIn` when
- * nobody is connected) and opens the conversation once `account` is the
- * recipient. A later notice replaces the wait of an earlier one.
+ * the notice; its action asks for the recipient (`switchTo`, which decides how
+ * when it is clicked: the connection may have changed since the notice) and
+ * opens the conversation once `account` is the recipient. A later notice
+ * replaces the wait of an earlier one.
  */
 export function createOtherAccountNotices(options: {
 	notify: (notification: NotificationToAdd) => void;
-	/** switch the connected account to `address` (`switchToAccount`) */
+	/** switch to `address`, or sign in as it (`switchToAccount`) */
 	switchTo: (address: `0x${string}`) => void;
-	/** sign in, when nobody is connected */
-	signIn: () => void;
 	account: Readable<{address: string} | undefined>;
 	open: (address: `0x${string}`) => void;
 }): (dm: OtherAccountDM) => void {
@@ -100,11 +107,7 @@ export function createOtherAccountNotices(options: {
 					return;
 				}
 				waiting = finish;
-				if (dm.connected) {
-					options.switchTo(dm.recipient);
-				} else {
-					options.signIn();
-				}
+				options.switchTo(dm.recipient);
 			}),
 		);
 	};

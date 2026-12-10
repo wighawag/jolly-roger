@@ -7,7 +7,7 @@
  * Shared by the shell's panel and any page that opens a conversation (the demo:
  * a greeting's author), hence a store rather than a component's own state.
  */
-import {derived, get, writable, type Readable} from 'svelte/store';
+import {derived, get, readable, writable, type Readable} from 'svelte/store';
 import type {
 	ConversationList,
 	CurrentConversation,
@@ -314,28 +314,42 @@ type ChatLines = Extract<RoomState, {step: 'Connected'}>['messages'];
  * as it comes, as before.
  */
 export function keepRoomLines(room: Readable<RoomState>): Readable<RoomState> {
-	let kept: ChatLines | undefined;
-	return derived(room, ($room): RoomState => {
-		const complete =
-			$room.step === 'Connected' &&
-			($room.loginStatus !== 'LoggedOut' || !!$room.session);
-		if (complete) {
-			kept = $room.messages;
-			return $room;
-		}
-		if (!kept || kept.length === 0 || $room.address === undefined) {
-			return $room;
-		}
-		return {
-			step: 'Connected',
-			address: $room.address,
-			loginStatus: 'LoggedOut',
-			messages: kept,
-			users: $room.step === 'Connected' ? $room.users : [],
-			error: $room.error,
-		};
+	// its start sets the room's own state at once (`get(room)` here would open
+	// and close a socket)
+	const initial: RoomState = {step: 'Connecting', address: undefined};
+	return readable<RoomState>(initial, (set) => {
+		// for one subscription: a panel opened again starts from its socket
+		let kept: ChatLines | undefined;
+		return room.subscribe(($room) => {
+			const complete =
+				$room.step === 'Connected' &&
+				($room.loginStatus !== 'LoggedOut' || !!$room.session);
+			if (complete) {
+				kept = $room.messages.filter((line) => !line.pending && !line.failed);
+				set($room);
+				return;
+			}
+			// a socket lost (its error said): shown as it is, "Connecting..."
+			if (
+				!kept ||
+				kept.length === 0 ||
+				$room.address === undefined ||
+				$room.error
+			) {
+				set($room);
+				return;
+			}
+			set({
+				step: 'Connected',
+				address: $room.address,
+				loginStatus: 'LoggedOut',
+				messages: kept,
+				users: $room.step === 'Connected' ? $room.users : [],
+			});
+		});
 	});
 }
+
 export function createMessagingPanel(
 	services: MessagingServices | undefined,
 ): MessagingPanel {

@@ -42,7 +42,6 @@ describe('createOtherAccountNotices', () => {
 		const notice = createOtherAccountNotices({
 			notify: service.add,
 			switchTo: connectTo,
-			signIn: vi.fn(),
 			account,
 			open,
 		});
@@ -72,7 +71,6 @@ describe('createOtherAccountNotices', () => {
 		const notice = createOtherAccountNotices({
 			notify: service.add,
 			switchTo: connectTo,
-			signIn: vi.fn(),
 			account,
 			open,
 		});
@@ -84,19 +82,17 @@ describe('createOtherAccountNotices', () => {
 	});
 });
 
-// DF12a and DF12b: with nobody connected the action signs in (connect's
-// `connectToAddress` throws without a wallet, so the button did nothing)
+// DF12a: with nobody connected the notice offers to sign in, and its action
+// signs in as the recipient (`switchToAccount` decides how, when clicked)
 describe('createOtherAccountNotices, nobody connected', () => {
-	it('signs in on the action, and opens the conversation once the recipient is the one connected', () => {
+	it('says "Sign in", asks for the recipient on the action, and opens the conversation once it is the one connected', () => {
 		const service = createNotificationsService();
 		const account = writable<{address: string} | undefined>(undefined);
 		const switchTo = vi.fn();
-		const signIn = vi.fn();
 		const open = vi.fn();
 		const notice = createOtherAccountNotices({
 			notify: service.add,
 			switchTo,
-			signIn,
 			account,
 			open,
 		});
@@ -104,8 +100,7 @@ describe('createOtherAccountNotices, nobody connected', () => {
 		const [shown] = get(service);
 		expect(shown.action?.label).toBe('Sign in');
 		service.onAction(shown.id);
-		expect(signIn).toHaveBeenCalledTimes(1);
-		expect(switchTo).not.toHaveBeenCalled();
+		expect(switchTo).toHaveBeenCalledWith(ALICE);
 
 		// signed in as someone else: nothing opens
 		account.set({address: CAROL});
@@ -144,6 +139,25 @@ describe('switchToAccount', () => {
 		expect(c.disconnect.mock.invocationCallOrder[0]).toBeLessThan(
 			c.ensureConnected.mock.invocationCallOrder[0],
 		);
+	});
+
+	// DF12a: nobody to sign out
+	it('opens the sign-in with nobody connected', () => {
+		const c = connection({step: 'Idle'});
+		switchToAccount(c, ALICE);
+		expect(c.disconnect).not.toHaveBeenCalled();
+		expect(c.ensureConnected).toHaveBeenCalledTimes(1);
+	});
+
+	// a wallet connected but not signed in (a sign-in not kept): the wallet is
+	// asked for the recipient, not for whichever account it is on
+	it('asks a wallet not signed in for the address too', () => {
+		const c = connection({
+			step: 'WalletConnected',
+			wallet: {accounts: [CAROL]},
+		});
+		switchToAccount(c, ALICE);
+		expect(c.connectToAddress).toHaveBeenCalledWith(ALICE);
 	});
 
 	it('takes a cancelled sign-in quietly', async () => {
