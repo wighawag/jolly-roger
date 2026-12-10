@@ -21,6 +21,7 @@ import {resolvePath} from './kit/paths';
 import {openFromNotification} from './kit/notification-navigation';
 import {pushHandoffs} from './push-handoffs';
 import {createNotificationsService} from './core/notifications';
+import {createInstallOffer} from './core/install';
 import {createContext} from 'svelte';
 import type {Context} from './context/types';
 import type {SendingIndicatorPlacement} from './ui/in-flight/sending';
@@ -113,6 +114,22 @@ export const serviceWorker = createServiceWorker(
 	// a push's hand-off the page read from its URL (`src/hooks.client.ts`),
 	// published as a click with the worker's (QA F23)
 	pushHandoffs.reads,
+);
+
+/**
+ * The menu's offer to install the app (`core/install`): Chromium's own install
+ * prompt, or on iPhone and iPad the Add to Home Screen steps (demo-fixes DF9).
+ * MODULE SCOPE for the reason above: the browser fires `beforeinstallprompt`
+ * once, early, and a listener added with the app context would miss it.
+ *
+ * A descendant adjusts it HERE, as `sendingIndicator` below:
+ * `browserPrompt: false` leaves installing to the browser's own UI,
+ * `homeScreenSteps: false` drops the iPhone and iPad steps; both off, the menu
+ * shows no install row.
+ */
+export const installOffer = createInstallOffer(
+	typeof window !== 'undefined' ? window : undefined,
+	{browserPrompt: true, homeScreenSteps: true},
 );
 
 /**
