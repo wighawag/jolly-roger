@@ -446,6 +446,8 @@ const short = (address: string) =>
 // connect's `connectToAddress` throws without a wallet, so with nobody
 // connected the notice's "Switch account" did nothing.
 describe('Messaging - a direct message for another account', () => {
+	test.skip(!MISSIV, 'the run did not start missiv');
+
 	test('with nobody signed in, it offers to sign in, and the sign-in opens', async ({
 		page,
 	}) => {

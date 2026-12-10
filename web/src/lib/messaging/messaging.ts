@@ -156,9 +156,9 @@ export type MessagingOptions = {
 	notificationClicks?: Readable<NotificationClickLike | undefined>;
 	/**
 	 * A clicked DM for another account than the one connected (QA F23): the
-	 * app's notification to show it in, and how to switch to its recipient
-	 * (`switchToAccount` of `./other-account`). With nobody connected it signs
-	 * in instead, with `signIn` (DF12). Without it such a click opens nothing.
+	 * app's notification to show it in, and how to switch to its recipient, or
+	 * sign in as it with nobody connected (`switchToAccount` of
+	 * `./other-account`, DF12). Without it such a click opens nothing.
 	 */
 	otherAccount?: {
 		notify: (notification: NotificationToAdd) => void;
@@ -350,9 +350,6 @@ export function createMessaging(options: MessagingOptions): Messaging {
 					? createOtherAccountNotices({
 							notify: otherAccount.notify,
 							switchTo: otherAccount.switchTo,
-							signIn: () => {
-								options.signIn?.()?.catch(() => {});
-							},
 							account: options.account,
 							open: (address) => panel.openConversation(address),
 						})
