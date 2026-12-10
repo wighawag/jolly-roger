@@ -250,6 +250,14 @@ export function createNotifications(
 		);
 	}
 
+	// as the push client decides it (its own default, when the app gives none)
+	const pushSupported =
+		options.supported ??
+		(() =>
+			typeof navigator !== 'undefined' &&
+			'serviceWorker' in navigator &&
+			'PushManager' in globalThis);
+
 	const push = createPushNotifications({
 		serverEndpoint: config.pushServer,
 		vapidPublicKey: config.vapidPublicKey,
@@ -365,9 +373,9 @@ export function createNotifications(
 						};
 			if (
 				$push.status === 'unsupported' ||
-				// the client checks only once an account comes, but with the hint
-				// the app knows already: no "sign in" for push this tab cannot get
-				(options.homeScreenHint && !$account)
+				// the client checks only once an account comes: with no account, an
+				// iPhone tab gets the steps now, not a "sign in" for push it cannot get
+				(options.homeScreenHint && !$account && !pushSupported())
 			) {
 				set({
 					status: 'unsupported',

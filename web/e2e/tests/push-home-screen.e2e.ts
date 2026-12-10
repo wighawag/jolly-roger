@@ -6,9 +6,10 @@ import {test, expect, describe} from '../fixtures/test';
  * a Safari tab has no PushManager and the line said only "This browser cannot
  * receive push notifications". It now gives the steps, before any sign-in
  * (signing in would not help). Chromium with an iPhone's user agent is enough
- * for the app's side: `pushNeedsHomeScreen` (#lib/core/install) reads the
- * agent and the display mode. The store's cases, the app's switch included,
- * are in `test/lib/push/notifications.test.ts`.
+ * for the app's side, with PushManager removed as an iOS tab has none:
+ * `pushNeedsHomeScreen` (#lib/core/install) reads the agent and the display
+ * mode. The store's cases, the app's switch included, are in
+ * `test/lib/push/notifications.test.ts`.
  */
 const PUSH_SERVER = process.env.E2E_PUSH_SERVER!;
 
@@ -20,6 +21,10 @@ describe('Demo Page - notifications in an iPhone tab', () => {
 	});
 
 	test('says how: Share, then Add to Home Screen', async ({page}) => {
+		// as in an iOS tab: no PushManager
+		await page.addInitScript(() => {
+			delete (window as {PushManager?: unknown}).PushManager;
+		});
 		await page.goto('/demo');
 		const toggle = page.getByTestId('notify-me');
 		await expect(toggle).toHaveAttribute('data-status', 'unsupported', {

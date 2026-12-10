@@ -599,6 +599,25 @@ describe('createNotifications, before notifications can be turned on', () => {
 			}
 		});
 
+		it('trusts the browser over the hint: push at hand, no account, it signs in', async () => {
+			const notifications = createNotifications({
+				config,
+				kind: NEW_GREETING,
+				account: writable(undefined),
+				serviceWorker: writable(fakeBrowser().registration),
+				signOwnership: async () => {
+					throw new Error('no signature is asked here');
+				},
+				fetch: noNetwork,
+				permission: () => 'default',
+				supported: () => true,
+				homeScreenHint: true,
+			});
+			expect(
+				await until(notifications, (s) => s.status === 'no-account'),
+			).not.toHaveProperty('hint');
+		});
+
 		it('says only that it cannot, otherwise', async () => {
 			for (const homeScreenHint of [false, undefined]) {
 				const state = await until(
