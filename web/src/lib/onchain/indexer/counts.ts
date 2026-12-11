@@ -83,6 +83,21 @@ export function withCounts(
 	};
 }
 
+/**
+ * The view the app shows, behind the indexer's switch (`#lib/indexer/switch.js`):
+ * off, `counts` is never called (no worker starts) and the view is the direct
+ * read itself; on, the counts are composed once and laid over it.
+ */
+export function composeGreetingView(params: {
+	enabled: boolean;
+	viewState: ViewStateStore;
+	counts: () => Readable<{read?: {data: GreetingCounts}}>;
+}): CountedViewStateStore {
+	return params.enabled
+		? withGreetingCounts(params.viewState, params.counts())
+		: params.viewState;
+}
+
 /** The view, with the counts laid over it; its status is the view's own. */
 export function withGreetingCounts(
 	viewState: ViewStateStore,
