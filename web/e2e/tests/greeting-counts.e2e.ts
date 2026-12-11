@@ -1,10 +1,10 @@
 import {test, expect, describe} from '../fixtures/test';
 
 /**
- * `with/indexer`: the greetings' indexer, end to end. A greeting is posted
- * through the app, the indexer worker folds GreetingsRegistry's
- * `MessageChanged` in the browser, and the row shows how many greetings its
- * account has sent (`data-testid="greeting-count"`), beside the direct read.
+ * The greetings' indexer, end to end. A greeting is posted through the app,
+ * the indexer worker folds GreetingsRegistry's `MessageChanged` in the
+ * browser, and the row shows how many greetings its account has sent
+ * (`data-testid="greeting-count"`), beside the direct read.
  *
  * ITS OWN ACCOUNT (index 5): a suite that sends needs one, or it races
  * another for the nonce (`test/e2e-account-claims.test.ts`). Not 3 or 4, which
