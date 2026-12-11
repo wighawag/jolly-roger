@@ -23,8 +23,9 @@
  * `stratagems`), so two apps served from one origin never share a database.
  *
  * WHICH CHAINS ARE A WORLD IS INJECTED (`isWorld`), and by default none is:
- * this module is jolly-roger `main`'s, which has no chain in the tab. An app that has one (`with/embedded-chain`, and
- * template-commit-reveal's offline world) passes its own test.
+ * this module is jolly-roger `main`'s, which has no chain in the tab. An app
+ * that has one (`with/embedded-chain`, and template-commit-reveal's offline
+ * world) passes its own test.
  */
 
 export type IndexerWorker = {
