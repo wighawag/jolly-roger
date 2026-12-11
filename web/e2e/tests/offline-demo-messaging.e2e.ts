@@ -77,24 +77,15 @@ describe('Offline demo - one notice per notification click', () => {
 });
 
 // DF19a: the world's nested context is for the tab's generated account, which
-// has nothing to be notified of and no one to message: no notify box, and no
-// messaging of its own (no second room socket beside the app's).
+// has nothing to be notified of and no one to message: no notify box, and the
+// context builds neither notifications nor messaging (before, its messaging
+// looked the account up at missiv and listened to notification clicks). Read
+// from the world's context itself, which every build puts on `offlineWorld`.
 describe('Offline demo - no notifications or messaging of its own', () => {
-	test('no notify box, and the room sockets are the app\u2019s alone', async ({
-		page,
-	}) => {
+	test.skip(!MESSAGING, 'the run did not start missiv');
+
+	test('no notify box, and the world builds neither', async ({page}) => {
 		test.setTimeout(240_000);
-		const rooms: string[] = [];
-		page.on('websocket', (socket) => {
-			if (socket.url().includes('/room/')) rooms.push(socket.url());
-		});
-
-		await page.goto('/demo');
-		await expect(page.getByTestId('notify-me')).toBeVisible({timeout: 60_000});
-		await page.waitForTimeout(3_000);
-		const appRooms = rooms.length;
-
-		rooms.length = 0;
 		await page.goto('/offline-demo');
 		await expect(
 			page.getByText('This demo runs on a test chain inside this tab'),
@@ -102,9 +93,23 @@ describe('Offline demo - no notifications or messaging of its own', () => {
 		await expect(page.getByPlaceholder('Enter your greeting...')).toBeEnabled({
 			timeout: 60_000,
 		});
-		await page.waitForTimeout(3_000);
 
 		await expect(page.getByTestId('notify-me')).toHaveCount(0);
-		expect(rooms.length).toBeLessThanOrEqual(appRooms);
+		const statuses = await page.evaluate(() => {
+			const read = (store: any) => {
+				let value: any;
+				store.subscribe((v: any) => (value = v))();
+				return value?.status;
+			};
+			const context = (globalThis as any).offlineWorld.context;
+			return {
+				notifications: read(context.notifications),
+				messaging: read(context.messaging),
+			};
+		});
+		expect(statuses).toEqual({
+			notifications: 'not-configured',
+			messaging: 'not-configured',
+		});
 	});
 });
