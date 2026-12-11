@@ -24,6 +24,13 @@ describe('errorDetails', () => {
 		expect(errorDetails(thrown(stack))).toBe(stack);
 	});
 
+	it('keeps a real V8 stack as it is, an empty message included', () => {
+		const plain = new Error();
+		expect(errorDetails(plain)).toBe(plain.stack);
+		const real = new RangeError('too far');
+		expect(errorDetails(real)).toBe(real.stack);
+	});
+
 	it('is the name and message alone with no stack', () => {
 		expect(errorDetails(thrown(undefined))).toBe(
 			'TypeError: Could not fund the paying account',
