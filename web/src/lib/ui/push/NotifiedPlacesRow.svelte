@@ -15,6 +15,10 @@
 
 	let open = $state(false);
 	let confirmingStopAll = $state(false);
+	// the list forgotten (another account signed in): the row closes with it
+	$effect(() => {
+		if ($places.step === 'closed') open = false;
+	});
 </script>
 
 {#if $places.available}
@@ -47,7 +51,10 @@
 						><Spinner class="h-4 w-4" /> Reading the list...</span
 					>
 				{:else if $places.step === 'failed'}
-					<p class="text-sm text-destructive" data-testid="notified-places-error">
+					<p
+						class="text-sm text-destructive"
+						data-testid="notified-places-error"
+					>
 						Could not read the list: {String($places.error)}
 					</p>
 					<Button size="sm" variant="outline" onclick={() => places.open()}
@@ -130,7 +137,10 @@
 						>
 					{/if}
 					{#if $places.error}
-						<p class="text-sm text-destructive" data-testid="notified-places-error">
+						<p
+							class="text-sm text-destructive"
+							data-testid="notified-places-error"
+						>
 							{String($places.error)}
 							<button
 								class="ml-2 underline"

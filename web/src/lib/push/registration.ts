@@ -21,9 +21,10 @@
  *
  * A sender may need to know when NO subscription of the account accepts it any
  * more (the trigger service's trigger, which would otherwise push to nowhere
- * until it expires): `whenNoneAccepts(sender, hook)`. After a refusal, a
- * `remove(id)` or a `removeAll()`, the account's list is read, and each such
- * sender that no subscription left accepts has its hook called.
+ * until it expires): `whenNoneAccepts(sender, hook)`. After a refusal or a
+ * `remove(id)` the account's list is read, and each such sender that no
+ * subscription left accepts has its hook called; after `removeAll()` every
+ * hook is, as no subscription is left.
  *
  * WHAT STANDS IN THE WAY is said here, once, for every switch: `no-account`
  * for no account (`signIn()` gets one), `no-worker` for an account on a page
@@ -88,9 +89,7 @@ export type NotifiedAccount =
  * refuses it), `'unavailable'` when it tried and failed or stood aside.
  */
 export type PushServiceWorker =
-	| ServiceWorkerRegistration
-	| WorkerAbsence
-	| undefined;
+	ServiceWorkerRegistration | WorkerAbsence | undefined;
 export type WorkerAbsence = 'off-in-dev' | 'failed-in-dev' | 'unavailable';
 
 /** How many subscriptions push-notification-server keeps per account and app. */
@@ -111,7 +110,8 @@ export class PlacesFullError extends Error {
 }
 
 function friendly(error: unknown): unknown {
-	return error instanceof Error && /^register failed \(409\)/.test(error.message)
+	return error instanceof Error &&
+		/^register failed \(409\)/.test(error.message)
 		? new PlacesFullError(error)
 		: error;
 }
@@ -318,12 +318,8 @@ export function createPushRegistration(
 				busy: $push.busy || $own.busy,
 				...(error ? {error} : {}),
 				otherAccounts: $push.otherAccounts,
-				...($push.status === 'on'
-					? {accepted: $push.senders ?? senders}
-					: {}),
-				...($push.subscriptionId
-					? {subscriptionId: $push.subscriptionId}
-					: {}),
+				...($push.status === 'on' ? {accepted: $push.senders ?? senders} : {}),
+				...($push.subscriptionId ? {subscriptionId: $push.subscriptionId} : {}),
 			});
 		},
 		{status: 'loading', busy: false} as RegistrationState,
@@ -363,20 +359,22 @@ export function createPushRegistration(
 	/** Runs the client's actions, then the hooks; a failure goes to `error`. */
 	async function act(
 		action: (of: NonNullable<NotifiedAccount>) => Promise<void>,
-		settle: string[],
+		settle: (of: NonNullable<NotifiedAccount>) => Promise<void>,
 	): Promise<boolean> {
 		const of = account;
 		if (!of) return false;
 		own.set({busy: true});
+		let error: unknown;
 		try {
 			await action(of);
 			if (get(push).error) return false; // the client reports why
-			await settleSenders(of, settle);
-			own.set({busy: false});
+			await settle(of);
 			return true;
-		} catch (error) {
-			own.set({busy: false, error});
+		} catch (failure) {
+			error = failure;
 			return false;
+		} finally {
+			own.set({busy: false, ...(error ? {error} : {})});
 		}
 	}
 
@@ -393,6 +391,7 @@ export function createPushRegistration(
 			const accepted = acceptedNow();
 			const replace = acceptOptions?.replaceOtherAccounts;
 			own.set({busy: true});
+			let error: unknown;
 			try {
 				if (accepted && !replace) {
 					if (!accepted.includes(sender)) {
@@ -406,33 +405,48 @@ export function createPushRegistration(
 						...(replace === undefined ? {} : {replaceOtherAccounts: replace}),
 					});
 				}
+			} catch (failure) {
+				// the client throws before its own action with no account or worker
+				error = failure;
 			} finally {
-				own.set({busy: false});
+				own.set({busy: false, ...(error ? {error} : {})});
 			}
 			return accepts(get(store), sender);
 		},
 
 		refuse(sender) {
-			return act(async () => {
-				const accepted = acceptedNow();
-				if (!accepted?.includes(sender)) return;
-				const left = accepted.filter((other) => other !== sender);
-				if (left.some((other) => senders.includes(other))) {
-					await push.setSenders(left);
-				} else {
-					await push.disable();
-				}
-			}, [sender]);
+			return act(
+				async () => {
+					const accepted = acceptedNow();
+					if (!accepted?.includes(sender)) return;
+					const left = accepted.filter((other) => other !== sender);
+					if (left.some((other) => senders.includes(other))) {
+						await push.setSenders(left);
+					} else {
+						await push.disable();
+					}
+				},
+				(of) => settleSenders(of, [sender]),
+			);
 		},
 
 		list: () => push.list(),
 
 		async remove(id) {
-			await act(() => push.remove(id), [...hooks.keys()]);
+			await act(
+				() => push.remove(id),
+				(of) => settleSenders(of, [...hooks.keys()]),
+			);
 		},
 
 		async removeAll() {
-			await act(() => push.removeAll(), [...hooks.keys()]);
+			// no place is left: every sender's hook, without reading the list
+			await act(
+				() => push.removeAll(),
+				async (of) => {
+					for (const hook of hooks.values()) await hook(of);
+				},
+			);
 		},
 
 		whenNoneAccepts(sender, hook) {
