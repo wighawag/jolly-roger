@@ -77,3 +77,20 @@ describe('the context describes the world it is given', () => {
 		expect(context.deployments).toBeDefined();
 	});
 });
+
+// DF19a: a world beside the app's own chain (the offline world) runs the app
+// again for an account the tab generated. Services kept per account OUTSIDE the
+// chain (push notifications, messaging) have nothing to offer that account, so
+// the app's half is told which kind of world it is building for.
+describe('the context says whether it is the app\u2019s own world', () => {
+	it('is the own world when no world is given', () => {
+		expect(createContext().context.ownWorld).toBe(true);
+	});
+
+	it('is a world beside it when one is given', () => {
+		const {context} = createContext({
+			establishConnection: (request) => establishRemoteConnection(request),
+		});
+		expect(context.ownWorld).toBe(false);
+	});
+});
