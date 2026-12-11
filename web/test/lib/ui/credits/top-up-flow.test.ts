@@ -1914,6 +1914,26 @@ describe('createTopUpFlow: when connecting a payer fails', () => {
 		expect(get(flow).error).toContain('Could not connect');
 	});
 
+	it('names the error in its details where the stack does not (Firefox, DF16)', async () => {
+		const {flowDeps} = deps({payerBalance: ETH, credits: CREDITS});
+		const error = new Error('no wallet');
+		// Firefox's stack is only the frames; Chrome's starts with "Error: ...".
+		Object.defineProperty(error, 'stack', {value: 'connect@app.js:1:1'});
+		(
+			flowDeps.payment as unknown as {
+				connection: {ensureConnected: () => Promise<unknown>};
+			}
+		).connection.ensureConnected = async () => {
+			throw error;
+		};
+		const flow = createTopUpFlow(flowDeps, CONFIG);
+
+		await flow.start(PURPOSE);
+		await flow.choose('wallet');
+
+		expect(get(flow).details).toBe('Error: no wallet\nconnect@app.js:1:1');
+	});
+
 	it('closes quietly when the user rejects the wallet prompt', async () => {
 		const {flowDeps} = deps({payerBalance: ETH, credits: CREDITS});
 		(
