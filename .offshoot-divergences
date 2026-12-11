@@ -65,3 +65,9 @@ web/src/lib/core/utils/format/index.ts                 the web3 formatters (bala
 
 # The e2e
 web/e2e/tests/service-worker-gateway.e2e.ts            the gateway navigation retried: it races the worker's clients.claim(), which Chromium can abort
+
+[with/indexer]
+# AND BELOW THIS LINE, WHAT `with/indexer` MODIFIES FROM `main`: nothing any
+# more. The indexer moved into `main` (conquest-tree plan, CB1a, on jolly-roger's
+# `work` branch), and this branch leaves the tree in CB1c; until then it is
+# `main`, with this empty section so its check compares nothing.
