@@ -198,8 +198,8 @@ importers:
         specifier: 0.2.1
         version: 0.2.1(viem@2.55.19(typescript@6.0.3)(zod@4.4.3))
       '@etherplay/connect':
-        specifier: ^0.24.0
-        version: 0.24.0
+        specifier: ^0.24.1
+        version: 0.24.1
       '@internationalized/date':
         specifier: ^3.12.3
         version: 3.12.3
@@ -586,8 +586,8 @@ packages:
   '@etherplay/connect-core@0.10.0':
     resolution: {integrity: sha512-dnCp0XBbAMQXQozKNn4iesy54HLwzy4rwYgs4vkDEL0CU6iWkcRlhvB8tm75szfuinGDGOXjeVjbrD51Uq1Bzw==}
 
-  '@etherplay/connect@0.24.0':
-    resolution: {integrity: sha512-FaHEP0aDpkr2pnOjMFK897MrYSnu++j4yUe1yY1Auttl4quJEAlukc0unMnvWxyrKXv1MMr+0AUiNGCdO2T8Hw==}
+  '@etherplay/connect@0.24.1':
+    resolution: {integrity: sha512-pi8Ak9PD5sQVc5LKyEIxly70taZhbAZXEDGAYXBcBZkcsREo4jZTYysZpwh2ebOxaqcIQkWUAhlfudqjuPzmMA==}
 
   '@etherplay/delegation@0.2.0':
     resolution: {integrity: sha512-q7HXzj9IytIrlDqyDEDj2JhcsIOL9nZHQdyx344oAtShjbQLuaq3J7aJ3/eyd0ov6fYEgRwWJ46F32ufi4jRtA==}
@@ -3551,7 +3551,7 @@ snapshots:
       '@scure/bip39': 1.6.0
       delegated-identity: 0.2.0
 
-  '@etherplay/connect@0.24.0':
+  '@etherplay/connect@0.24.1':
     dependencies:
       '@etherplay/connect-core': 0.10.0
       '@etherplay/wallet-connector': 0.3.0
