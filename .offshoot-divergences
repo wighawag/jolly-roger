@@ -164,6 +164,7 @@ pnpm-lock.yaml                                         both stems' dependencies,
 web/src/lib/context/app.ts                             both stems' compositions in one (the indexed counts, the payment dialog's purpose), and this node's notifications store
 web/src/lib/index.ts                                   the in-app notifications the worker feeds say when a push is for another account (QA F22, #lib/push/recipient-label.js)
 web/src/routes/demo/+page.svelte                       both stems' changes (the count badge, the signer's top-up), and this node's "notify me" toggle under the form
+web/src/lib/ui/navbar/navbar.svelte                    local-signer's account drawer, and this node's "Where you are notified" row after the sync row (DF19c)
 
 # This node's own changes
 package.json                                           `zellij:new`, a new dev stack clears the notifier's databases first (QA F20)
