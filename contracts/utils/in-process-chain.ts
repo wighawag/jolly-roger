@@ -1,7 +1,7 @@
 /**
  * THIS REPO'S CONTRACTS, DEPLOYED INTO A CHAIN IN THIS NODE PROCESS: what a
- * unit test outside the contracts package (the web app's indexer tests,
- * `with/indexer`) needs to fold the very contracts the deploy scripts make.
+ * unit test outside the contracts package (the web app's indexer tests) needs
+ * to fold the very contracts the deploy scripts make.
  *
  * The chain is hardhat's in-process one (the `default` network, EDR), with no
  * port, and the deployment is the one `deploy/` runs, as
