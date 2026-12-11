@@ -187,11 +187,10 @@ web/e2e/accounts.json                                  a pool of 7: a seventh ac
 
 pnpm-lock.yaml                                         the missiv client, its protocol and its Node.js server
 web/package.json                                       @missiv/client and @missiv/common for the app, missiv (its Node.js server) for the dev stack and the tests, and the notifier:missiv script
-web/src/lib/context/app.ts                             the messaging store composed beside the notifications, on the same identity
-web/src/lib/context/AcrossPages.svelte                 the messaging panel's launcher and side panel, on every page: AcrossPages holds what is fixed or portalled across pages
+web/src/lib/context/app.ts                             the messaging store composed beside the notifications, on the same identity, and missiv's sender on the shared registration with its switch for the messages pane (DF19c)
+web/src/lib/context/AcrossPages.svelte                 the messaging panel's launcher and side panel, on every page, given its direct-message switch: AcrossPages holds what is fixed or portalled across pages
 web/src/routes/demo/+page.svelte                       a greeting's author opens a direct conversation with them, in the messaging panel (not on one's own greeting)
-web/src/routes/demo/lib/NotifyMe.svelte               a second line once notifications are on: direct messages are notified too (missiv pushes them to the same devices)
-web/notifier/serve.ts                                  a fourth service, missiv, its direct messages pushed through the push server, which accepts missiv's token for this app
+web/notifier/serve.ts                                  a fourth service, missiv, its direct messages pushed through the push server, which accepts missiv's token for this app as the sender missiv
 web/notifier/keys.mjs                                  the dev stack's missiv token at the push server
 dev/zellij.kdl                                         a fourth notifier pane: missiv on Node.js
 dev/ports.env                                          missiv's port, NOTIFIER_MISSIV_PORT

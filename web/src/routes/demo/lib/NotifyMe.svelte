@@ -9,17 +9,7 @@
 	import Address from '#lib/core/ui/ethereum/Address.svelte';
 	import type {Notifications} from '#lib/push/notifications.js';
 
-	let {
-		notifications,
-		directMessages = false,
-	}: {
-		notifications: Notifications;
-		/**
-		 * with/messaging: the account is registered with missiv, which pushes a
-		 * direct message to every device registered here
-		 */
-		directMessages?: boolean;
-	} = $props();
+	let {notifications}: {notifications: Notifications} = $props();
 
 	// the other accounts notified here, in this app (QA F21); the UI never
 	// calls the subscription a device or a browser (DF19c)
@@ -150,14 +140,6 @@
 		>
 	{/if}
 </div>
-{#if directMessages && $notifications.status === 'on'}
-	<p
-		class="flex items-center gap-2 text-sm text-muted-foreground"
-		data-testid="notify-me-direct-messages"
-	>
-		<BellIcon class="h-4 w-4" /> Direct messages to you are notified too.
-	</p>
-{/if}
 {#if $notifications.status === 'unregistered' && !$notifications.busy && others.length > 0}
 	<p
 		class="text-sm text-muted-foreground"

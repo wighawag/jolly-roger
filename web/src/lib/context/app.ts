@@ -35,6 +35,11 @@ import {
 import {NEW_GREETING} from '#lib/onchain/notifier/greetings.js';
 import {pushNeedsHomeScreen} from '#lib/core/install/index.js';
 import {createMessaging, type Messaging} from '#lib/messaging/messaging.js';
+import {MISSIV_SENDER} from '#lib/messaging/push-sender.js';
+import {
+	createNotificationSwitch,
+	type NotificationSwitch,
+} from '#lib/push/switch.js';
 import {switchToAccount} from '#lib/messaging/other-account.js';
 import {
 	messagingAccount,
@@ -179,7 +184,8 @@ export function createAppContext(core: CoreServices): AppMembers {
 		config: core.ownWorld ? pushConfig(pushServer, pageOrigin) : undefined,
 		// the services pushing to this app, as their tokens at the push server
 		// name them: a subscription with no list accepts them all
-		senders: [TRIGGERS_SENDER],
+		// (with/messaging: missiv, a direct message's push)
+		senders: [TRIGGERS_SENDER, MISSIV_SENDER],
 		account: signedInAccount,
 		// the registration, or why there is none (off in dev, `+layout.ts`), so
 		// a signed-in account is not told to sign in (QA F13)
@@ -256,6 +262,13 @@ export function createAppContext(core: CoreServices): AppMembers {
 		},
 	});
 
+	// with/messaging: "notify me of direct messages", the messages pane's
+	// switch: missiv's sender on this subscription, nothing more (DF19c)
+	const messageNotifications = createNotificationSwitch(
+		pushRegistration,
+		MISSIV_SENDER,
+	);
+
 	// `config` is not returned: it is this half's own construction detail, and
 	// core neither uses it nor puts it in the context.
 	return {
@@ -264,6 +277,7 @@ export function createAppContext(core: CoreServices): AppMembers {
 		notifications,
 		pushRegistration,
 		messaging,
+		messageNotifications,
 	};
 }
 
@@ -302,6 +316,8 @@ export type AppMembers = {
 	pushRegistration: PushRegistration;
 	/** the chat room and direct messages (`with/messaging`) */
 	messaging: Messaging;
+	/** direct messages notified here: missiv's sender on this subscription (DF19c) */
+	messageNotifications: NotificationSwitch;
 };
 
 /** The app's conversations within missiv's domain (the page's host). */

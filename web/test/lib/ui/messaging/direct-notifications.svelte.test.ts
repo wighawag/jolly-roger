@@ -1,0 +1,93 @@
+import {describe, it, expect, vi} from 'vitest';
+import {render} from 'vitest-browser-svelte';
+import {writable} from 'svelte/store';
+import DirectNotifications from '#lib/ui/messaging/DirectNotifications.svelte';
+import type {NotificationSwitch, SwitchState} from '#lib/push/switch.js';
+
+/**
+ * "Notify me of direct messages", the messages pane's switch (demo-fixes
+ * DF19c): missiv's sender on this subscription, on or off, with the reason
+ * when it cannot be turned on, and never calling the subscription a device.
+ */
+function fakeSwitch(initial: SwitchState, oneAccountPerDevice = true) {
+	const state = writable<SwitchState>(initial);
+	const notifications: NotificationSwitch = {
+		subscribe: state.subscribe,
+		sender: 'missiv',
+		oneAccountPerDevice,
+		enable: vi.fn(async () => {}),
+		switchHere: vi.fn(async () => {}),
+		disable: vi.fn(async () => {}),
+		signIn: vi.fn(async () => {}),
+		acknowledgeError: vi.fn(),
+	};
+	return {notifications, state};
+}
+
+describe('Notify me of direct messages', () => {
+	it('turns on from off, and off from on', async () => {
+		const {notifications, state} = fakeSwitch({status: 'off', busy: false});
+		const screen = await render(DirectNotifications, {notifications});
+		const button = screen.getByTestId('direct-notifications-switch');
+		await expect.element(button).toHaveAttribute('aria-checked', 'false');
+		await expect.element(button).toHaveTextContent('Notify me of direct messages');
+		await button.click();
+		expect(notifications.enable).toHaveBeenCalledOnce();
+
+		state.set({status: 'on', busy: false});
+		await expect.element(button).toHaveAttribute('aria-checked', 'true');
+		await button.click();
+		expect(notifications.disable).toHaveBeenCalledOnce();
+	});
+
+	it('says when notifications here go to another account', async () => {
+		const {notifications} = fakeSwitch({
+			status: 'unregistered',
+			busy: false,
+			otherAccounts: ['0x0000000000000000000000000000000000000002'],
+		});
+		const screen = await render(DirectNotifications, {notifications});
+		await expect
+			.element(screen.getByTestId('direct-notifications-other-account'))
+			.toHaveTextContent('Notifications here go to another account');
+		expect(screen.container.textContent).not.toMatch(/device/i);
+	});
+
+	it('gives the Home Screen steps on an iPhone tab, and no switch', async () => {
+		const {notifications} = fakeSwitch({
+			status: 'unsupported',
+			hint: 'home-screen',
+			busy: false,
+		});
+		const screen = await render(DirectNotifications, {notifications});
+		await expect
+			.element(screen.getByTestId('direct-notifications'))
+			.toHaveTextContent('Add to Home Screen');
+		await expect
+			.element(screen.getByTestId('direct-notifications-switch'))
+			.not.toBeInTheDocument();
+	});
+
+	it('shows the failure, such as the most places reached', async () => {
+		const {notifications} = fakeSwitch({
+			status: 'off',
+			busy: false,
+			error: {
+				toString: () =>
+					'You are notified in 20 places already: remove one under Where you are notified in the menu.',
+			},
+		});
+		const screen = await render(DirectNotifications, {notifications});
+		await expect
+			.element(screen.getByTestId('direct-notifications-error'))
+			.toHaveTextContent('remove one under Where you are notified');
+	});
+
+	it('is not shown where notifications are not configured', async () => {
+		const {notifications} = fakeSwitch({status: 'not-configured'});
+		const screen = await render(DirectNotifications, {notifications});
+		await expect
+			.element(screen.getByTestId('direct-notifications'))
+			.not.toBeInTheDocument();
+	});
+});
