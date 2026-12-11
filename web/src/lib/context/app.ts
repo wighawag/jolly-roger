@@ -149,22 +149,28 @@ export function createAppContext(core: CoreServices): AppMembers {
 	const signedInAccount = notifiedAccount(
 		connection as Readable<ConnectionLike>,
 	);
-	// a posted push for another account says so (QA F22): who is signed in
-	if (typeof window !== 'undefined') {
+	// a posted push for another account says so (QA F22): who is signed in,
+	// in the app's own world (a world beside it would put its generated
+	// account there, DF19a)
+	if (typeof window !== 'undefined' && core.ownWorld) {
 		pushRecipients.follow(derived(signedInAccount, ($a) => $a?.address));
 		// with/messaging: a direct message's push names its recipient in
 		// data.missiv (missiv 0.5), labelled too (QA F23)
 		pushRecipients.readRecipientWith(missivPushRecipient);
 	}
 	const notifications = createNotifications({
-		config: notificationsConfig(
-			{
-				PUBLIC_PUSH_SERVER: resolveURLForThisPage(env.PUBLIC_PUSH_SERVER),
-				PUBLIC_VAPID_PUBLIC_KEY: env.PUBLIC_VAPID_PUBLIC_KEY,
-				PUBLIC_NOTIFIER: resolveURLForThisPage(env.PUBLIC_NOTIFIER),
-			},
-			typeof location !== 'undefined' ? location.origin : undefined,
-		),
+		// For the app's own world only: a world beside it (the offline world's
+		// generated account) has no notifications to offer (DF19a).
+		config: core.ownWorld
+			? notificationsConfig(
+					{
+						PUBLIC_PUSH_SERVER: resolveURLForThisPage(env.PUBLIC_PUSH_SERVER),
+						PUBLIC_VAPID_PUBLIC_KEY: env.PUBLIC_VAPID_PUBLIC_KEY,
+						PUBLIC_NOTIFIER: resolveURLForThisPage(env.PUBLIC_NOTIFIER),
+					},
+					typeof location !== 'undefined' ? location.origin : undefined,
+				)
+			: undefined,
 		kind: NEW_GREETING,
 		account: signedInAccount,
 		// the registration, or why there is none (off in dev, `+layout.ts`), so
@@ -198,11 +204,17 @@ export function createAppContext(core: CoreServices): AppMembers {
 	// the notifications (`#lib/messaging`, README.messaging.md). With
 	// PUBLIC_MISSIV unset the panel says messaging is not configured.
 	const messaging = createMessaging({
-		config: messagingConfig(
-			{PUBLIC_MISSIV: resolveURLForThisPage(env.PUBLIC_MISSIV)},
-			typeof location !== 'undefined' ? location.origin : undefined,
-			MESSAGING_NAMESPACE,
-		),
+		// For the app's own world only, as the notifications: a world beside it
+		// (the offline world's generated account) opens no room socket, looks up
+		// no one at missiv, and leaves a clicked direct message to the app's own
+		// context (DF19a).
+		config: core.ownWorld
+			? messagingConfig(
+					{PUBLIC_MISSIV: resolveURLForThisPage(env.PUBLIC_MISSIV)},
+					typeof location !== 'undefined' ? location.origin : undefined,
+					MESSAGING_NAMESPACE,
+				)
+			: undefined,
 		account: messagingAccount(connection as Readable<ConnectionLike>),
 		signOwnership: publicationSigner(connection as PublicationSigning),
 		// what the panel offers with no account, as the notifications line does
