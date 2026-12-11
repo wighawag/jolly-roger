@@ -40,7 +40,7 @@ pnpm-workspace.yaml                                    the contracts package in 
 
 # The web package's configuration
 web/package.json                                       the web app's dependencies (viem, @etherplay/connect, the account-data stack, etherfold's browser packages for the indexer; fake-indexeddb and the contracts package for its tests), its scripts, and the `#app-specific` subpath import, the slot an app on this template is composed through
-web/.env                                               the chain's public variables: the node URL, the URL handed to wallets, ENS, the explorer's block index
+web/.env                                               the chain's public variables: the node URL, the URL handed to wallets, ENS, the explorer's block index, the indexer's switch
 web/.gitignore                                         the generated deployments module, yalc, and the e2e outputs as this app's playwright writes them
 web/.prettierignore                                    the vendored shadcn components are not reformatted
 web/vite.config.ts                                     the two vitest projects (server and browser) run one after the other, workers capped, the dev host
