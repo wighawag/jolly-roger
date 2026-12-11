@@ -1,7 +1,7 @@
 /**
  * Index a chain IN THIS NODE PROCESS with etherfold, and read the result with
  * GraphQL: what a game's contract tests, its unit tests and its scripts share
- * when they need its indexed state outside a browser (`with/indexer`, see
+ * when they need its indexed state outside a browser (see
  * `web/src/lib/indexer/README.md`).
  *
  * A Node process keeps state in SQLite (etherfold has no filesystem storage,

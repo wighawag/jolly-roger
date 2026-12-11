@@ -253,7 +253,7 @@
 								</Button>
 							{/if}
 							{#if message.greetingCount !== undefined}
-								<!-- with/indexer: how many greetings this account has sent, from
+								<!-- the indexer: how many greetings this account has sent, from
 								     the indexer; absent until it answers (lib/onchain/indexer). -->
 								<Badge
 									variant="secondary"
