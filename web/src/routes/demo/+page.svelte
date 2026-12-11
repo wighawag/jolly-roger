@@ -133,10 +133,14 @@
 			</Button>
 		</form>
 
-		<NotifyMe
-			{notifications}
-			directMessages={$messaging.status === 'registered'}
-		/>
+		<!-- not in a world beside the app's (the offline world): its account is
+		     the tab's own, with nothing to be notified of (DF19a) -->
+		{#if context.ownWorld}
+			<NotifyMe
+				{notifications}
+				directMessages={$messaging.status === 'registered'}
+			/>
+		{/if}
 
 		<!-- Messages List -->
 		<div class="space-y-3">
