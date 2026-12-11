@@ -20,6 +20,7 @@ This template extends the [template-ethereum-contracts](https://github.com/wigha
 - **PWA Ready**: Pre-configured Progressive Web App with service worker support.
 - **IPFS Compatible**: Static adapter with relative paths for decentralized hosting.
 - **Auto-Generated Deployments**: Contract ABIs and addresses automatically exported to the frontend.
+- **Indexed State, in the Tab**: an app's state folded from its events by an [etherfold](https://github.com/wighawag/etherfold) processor in a worker, read beside the direct reads, with no backend (see [Indexed State](#indexed-state)).
 
 ### Development Experience
 
@@ -59,6 +60,7 @@ Start with `0001-capabilities-vs-app-context` (how things are passed down the co
 │   │   ├── deploy.ts             # Deploy script setup
 │   │   └── environment.ts        # Environment setup for tests/scripts
 │   ├── scripts/                  # Utility scripts
+│   ├── utils/                    # The indexer and the contracts in a Node process, for tests
 │   └── test/                     # TypeScript tests
 │       └── utils/                # Test utilities
 ├── web/                          # SvelteKit frontend
@@ -73,7 +75,8 @@ Start with `0001-capabilities-vs-app-context` (how things are passed down the co
 │   │   │   ├── account/          # Per-account data, operations, connectors
 │   │   │   ├── ui/               # This app's UI: navbar, banners, pending operations
 │   │   │   ├── view/             # View models derived from onchain + account state
-│   │   │   ├── onchain/          # Contract reads
+│   │   │   ├── onchain/          # Contract reads, and the greetings' indexer logic
+│   │   │   ├── indexer/          # An app's indexed state: the worker, the follower, the store
 │   │   │   ├── shadcn/           # Vendored shadcn-svelte components
 │   │   │   └── deployments.ts    # Auto-generated contract deployments
 │   │   ├── routes/               # SvelteKit routes
@@ -328,7 +331,21 @@ The frontend ships several ready-made routes you can keep, adapt, or remove:
 - **Contracts** (`/contracts`) - a generic read/write UI generated from deployed ABIs.
 - **Explorer** (`/explorer`) - a built-in block/transaction/address explorer.
 
+The demo also shows how many greetings each account has sent, from the indexer (below).
+
 These are wired only through links in [`web/src/lib/ui/navbar/navbar.svelte`](web/src/lib/ui/navbar/navbar.svelte) (and the landing page for Demo). To **disable** a feature, remove its link there; to remove it entirely, also delete its folder under `web/src/routes/`. The reusable building blocks live in `web/src/lib/core/` and are independent of these routes.
+
+### Indexed State
+
+Some state no direct read gives: the contract keeps each account's LAST greeting, and how many each account has sent is an aggregate over its history. The app folds it from the chain's events with an [etherfold](https://github.com/wighawag/etherfold) processor, in a worker in the tab (one tab indexes, the others read), and reads it back with GraphQL. No backend is involved, and the worker reads through the provider the app already uses.
+
+It augments the direct read, it never replaces it: the greetings list is still the poll of `getLastMessages` (`web/src/lib/onchain/state.ts`), and each message gains an optional count, shown as a badge only once the indexer has answered.
+
+- The framework half, app-agnostic: [`web/src/lib/indexer/`](web/src/lib/indexer/README.md) (its README says what an app writes: a processor, its questions, a ten-line worker entry, the store in its composition).
+- The app half, the greetings': `web/src/lib/onchain/indexer/`, composed in `web/src/lib/context/app.ts`.
+- In Node, for tests and scripts: `contracts/utils/indexer.ts` (`indexInProcess`, over SQLite) and `contracts/utils/in-process-chain.ts` (`deployInProcess`).
+
+An app that does not want it removes `web/src/lib/onchain/indexer/`, its composition in `context/app.ts`, the badge on the demo page and their tests; a template that drops the greetings drops the app half with them.
 
 ## Writing Deploy Scripts
 
