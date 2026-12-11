@@ -1,6 +1,6 @@
 // DF19a, with/messaging: the offline world (a context with its own
 // `establishConnection`) builds no messaging for the account the tab generated:
-// no room socket, no missiv lookup, no listener for clicked direct messages (the
+// no missiv lookup, no listener for clicked direct messages (the
 // app's own context takes those). missiv is configured here, so only the world
 // can be the reason.
 import {describe, expect, it, vi} from 'vitest';
