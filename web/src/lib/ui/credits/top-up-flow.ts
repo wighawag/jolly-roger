@@ -50,6 +50,7 @@ import {
 	type GetCreditsResult,
 } from './get-credits';
 import {signerAccountOf, topUpPurpose} from './credits-view';
+import {errorDetails} from './error-details';
 import {authorisationPurpose, type FundingPurpose} from './funding-purpose';
 import {consentBullets} from '#lib/ui/delegation/grant.js';
 // Was a private copy here. It came up to `core/connection/remote` next to
@@ -836,7 +837,7 @@ export function createTopUpFlow(
 			set({
 				phase: 'ready',
 				error: 'Could not reach the account this needs. Try again.',
-				details: error instanceof Error ? error.stack : String(error),
+				details: errorDetails(error),
 			});
 			return false;
 		}
@@ -879,7 +880,7 @@ export function createTopUpFlow(
 				// Only ever shown on the live path; the hosted one has a remedy
 				// rather than a message. See the caller.
 				message: 'The authorisation was not signed, so nothing was sent.',
-				details: error instanceof Error ? error.stack || '' : String(error),
+				details: errorDetails(error),
 			};
 		}
 	};
@@ -1310,7 +1311,7 @@ export function createTopUpFlow(
 				set({
 					phase: 'failed',
 					error: 'Could not work out how to pay',
-					details: error instanceof Error ? error.stack : String(error),
+					details: errorDetails(error),
 				});
 			}
 		},
@@ -1344,7 +1345,7 @@ export function createTopUpFlow(
 					set({
 						phase: 'failed',
 						error: 'Could not read your account',
-						details: error instanceof Error ? error.stack : String(error),
+						details: errorDetails(error),
 					});
 				}
 				return;
@@ -1380,7 +1381,7 @@ export function createTopUpFlow(
 					set({
 						phase: 'failed',
 						error: 'Could not read this browser’s key',
-						details: error instanceof Error ? error.stack : String(error),
+						details: errorDetails(error),
 					});
 				}
 				return;
@@ -1419,7 +1420,7 @@ export function createTopUpFlow(
 				set({
 					phase: 'failed',
 					error: 'Could not connect a paying account',
-					details: error instanceof Error ? error.stack : String(error),
+					details: errorDetails(error),
 				});
 			}
 		},
@@ -1546,7 +1547,7 @@ export function createTopUpFlow(
 				set({
 					phase: 'empty',
 					error: 'Could not fund the paying account',
-					details: error instanceof Error ? error.stack : String(error),
+					details: errorDetails(error),
 				});
 			}
 		},
@@ -1703,7 +1704,7 @@ export function createTopUpFlow(
 				set({
 					phase: 're-authorise',
 					error: 'Could not sign in again, and you are now signed out.',
-					details: error instanceof Error ? error.stack : String(error),
+					details: errorDetails(error),
 				});
 			}
 		},
