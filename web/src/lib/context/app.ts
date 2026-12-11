@@ -4,10 +4,12 @@ import {
 } from '#lib/onchain/state.js';
 import {createViewState} from '#lib/view/index.js';
 import {
+	composeGreetingView,
 	createGreetingCounts,
-	withGreetingCounts,
 	type CountedViewStateStore,
 } from '#lib/onchain/indexer/counts.js';
+import {indexerEnabled} from '#lib/indexer/switch.js';
+import {PUBLIC_INDEXER_ENABLED} from '#lib/kit/env.js';
 import type {EIP1193Provider} from 'viem';
 import {derived, type Readable} from 'svelte/store';
 // three optional services a deployment configures (`./app.env.ts`), read
@@ -108,15 +110,6 @@ export function createAppContext(core: CoreServices): AppMembers {
 		fetchGate: chainFetchGate,
 	});
 
-	// THE INDEXER, BESIDE the poll above, never instead of it:
-	// how many greetings each account has sent, folded in a worker
-	// (`#lib/onchain/indexer`), laid over the view as an optional field.
-	const greetingCounts = createGreetingCounts({
-		provider: connection.provider as unknown as EIP1193Provider,
-		deployments: deployments.get(),
-		gate: chainFetchGate,
-	});
-
 	const directViewState = createViewState({
 		onchainState,
 		operations: accountData.watchField('operations'),
@@ -131,7 +124,22 @@ export function createAppContext(core: CoreServices): AppMembers {
 		config,
 	});
 
-	const viewState = withGreetingCounts(directViewState, greetingCounts);
+	// THE INDEXER, BESIDE the poll above, never instead of it:
+	// how many greetings each account has sent, folded in a worker
+	// (`#lib/onchain/indexer`), laid over the view as an optional field.
+	// Behind its switch, `PUBLIC_INDEXER_ENABLED` (`#lib/indexer/switch.js`):
+	// off, no worker starts and the view is the direct read (eth_call alone).
+	// Read here, at composition, so importing this module reads no variable.
+	const viewState = composeGreetingView({
+		enabled: indexerEnabled(PUBLIC_INDEXER_ENABLED),
+		viewState: directViewState,
+		counts: () =>
+			createGreetingCounts({
+				provider: connection.provider as unknown as EIP1193Provider,
+				deployments: deployments.get(),
+				gate: chainFetchGate,
+			}),
+	});
 
 	// PUSH NOTIFICATIONS (`with/push-notifications`): "notify me of new
 	// greetings", this subscription registered at the push server and the
