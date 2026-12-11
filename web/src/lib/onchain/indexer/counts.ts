@@ -3,7 +3,7 @@
  * view that shows it BESIDE the direct read (the service-layers spec's R6): the
  * poll of `getLastMessages` stays what the list is, and each message gains an
  * optional `greetingCount`, absent while the indexer has not answered, is
- * syncing, or is unreachable (R2: the list then renders as on `main`).
+ * syncing, or is unreachable (R2: the list then renders as without it).
  */
 import {derived, type Readable} from 'svelte/store';
 import type {EIP1193Provider} from 'viem';
