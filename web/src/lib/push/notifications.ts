@@ -176,12 +176,10 @@ export function createNotifications(
 	const toggle = createNotificationSwitch(registration, sender);
 
 	if (!config || config === 'off-browser') {
-		const state = derived(
-			registration,
-			($registration): NotificationsState =>
-				config && $registration.status !== 'not-configured'
-					? {status: 'loading', trigger: 'unknown', busy: false}
-					: {status: 'not-configured'},
+		const state = derived(registration, ($registration): NotificationsState =>
+			config && $registration.status !== 'not-configured'
+				? {status: 'loading', trigger: 'unknown', busy: false}
+				: {status: 'not-configured'},
 		);
 		const nothing = async () => {};
 		return {

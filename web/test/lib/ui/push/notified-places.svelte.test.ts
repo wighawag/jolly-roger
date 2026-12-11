@@ -60,9 +60,9 @@ describe('Where you are notified', () => {
 		await screen.getByTestId('notified-places-toggle').click();
 		expect(places.open).toHaveBeenCalledOnce();
 		const rows = screen.getByTestId('notified-place');
-		await expect.element(rows.nth(0)).toHaveTextContent(
-			'Safari on iPhone, Home Screen app',
-		);
+		await expect
+			.element(rows.nth(0))
+			.toHaveTextContent('Safari on iPhone, Home Screen app');
 		await expect.element(rows.nth(0)).toHaveTextContent('seen 3 hours ago');
 		await expect
 			.element(rows.nth(1))

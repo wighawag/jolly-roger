@@ -130,8 +130,12 @@ describe('pushConfig', () => {
 	});
 
 	it('is undefined with either unset, and off-browser with no page', () => {
-		expect(pushConfig({...env, PUBLIC_PUSH_SERVER: ''}, 'http://x')).toBeUndefined();
-		expect(pushConfig({...env, PUBLIC_VAPID_PUBLIC_KEY: undefined}, 'http://x')).toBeUndefined();
+		expect(
+			pushConfig({...env, PUBLIC_PUSH_SERVER: ''}, 'http://x'),
+		).toBeUndefined();
+		expect(
+			pushConfig({...env, PUBLIC_VAPID_PUBLIC_KEY: undefined}, 'http://x'),
+		).toBeUndefined();
 		expect(pushConfig(env, undefined)).toBe('off-browser');
 	});
 });
