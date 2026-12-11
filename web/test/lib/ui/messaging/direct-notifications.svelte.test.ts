@@ -30,7 +30,9 @@ describe('Notify me of direct messages', () => {
 		const screen = await render(DirectNotifications, {notifications});
 		const button = screen.getByTestId('direct-notifications-switch');
 		await expect.element(button).toHaveAttribute('aria-checked', 'false');
-		await expect.element(button).toHaveTextContent('Notify me of direct messages');
+		await expect
+			.element(button)
+			.toHaveTextContent('Notify me of direct messages');
 		await button.click();
 		expect(notifications.enable).toHaveBeenCalledOnce();
 
@@ -50,7 +52,7 @@ describe('Notify me of direct messages', () => {
 		await expect
 			.element(screen.getByTestId('direct-notifications-other-account'))
 			.toHaveTextContent('Notifications here go to another account');
-		expect(screen.container.textContent).not.toMatch(/device/i);
+		expect(screen.container.textContent).not.toMatch(/device|browser/i);
 	});
 
 	it('gives the Home Screen steps on an iPhone tab, and no switch', async () => {
@@ -81,6 +83,26 @@ describe('Notify me of direct messages', () => {
 		await expect
 			.element(screen.getByTestId('direct-notifications-error'))
 			.toHaveTextContent('remove one under Where you are notified');
+	});
+
+	it('says why it cannot be turned on: blocked, or no worker', async () => {
+		for (const [state, text] of [
+			[{status: 'denied', busy: false}, 'blocked for this site'],
+			[
+				{status: 'no-worker', worker: 'unavailable', busy: false},
+				"the app's service worker",
+			],
+		] as const) {
+			const {notifications} = fakeSwitch(state as SwitchState);
+			const screen = await render(DirectNotifications, {notifications});
+			await expect
+				.element(screen.getByTestId('direct-notifications'))
+				.toHaveTextContent(text);
+			await expect
+				.element(screen.getByTestId('direct-notifications-switch'))
+				.not.toBeInTheDocument();
+			screen.unmount();
+		}
 	});
 
 	it('is not shown where notifications are not configured', async () => {

@@ -193,9 +193,7 @@ async function servePush() {
 				] as const
 			)
 				.filter(([, token]) => token)
-				.map(
-					([sender, token]) => `${sender}@${APP_ORIGIN}:${sha256Hex(token)}`,
-				)
+				.map(([sender, token]) => `${sender}@${APP_ORIGIN}:${sha256Hex(token)}`)
 				.join(','),
 		},
 		...(recording
