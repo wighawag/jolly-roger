@@ -6,7 +6,7 @@
  * which is what an indexer is for (the service-layers spec's worked example).
  *
  * This file is the APP's, as every app's indexer logic is its own
- * (`#lib/indexer` hosts it, see `README.indexer.md`); a descendant that drops
+ * (`#lib/indexer` hosts it, see its `README.md`); a descendant that drops
  * the greetings drops this folder with them.
  *
  * `MessageChanged(user, message)` is emitted once per `setMessage`, so one

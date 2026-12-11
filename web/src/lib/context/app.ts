@@ -65,7 +65,7 @@ export function createAppContext(core: CoreServices): AppMembers {
 		fetchGate: chainFetchGate,
 	});
 
-	// THE INDEXER (`with/indexer`), BESIDE the poll above, never instead of it:
+	// THE INDEXER, BESIDE the poll above, never instead of it:
 	// how many greetings each account has sent, folded in a worker
 	// (`#lib/onchain/indexer`), laid over the view as an optional field.
 	const greetingCounts = createGreetingCounts({
