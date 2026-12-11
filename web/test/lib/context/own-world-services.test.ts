@@ -1,7 +1,6 @@
 // DF19a: the offline world (a context with its own `establishConnection`) runs
 // the app again for an account the tab generated. Push notifications are kept
-// per account outside the chain, so that world builds none (and, from
-// with/messaging, no messaging either): its "notify me"
+// per account outside the chain, so that world builds none: its "notify me"
 // would register this browser for a throwaway account. The services are
 // configured here, so only the world can be the reason.
 import {describe, expect, it, vi} from 'vitest';
@@ -12,7 +11,6 @@ vi.mock('#lib/kit/env.js', async (original) => ({
 	PUBLIC_PUSH_SERVER: 'https://push.test/api',
 	PUBLIC_VAPID_PUBLIC_KEY: 'BTestKey',
 	PUBLIC_NOTIFIER: 'https://notifier.test/greetings',
-	PUBLIC_MISSIV: 'https://missiv.test',
 }));
 
 const {createContext} = await import('#lib/context/index.js');
@@ -23,7 +21,6 @@ describe('services kept per account outside the chain', () => {
 	it('are built for the app\u2019s own world', () => {
 		const {context} = createContext();
 		expect(get(context.notifications).status).not.toBe('not-configured');
-		expect(get(context.messaging).status).not.toBe('not-configured');
 	});
 
 	it('are not built for a world beside it', () => {
@@ -31,9 +28,5 @@ describe('services kept per account outside the chain', () => {
 			establishConnection: (request) => establishRemoteConnection(request),
 		});
 		expect(get(context.notifications).status).toBe('not-configured');
-		// with/messaging: no room socket, no missiv lookup, no notice for a
-		// clicked direct message (the app's own context takes those)
-		expect(get(context.messaging).status).toBe('not-configured');
-		expect(context.messaging.services).toBeUndefined();
 	});
 });
