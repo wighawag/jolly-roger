@@ -16,10 +16,16 @@ import * as env from '#lib/kit/env.js';
 import {resolveURLForThisPage} from '#lib/core/env/same-host.js';
 import {
 	createNotifications,
+	TRIGGERS_SENDER,
 	type Notifications,
 } from '#lib/push/notifications.js';
 import {
+	createPushRegistration,
+	type PushRegistration,
+} from '#lib/push/registration.js';
+import {
 	notificationsConfig,
+	pushConfig,
 	notifiedAccount,
 	pushServiceWorker,
 	publicationSigner,
@@ -128,8 +134,8 @@ export function createAppContext(core: CoreServices): AppMembers {
 	const viewState = withGreetingCounts(directViewState, greetingCounts);
 
 	// PUSH NOTIFICATIONS (`with/push-notifications`): "notify me of new
-	// greetings", this device registered at the push server and the account's
-	// trigger at the trigger service, both proven by the key set connect
+	// greetings", this subscription registered at the push server and the
+	// account's trigger at the trigger service, both proven by the key set connect
 	// derives for this app (`#lib/push`, README.push-notifications.md). With
 	// either service unset it says notifications are not configured.
 	// the BUILD's mode, as +layout.ts reads it (`$app/env`), not `#lib`'s
@@ -144,20 +150,22 @@ export function createAppContext(core: CoreServices): AppMembers {
 	if (typeof window !== 'undefined' && core.ownWorld) {
 		pushRecipients.follow(derived(signedInAccount, ($a) => $a?.address));
 	}
-	const notifications = createNotifications({
+	const pageOrigin =
+		typeof location !== 'undefined' ? location.origin : undefined;
+	const pushServer = {
+		PUBLIC_PUSH_SERVER: resolveURLForThisPage(env.PUBLIC_PUSH_SERVER),
+		PUBLIC_VAPID_PUBLIC_KEY: env.PUBLIC_VAPID_PUBLIC_KEY,
+	};
+	// THIS SUBSCRIPTION AT THE PUSH SERVER, shared by every kind of
+	// notification of the app (DF19c): each switch is a sender it accepts or
+	// not, and the menu lists the account's places from it.
+	const pushRegistration = createPushRegistration({
 		// For the app's own world only: a world beside it (the offline world's
 		// generated account) has no notifications to offer (DF19a).
-		config: core.ownWorld
-			? notificationsConfig(
-					{
-						PUBLIC_PUSH_SERVER: resolveURLForThisPage(env.PUBLIC_PUSH_SERVER),
-						PUBLIC_VAPID_PUBLIC_KEY: env.PUBLIC_VAPID_PUBLIC_KEY,
-						PUBLIC_NOTIFIER: resolveURLForThisPage(env.PUBLIC_NOTIFIER),
-					},
-					typeof location !== 'undefined' ? location.origin : undefined,
-				)
-			: undefined,
-		kind: NEW_GREETING,
+		config: core.ownWorld ? pushConfig(pushServer, pageOrigin) : undefined,
+		// the services pushing to this app, as their tokens at the push server
+		// name them: a subscription with no list accepts them all
+		senders: [TRIGGERS_SENDER],
 		account: signedInAccount,
 		// the registration, or why there is none (off in dev, `+layout.ts`), so
 		// a signed-in account is not told to sign in (QA F13)
@@ -171,11 +179,12 @@ export function createAppContext(core: CoreServices): AppMembers {
 		signOwnership: publicationSigner(connection as PublicationSigning),
 		// what the line offers with no account: the same as a send does
 		signIn: () => connection.ensureConnected(),
-		// ONE ACCOUNT PER DEVICE (QA F21): enabling here makes this device the
-		// current account's alone, so a browser switched to another account stops
-		// receiving the previous one's pushes (its direct messages included, which
-		// it could not read here). An app that wants one device notified for
-		// several accounts sets false; the line then offers both.
+		// ONE ACCOUNT PER SUBSCRIPTION (QA F21): turning notifications on here
+		// makes this subscription the current account's alone, so a browser
+		// switched to another account stops receiving the previous one's pushes
+		// (its direct messages included, which it could not read here). An app
+		// that wants several accounts notified in one place sets false; the line
+		// then offers both.
 		replaceOtherAccounts: true,
 		// AN IPHONE OR IPAD TAB gets push only from the app added to the Home
 		// Screen, so the line says how instead of only that it cannot
@@ -184,10 +193,28 @@ export function createAppContext(core: CoreServices): AppMembers {
 			typeof window !== 'undefined' ? window : undefined,
 		),
 	});
+	// "notify me of new greetings": the trigger service's sender here, and
+	// the account's trigger there
+	const notifications = createNotifications({
+		config: core.ownWorld
+			? notificationsConfig(
+					{
+						...pushServer,
+						PUBLIC_NOTIFIER: resolveURLForThisPage(env.PUBLIC_NOTIFIER),
+					},
+					pageOrigin,
+				)
+			: undefined,
+		kind: NEW_GREETING,
+		sender: TRIGGERS_SENDER,
+		registration: pushRegistration,
+		account: signedInAccount,
+		signOwnership: publicationSigner(connection as PublicationSigning),
+	});
 
 	// `config` is not returned: it is this half's own construction detail, and
 	// core neither uses it nor puts it in the context.
-	return {onchainState, viewState, notifications};
+	return {onchainState, viewState, notifications, pushRegistration};
 }
 
 /**
@@ -216,8 +243,13 @@ export const MAIN_PAGE = {
 export type AppMembers = {
 	onchainState: OnchainStateStore;
 	viewState: CountedViewStateStore;
-	/** "notify me of new greetings": this device and the account's trigger */
+	/** "notify me of new greetings": this subscription and the account's trigger */
 	notifications: Notifications;
+	/**
+	 * this subscription at the push server and the senders it accepts, shared
+	 * by every switch and the menu's "Where you are notified" (DF19c)
+	 */
+	pushRegistration: PushRegistration;
 };
 
 /**

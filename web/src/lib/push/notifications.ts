@@ -1,14 +1,13 @@
 /**
- * "NOTIFY ME", BOTH HALVES OF IT, AS ONE STORE.
+ * "NOTIFY ME" OF NEW GREETINGS, BOTH HALVES OF IT, AS ONE STORE.
  *
- * A push reaches an account only when two services agree to it:
+ * A greeting's push reaches an account only when two services agree to it:
  *
- * - push-notification-server holds THIS DEVICE's Web Push subscription for the
- *   account (`/register`), which @push-notification/client does: it asks the
- *   browser for a subscription against the server's VAPID key and registers
- *   it, signed by the account's Ed25519 signing key (its key set in the app,
- *   which connect derives) and proven by the wallet's ownership signature over
- *   that key set (delegated-identity 0.2);
+ * - push-notification-server holds THIS SUBSCRIPTION (this browser's Web Push
+ *   subscription) for the account, accepting the trigger service's pushes:
+ *   the registration of `./registration`, shared with every other kind of
+ *   notification of the app, which this store switches for its sender
+ *   (`triggers`, the name of the trigger service's token; demo-fixes DF19c);
  * - the trigger service (etherfold's, `@etherfold/platform-nodejs-triggers`)
  *   holds the account's TRIGGER (`/subscriptions`, a `kind` the operator
  *   declared, such as "a new greeting from anyone but me"), which this module
@@ -23,55 +22,54 @@
  * and connect keeps what the wallet answers, for the trigger registration, its
  * renewal on every later load and `disable()`. Nothing is cached here.
  *
- * A trigger expires unless renewed (etherfold ADR-0012), so on load, once the
- * device is known to be registered, the trigger is registered again (which
- * renews it, or re-creates it if it expired), but only with a signature already
- * at hand: a page load never prompts the wallet.
+ * OFF HERE IS NOT OFF EVERYWHERE (DF19c). `disable()` takes the sender off
+ * this subscription only (and the subscription itself once it accepts no
+ * sender of the app: the registration's rule). The account's trigger is
+ * cancelled only when no subscription of the account accepts the sender any
+ * more, which the registration tells (`whenNoneAccepts`), after this switch,
+ * the menu's Remove or its "Stop all" alike.
+ *
+ * A trigger expires unless renewed (etherfold ADR-0012), so on load, once this
+ * subscription is known to accept the sender, the trigger is registered again
+ * (which renews it, or re-creates it if it expired), but only with a signature
+ * already at hand: a page load never prompts the wallet.
  *
  * With no `config` (either service unset, R2 of the service-layers spec), the
  * store is `{status: 'not-configured'}` and its actions do nothing; off the
- * browser it is `loading`, for the page the browser then renders.
- *
- * WHAT STANDS IN THE WAY, said apart (QA F13). The push client reports
- * `no-account` both for no account and for no service-worker registration
- * yet, and the page used to read both as "sign in". So: no account is
- * `no-account`, with `signIn()` to get one from the line itself; an account
- * on a page that will register no worker (vite dev, or a registration that
- * failed) is `no-worker`, with the reason in `worker`; an account whose worker
- * may still come is `loading`.
- *
- * A browser with no push at all is `unsupported`, and an iPhone or iPad tab is
- * one: iOS gives push to a web app only once it is on the Home Screen. With
- * `homeScreenHint` (the app's call, demo-fixes DF9) that state says so in
- * `hint`, from the start, signed in or not, so the line gives the steps rather
- * than a sign-in for push this tab cannot get.
- *
- * ONE ACCOUNT PER DEVICE (QA F21), when the app asks for it
- * (`replaceOtherAccounts`, this app's composition does): push-notification-server
- * keys a device by (account, app, endpoint), so one browser can be registered
- * for several accounts of the app and then receives every one's pushes,
- * direct messages it cannot read included. With the option, enabling makes
- * the device the current account's alone: the server removes its registrations
- * for the app's other accounts in the same transaction. Either way the state
- * names, in `otherAccounts`, the other accounts this device is registered for,
- * so the line can say "this device is notified for 0x..." and `switchHere()`
- * moves it to the current account.
+ * browser it is `loading`, for the page the browser then renders. What stands
+ * in the way of push (no account, no worker, no push here, the Home Screen
+ * hint) is the registration's to say, and this store says it as it does.
  *
  * Svelte-store-compatible, and works only while subscribed, as the push client
  * it wraps.
  */
-import {derived, get, readable, writable, type Readable} from 'svelte/store';
-import {
-	createPushNotifications,
-	type PushStatus,
-} from '@push-notification/client';
+import {derived, get, writable, type Readable} from 'svelte/store';
 import {
 	fromDomainToOrigin,
 	originPublicKeyPublicationMessage,
 	REQUEST_SIGNATURE_HEADER,
 	signRequest,
-	type KeySet,
 } from 'delegated-identity';
+import {
+	createPushRegistration,
+	type NotifiedAccount,
+	type PushRegistration,
+	type PushServiceWorker,
+} from './registration';
+import {TRIGGERS_SENDER} from './senders';
+import {
+	createNotificationSwitch,
+	switchState,
+	type SwitchState,
+} from './switch';
+
+export type {
+	NotifiedAccount,
+	PushServiceWorker,
+	WorkerAbsence,
+} from './registration';
+
+export {TRIGGERS_SENDER} from './senders';
 
 export type NotificationsConfig = {
 	/** push-notification-server's API root, e.g. `https://push.example/api` */
@@ -88,85 +86,31 @@ export type NotificationsConfig = {
 	domain: string;
 };
 
-/** The account notifications are addressed to (the wallet), and its key set in the app. */
-export type NotifiedAccount =
-	| {
-			address: `0x${string}`;
-			/**
-			 * the account's key set in this app (connect's `account.keySet`): its
-			 * Ed25519 signing key signs each request, and only the two public keys
-			 * are sent
-			 */
-			keySet: KeySet;
-			/** the wallet's signature over the publication message, when the app holds it */
-			ownershipSignature?: `0x${string}`;
-	  }
-	| undefined;
-
 /**
  * Whether the account's trigger is registered: `unknown` until checked (or when
  * checking it would need a prompt), `checking` while it is renewed on load.
  */
 export type TriggerStatus = 'unknown' | 'checking' | 'on' | 'off';
 
-/**
- * The app's service worker, as the push half needs it: its registration once
- * ready, `undefined` while it may still come, or why none will come:
- * `'off-in-dev'` when the page registers none (vite dev, unless
- * `PUBLIC_ENABLE_SW_IN_DEV=true`), `'failed-in-dev'` when it tried in dev and
- * failed (dev registers a MODULE worker, which only Chromium runs: Firefox
- * refuses it), `'unavailable'` when it tried and failed or stood aside.
- */
-export type PushServiceWorker =
-	ServiceWorkerRegistration | WorkerAbsence | undefined;
-export type WorkerAbsence = 'off-in-dev' | 'failed-in-dev' | 'unavailable';
-
 export type NotificationsState =
 	| {status: 'not-configured'}
-	| {
-			/**
-			 * the device's, as @push-notification/client reports it, except that
-			 * `no-account` means no account here, and `no-worker` an account on a
-			 * page with no service worker to subscribe
-			 */
-			status: PushStatus | 'no-worker';
-			/** with `no-worker`: why there is none */
-			worker?: WorkerAbsence;
-			/**
-			 * with `unsupported`: `'home-screen'` when the app says this browser
-			 * gets push once the app is on the Home Screen (`homeScreenHint`)
-			 */
-			hint?: 'home-screen';
+	| (Exclude<SwitchState, {status: 'not-configured'}> & {
 			trigger: TriggerStatus;
-			/** an action (enable, disable) is running */
-			busy: boolean;
-			/** the last failure, until acknowledged */
-			error?: unknown;
-			/**
-			 * the OTHER accounts (lowercased) this device is registered for in the
-			 * app; undefined while unknown (from @push-notification/client 0.2)
-			 */
-			otherAccounts?: string[];
-	  };
+	  });
 
 export type Notifications = Readable<NotificationsState> & {
-	/** Registers this device and the trigger (may prompt for permission, and once for the wallet's signature). */
+	/** Accepts the greetings here and registers the trigger (may prompt for permission, and once for the wallet's signature). */
 	enable(): Promise<void>;
-	/**
-	 * As `enable()`, and this device leaves the app's other accounts whatever
-	 * `replaceOtherAccounts` says: what the line offers when the device is
-	 * notified for another account.
-	 */
+	/** As `enable()`, and this subscription leaves the app's other accounts. */
 	switchHere(): Promise<void>;
-	/** whether `enable()` makes this device the account's alone (`replaceOtherAccounts`) */
+	/** whether `enable()` from off makes this subscription the account's alone */
 	readonly oneAccountPerDevice: boolean;
 	/**
 	 * Gets an account, the way a send does (connect's `ensureConnected`): what
-	 * the line offers at `no-account`. Never rejects: a cancel is no error, and
-	 * the connection flow shows its own failures.
+	 * the line offers at `no-account`. Never rejects.
 	 */
 	signIn(): Promise<void>;
-	/** Cancels the trigger and unregisters this device for the account. */
+	/** Stops the greetings here; the trigger is cancelled once no subscription accepts them. */
 	disable(): Promise<void>;
 	acknowledgeError(): void;
 };
@@ -179,9 +123,18 @@ export type NotificationsOptions = {
 	config: NotificationsConfig | 'off-browser' | undefined;
 	/** the trigger service's subscription kind this toggle registers */
 	kind: string;
+	/** the trigger service's sender name at the push server; `triggers` by default */
+	sender?: string;
+	/**
+	 * The app's registration, shared with its other switches and the menu's
+	 * list. Without it, this store makes its own from the options below, for
+	 * the trigger service's sender alone.
+	 */
+	registration?: PushRegistration;
 	account: Readable<NotifiedAccount>;
-	serviceWorker: Readable<PushServiceWorker>;
-	/** connect's `ensureConnected()`, to the app's target step: see `signIn` */
+	/** what an own registration subscribes with */
+	serviceWorker?: Readable<PushServiceWorker>;
+	/** connect's `ensureConnected()`, for an own registration */
 	signIn?: () => Promise<unknown>;
 	/**
 	 * The wallet's signature over the publication message, when the account
@@ -190,42 +143,54 @@ export type NotificationsOptions = {
 	 * answer on the account.
 	 */
 	signOwnership: (address: string, message: string) => Promise<`0x${string}`>;
-	/**
-	 * One account per device: enabling removes this device's registrations for
-	 * the app's other accounts (push-notification-server's option, since 0.2). Default
-	 * false, several accounts per device; this app's composition sets it.
-	 */
+	/** for an own registration: one account per subscription */
 	replaceOtherAccounts?: boolean;
 	fetch?: typeof fetch;
 	permission?: () => NotificationPermission | undefined;
 	supported?: () => boolean;
-	/**
-	 * This browser gets push only from the app added to the Home Screen: an
-	 * iPhone or iPad tab, whose PushManager iOS gives a Home Screen app alone
-	 * (`pushNeedsHomeScreen` of #lib/core/install). With `unsupported`, the
-	 * state then carries `hint: 'home-screen'`, so the line says how
-	 * (demo-fixes DF9). Default false: the line says only that it cannot.
-	 */
+	/** for an own registration: the Home Screen hint (DF9) */
 	homeScreenHint?: boolean;
 };
 
 export function createNotifications(
 	options: NotificationsOptions,
 ): Notifications {
+	const sender = options.sender ?? TRIGGERS_SENDER;
 	const config = options.config;
+	const registration =
+		options.registration ??
+		createPushRegistration({
+			config,
+			senders: [sender],
+			account: options.account,
+			serviceWorker:
+				options.serviceWorker ?? writable<PushServiceWorker>(undefined),
+			signIn: options.signIn,
+			signOwnership: options.signOwnership,
+			replaceOtherAccounts: options.replaceOtherAccounts,
+			fetch: options.fetch,
+			permission: options.permission,
+			supported: options.supported,
+			homeScreenHint: options.homeScreenHint,
+		});
+	const toggle = createNotificationSwitch(registration, sender);
+
 	if (!config || config === 'off-browser') {
-		const state = readable<NotificationsState>(
-			config
-				? {status: 'loading', trigger: 'unknown', busy: false}
-				: {status: 'not-configured'},
+		const state = derived(
+			registration,
+			($registration): NotificationsState =>
+				config && $registration.status !== 'not-configured'
+					? {status: 'loading', trigger: 'unknown', busy: false}
+					: {status: 'not-configured'},
 		);
+		const nothing = async () => {};
 		return {
 			subscribe: state.subscribe,
-			enable: async () => {},
-			switchHere: async () => {},
-			oneAccountPerDevice: !!options.replaceOtherAccounts,
-			signIn: async () => {},
-			disable: async () => {},
+			enable: nothing,
+			switchHere: nothing,
+			oneAccountPerDevice: registration.oneAccountPerDevice,
+			signIn: nothing,
+			disable: nothing,
 			acknowledgeError() {},
 		};
 	}
@@ -249,31 +214,6 @@ export function createNotifications(
 			(await options.signOwnership(of.address, publicationOf(of)))
 		);
 	}
-
-	// the one check of push support, the push client's and the store's (the
-	// client's own default, when the app gives none)
-	const pushSupported =
-		options.supported ??
-		(() =>
-			typeof navigator !== 'undefined' &&
-			'serviceWorker' in navigator &&
-			'PushManager' in globalThis);
-
-	const push = createPushNotifications({
-		serverEndpoint: config.pushServer,
-		vapidPublicKey: config.vapidPublicKey,
-		domain: config.domain,
-		account: options.account,
-		// the client knows a registration or none: an absence is none to it
-		serviceWorker: derived(options.serviceWorker, ($worker) =>
-			typeof $worker === 'string' ? undefined : $worker,
-		),
-		signOwnership: options.signOwnership,
-		fetch: doFetch,
-		permission: options.permission,
-		supported: pushSupported,
-		replaceOtherAccounts: options.replaceOtherAccounts,
-	});
 
 	// about ONE account: shown as `unknown` once the account is another
 	type TriggerState = {
@@ -323,6 +263,20 @@ export function createNotifications(
 		}
 	}
 
+	// the trigger goes once no subscription of the account takes its pushes:
+	// after this toggle's disable(), the menu's Remove or "Stop all" (DF19c)
+	let cancelled = false;
+	registration.whenNoneAccepts(sender, async (of) => {
+		cancelled = true;
+		trigger.set({of, trigger: 'unknown', busy: true});
+		try {
+			await postTrigger('subscriptions/cancel', of, await ownershipOf(of));
+			trigger.set({of, trigger: 'off', busy: false});
+		} catch (error) {
+			trigger.set({of, trigger: 'unknown', busy: false, error});
+		}
+	});
+
 	let account: NotifiedAccount; // the latest, as the store last saw it
 	// the account whose trigger was registered or renewed since it was loaded
 	let renewedFor: NotifiedAccount;
@@ -347,13 +301,18 @@ export function createNotifications(
 	}
 
 	const store = derived(
-		[options.account, push, trigger, options.serviceWorker] as const,
-		([$account, $push, $trigger, $worker], set) => {
+		[options.account, registration, trigger] as const,
+		([$account, $registration, $trigger], set) => {
 			account = $account;
+			const line = switchState(registration, $registration, sender);
+			if (line.status === 'not-configured') {
+				set(line);
+				return;
+			}
 			if (
 				$account &&
-				$push.status === 'on' &&
-				!$push.busy &&
+				registration.accepts($registration, sender) &&
+				!line.busy &&
 				!acting &&
 				renewedFor !== $account
 			) {
@@ -373,62 +332,39 @@ export function createNotifications(
 							busy: false,
 						};
 			if (
-				$push.status === 'unsupported' ||
-				// the client checks only once an account comes: with no account, an
-				// iPhone tab gets the steps now, not a "sign in" for push it cannot get
-				(options.homeScreenHint && !$account && !pushSupported())
+				line.status === 'no-account' ||
+				line.status === 'no-worker' ||
+				(line.status === 'loading' && !$account)
 			) {
-				set({
-					status: 'unsupported',
-					...(options.homeScreenHint ? {hint: 'home-screen' as const} : {}),
-					trigger: mine.trigger,
-					busy: false,
-				});
+				set({...line, trigger: 'unknown'});
 				return;
 			}
-			if (!$account && $push.status === 'loading') {
-				// the client checks only once its account or worker CHANGES, so with
-				// neither from the start (dev, no wallet) it would load forever
-				set({status: 'no-account', trigger: 'unknown', busy: false});
+			if (line.status === 'unsupported') {
+				set({...line, trigger: mine.trigger});
 				return;
 			}
-			if ($account && $push.status === 'no-account') {
-				// the client's `no-account` with an account: no registration (yet)
-				set(
-					typeof $worker === 'string'
-						? {
-								status: 'no-worker',
-								worker: $worker,
-								trigger: 'unknown',
-								busy: false,
-							}
-						: {status: 'loading', trigger: 'unknown', busy: false},
-				);
-				return;
-			}
+			const error = mine.error ?? line.error;
 			set({
-				status: $push.status,
+				...line,
 				trigger: mine.trigger,
-				busy: $push.busy || mine.busy,
-				error: mine.error ?? $push.error,
-				otherAccounts: $push.otherAccounts,
+				busy: line.busy || mine.busy,
+				...(error ? {error} : {error: undefined}),
 			});
 		},
 		{status: 'loading', trigger: 'unknown', busy: false} as NotificationsState,
 	);
 
-	async function enable(replaceOtherAccounts?: boolean) {
+	async function enable(replaceOtherAccounts: boolean) {
 		const of = account;
 		if (!of) return;
 		acting = true;
 		renewedFor = of;
 		try {
-			await push.enable(
-				replaceOtherAccounts === undefined ? undefined : {replaceOtherAccounts},
-			);
-			const device = get(push);
-			if (device.status !== 'on' || device.error) {
-				return; // the push client reports why
+			const accepted = replaceOtherAccounts
+				? await registration.accept(sender, {replaceOtherAccounts})
+				: await registration.accept(sender);
+			if (!accepted) {
+				return; // the registration reports why
 			}
 			trigger.set({of, trigger: 'unknown', busy: true});
 			try {
@@ -444,50 +380,33 @@ export function createNotifications(
 
 	return {
 		subscribe: store.subscribe,
-		oneAccountPerDevice: !!options.replaceOtherAccounts,
+		oneAccountPerDevice: toggle.oneAccountPerDevice,
 
-		enable: () => enable(),
+		enable: () => enable(false),
 		switchHere: () => enable(true),
-
-		async signIn() {
-			try {
-				await options.signIn?.();
-			} catch {
-				// a cancel is not an error, and the connection flow shows a failure
-			}
-		},
+		signIn: () => toggle.signIn(),
 
 		async disable() {
 			const of = account;
 			if (!of) return;
 			acting = true;
-			let error: unknown;
 			const before = get(trigger);
-			trigger.set({
-				of,
-				trigger: before.of === of ? before.trigger : 'unknown',
-				busy: true,
-			});
+			const was = before.of === of ? before.trigger : 'unknown';
+			trigger.set({of, trigger: was, busy: true});
+			cancelled = false;
 			try {
-				await postTrigger('subscriptions/cancel', of, await ownershipOf(of));
-			} catch (refused) {
-				error = refused;
-			}
-			try {
-				await push.disable();
+				await registration.refuse(sender);
 			} finally {
-				trigger.set({
-					of,
-					trigger: error ? 'unknown' : 'off',
-					busy: false,
-					error,
-				});
+				if (!cancelled) {
+					// other subscriptions still take the greetings: the trigger stays
+					trigger.set({of, trigger: was, busy: false});
+				}
 				acting = false;
 			}
 		},
 
 		acknowledgeError() {
-			push.acknowledgeError();
+			toggle.acknowledgeError();
 			trigger.update((state) => ({...state, error: undefined}));
 		},
 	};

@@ -23,11 +23,12 @@ import {
 	type KeySet,
 } from 'delegated-identity';
 import type {ServiceWorkerState} from '#lib/core/service-worker/index.js';
+import type {NotificationsConfig} from './notifications';
 import type {
-	NotificationsConfig,
 	NotifiedAccount,
+	PushRegistrationConfig,
 	PushServiceWorker,
-} from './notifications';
+} from './registration';
 
 /** The part of connect's connection state this reads. */
 export type ConnectionLike =
@@ -110,6 +111,30 @@ export function notificationsConfig(
 		pushServer: trimmed(PUBLIC_PUSH_SERVER),
 		vapidPublicKey: PUBLIC_VAPID_PUBLIC_KEY,
 		notifier: trimmed(PUBLIC_NOTIFIER),
+		domain: pageOrigin,
+	};
+}
+
+/**
+ * The push server alone, or undefined when it is unset, or `'off-browser'`:
+ * what the registration (`./registration`) needs, which a switch with no
+ * trigger behind it (the messages pane's, `with/messaging`) uses without the
+ * trigger service (DF19c).
+ */
+export function pushConfig(
+	env: Pick<NotificationsEnv, 'PUBLIC_PUSH_SERVER' | 'PUBLIC_VAPID_PUBLIC_KEY'>,
+	pageOrigin: string | undefined,
+): PushRegistrationConfig | 'off-browser' | undefined {
+	const {PUBLIC_PUSH_SERVER, PUBLIC_VAPID_PUBLIC_KEY} = env;
+	if (!PUBLIC_PUSH_SERVER || !PUBLIC_VAPID_PUBLIC_KEY) {
+		return undefined;
+	}
+	if (!pageOrigin) {
+		return 'off-browser';
+	}
+	return {
+		pushServer: trimmed(PUBLIC_PUSH_SERVER),
+		vapidPublicKey: PUBLIC_VAPID_PUBLIC_KEY,
 		domain: pageOrigin,
 	};
 }

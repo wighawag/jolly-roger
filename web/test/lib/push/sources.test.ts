@@ -5,6 +5,7 @@ import {get, writable} from 'svelte/store';
 import type {ServiceWorkerState} from '#lib/core/service-worker/index.js';
 import {
 	notificationsConfig,
+	pushConfig,
 	notifiedAccount,
 	serviceWorkerReady,
 	pushServiceWorker,
@@ -109,6 +110,29 @@ describe('notificationsConfig', () => {
 				'http://x',
 			),
 		).toMatchObject({pushServer: 'http://p/api', notifier: 'http://n'});
+	});
+});
+
+// DF19c: the push server alone is enough for a switch with no trigger behind
+// it (the messages pane's, `with/messaging`), so it is configured on its own
+describe('pushConfig', () => {
+	const env = {
+		PUBLIC_PUSH_SERVER: 'http://p/api/',
+		PUBLIC_VAPID_PUBLIC_KEY: 'BKey',
+	};
+
+	it('is the push server and its key, for the page, with no trigger service', () => {
+		expect(pushConfig(env, 'http://x')).toEqual({
+			pushServer: 'http://p/api',
+			vapidPublicKey: 'BKey',
+			domain: 'http://x',
+		});
+	});
+
+	it('is undefined with either unset, and off-browser with no page', () => {
+		expect(pushConfig({...env, PUBLIC_PUSH_SERVER: ''}, 'http://x')).toBeUndefined();
+		expect(pushConfig({...env, PUBLIC_VAPID_PUBLIC_KEY: undefined}, 'http://x')).toBeUndefined();
+		expect(pushConfig(env, undefined)).toBe('off-browser');
 	});
 });
 

@@ -45,6 +45,7 @@ import {
 	pushAction,
 } from '@etherfold/platform-nodejs-triggers';
 import {greetingTriggers} from '#lib/onchain/notifier/greetings.js';
+import {TRIGGERS_SENDER} from '#lib/push/senders.js';
 import {waitForServer} from './wait-for-server';
 import {notifierDataLayout} from './data-layout.mjs';
 
@@ -171,8 +172,10 @@ async function servePush() {
 				env.NOTIFIER_VAPID_PRIVATE_KEY,
 			),
 			VAPID_SUBJECT: env.NOTIFIER_VAPID_SUBJECT,
-			// the trigger service's token, for this app only
-			PUSH_TOKENS: `${APP_ORIGIN}:${sha256Hex(required('NOTIFIER_PUSH_TOKEN', PUSH_TOKEN))}`,
+			// the trigger service's token, for this app only, naming its sender:
+			// a subscription that does not accept `triggers` gets none of its
+			// pushes (DF19c, #lib/push/registration)
+			PUSH_TOKENS: `${TRIGGERS_SENDER}@${APP_ORIGIN}:${sha256Hex(required('NOTIFIER_PUSH_TOKEN', PUSH_TOKEN))}`,
 		},
 		...(recording
 			? {
