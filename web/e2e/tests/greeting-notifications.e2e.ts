@@ -592,4 +592,3 @@ describe('Account menu - where you are notified', () => {
 		},
 	);
 });
-
