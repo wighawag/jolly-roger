@@ -119,3 +119,9 @@ contracts/deployments/sepolia
 # somebody needs mid-merge, and until now it lived only in a commit message five
 # weeks back. `offshoot tree check omissions` reported these four paths on the
 # cascade that delivered it to this branch, 2026-09-25.
+
+web/.env.sepolia
+# DROPPED BY `with/local-signer` FROM `main`, for the reason above: this branch
+# has no Sepolia deployment, so it has no sepolia build to configure (main's
+# turns the indexer's switch off). Inherited, and true, at every branch built
+# on this one; a branch that deploys to Sepolia writes its own.
