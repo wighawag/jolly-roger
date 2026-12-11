@@ -47,6 +47,7 @@ import {
 } from '@etherfold/platform-nodejs-triggers';
 import {greetingTriggers} from '#lib/onchain/notifier/greetings.js';
 import {createNodeServer as createMissivServer} from 'missiv';
+import {TRIGGERS_SENDER} from '#lib/push/senders.js';
 import {waitForServer} from './wait-for-server';
 import {notifierDataLayout} from './data-layout.mjs';
 
@@ -180,15 +181,15 @@ async function servePush() {
 				env.NOTIFIER_VAPID_PRIVATE_KEY,
 			),
 			VAPID_SUBJECT: env.NOTIFIER_VAPID_SUBJECT,
-			// the trigger service's token, for this app only, and missiv's
-			// (`with/messaging`: a direct message pushed to its recipient), when set
+			// the trigger service's token, for this app only, naming its sender
+			// (DF19c), and missiv's (`with/messaging`: a direct message pushed to
+			// its recipient), when set
 			PUSH_TOKENS: [
-				required('NOTIFIER_PUSH_TOKEN', PUSH_TOKEN),
-				MISSIV_PUSH_TOKEN,
-			]
-				.filter((token) => token)
-				.map((token) => `${APP_ORIGIN}:${sha256Hex(token)}`)
-				.join(','),
+				`${TRIGGERS_SENDER}@${APP_ORIGIN}:${sha256Hex(required('NOTIFIER_PUSH_TOKEN', PUSH_TOKEN))}`,
+				...(MISSIV_PUSH_TOKEN
+					? [`${APP_ORIGIN}:${sha256Hex(MISSIV_PUSH_TOKEN)}`]
+					: []),
+			].join(','),
 		},
 		...(recording
 			? {

@@ -21,7 +21,8 @@
 		directMessages?: boolean;
 	} = $props();
 
-	// the other accounts this device is notified for, in this app (QA F21)
+	// the other accounts notified here, in this app (QA F21); the UI never
+	// calls the subscription a device or a browser (DF19c)
 	const others = $derived(
 		$notifications.status === 'not-configured'
 			? []
@@ -106,7 +107,7 @@
 			class="flex flex-wrap items-center gap-1"
 			data-testid="notify-me-other-account"
 		>
-			<BellOffIcon class="h-4 w-4" /> This device is notified for
+			<BellOffIcon class="h-4 w-4" /> Notifications here go to
 			{others.length > 1 ? 'other accounts' : 'another account'} (
 			{#each others as other, i (other)}
 				{#if i > 0},{/if}
@@ -163,8 +164,8 @@
 		data-testid="notify-me-switch-warning"
 	>
 		Switching stops {others.length > 1 ? "those accounts'" : "that account's"}
-		notifications on this device; {others.length > 1 ? 'they keep' : 'it keeps'}
-		{others.length > 1 ? 'their' : 'its'} other devices.
+		notifications here; {others.length > 1 ? 'they keep' : 'it keeps'}
+		{others.length > 1 ? 'their' : 'its'} other places.
 	</p>
 {/if}
 {#if $notifications.status === 'on' && others.length > 0}
@@ -172,7 +173,7 @@
 		class="flex flex-wrap items-center gap-1 text-sm text-muted-foreground"
 		data-testid="notify-me-also-other-account"
 	>
-		This device is also notified for
+		Notifications here also go to
 		{#each others as other, i (other)}
 			{#if i > 0},{/if}
 			<Address

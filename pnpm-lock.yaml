@@ -226,14 +226,14 @@ importers:
         specifier: ^1.62.1
         version: 1.62.1
       '@push-notification/cli':
-        specifier: ^0.4.0
-        version: 0.4.0(hono@4.13.23)
+        specifier: ^0.4.4
+        version: 0.4.4(hono@4.13.23)
       '@push-notification/client':
-        specifier: ^0.3.4
-        version: 0.3.4
+        specifier: ^0.4.0
+        version: 0.4.0
       '@push-notification/server':
-        specifier: ^0.4.1
-        version: 0.4.1
+        specifier: ^0.5.0
+        version: 0.5.0
       '@sveltejs/adapter-static':
         specifier: ^4.0.1
         version: 4.0.1(@sveltejs/kit@3.4.1(@sveltejs/vite-plugin-svelte@7.3.0(svelte@5.59.2)(vite@8.2.4(@types/node@26.2.0)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.12)))(svelte@5.59.2)(typescript@6.0.3)(vite@8.2.4(@types/node@26.2.0)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.12)))
@@ -1418,15 +1418,15 @@ packages:
     peerDependencies:
       graphql: ^16.10.0 || ^17.0.0
 
-  '@push-notification/cli@0.4.0':
-    resolution: {integrity: sha512-UM/4FXZrCJe+V95/YPYatu8luClLlVVpuUtmIu5cwNSczVIoqE2H60mBFiiSCii+OghTaDnfBl2yele+0oVngA==}
+  '@push-notification/cli@0.4.4':
+    resolution: {integrity: sha512-owRUhH5W02tpxXmbfkCj2OgxD/vVRduUqX3S4qFKrcTiCCh/VLK83SOpyUUgfnfHc8ExIw8EMEyPbCXSIfoycg==}
     hasBin: true
 
-  '@push-notification/client@0.3.4':
-    resolution: {integrity: sha512-53OyzYYbtNwXm8xFnhUWawUO1My/eES/ftQLFBdkJYHIWvmZhny44TaluIdPM6sNuSu9eBVH2dtLDd6dPZ5okg==}
+  '@push-notification/client@0.4.0':
+    resolution: {integrity: sha512-2holSDJv1O4IdQMqu4OgRoLnLtcNLl1cWBnuDPcKB/B/eNW4hlZJuL3uT9JUQTFrzcaAepo/hRjwQez9TUM6mw==}
 
-  '@push-notification/server@0.4.1':
-    resolution: {integrity: sha512-Pb/2wCknHkIQxGVzbpF/UkzpY1dh4vaEqzIPY/PpsXcEZ2BmuNMnidFSz/b0Ojs+CSWfEcGFIm8kZrryJiNGdw==}
+  '@push-notification/server@0.5.0':
+    resolution: {integrity: sha512-vSmBcgbtYZoKkMyWoanprV/AHPVK0QVgsOimAXZt05oyBnhFwSJVxB26k7wnXFU7JXH1zp1BA9mbLhiCthyatg==}
 
   '@repeaterjs/repeater@3.1.0':
     resolution: {integrity: sha512-TaoVksZRSx2KWYYpyLQtMQXXeS98VsgZImzW65xmiVgbYhXLk+aEsmzPLirqVuE4/XuUapH2iMtxUzaBNDzdSQ==}
@@ -4741,11 +4741,11 @@ snapshots:
     dependencies:
       graphql: 16.15.0
 
-  '@push-notification/cli@0.4.0(hono@4.13.23)':
+  '@push-notification/cli@0.4.4(hono@4.13.23)':
     dependencies:
       '@hono/node-server': 1.19.19(hono@4.13.23)
       '@libsql/client': 0.15.15
-      '@push-notification/server': 0.4.1
+      '@push-notification/server': 0.5.0
       ldenv: 0.10.1
       remote-sql-libsql: 0.0.6
     transitivePeerDependencies:
@@ -4762,12 +4762,12 @@ snapshots:
       - zod-openapi
       - zod-to-json-schema
 
-  '@push-notification/client@0.3.4':
+  '@push-notification/client@0.4.0':
     dependencies:
       delegated-identity: 0.2.0
       sveltore: 1.0.0
 
-  '@push-notification/server@0.4.1':
+  '@push-notification/server@0.5.0':
     dependencies:
       '@block65/webcrypto-web-push': 1.0.2
       '@hono/standard-validator': 0.4.1(@standard-schema/spec@1.1.0)(hono@4.13.23)
@@ -5038,6 +5038,14 @@ snapshots:
 
   '@solidity-parser/parser@0.20.2': {}
 
+  '@standard-community/standard-json@0.4.1(@standard-schema/spec@1.1.0)(@types/json-schema@7.0.15)(zod@3.25.76)':
+    dependencies:
+      '@standard-schema/spec': 1.1.0
+      '@types/json-schema': 7.0.15
+      quansync: 0.2.11
+    optionalDependencies:
+      zod: 3.25.76
+
   '@standard-community/standard-json@0.4.1(@standard-schema/spec@1.1.0)(@types/json-schema@7.0.15)(zod@4.4.3)':
     dependencies:
       '@standard-schema/spec': 1.1.0
@@ -5046,9 +5054,9 @@ snapshots:
     optionalDependencies:
       zod: 4.4.3
 
-  '@standard-community/standard-openapi@0.2.12(@standard-community/standard-json@0.4.1(@standard-schema/spec@1.1.0)(@types/json-schema@7.0.15)(zod@4.4.3))(@standard-schema/spec@1.1.0)(openapi-types@12.1.3)(zod@4.4.3)':
+  '@standard-community/standard-openapi@0.2.12(@standard-community/standard-json@0.4.1(@standard-schema/spec@1.1.0)(@types/json-schema@7.0.15)(zod@3.25.76))(@standard-schema/spec@1.1.0)(openapi-types@12.1.3)(zod@4.4.3)':
     dependencies:
-      '@standard-community/standard-json': 0.4.1(@standard-schema/spec@1.1.0)(@types/json-schema@7.0.15)(zod@4.4.3)
+      '@standard-community/standard-json': 0.4.1(@standard-schema/spec@1.1.0)(@types/json-schema@7.0.15)(zod@3.25.76)
       '@standard-schema/spec': 1.1.0
       openapi-types: 12.1.3
     optionalDependencies:
@@ -5958,7 +5966,7 @@ snapshots:
     dependencies:
       '@hono/standard-validator': 0.4.1(@standard-schema/spec@1.1.0)(hono@4.13.23)
       '@standard-community/standard-json': 0.4.1(@standard-schema/spec@1.1.0)(@types/json-schema@7.0.15)(zod@4.4.3)
-      '@standard-community/standard-openapi': 0.2.12(@standard-community/standard-json@0.4.1(@standard-schema/spec@1.1.0)(@types/json-schema@7.0.15)(zod@4.4.3))(@standard-schema/spec@1.1.0)(openapi-types@12.1.3)(zod@4.4.3)
+      '@standard-community/standard-openapi': 0.2.12(@standard-community/standard-json@0.4.1(@standard-schema/spec@1.1.0)(@types/json-schema@7.0.15)(zod@3.25.76))(@standard-schema/spec@1.1.0)(openapi-types@12.1.3)(zod@4.4.3)
       '@standard-schema/spec': 1.1.0
       '@types/json-schema': 7.0.15
       hono: 4.13.23
