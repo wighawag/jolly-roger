@@ -18,7 +18,13 @@ import {
 	STREAM_FINALITY,
 	type ContractsInfo,
 } from '#lib/onchain/indexer/source.js';
-import {createGreetingCounts, withCounts} from '#lib/onchain/indexer/counts.js';
+import {
+	composeGreetingView,
+	createGreetingCounts,
+	withCounts,
+} from '#lib/onchain/indexer/counts.js';
+import {get, writable} from 'svelte/store';
+import type {ViewStateStore} from '#lib/view/index.js';
 import type {IndexedValue} from '#lib/indexer/indexed.js';
 import type {GreetingCounts} from '#lib/onchain/indexer/queries.js';
 
@@ -148,6 +154,61 @@ describe("a message's greeting count", () => {
 		expect(withCounts(loaded, undefined)).toBe(loaded);
 		expect(withCounts({step: 'Unloaded'}, new Map())).toEqual({
 			step: 'Unloaded',
+		});
+	});
+});
+
+describe('the indexer switch, where the composition reads it', () => {
+	const A = '0x00000000000000000000000000000000000000Aa' as const;
+	const loaded = {
+		step: 'Loaded' as const,
+		messages: [{account: A, message: 'a', timestamp: 1}],
+	};
+	function directView(): ViewStateStore {
+		const value = writable(loaded);
+		return {
+			subscribe: value.subscribe,
+			status: writable({}) as unknown as ViewStateStore['status'],
+		};
+	}
+
+	it('off: composes no counts (so no worker starts) and the view is the direct read', () => {
+		const viewState = directView();
+		let started = 0;
+		const composed = composeGreetingView({
+			enabled: false,
+			viewState,
+			counts: () => {
+				started++;
+				return writable({});
+			},
+		});
+		expect(started).toBe(0);
+		expect(composed).toBe(viewState);
+		expect(get(composed)).toEqual(loaded);
+	});
+
+	it('on: the counts are composed once and laid over the view, as before the switch', () => {
+		const viewState = directView();
+		let started = 0;
+		const counts = writable<{read?: {data: GreetingCounts}}>({});
+		const composed = composeGreetingView({
+			enabled: true,
+			viewState,
+			counts: () => {
+				started++;
+				return counts;
+			},
+		});
+		expect(started).toBe(1);
+		expect(composed.status).toBe(viewState.status);
+		expect(get(composed)).toEqual(loaded);
+		counts.set({
+			read: {data: {counts: new Map([[A.toLowerCase(), 4]])} as GreetingCounts},
+		});
+		expect(get(composed)).toEqual({
+			step: 'Loaded',
+			messages: [{account: A, message: 'a', timestamp: 1, greetingCount: 4}],
 		});
 	});
 });
