@@ -345,7 +345,9 @@ It augments the direct read, it never replaces it: the greetings list is still t
 - The app half, the greetings': `web/src/lib/onchain/indexer/`, composed in `web/src/lib/context/app.ts`.
 - In Node, for tests and scripts: `contracts/utils/indexer.ts` (`indexInProcess`, over SQLite) and `contracts/utils/in-process-chain.ts` (`deployInProcess`).
 
-An app that does not want it removes `web/src/lib/onchain/indexer/`, its composition in `context/app.ts`, the badge on the demo page and their tests; a template that drops the greetings drops the app half with them.
+It is behind ONE switch, the public variable `PUBLIC_INDEXER_ENABLED` (`web/src/lib/indexer/switch.ts`): `true` runs it; anything else composes nothing indexed, starts no worker, and every read is the direct one (eth_call), so a project can run on the chain's RPC alone. It is on in `web/.env` (the counts are this template's demo); a build mode turns it off in its own file, as jolly-roger `main`'s `web/.env.sepolia` does for its Sepolia build (`pnpm build sepolia` reads it over `web/.env`).
+
+An app that does not want it at all removes `web/src/lib/onchain/indexer/`, its composition in `context/app.ts`, the badge on the demo page and their tests; a template that drops the greetings drops the app half with them and keeps the switch for its own indexer.
 
 ## Writing Deploy Scripts
 
@@ -449,6 +451,7 @@ Every one is inlined at build time, so a change needs a rebuild, and every one i
 | `PUBLIC_IMPERSONATE_ADDRESSES`        | Comma-separated addresses the burner offers to impersonate. Dev only; e2e runs set it empty.                                               |
 | `PUBLIC_USE_INTERNAL_EXPLORER`        | `true` to link addresses and transactions to the built-in `/explorer` instead of an external block explorer.                               |
 | `PUBLIC_EXPLORER_BLOCK_INDEX_ENABLED` | `true` to enable the explorer's block-index listing.                                                                                       |
+| `PUBLIC_INDEXER_ENABLED`              | `true` to run the in-browser indexer (see [Indexed State](#indexed-state)); anything else runs every read by eth_call, with no worker. On in `web/.env`; a mode's own file may turn it off. |
 | `PUBLIC_ENS_NODE_URL`                 | Mainnet RPC used for ENS name and avatar lookups. Empty disables ENS resolution, which is a pure enhancement.                              |
 | `PUBLIC_FAUCET_LINK`                  | Faucet URL opened in a popup for the user to claim from.                                                                                   |
 | `PUBLIC_FAUCET_API`                   | Faucet HTTP API, claimed from directly when set. Takes precedence over the link.                                                           |
