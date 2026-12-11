@@ -1201,6 +1201,13 @@ export function createCoreContext<App extends AppContext>(params: {
 	 * account/sync.
 	 */
 	accountDataSync?: AccountDataSync;
+	/**
+	 * Whether this is the app's own world (`CoreContext.ownWorld`). Defaults to
+	 * whether no `establishConnection` was given, which is right unless the app
+	 * gives one for a place on its OWN chain (a game's table): such an app says
+	 * true here.
+	 */
+	ownWorld?: boolean;
 }): {
 	context: CoreContext & Omit<App, 'start'>;
 	start: () => () => void;
@@ -1456,8 +1463,8 @@ export function createCoreContext<App extends AppContext>(params: {
 	// ----------------------------------------------------------------------------
 
 	// A context given a world of its own describes a world beside the app's
-	// (see `CoreContext.ownWorld`).
-	const ownWorld = params.establishConnection === undefined;
+	// (see `CoreContext.ownWorld`), unless the app says otherwise.
+	const ownWorld = params.ownWorld ?? params.establishConnection === undefined;
 
 	// BUILT HERE, PARTWAY THROUGH, and the position is the whole design.
 	//
