@@ -129,7 +129,11 @@
 			</Button>
 		</form>
 
-		<NotifyMe {notifications} />
+		<!-- not in a world beside the app's (the offline world): its account is
+		     the tab's own, with nothing to be notified of (DF19a) -->
+		{#if context.ownWorld}
+			<NotifyMe {notifications} />
+		{/if}
 
 		<!-- Messages List -->
 		<div class="space-y-3">
