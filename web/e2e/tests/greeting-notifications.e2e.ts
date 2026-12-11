@@ -84,6 +84,11 @@ const test = base.extend({
 
 test.use({walletAccountIndex: 6});
 
+// IN ORDER, IN ONE WORKER (the config runs tests fully parallel): every suite
+// here is account 6's, and the last one's "Stop all" removes all its places
+// (DF19c)
+describe.configure({mode: 'default'});
+
 const PUSH_SERVER = process.env.E2E_PUSH_SERVER!;
 const PUSH_TOKEN = process.env.E2E_PUSH_TOKEN!;
 const RPC_URL =
@@ -589,6 +594,10 @@ describe('Account menu - where you are notified', () => {
 				/^(off|unregistered)$/,
 				{timeout: 30_000},
 			);
+			// no place takes the greetings any more: the trigger is cancelled
+			await expect(toggle).toHaveAttribute('data-trigger', 'off', {
+				timeout: 30_000,
+			});
 		},
 	);
 });

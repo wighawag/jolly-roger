@@ -343,9 +343,60 @@ describe('one subscription, several senders', () => {
 		expect(state.status !== 'not-configured' && state.error).toBeInstanceOf(
 			PlacesFullError,
 		);
-		expect(
-			String(state.status !== 'not-configured' && state.error),
-		).toContain('Where you are notified');
+		expect(String(state.status !== 'not-configured' && state.error)).toContain(
+			'Where you are notified',
+		);
+	});
+
+	it('is not left busy by a failed action, and says why', async () => {
+		const of = newAccount();
+		let refuseRegister = false;
+		const failing = ((input: string | URL | Request, init?: RequestInit) =>
+			refuseRegister && /\/api\/register$/.test(String(input))
+				? Promise.resolve(new Response('down', {status: 503}))
+				: network(input, init)) as typeof fetch;
+		const registration = createPushRegistration({
+			config,
+			senders: [TRIGGERS_SENDER, OTHER],
+			account: writable(of.account),
+			serviceWorker: writable(fakeBrowser()),
+			signOwnership: of.signOwnership,
+			fetch: failing,
+			permission: () => 'granted',
+			supported: () => true,
+		});
+		await on(registration, TRIGGERS_SENDER);
+		await on(registration, OTHER);
+
+		refuseRegister = true;
+		expect(await registration.refuse(TRIGGERS_SENDER)).toBe(false);
+		const state = await until(registration, (s) => s.status !== 'loading');
+		expect(state).toMatchObject({status: 'on', busy: false});
+		expect(state.status !== 'not-configured' && state.error).toBeTruthy();
+		registration.acknowledgeError();
+		const after = get(registration);
+		expect(after).toMatchObject({busy: false});
+		expect(after.status !== 'not-configured' && after.error).toBeFalsy();
+	});
+
+	it('resolves an accept with no worker, not busy, rather than rejecting', async () => {
+		const of = newAccount();
+		const registration = createPushRegistration({
+			config,
+			senders: [OTHER],
+			account: writable(of.account),
+			serviceWorker: writable(undefined),
+			signOwnership: of.signOwnership,
+			fetch: network,
+			permission: () => 'granted',
+			supported: () => true,
+		});
+		const stop = registration.subscribe(() => {});
+		await expect(registration.accept(OTHER)).resolves.toBe(false);
+		const state = get(registration);
+		// still waiting for the worker: what the line shows, with nothing to press
+		expect(state).toMatchObject({status: 'loading', busy: false});
+		stop();
 	});
 
 	describe('a switch', () => {
@@ -373,7 +424,10 @@ describe('one subscription, several senders', () => {
 	});
 
 	describe('the greetings toggle on a shared registration', () => {
-		function greetings(registration: PushRegistration, of: ReturnType<typeof newAccount>) {
+		function greetings(
+			registration: PushRegistration,
+			of: ReturnType<typeof newAccount>,
+		) {
 			return createNotifications({
 				config,
 				kind: NEW_GREETING,
@@ -409,6 +463,71 @@ describe('one subscription, several senders', () => {
 			expect(await activeTriggers(of.wallet.address)).toEqual([]);
 		});
 
+		it('Stop all cancels the trigger, without reading the list', async () => {
+			const of = newAccount();
+			const registration = registrationFor(of);
+			const toggle = greetings(registration, of);
+			await until(toggle, settled);
+			await toggle.enable();
+			await until(toggle, (s) => settled(s) && s.status === 'on');
+			await on(registrationFor(of), TRIGGERS_SENDER);
+			expect(await activeTriggers(of.wallet.address)).toHaveLength(1);
+
+			await registration.removeAll();
+			expect(await until(toggle, settled)).toMatchObject({trigger: 'off'});
+			expect(await activeTriggers(of.wallet.address)).toEqual([]);
+			expect(await registration.list()).toEqual([]);
+		});
+
+		it('renews the trigger on load only where this subscription takes the greetings', async () => {
+			const of = newAccount();
+			const signed = {
+				...of.account,
+				ownershipSignature: await of.wallet.signMessage({
+					message: (
+						await import('delegated-identity')
+					).originPublicKeyPublicationMessage(APP, of.account.keySet),
+				}),
+			};
+			const posts: string[] = [];
+			const watching = ((input: string | URL | Request, init?: RequestInit) => {
+				posts.push(String(input));
+				return network(input, init);
+			}) as typeof fetch;
+			const browser = fakeBrowser();
+			const make = () =>
+				createPushRegistration({
+					config,
+					senders: [TRIGGERS_SENDER, OTHER],
+					account: writable<NotifiedAccount>(signed),
+					serviceWorker: writable(browser),
+					signOwnership: of.signOwnership,
+					fetch: watching,
+					permission: () => 'granted',
+					supported: () => true,
+				});
+			// this subscription takes direct messages only
+			await on(make(), OTHER);
+
+			posts.length = 0;
+			const reloaded = make();
+			const toggle = createNotifications({
+				config,
+				kind: NEW_GREETING,
+				registration: reloaded,
+				account: writable<NotifiedAccount>(signed),
+				signOwnership: of.signOwnership,
+				fetch: watching,
+			});
+			expect(await until(toggle, settled)).toMatchObject({
+				status: 'off',
+				trigger: 'unknown',
+			});
+			await new Promise((resolve) => setTimeout(resolve, 20));
+			expect(posts.filter((url) => url.startsWith(NOTIFIER))).toEqual([]);
+			expect(await activeTriggers(of.wallet.address)).toEqual([]);
+		});
+
 		it('Stop here keeps the trigger while another place takes the greetings', async () => {
 			const of = newAccount();
 			const elsewhere = createPushRegistration({
@@ -439,7 +558,9 @@ describe('one subscription, several senders', () => {
 			await until(toggle, (s) => settled(s) && s.status === 'on');
 
 			await toggle.disable();
-			expect(await until(toggle, settled)).toMatchObject({status: 'unregistered'});
+			expect(await until(toggle, settled)).toMatchObject({
+				status: 'unregistered',
+			});
 			expect(await activeTriggers(of.wallet.address)).toHaveLength(1);
 			expect(await reached(of.wallet.address, TRIGGERS_TOKEN)).toBe(1);
 
@@ -477,7 +598,11 @@ describe('one subscription, several senders', () => {
 			expect(get(places).places.map((place) => place.id)).toEqual([mine.id]);
 
 			await places.stopAll();
-			expect(get(places)).toMatchObject({step: 'listed', places: [], busy: false});
+			expect(get(places)).toMatchObject({
+				step: 'listed',
+				places: [],
+				busy: false,
+			});
 			expect(await until(registration, settled)).toMatchObject({
 				status: 'unregistered',
 			});
