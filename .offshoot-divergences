@@ -65,3 +65,16 @@ web/src/lib/core/utils/format/index.ts                 the web3 formatters (bala
 
 # The e2e
 web/e2e/tests/service-worker-gateway.e2e.ts            the gateway navigation retried: it races the worker's clients.claim(), which Chromium can abort
+
+[with/indexer]
+# AND BELOW THIS LINE, WHAT `with/indexer` MODIFIES FROM `main`: an app's
+# state folded by an etherfold processor in a worker in the tab, read BESIDE the
+# direct read, never instead of it (README.indexer.md).
+
+pnpm-lock.yaml                                         etherfold's packages, libSQL and fake-indexeddb
+contracts/package.json                                 etherfold's packages, the ./utils/* export and utils/ built at install (prepare), for indexInProcess and deployInProcess in Node
+contracts/tsconfig.json                                compiles utils/ (indexInProcess, deployInProcess) beside the two generated indexes
+web/package.json                                       etherfold's browser packages; fake-indexeddb and the contracts package for the indexer's tests
+web/src/lib/context/app.ts                             the composition: the greetings' indexed counts, beside the poll, laid over the view
+web/src/routes/demo/+page.svelte                       a greeting-count badge beside each message, shown only when the indexer has answered
+web/e2e/accounts.json                                  a pool of 6, so the greeting-count suite has its own (5; 3 and 4 are with/local-signer's)
