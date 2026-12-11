@@ -204,11 +204,17 @@ export function createAppContext(core: CoreServices): AppMembers {
 	// the notifications (`#lib/messaging`, README.messaging.md). With
 	// PUBLIC_MISSIV unset the panel says messaging is not configured.
 	const messaging = createMessaging({
-		config: messagingConfig(
-			{PUBLIC_MISSIV: resolveURLForThisPage(env.PUBLIC_MISSIV)},
-			typeof location !== 'undefined' ? location.origin : undefined,
-			MESSAGING_NAMESPACE,
-		),
+		// For the app's own world only, as the notifications: a world beside it
+		// (the offline world's generated account) opens no room socket, looks up
+		// no one at missiv, and leaves a clicked direct message to the app's own
+		// context (DF19a).
+		config: core.ownWorld
+			? messagingConfig(
+					{PUBLIC_MISSIV: resolveURLForThisPage(env.PUBLIC_MISSIV)},
+					typeof location !== 'undefined' ? location.origin : undefined,
+					MESSAGING_NAMESPACE,
+				)
+			: undefined,
 		account: messagingAccount(connection as Readable<ConnectionLike>),
 		signOwnership: publicationSigner(connection as PublicationSigning),
 		// what the panel offers with no account, as the notifications line does
