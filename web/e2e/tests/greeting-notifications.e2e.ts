@@ -4,6 +4,7 @@ import {
 	describe,
 	fundAddressViaHardhat,
 } from '../fixtures/test';
+import type {Page} from '@playwright/test';
 import {createWalletClient, http, parseAbi} from 'viem';
 import {generatePrivateKey, privateKeyToAccount} from 'viem/accounts';
 import {
@@ -38,37 +39,45 @@ import deployments from '../../src/lib/deployments';
  */
 const ENDPOINT = `https://push.invalid/e2e-${Date.now()}`;
 
+/**
+ * The page's push, stubbed (see above): `subscribe` gives `endpoint`,
+ * `unsubscribe` forgets it, and notifications read granted.
+ */
+async function stubPush(page: Page, endpoint: string) {
+	await page.context().grantPermissions(['notifications']);
+	await page.addInitScript((endpoint) => {
+		// the headless shell denies notifications whatever the context grants
+		const N = (globalThis as any).Notification;
+		if (N) {
+			Object.defineProperty(N, 'permission', {get: () => 'granted'});
+			N.requestPermission = async () => 'granted';
+		}
+		let subscription: unknown = null;
+		const proto = (globalThis as any).PushManager?.prototype;
+		if (!proto) return;
+		proto.getSubscription = async () => subscription;
+		proto.subscribe = async () => {
+			const json = {
+				endpoint,
+				expirationTime: null,
+				keys: {p256dh: 'e2e-p256dh', auth: 'e2e-auth'},
+			};
+			subscription = {
+				...json,
+				toJSON: () => json,
+				unsubscribe: async () => {
+					subscription = null;
+					return true;
+				},
+			};
+			return subscription;
+		};
+	}, endpoint);
+}
+
 const test = base.extend({
 	page: async ({page}, use) => {
-		await page.context().grantPermissions(['notifications']);
-		await page.addInitScript((endpoint) => {
-			// the headless shell denies notifications whatever the context grants
-			const N = (globalThis as any).Notification;
-			if (N) {
-				Object.defineProperty(N, 'permission', {get: () => 'granted'});
-				N.requestPermission = async () => 'granted';
-			}
-			let subscription: unknown = null;
-			const proto = (globalThis as any).PushManager?.prototype;
-			if (!proto) return;
-			proto.getSubscription = async () => subscription;
-			proto.subscribe = async () => {
-				const json = {
-					endpoint,
-					expirationTime: null,
-					keys: {p256dh: 'e2e-p256dh', auth: 'e2e-auth'},
-				};
-				subscription = {
-					...json,
-					toJSON: () => json,
-					unsubscribe: async () => {
-						subscription = null;
-						return true;
-					},
-				};
-				return subscription;
-			};
-		}, ENDPOINT);
+		await stubPush(page, ENDPOINT);
 		await use(page);
 	},
 });
@@ -370,12 +379,12 @@ describe('Demo Page - a device notified for another account', () => {
 				otherAccount.address.toLowerCase(),
 			);
 			await expect(page.getByTestId('notify-me-other-account')).toContainText(
-				'This device is notified for another account',
+				'Notifications here go to another account',
 			);
 			// one account per device: no "notify this one too", and a warning
 			await expect(page.getByTestId('notify-me-on')).toHaveCount(0);
 			await expect(page.getByTestId('notify-me-switch-warning')).toContainText(
-				"Switching stops that account's notifications on this device",
+				"Switching stops that account's notifications here",
 			);
 
 			await page.getByTestId('notify-me-switch').click();
@@ -490,6 +499,96 @@ describe('Demo Page - a browser that gets no push subscription', () => {
 			);
 			await expect(error).not.toHaveText(/toJSON/);
 			await expect(toggle).toHaveAttribute('data-status', 'off');
+		},
+	);
+});
+
+/**
+ * DF19c: "Where you are notified" in the account menu lists every place the
+ * account is notified (here this one, by its label, as "this one"), and
+ * removes one, or all after a yes. Account 6 again, with its own endpoint;
+ * "Stop all" removes every place of the account, so this suite runs last.
+ */
+const PLACES_ENDPOINT = `https://push.invalid/e2e-places-${Date.now()}`;
+const placesTest = base.extend({
+	page: async ({page}, use) => {
+		await stubPush(page, PLACES_ENDPOINT);
+		await use(page);
+	},
+});
+placesTest.use({walletAccountIndex: 6});
+
+describe('Account menu - where you are notified', () => {
+	placesTest.skip(!PUSH_SERVER, 'the run did not start the notifier');
+
+	placesTest(
+		'lists this place, removes it, and stops all after a yes',
+		async ({connectedPage}) => {
+			const page = connectedPage;
+			const toggle = page.getByTestId('notify-me');
+			await expect(toggle).toHaveAttribute(
+				'data-status',
+				/^(off|unregistered)$/,
+				{timeout: 30_000},
+			);
+			await page.getByTestId('notify-me-on').click();
+			await expect(toggle).toHaveAttribute('data-status', 'on', {
+				timeout: 30_000,
+			});
+
+			const drawer = page.locator('#--layer-drawer [role="dialog"]');
+			await page.getByLabel('Open menu').click();
+			const row = drawer.getByTestId('notified-places');
+			await row.getByTestId('notified-places-toggle').click();
+			await expect(row).toHaveAttribute('data-step', 'listed', {
+				timeout: 30_000,
+			});
+			const mine = row.locator(
+				'[data-testid="notified-place"][data-current="true"]',
+			);
+			await expect(mine).toHaveCount(1);
+			// the client's label for this browser, and when it was last seen
+			await expect(mine).toContainText(/Chrome on \w+/);
+			await expect(mine).toContainText('this one');
+			await expect(mine).toContainText(/seen (just now|1 minute ago)/);
+			await expect(row).not.toContainText(/device|browser/i);
+
+			await mine.getByTestId('notified-place-remove').click();
+			await expect(mine).toHaveCount(0, {timeout: 30_000});
+			await page.keyboard.press('Escape');
+			// removed here: the greetings line offers to notify again
+			await expect(toggle).toHaveAttribute(
+				'data-status',
+				/^(off|unregistered)$/,
+				{timeout: 30_000},
+			);
+
+			// on again, then "Stop all" from the menu
+			await page.getByTestId('notify-me-on').click();
+			await expect(toggle).toHaveAttribute('data-status', 'on', {
+				timeout: 30_000,
+			});
+			await page.getByLabel('Open menu').click();
+			await row.getByTestId('notified-places-toggle').click();
+			await expect(mine).toHaveCount(1, {timeout: 30_000});
+			await row.getByTestId('notified-places-stop-all').click();
+			await row.getByTestId('notified-places-stop-all-yes').click();
+			await expect(row.getByTestId('notified-places-none')).toBeVisible({
+				timeout: 30_000,
+			});
+			const origin = new URL(page.url()).origin;
+			const subscriber = await page.evaluate(
+				() =>
+					(globalThis as any).get((globalThis as any).context.connection)
+						.account?.address,
+			);
+			expect(await devicesOf(subscriber, origin)).toBe(0);
+			await page.keyboard.press('Escape');
+			await expect(toggle).toHaveAttribute(
+				'data-status',
+				/^(off|unregistered)$/,
+				{timeout: 30_000},
+			);
 		},
 	);
 });

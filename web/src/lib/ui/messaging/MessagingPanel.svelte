@@ -11,9 +11,18 @@
 	import InboxView from './InboxView.svelte';
 	import ConversationView from './ConversationView.svelte';
 	import Join from './Join.svelte';
+	import DirectNotifications from './DirectNotifications.svelte';
 	import type {Messaging} from '#lib/messaging/messaging.js';
+	import type {NotificationSwitch} from '#lib/push/switch.js';
 
-	let {messaging}: {messaging: Messaging} = $props();
+	let {
+		messaging,
+		notifications,
+	}: {
+		messaging: Messaging;
+		/** direct messages notified here: missiv's switch (DF19c) */
+		notifications?: NotificationSwitch;
+	} = $props();
 
 	// svelte-ignore state_referenced_locally
 	const {panel, services} = messaging;
@@ -92,6 +101,9 @@
 				{:else if $messaging.status !== 'registered'}
 					<Join {messaging} />
 				{:else if $panel.view.kind === 'direct' && inbox}
+					{#if notifications}
+						<DirectNotifications {notifications} />
+					{/if}
 					<InboxView {inbox} {panel} />
 				{:else if $view}
 					{#key `${$view.address}:${$view.accepted}`}

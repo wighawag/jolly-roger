@@ -9,19 +9,10 @@
 	import Address from '#lib/core/ui/ethereum/Address.svelte';
 	import type {Notifications} from '#lib/push/notifications.js';
 
-	let {
-		notifications,
-		directMessages = false,
-	}: {
-		notifications: Notifications;
-		/**
-		 * with/messaging: the account is registered with missiv, which pushes a
-		 * direct message to every device registered here
-		 */
-		directMessages?: boolean;
-	} = $props();
+	let {notifications}: {notifications: Notifications} = $props();
 
-	// the other accounts this device is notified for, in this app (QA F21)
+	// the other accounts notified here, in this app (QA F21); the UI never
+	// calls the subscription a device or a browser (DF19c)
 	const others = $derived(
 		$notifications.status === 'not-configured'
 			? []
@@ -106,7 +97,7 @@
 			class="flex flex-wrap items-center gap-1"
 			data-testid="notify-me-other-account"
 		>
-			<BellOffIcon class="h-4 w-4" /> This device is notified for
+			<BellOffIcon class="h-4 w-4" /> Notifications here go to
 			{others.length > 1 ? 'other accounts' : 'another account'} (
 			{#each others as other, i (other)}
 				{#if i > 0},{/if}
@@ -149,22 +140,14 @@
 		>
 	{/if}
 </div>
-{#if directMessages && $notifications.status === 'on'}
-	<p
-		class="flex items-center gap-2 text-sm text-muted-foreground"
-		data-testid="notify-me-direct-messages"
-	>
-		<BellIcon class="h-4 w-4" /> Direct messages to you are notified too.
-	</p>
-{/if}
 {#if $notifications.status === 'unregistered' && !$notifications.busy && others.length > 0}
 	<p
 		class="text-sm text-muted-foreground"
 		data-testid="notify-me-switch-warning"
 	>
 		Switching stops {others.length > 1 ? "those accounts'" : "that account's"}
-		notifications on this device; {others.length > 1 ? 'they keep' : 'it keeps'}
-		{others.length > 1 ? 'their' : 'its'} other devices.
+		notifications here; {others.length > 1 ? 'they keep' : 'it keeps'}
+		{others.length > 1 ? 'their' : 'its'} other places.
 	</p>
 {/if}
 {#if $notifications.status === 'on' && others.length > 0}
@@ -172,7 +155,7 @@
 		class="flex flex-wrap items-center gap-1 text-sm text-muted-foreground"
 		data-testid="notify-me-also-other-account"
 	>
-		This device is also notified for
+		Notifications here also go to
 		{#each others as other, i (other)}
 			{#if i > 0},{/if}
 			<Address

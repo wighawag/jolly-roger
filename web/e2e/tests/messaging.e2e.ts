@@ -140,14 +140,23 @@ describe('Messaging - a chat room and direct messages, two browsers', () => {
 			const recipientAddress = await accountOf(recipient);
 			expect(senderAddress).not.toBe(recipientAddress);
 
-			// both join; the recipient's toggle then says direct messages notify too
+			// both join; the recipient turns on direct messages in the pane's
+			// Direct tab: missiv's sender on the same subscription (DF19c)
 			const senderPanel = await joinChat(sender);
 			const recipientPanel = await joinChat(recipient);
-			await recipient.keyboard.press('Escape');
-			await expect(
-				recipient.getByTestId('notify-me-direct-messages'),
-			).toBeVisible({timeout: 30_000});
-			await recipient.getByTestId('messaging-launcher').click();
+			await recipientPanel.getByTestId('messaging-tab-direct').click();
+			const directSwitch = recipientPanel.getByTestId(
+				'direct-notifications-switch',
+			);
+			await expect(directSwitch).toHaveAttribute('aria-checked', 'false', {
+				timeout: 30_000,
+			});
+			await directSwitch.click();
+			await expect(directSwitch).toHaveAttribute('aria-checked', 'true', {
+				timeout: 30_000,
+			});
+			await expect(toggle).toHaveAttribute('data-status', 'on');
+			await recipientPanel.getByTestId('messaging-tab-room').click();
 
 			// a message in the room, seen by the other browser
 			const roomMessage = `Room ${Date.now()}`;
@@ -258,6 +267,55 @@ describe('Messaging - a chat room and direct messages, two browsers', () => {
 				senderAddress.slice(0, 6),
 			);
 			expect(JSON.stringify(push.payload)).not.toContain(direct);
+
+			// DF19c: the greetings stopped here, direct messages still come here:
+			// this subscription keeps missiv's sender, only the trigger service's
+			// leaves it
+			await recipient.evaluate(() =>
+				(globalThis as any).context.messaging.panel.close(),
+			);
+			await expect(recipientPanel).toBeHidden();
+			await recipient.getByTestId('notify-me-off').click();
+			await expect(toggle).toHaveAttribute(
+				'data-status',
+				/^(off|unregistered)$/,
+				{timeout: 30_000},
+			);
+			const origin = new URL(recipient.url()).origin;
+			const status = await (
+				await fetch(
+					`${PUSH_SERVER}/api/registered/${recipientAddress}/${encodeURIComponent(origin)}/${encodeURIComponent(RECIPIENT_ENDPOINT)}`,
+				)
+			).json();
+			expect(status).toMatchObject({registered: true, senders: ['missiv']});
+			const again = `Again ${Date.now()}`;
+			await sender.evaluate(
+				(address) =>
+					(globalThis as any).context.messaging.panel.openConversation(address),
+				recipientAddress,
+			);
+			await expect(conversation).toHaveAttribute('data-with', recipientAddress);
+			await conversation
+				.getByTestId('direct-composer')
+				.getByRole('textbox')
+				.fill(again, {timeout: 30_000});
+			await conversation
+				.getByTestId('direct-composer')
+				.getByRole('button')
+				.click();
+			await expect
+				.poll(
+					async () =>
+						(await recorded()).filter(
+							(entry) =>
+								entry.endpoint === RECIPIENT_ENDPOINT &&
+								entry.payload?.notification?.title === 'New message',
+						).length,
+					{timeout: 60_000, intervals: [500]},
+				)
+				.toBe(2);
+			await recipient.getByTestId('messaging-launcher').click();
+			await expect(recipientPanel).toBeVisible();
 
 			// QA F19: clicking it opens that conversation in the open tab, without
 			// reloading it. A headless Chromium cannot show nor click a system

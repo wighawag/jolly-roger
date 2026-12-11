@@ -136,10 +136,7 @@
 		<!-- not in a world beside the app's (the offline world): its account is
 		     the tab's own, with nothing to be notified of (DF19a) -->
 		{#if context.ownWorld}
-			<NotifyMe
-				{notifications}
-				directMessages={$messaging.status === 'registered'}
-			/>
+			<NotifyMe {notifications} />
 		{/if}
 
 		<!-- Messages List -->

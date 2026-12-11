@@ -47,6 +47,8 @@ import {
 } from '@etherfold/platform-nodejs-triggers';
 import {triggers} from './triggers';
 import {createNodeServer as createMissivServer} from 'missiv';
+import {TRIGGERS_SENDER} from '#lib/push/senders.js';
+import {MISSIV_SENDER} from '#lib/messaging/push-sender.js';
 import {waitForServer} from './wait-for-server';
 import {notifierDataLayout} from './data-layout.mjs';
 
@@ -181,13 +183,19 @@ async function servePush() {
 			),
 			VAPID_SUBJECT: env.NOTIFIER_VAPID_SUBJECT,
 			// the trigger service's token, for this app only, and missiv's
-			// (`with/messaging`: a direct message pushed to its recipient), when set
-			PUSH_TOKENS: [
-				required('NOTIFIER_PUSH_TOKEN', PUSH_TOKEN),
-				MISSIV_PUSH_TOKEN,
-			]
-				.filter((token) => token)
-				.map((token) => `${APP_ORIGIN}:${sha256Hex(token)}`)
+			// (`with/messaging`: a direct message pushed to its recipient), when
+			// set, each naming its sender: a subscription takes the pushes of the
+			// senders it accepts (DF19c, #lib/push/registration)
+			PUSH_TOKENS: (
+				[
+					[TRIGGERS_SENDER, required('NOTIFIER_PUSH_TOKEN', PUSH_TOKEN)],
+					[MISSIV_SENDER, MISSIV_PUSH_TOKEN],
+				] as const
+			)
+				.filter(([, token]) => token)
+				.map(
+					([sender, token]) => `${sender}@${APP_ORIGIN}:${sha256Hex(token)}`,
+				)
 				.join(','),
 		},
 		...(recording

@@ -30,6 +30,8 @@
 	import GitIcon from '#lib/icons/GitIcon.svelte';
 	import {navbarMenuPrompt} from './overlays';
 	import InstallApp from './InstallApp.svelte';
+	import NotifiedPlacesRow from '#lib/ui/push/NotifiedPlacesRow.svelte';
+	import {createNotifiedPlaces} from '#lib/push/places.js';
 
 	let {
 		repoURL,
@@ -76,6 +78,9 @@
 	// Syncing the account data across devices: renders only where the app has
 	// a sync service (`with/sync`), see lib/ui/account-sync.
 	const syncRow = createSyncRowStore(context);
+	// with/push-notifications: where the account is notified, read when its row
+	// opens (#lib/push/places, DF19c)
+	const notifiedPlaces = createNotifiedPlaces(context.pushRegistration);
 
 	// A transaction being handed over RIGHT NOW, which is the window before it
 	// becomes an operation the badge below can count. Wordless and immediate on
@@ -514,6 +519,10 @@
 					<DelegationRow view={$delegationRow} />
 
 					<SyncRow view={$syncRow} />
+
+					<!-- with/push-notifications: every place the account is notified,
+					     each removable, and "Stop all" (DF19c) -->
+					<NotifiedPlacesRow places={notifiedPlaces} now={$clock} />
 
 					<div class="flex flex-col gap-1 rounded-md bg-muted/50 px-3 py-2">
 						<div class="flex items-center justify-between">
