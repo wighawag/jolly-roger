@@ -25,9 +25,8 @@
  * Started by its first subscriber, in the browser only (or on a test's
  * `host`), and stopped by its last.
  *
- * jolly-roger's; template-commit-reveal's `indexed-state.ts`
- * is built on this one, adding a game's cycle stamp and the mapping onto its
- * state seam.
+ * jolly-roger's; template-commit-reveal's `indexed-state.ts` is built on this
+ * one, adding a game's cycle stamp and the mapping onto its state seam.
  */
 import {
 	connectToIndexerHost,
