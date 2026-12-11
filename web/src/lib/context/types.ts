@@ -82,6 +82,16 @@ export type CoreContext = {
 	 * See ADR-0002 (`work` branch).
 	 */
 	fatal: Readable<string | undefined>;
+	/**
+	 * Whether this context describes the app's OWN world (its chain, the one it
+	 * was built against) or a world BESIDE it: a context built with its own
+	 * `establishConnection`, such as the offline world's chain in the tab, whose
+	 * account the tab generated. Services kept per account outside the chain
+	 * (push notifications, messaging) have nothing to offer such an account, so
+	 * an app builds them for its own world only, and a page rendered in a world
+	 * beside it leaves their UI out (demo-fixes DF19a).
+	 */
+	ownWorld: boolean;
 	gasFee: GasFeeStore;
 	/**
 	 * Balance of the authenticated account: what `accountExecutor` spends.

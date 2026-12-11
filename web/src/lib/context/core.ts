@@ -138,6 +138,12 @@ export type CoreServices = {
 	/** Whether the app has an RPC of its own, or reads only through the wallet. */
 	hasAppRpc: boolean;
 	/**
+	 * The app's own world, or a world beside it (see `CoreContext.ownWorld`): an
+	 * app builds the services it keeps per account outside the chain (push
+	 * notifications, messaging) for its own world only.
+	 */
+	ownWorld: boolean;
+	/**
 	 * Chain-derived configuration, exactly as `./config.ts` resolved it.
 	 *
 	 * The whole object rather than a chosen field, so an app that adds one reads
@@ -862,6 +868,10 @@ export function createCoreContext<App extends AppContext>(params: {
 	// THE APP'S OWN HALF
 	// ----------------------------------------------------------------------------
 
+	// A context given a world of its own describes a world beside the app's
+	// (see `CoreContext.ownWorld`).
+	const ownWorld = params.establishConnection === undefined;
+
 	// BUILT HERE, PARTWAY THROUGH, and the position is the whole design.
 	//
 	// Everything above is true of any app built on this template, and everything
@@ -897,6 +907,7 @@ export function createCoreContext<App extends AppContext>(params: {
 		chainFetchGate,
 		canReadChain,
 		hasAppRpc,
+		ownWorld,
 		appConfig,
 	});
 	// `start` is lifecycle rather than context, so it is held back from the
@@ -972,6 +983,7 @@ export function createCoreContext<App extends AppContext>(params: {
 
 	const context: CoreContext & Omit<App, 'start'> = {
 		fatal: {subscribe: fatal.subscribe},
+		ownWorld,
 		gasFee,
 		accountBalance,
 		rpcHealth,
