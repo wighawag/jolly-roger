@@ -141,11 +141,19 @@ const source = {
 	...(chain.genesisHash ? {genesisHash: chain.genesisHash} : {}),
 	contracts: [
 		{
-			abi: registry.abi.filter(
-				(entry) =>
-					entry.type === 'event' &&
-					typeof processor[`on${entry.name}`] === 'function',
-			),
+			// each handled event once: a router's merged ABI (a game's) may list
+			// one twice
+			abi: [
+				...new Map(
+					registry.abi
+						.filter(
+							(entry) =>
+								entry.type === 'event' &&
+								typeof processor[`on${entry.name}`] === 'function',
+						)
+						.map((entry) => [JSON.stringify(entry), entry]),
+				).values(),
+			],
 			address: registry.address,
 			...(registry.receipt?.blockNumber !== undefined
 				? {startBlock: Number(registry.receipt.blockNumber)}
