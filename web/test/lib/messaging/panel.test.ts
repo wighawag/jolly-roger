@@ -7,11 +7,12 @@ import {
 	createComposer,
 	openConversationsFromClicks,
 	authorToMessage,
+	roomLine,
 	createMessagingPanel,
 	inboxOf,
 	keepRoomLines,
 } from '#lib/messaging/panel.js';
-import type {Room as RoomState} from '@missiv/client';
+import type {ChatMessage, Room as RoomState} from '@missiv/client';
 import type {MessagingServices} from '#lib/messaging/messaging.js';
 import {getConversationID} from '@missiv/common';
 
@@ -614,15 +615,20 @@ describe('openConversationsFromClicks, for another account (QA F23)', () => {
 // keyed by it), which starts at "Connecting", then an empty list the server's
 // backlog refills, line by line, before its login challenge.
 describe('keepRoomLines', () => {
-	const line = (message: string) => ({from: BOB, message});
-	const noAccount = (
-		messages: {from: string; message: string}[],
-	): RoomState => ({
+	// missiv 0.11: a line's text is `content`, and it is keyed by its id
+	const line = (content: string): ChatMessage => ({
+		messageID: content,
+		from: BOB,
+		handle: '',
+		content,
+	});
+	const noAccount = (messages: ChatMessage[]): RoomState => ({
 		step: 'Connected',
 		address: undefined,
 		loginStatus: 'NoAccount',
 		messages,
 		users: [],
+		hasOlder: false,
 	});
 
 	it('keeps the lines shown while a socket for an account connects, until its backlog is complete', () => {
@@ -650,6 +656,7 @@ describe('keepRoomLines', () => {
 			loginStatus: 'LoggedOut',
 			messages: [],
 			users: [],
+			hasOlder: false,
 		});
 		expect(get(shown)).toMatchObject({messages: [line('a'), line('b')]});
 		room.set({
@@ -658,6 +665,7 @@ describe('keepRoomLines', () => {
 			loginStatus: 'LoggedOut',
 			messages: [line('a')],
 			users: [],
+			hasOlder: false,
 		});
 		expect(get(shown)).toMatchObject({messages: [line('a'), line('b')]});
 
@@ -670,6 +678,7 @@ describe('keepRoomLines', () => {
 			session,
 			messages: [line('a'), line('b'), line('c')],
 			users: [],
+			hasOlder: false,
 		});
 		expect(get(shown)).toMatchObject({
 			messages: [line('a'), line('b'), line('c')],
@@ -681,6 +690,7 @@ describe('keepRoomLines', () => {
 			session,
 			messages: [line('a'), line('b'), line('c')],
 			users: [],
+			hasOlder: false,
 		});
 		expect(get(shown)).toMatchObject({loginStatus: 'LoggedIn'});
 
@@ -699,8 +709,18 @@ describe('keepRoomLines', () => {
 			address: ME,
 			loginStatus: 'LoggedIn',
 			session,
-			messages: [line('a'), {from: ME, message: 'mine', pending: true}],
+			messages: [
+				line('a'),
+				{
+					messageID: 'mine',
+					from: ME,
+					handle: '',
+					content: 'mine',
+					pending: true,
+				},
+			],
 			users: [],
+			hasOlder: false,
 		});
 		const shown = keepRoomLines(room);
 		const stop = shown.subscribe(() => {});
@@ -716,6 +736,7 @@ describe('keepRoomLines', () => {
 			loginStatus: 'LoggedOut',
 			messages: [],
 			users: [],
+			hasOlder: false,
 		});
 		// a line still pending on the lost socket is not kept
 		expect(get(shown)).toMatchObject({
@@ -746,5 +767,22 @@ describe('keepRoomLines', () => {
 		room.set({step: 'Connecting', address: undefined});
 		expect(get(shown)).toEqual({step: 'Connecting', address: undefined});
 		stop();
+	});
+});
+
+// missiv 0.11 (ADR-0009): a room message is signed and checked on its own; its
+// text is `content`, and one that failed the check carries `error` instead
+describe('roomLine', () => {
+	it('is the message\u2019s content', () => {
+		expect(roomLine({content: 'hello'})).toEqual({
+			text: 'hello',
+			unverified: false,
+		});
+	});
+
+	it('says why a message could not be verified, in place of its content', () => {
+		expect(
+			roomLine({error: {code: 'unverified', message: 'bad signature'}}),
+		).toEqual({text: 'Unverified message (bad signature)', unverified: true});
 	});
 });
