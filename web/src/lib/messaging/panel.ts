@@ -9,6 +9,7 @@
  */
 import {derived, get, readable, writable, type Readable} from 'svelte/store';
 import type {
+	ChatMessage,
 	ConversationList,
 	CurrentConversation,
 	Room as RoomState,
@@ -120,6 +121,24 @@ export function inboxOf(list: ConversationList): Inbox {
 		rejected,
 		count: list.numUnread + list.numUnaccepted,
 	};
+}
+
+/**
+ * A room line's text (missiv 0.11, ADR-0009): each room message is signed and
+ * checked on its own, so it carries its `content`, or, when the check failed,
+ * an `error` saying why, shown in its place and marked.
+ */
+export function roomLine(message: Pick<ChatMessage, 'content' | 'error'>): {
+	text: string;
+	unverified: boolean;
+} {
+	if (message.error) {
+		return {
+			text: `Unverified message (${message.error.message})`,
+			unverified: true,
+		};
+	}
+	return {text: message.content ?? '', unverified: false};
 }
 
 /**
@@ -365,6 +384,7 @@ export function keepRoomLines(room: Readable<RoomState>): Readable<RoomState> {
 				loginStatus: 'LoggedOut',
 				messages: kept,
 				users: $room.step === 'Connected' ? $room.users : [],
+				hasOlder: $room.step === 'Connected' ? $room.hasOlder : false,
 			});
 		});
 	});

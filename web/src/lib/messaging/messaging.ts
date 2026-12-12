@@ -255,6 +255,9 @@ export function createMessaging(options: MessagingOptions): Messaging {
 	const room = openRoom({
 		url: roomURL(config),
 		registration,
+		// where each message's key set is read (missiv 0.11 checks every room
+		// message's signature): missiv's API, as the conversations read it
+		endpoint,
 		autoLogin: true,
 		createWebSocket: options.createWebSocket,
 	});

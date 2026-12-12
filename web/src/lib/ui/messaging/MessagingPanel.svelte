@@ -18,10 +18,16 @@
 	let {
 		messaging,
 		notifications,
+		corner = 'bottom-left',
 	}: {
 		messaging: Messaging;
 		/** direct messages notified here: missiv's switch (DF19c) */
 		notifications?: NotificationSwitch;
+		/**
+		 * where the launcher sits, the panel opening from that side: an app
+		 * whose own controls hold the bottom-left corner (a game's HUD) moves it
+		 */
+		corner?: 'bottom-left' | 'bottom-right';
 	} = $props();
 
 	// svelte-ignore state_referenced_locally
@@ -31,7 +37,11 @@
 </script>
 
 <button
-	class="fixed bottom-4 left-4 flex items-center gap-2 rounded-full border bg-background px-4 py-2 text-sm shadow-md hover:bg-accent"
+	class={[
+		'fixed bottom-4 flex items-center gap-2 rounded-full border bg-background px-4 py-2 text-sm shadow-md hover:bg-accent',
+		corner === 'bottom-right' ? 'right-4' : 'left-4',
+	]}
+	data-corner={corner}
 	data-testid="messaging-launcher"
 	aria-label="Messages"
 	onclick={() => panel.toggle()}
@@ -48,7 +58,7 @@
 	onOpenChange={(open) => {
 		if (!open) panel.close();
 	}}
-	direction="left"
+	direction={corner === 'bottom-right' ? 'right' : 'left'}
 >
 	<Drawer.Content class="gap-3 p-4 select-text **:select-text">
 		<div
