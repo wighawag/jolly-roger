@@ -111,7 +111,6 @@ web/src/lib/core/connection/connection-flow-state.ts   the sign-in choice carrie
 web/src/lib/core/connection/flow/Chooser.svelte        the Google and Facebook sign-ins, and "keep me signed in" for a hosted sign-in
 web/src/lib/core/connection/flow/ConfirmSignIn.svelte  "do not ask again on this device" for a wallet sign-in
 web/src/lib/core/connection/flow/ChooseAccount.svelte  "do not ask again on this device" for a wallet sign-in
-web/test/lib/core/connection/__snapshots__/connection-flow-parity.svelte.test.ts.snap  the parity record of the connection flow, with its Google and Facebook sign-ins
 web/src/lib/core/connection/mode.ts                    the execution mode is the executors' now, one line left
 web/src/lib/core/transaction/AccountCannotSendModal.svelte  names who signs instead of an execution mode
 web/src/lib/core/transaction/InsufficientFundsModal.svelte  which payer is short and the top-up of the signer as one flow
@@ -136,6 +135,7 @@ web/test/lib/account/stored-operations.svelte.test.ts  operations keyed by the a
 web/test/lib/context/fatal.test.ts                     the signer's and the payment rail's failures
 web/test/lib/context/world-connection.test.ts          the connection is the world's, wrapped with the sign-in choice
 web/test/lib/context/ssr-context.test.ts               the executors and the payment rail on the server
+web/test/lib/core/connection/__snapshots__/connection-flow-parity.svelte.test.ts.snap  the parity record of the connection flow, with its Google and Facebook sign-ins
 web/test/lib/core/connection/executor.test.ts          who signs, per executor
 web/test/lib/core/connection/mode.test.ts              the execution mode is the executors' now
 web/test/lib/view/operation.test.ts                    which executor sent an operation
