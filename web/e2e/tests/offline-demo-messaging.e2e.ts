@@ -1,4 +1,5 @@
 import {test, expect, describe} from '../fixtures/test';
+import {getConversationID} from '@missiv/common';
 
 // THE DEMO BRANCH'S OWN, where `with/embedded-chain` and `with/messaging` meet
 // (demo-fixes DF4). On `/offline-demo/` the greetings list runs in the world's
@@ -60,7 +61,8 @@ describe('Offline demo - one notice per notification click', () => {
 			missiv: {
 				type: 'message',
 				namespace: 'greetings',
-				conversationID: recipient + sender,
+				// missiv 0.10 (ADR-0008): `<greater>,<lesser>`, the members lowercased
+				conversationID: getConversationID(recipient, sender),
 				recipient,
 			},
 		};
