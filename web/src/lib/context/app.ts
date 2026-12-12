@@ -11,8 +11,8 @@ import {
 import {indexerEnabled} from '#lib/indexer/switch.js';
 import {PUBLIC_INDEXER_ENABLED} from '#lib/kit/env.js';
 import type {EIP1193Provider} from 'viem';
-// the trigger service a deployment configures (`./app.env.ts`), read through
-// the app's one door to the environment
+// the push server and the trigger service a deployment configures
+// (`./app.env.ts`), read through the app's one door to the environment
 import * as env from '#lib/kit/env.js';
 import {resolveURLForThisPage} from '#lib/core/env/same-host.js';
 import {
@@ -26,7 +26,8 @@ import {
 	type PublicationSigning,
 } from '#lib/push/sources.js';
 import {NEW_GREETING} from '#lib/onchain/notifier/greetings.js';
-// a type only, so this half and the services never import each other at run time
+// a type only, so the services may read this module (`with/messaging` does)
+// without an import cycle
 import type {ServicesMembers} from './services.js';
 import type {TypedDeployments} from '#lib/deployments-store.js';
 import type {CoreServices} from './core.js';
