@@ -1,5 +1,6 @@
 <script lang="ts">
 	import {getAppContext, params} from '#lib';
+	import {APP_OVERLAYS, CONNECTION_FLOW_VIEWS} from '#app-specific';
 	import ConnectionFlow from '#lib/core/connection/ConnectionFlow.svelte';
 	import {DebugOperations} from '#lib/ui/debug/index.js';
 	import {PendingOperationModal} from '#lib/ui/pending-operation/index.js';
@@ -12,6 +13,14 @@
 
 	const {connection, inFlight} = getAppContext();
 </script>
+
+<!-- THE APP'S OWN app-wide components (`APP_OVERLAYS` of its `#app-specific`
+     module), first: declaration order is stacking order, so their surfaces sit
+     below every modal here and the connection flow. An app adds one there, and
+     never edits this file. -->
+{#each APP_OVERLAYS as Overlay}
+	<Overlay />
+{/each}
 
 {#if params.transactions}
 	<DebugOperations />
@@ -73,5 +82,13 @@
      screen and let an idle connection's escape hatch release the other one's
      caller. Saying it out loud here is what makes the second flow a variant adds
      an obvious decision rather than an inherited accident. Same for `name`, which
-     is the identity of this flow's escape-hatch overlay in the registry. -->
-<ConnectionFlow {connection} name="connection" {inFlight} />
+     is the identity of this flow's escape-hatch overlay in the registry.
+
+     `views` is the app's own views for this flow's modals
+     (`CONNECTION_FLOW_VIEWS` of its `#app-specific` module; none, core's). -->
+<ConnectionFlow
+	{connection}
+	name="connection"
+	{inFlight}
+	views={CONNECTION_FLOW_VIEWS}
+/>
