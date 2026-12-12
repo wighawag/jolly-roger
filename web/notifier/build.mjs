@@ -1,7 +1,7 @@
 // Builds what the notifier's three services run, into notifier/.generated/:
 //
 // - processor.bundle.js: the subject's processor as one self-contained file
-//   (`subject.mjs`: the greetings' here), for `etherfold run -p`;
+//   (named by `subject.mjs`), for `etherfold run -p`;
 // - source.json: what to index (INDEXING_SOURCE), the subject's contract's
 //   address, start block and handled events, read from the contracts'
 //   deployment;

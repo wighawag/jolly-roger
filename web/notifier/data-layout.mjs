@@ -6,8 +6,9 @@
 //   localup's state generation, one chain. A service keeps its chain-level
 //   state in `$STATE_DIR/<service>/` (the push server's devices in
 //   `notifier/push.db`), and the state that describes a CONTRACT one level
-//   further, under its address (`notifier/<GreetingsRegistry address>/` holds
-//   the indexer's `greetings.db` and the trigger service's `triggers.db`). So a
+//   further, under its address (`notifier/<the subject's contract address>/`
+//   holds the indexer's `<app>.db` and the trigger service's `triggers.db`,
+//   `subject.mjs`). So a
 //   persistent restart keeps everything, a redeploy to a new address starts the
 //   indexer and the triggers empty while the devices stay, and a fresh start (a
 //   new generation) starts everything empty: nothing needs a wipe.
