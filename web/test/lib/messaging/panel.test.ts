@@ -29,11 +29,18 @@ function conversationWith(
 		lastMessageAt: number;
 	},
 ): Conversation {
+	const account = other as `0x${string}`;
 	return {
 		domain: 'app.example',
 		namespace: 'demo',
-		conversationID: `${other}${ME}`,
-		members: [ME, other] as `0x${string}`[],
+		// the row is ME's, with no handle
+		handle: '',
+		conversationID: getConversationID(ME, account),
+		// missiv 0.10 (ADR-0008): a member is an account and a handle, none here
+		members: [
+			{account: ME, handle: ''},
+			{account, handle: ''},
+		],
 		version: 1,
 		// how far the other member read it (missiv 0.8's read receipts): not what the panel shows
 		otherReadSeq: 0,
@@ -370,6 +377,66 @@ describe('conversationFromNotification, missiv 0.5', () => {
 		expect(
 			conversationFromNotification(handoff({recipient: BOB}), app),
 		).toEqual({with: ALICE, recipient: BOB});
+	});
+
+	// missiv 0.10 (ADR-0008): the id is the two members, the greater first,
+	// joined by `,`, even with no handle; the 0.6 form (the two addresses
+	// concatenated) is no conversation any more
+	it("reads missiv 0.10's id, `<greater>,<lesser>`, and refuses the 0.6 form", () => {
+		expect(
+			conversationFromNotification(
+				handoff({conversationID: `${BOB},${ALICE}`}),
+				app,
+			),
+		).toEqual({with: BOB, recipient: ALICE});
+		expect(
+			conversationFromNotification(
+				handoff({conversationID: `${BOB}${ALICE}`}),
+				app,
+			),
+		).toBeUndefined();
+		expect(
+			conversationFromNotification(
+				handoff({conversationID: `${ALICE},${BOB}`}),
+				app,
+			),
+		).toBeUndefined();
+	});
+
+	// this app's members have no handle, so a thread with one is none it opens
+	it('is undefined for a conversation with a handle, from a hand-off or a click', () => {
+		expect(
+			conversationFromNotification(
+				handoff({conversationID: `${BOB}.empire,${ALICE}`}),
+				app,
+			),
+		).toBeUndefined();
+		expect(
+			conversationFromNotification(
+				handoff({
+					conversationID: `${BOB},${ALICE}.empire`,
+					recipientHandle: 'empire',
+				}),
+				app,
+			),
+		).toBeUndefined();
+		expect(
+			conversationFromNotification(
+				{
+					missiv: {
+						type: 'message',
+						domain: 'app.example',
+						namespace: 'demo',
+						conversationID: `${BOB}.empire,${ALICE}`,
+						messageID: 'm',
+						sender: BOB,
+						senderHandle: 'empire',
+						recipient: ALICE,
+					},
+				},
+				app,
+			),
+		).toBeUndefined();
 	});
 
 	it('is undefined for a hand-off of another namespace, a recipient not in it, or a group', () => {

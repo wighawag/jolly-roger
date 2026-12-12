@@ -223,11 +223,11 @@ importers:
         specifier: ^1.33.0
         version: 1.33.0(svelte@5.59.2)
       '@missiv/client':
-        specifier: ^0.8.0
-        version: 0.8.0(svelte@5.59.2)
-      '@missiv/common':
         specifier: ^0.9.0
-        version: 0.9.0
+        version: 0.9.0(svelte@5.59.2)
+      '@missiv/common':
+        specifier: ^0.10.0
+        version: 0.10.0
       '@observator/svelte':
         specifier: ^0.3.1
         version: 0.3.1(svelte@5.59.2)
@@ -316,8 +316,8 @@ importers:
         specifier: ^0.10.1
         version: 0.10.1
       missiv:
-        specifier: ^0.6.0
-        version: 0.6.0(typescript@6.0.3)
+        specifier: ^0.7.0
+        version: 0.7.0(typescript@6.0.3)
       mode-watcher:
         specifier: ^1.1.0
         version: 1.1.0(svelte@5.59.2)
@@ -1177,16 +1177,16 @@ packages:
     peerDependencies:
       svelte: ^5
 
-  '@missiv/client@0.8.0':
-    resolution: {integrity: sha512-rsLYjhhF9pNGw1fTtoILF48jgbZqpP7blN3tO9f9WeXVq93f6USymxsSdpJbCZ5zf558I0n09PilvU2aywLFHQ==}
+  '@missiv/client@0.9.0':
+    resolution: {integrity: sha512-8xLbX3FOBt8OWmR74Gfqc3X22tj/sIRZGjb5/G5C3TqYf10tksNaZlKrB11KMpiw/ipchDMoMj5dtccz7DGkJA==}
     peerDependencies:
       svelte: ^5.0.0
 
-  '@missiv/common@0.9.0':
-    resolution: {integrity: sha512-WkgWFGypyZjFxApVljyVpm5RnrHQW2VouZFHmBSpypHg0Zm7s5DUB2sigHxPj8yAcl4HzhhL5if2QXGPfgshPA==}
+  '@missiv/common@0.10.0':
+    resolution: {integrity: sha512-1KunxXtWZSS6AVGgzogCJUz/9+5pcdmKxVFQHgLkitHkWljaT7CXPgGv6bO5PgLxPxvkxfWYu00o0Wqm19yIgA==}
 
-  '@missiv/server@0.9.0':
-    resolution: {integrity: sha512-dcBG1QMwah24jL7yp1r6tRvi2mIVGJ4UE3qzrVn9ThFWOUuxfHq4MjMExYlBnBARHB9JedQp0ew/UAxLpjIyxA==}
+  '@missiv/server@0.10.0':
+    resolution: {integrity: sha512-m8SgbnmJ054ehEWUvhgp6lS8ErzcZzIlKgNN+N/6zhQO1zf5qU7eh5W+Iow/rXIpPo+65fP0IgmMiCBI/33tlQ==}
 
   '@neon-rs/load@0.0.4':
     resolution: {integrity: sha512-kTPhdZyTQxB+2wpiRcFWrDcejc4JI6tkPuS7UZCG4l6Zvc5kU/gGQ/ozvHTh1XR5tS+UlfAfGuPajjzQjCiHCw==}
@@ -2899,8 +2899,8 @@ packages:
   minimist@1.2.8:
     resolution: {integrity: sha512-2yyAR8qBkN3YuheJanUpWC5U3bb5osDywNB8RzDVlDwDHbocAJveqqj1u8+SVD7jkWT4yvsHCpWqqWqAxb0zCA==}
 
-  missiv@0.6.0:
-    resolution: {integrity: sha512-7BVDpgr5ofscSsx616APVrCVNmct/RjVmJvIrGzQE7D5WA+S2FQvqLY3GJECUjARhhfWbjJ2S0b9kSktQnTydA==}
+  missiv@0.7.0:
+    resolution: {integrity: sha512-g1jzKpGOX9YyfjFqiv3Jo8jJAc2q3vKC9AmFsXulxe9p6kwmFlXSRJ27mcG6CKedeWk85/u5JjwlFjDh2FHjuw==}
     hasBin: true
 
   mode-watcher@1.1.0:
@@ -4624,9 +4624,9 @@ snapshots:
     dependencies:
       svelte: 5.59.2
 
-  '@missiv/client@0.8.0(svelte@5.59.2)':
+  '@missiv/client@0.9.0(svelte@5.59.2)':
     dependencies:
-      '@missiv/common': 0.9.0
+      '@missiv/common': 0.10.0
       '@noble/ciphers': 1.3.0
       '@noble/curves': 1.9.7
       '@noble/hashes': 1.8.0
@@ -4634,7 +4634,7 @@ snapshots:
       delegated-identity: 0.3.3
       svelte: 5.59.2
 
-  '@missiv/common@0.9.0':
+  '@missiv/common@0.10.0':
     dependencies:
       '@noble/ciphers': 1.3.0
       '@noble/curves': 1.9.7
@@ -4643,10 +4643,10 @@ snapshots:
       delegated-identity: 0.3.3
       zod: 3.25.76
 
-  '@missiv/server@0.9.0(typescript@6.0.3)':
+  '@missiv/server@0.10.0(typescript@6.0.3)':
     dependencies:
       '@hono/zod-validator': 0.4.3(hono@4.13.3)(zod@3.25.76)
-      '@missiv/common': 0.9.0
+      '@missiv/common': 0.10.0
       '@noble/hashes': 1.8.0
       delegated-identity: 0.3.3
       eip-1193: 0.6.6
@@ -6454,12 +6454,12 @@ snapshots:
 
   minimist@1.2.8: {}
 
-  missiv@0.6.0(typescript@6.0.3):
+  missiv@0.7.0(typescript@6.0.3):
     dependencies:
       '@hono/node-server': 1.19.19(hono@4.13.3)
       '@hono/node-ws': 1.3.2(@hono/node-server@1.19.19(hono@4.13.3))(hono@4.13.3)
       '@libsql/client': 0.15.15
-      '@missiv/server': 0.9.0(typescript@6.0.3)
+      '@missiv/server': 0.10.0(typescript@6.0.3)
       commander: 13.1.0
       hono: 4.13.3
       ldenv: 0.10.1

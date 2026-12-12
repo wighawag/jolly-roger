@@ -16,7 +16,11 @@ import type {
 import type {MessagingServices} from './messaging';
 import {
 	isUnread,
+	memberOf,
+	membersOfConversationID,
 	readMissivPushHandoff,
+	sameMember,
+	type Member,
 	type MissivPushData,
 } from '@missiv/common';
 
@@ -89,8 +93,12 @@ export function inboxOf(list: ConversationList): Inbox {
 		return {step: list.step};
 	}
 	const me = lower(list.address);
-	const otherOf = (members: string[]) =>
-		lower(members.find((member) => lower(member) !== me) ?? me);
+	// a member is an account and a handle (missiv 0.10, ADR-0008); this app has
+	// no handles, so the other member is the other account
+	const otherOf = (members: Member[]) =>
+		lower(
+			members.find((member) => lower(member.account) !== me)?.account ?? me,
+		);
 	const items = list.conversations
 		.filter((conversation) => conversation.status !== 'rejected')
 		.map((conversation) => {
@@ -146,9 +154,13 @@ const isAddress = (value: unknown): value is string =>
  *   other member (missiv pushes to every member but the sender);
  * - a hand-off the page read from its URL where the worker never runs
  *   (Safari's Declarative Web Push), `MissivPushHandoff`: no `domain` (the URL
- *   is this app's own) and no sender, so the other member is the half of the
- *   two-member `conversationID` (`getConversationID`, the two addresses
- *   concatenated) that is not the recipient. A group's id names nobody: none.
+ *   is this app's own) and no sender, so the other member is the one of the
+ *   two-member `conversationID` that is not the recipient, read with
+ *   `membersOfConversationID` (missiv 0.10, ADR-0008: `<greater>,<lesser>`,
+ *   each `0x<address>[.<handle>]`). A group's id names nobody: none.
+ *
+ * This app's members have no handle, so a conversation with one (another app
+ * of the same domain and namespace) is none it opens.
  */
 export function conversationFromNotification(
 	data: unknown,
@@ -162,12 +174,14 @@ export function conversationFromNotification(
 			return undefined;
 		}
 		const recipient = lower(handoff.recipient);
-		const id = handoff.conversationID.toLowerCase();
-		if (id.length !== 84) return undefined;
-		const [a, b] = [id.slice(0, 42), id.slice(42)];
-		if (!isAddress(a) || !isAddress(b)) return undefined;
-		const other = a === recipient ? b : b === recipient ? a : undefined;
-		return other ? {with: lower(other), recipient} : undefined;
+		const members = membersOfConversationID(handoff.conversationID);
+		if (!members) return undefined;
+		const me = memberOf(recipient, handoff.recipientHandle);
+		const [a, b] = members;
+		const other = sameMember(a, me) ? b : sameMember(b, me) ? a : undefined;
+		// this app's members have no handle: a thread with one is none it opens
+		if (!other || other.handle !== '' || me.handle !== '') return undefined;
+		return {with: other.account, recipient};
 	}
 	const push = missiv as
 		Partial<Record<keyof MissivPushData, unknown>> | undefined;
@@ -176,7 +190,10 @@ export function conversationFromNotification(
 		push.type !== 'message' ||
 		push.domain !== app.domain ||
 		push.namespace !== app.namespace ||
-		!isAddress(push.sender)
+		!isAddress(push.sender) ||
+		// this app's members have no handle: a thread with one is none it opens
+		(push.senderHandle ?? '') !== '' ||
+		(push.recipientHandle ?? '') !== ''
 	) {
 		return undefined;
 	}

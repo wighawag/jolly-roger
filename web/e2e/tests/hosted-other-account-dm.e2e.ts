@@ -1,5 +1,6 @@
 import {test, expect, describe} from '../fixtures/test';
 import type {Page} from '@playwright/test';
+import {getConversationID} from '@missiv/common';
 
 // THE DEMO BRANCH'S OWN, where `with/hosted-account` and `with/messaging` meet
 // (demo-fixes DF12): a direct message's push for another account, clicked
@@ -60,7 +61,8 @@ describe('Hosted sign-in - a direct message for another account', () => {
 			missiv: {
 				type: 'message',
 				namespace: 'greetings',
-				conversationID: recipient + sender,
+				// missiv 0.10 (ADR-0008): `<greater>,<lesser>`, the members lowercased
+				conversationID: getConversationID(recipient, sender),
 				recipient,
 			},
 		};
