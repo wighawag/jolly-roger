@@ -103,10 +103,15 @@ describe('the context says whether it is the app\u2019s own world', () => {
 	it('is the app\u2019s own world when the app says so (a place on its own chain)', async () => {
 		const {createCoreContext} = await import('#lib/context/core.js');
 		const app: Record<string, unknown> = await import('#app-specific');
+		// the app's factory with its services (with/push-notifications), as
+		// context/index.ts composes it
+		const {withServices} = await import('#lib/context/services.js');
 		// a branch whose core takes more (`signerGrant`, from with/local-signer)
 		// gets it from the app's module, where its own context/index.ts does
 		const {context} = createCoreContext({
-			createApp: app.createAppContext,
+			createApp: withServices(
+				app.createAppContext as Parameters<typeof withServices>[0],
+			),
 			signerGrant: app.SIGNER_GRANT,
 			establishConnection: (request: ConnectionRequest) =>
 				establishRemoteConnection(request),

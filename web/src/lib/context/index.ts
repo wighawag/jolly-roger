@@ -11,6 +11,11 @@
  *   reached through the `#app-specific` import (see web/package.json), so a fork may
  *   keep its half anywhere and point the alias at it.
  *
+ * - `./services.ts` is what the app keeps per account outside the chain (this
+ *   subscription at the push server, `with/push-notifications`), composed
+ *   beside the app's half and handed to it, so an app that replaces that half
+ *   carries them unedited.
+ *
  * The core builds the app rather than the other way round, because the order
  * matters: the app needs the connection and accountData, and core's refresh
  * wiring and RPC health then need the app's chain reads. See the injection
@@ -18,6 +23,7 @@
  */
 import {createCoreContext, type ConnectionFactory} from './core.js';
 import {createAppContext, SIGNER_GRANT} from '#app-specific';
+import {withServices} from './services.js';
 import type {Context} from './types.js';
 import {accountDataSync} from '#lib/sync/index.js';
 
@@ -47,7 +53,7 @@ export function createContext(options?: {
 	// to "what is this browser's key for", which two pieces of shared UI need and
 	// neither can work out. See ui/delegation/grant.
 	return createCoreContext({
-		createApp: createAppContext,
+		createApp: withServices(createAppContext),
 		signerGrant: SIGNER_GRANT,
 		establishConnection: options?.establishConnection,
 		// `with/sync`: the account data syncs through waxdb (#lib/sync), for the

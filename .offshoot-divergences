@@ -203,7 +203,10 @@ web/e2e/tests/delegation.e2e.ts                        the delegation flow with 
 
 # Where the stem's files take this node's additions
 pnpm-lock.yaml                                         the stem's dependencies, and this node's: the push client, the push server and the trigger service
-web/src/lib/context/app.ts                             the stem's composition (main's indexed counts, the payment dialog's purpose), and this node's notifications store
+web/src/lib/context/app.ts                             the stem's composition (main's indexed counts, the payment dialog's purpose), and this node's greetings toggle, on the registration ./services.ts hands it
+web/src/lib/context/index.ts                           the services (./services.ts, this subscription at the push server) composed beside the app's half and handed to it, so an app replacing that half keeps them
+web/src/lib/context/types.ts                           the context gains the services' members (./services.ts)
+web/test/lib/context/world-connection.test.ts          the app's factory handed to core with its services, as context/index.ts composes it
 web/src/lib/index.ts                                   the in-app notifications the worker feeds say when a push is for another account (QA F22, #lib/push/recipient-label.js)
 web/src/routes/demo/+page.svelte                       the stem's page (main's count badge, the signer's top-up), and this node's "notify me" toggle under the form
 
@@ -229,7 +232,8 @@ web/e2e/accounts.json                                  a pool of 7: a seventh ac
 
 pnpm-lock.yaml                                         the missiv client, its protocol and its Node.js server
 web/package.json                                       @missiv/client and @missiv/common for the app, missiv (its Node.js server) for the dev stack and the tests, and the notifier:missiv script
-web/src/lib/context/app.ts                             the messaging store composed beside the notifications, on the same identity, and missiv's sender on the shared registration with its switch for the messages pane (DF19c)
+web/src/lib/context/services.ts                        the messaging store composed beside the push registration, on the same identity, and missiv's sender on that registration with its switch for the messages pane (DF19c)
+web/src/lib/context/app.ts                             the app names its conversations within missiv's domain (MESSAGING_NAMESPACE), which ./services.ts reads
 web/src/lib/context/AcrossPages.svelte                 the messaging panel's launcher and side panel, on every page, given its direct-message switch: AcrossPages holds what is fixed or portalled across pages
 web/src/routes/demo/+page.svelte                       a greeting's author opens a direct conversation with them, in the messaging panel (not on one's own greeting)
 web/notifier/serve.ts                                  a fourth service, missiv, its direct messages pushed through the push server, which accepts missiv's token for this app as the sender missiv
@@ -256,6 +260,7 @@ dev/zellij.kdl                                         every stem's panes: waxdb
 web/.env                                               every stem's settings: the dev wallet host, waxdb, the push server, the trigger service, missiv
 web/.env.localhost                                     the dev stack's waxdb and the notifier's services together
 scripts/run-e2e-tests.sh                               the e2e starts the wallet host (hosted-account) and the notifier with missiv (messaging)
+web/src/lib/context/index.ts                           the account data's sync (integration) and the services composed beside the app's half (messaging) together
 
 [demo]
 # AND BELOW THIS LINE, WHAT `demo` MODIFIES FROM ITS STEM, `with/services`: its
