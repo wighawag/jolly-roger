@@ -12,7 +12,8 @@
  *   keep its half anywhere and point the alias at it.
  *
  * - `./services.ts` is what the app keeps per account outside the chain (this
- *   subscription at the push server, `with/push-notifications`), composed
+ *   subscription at the push server, `with/push-notifications`; messaging and
+ *   its switch, `with/messaging`, where a branch adds them), composed
  *   beside the app's half and handed to it, so an app that replaces that half
  *   carries them unedited.
  *
