@@ -397,7 +397,7 @@ describe('Messaging - a chat room and direct messages, two browsers', () => {
 });
 
 // DF4: a greeting's "message this account" is for others' greetings: on one's
-// own it is no conversation, and on `/offline-demo/` (the demo branch) every
+// own it is no conversation, and on `/offline-demo/` (`with/services`) every
 // greeting is the tab's own account's, whose panel is never mounted.
 describe("Messaging - a greeting's author", () => {
 	test.skip(!MISSIV, 'the run did not start missiv');
@@ -460,7 +460,7 @@ describe('Messaging - before an account', () => {
 		// the connection flow opens OVER the panel, and takes the click (a trial
 		// click: actionable, nothing pressed). Its first dialog is "Confirm sign
 		// in" with a wallet only, "Sign In" where a wallet host offers email and
-		// social sign-in too (the demo branch).
+		// social sign-in too (`with/services`).
 		await page
 			.getByRole('dialog', {name: /sign in/i})
 			.getByRole('button')
