@@ -8,7 +8,7 @@
  * nothing (the definitions import types only), so it runs beside the trigger
  * service's packages wherever they are installed: the dev stack's `serve.ts`
  * uses it, and so does a hosted trigger service serving this app among others
- * (README.push-notifications.md, "In production").
+ * (README.push-notifications.md, the "In production" paragraph).
  */
 import {greetingTriggers} from '#lib/onchain/notifier/greetings.js';
 

@@ -8,14 +8,15 @@
  *   node notifier/.generated/serve.js all        the three, in one process group
  *
  * Each is the published package, configured here: `createNodeServer` from
- * @push-notification/cli, the `etherfold` command, and `createNodeService`
- * from @etherfold/platform-nodejs-triggers with the app's own trigger
- * definitions (`triggers.ts`, over `#lib/onchain/notifier/greetings.js`), bundled in. One thing is
- * added, which is why this is not the services' own commands: a RECORDING push
- * sender when NOTIFIER_PUSH_RECORDING is set (the e2e): a push is kept, not
- * sent to the browser's push service, and listed at `GET /recorded`, so a test
- * can deliver it to the worker itself. (The trigger service's registration API
- * answers CORS for the app's origin itself since @etherfold/triggers 0.2.)
+ * @push-notification/cli, the `etherfold` command, and `createNodeService` from
+ * @etherfold/platform-nodejs-triggers with the app's own trigger definitions
+ * (`triggers.ts`, over `#lib/onchain/notifier/greetings.js`), bundled in. One
+ * thing is added, which is why this is not the services' own commands: a
+ * RECORDING push sender when NOTIFIER_PUSH_RECORDING is set (the e2e): a push
+ * is kept, not sent to the browser's push service, and listed at
+ * `GET /recorded`, so a test can deliver it to the worker itself. (The trigger
+ * service's registration API answers CORS for the app's origin itself since
+ * @etherfold/triggers 0.2.)
  *
  * The trigger service hosts its apps by name (@etherfold/triggers 0.3): this
  * one is `greetings`, the indexer's name, so its registration API is at
