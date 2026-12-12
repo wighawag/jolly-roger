@@ -26,8 +26,7 @@ import {
 	createWalletActivity,
 	inertActivityLedger,
 	type ActivityLedger,
-	type EscapeHatchCopy,
-	type WalletPromptCopy,
+	type WalletActivity,
 } from './wallet-activity';
 import {stopWaitingPromptFor} from './overlays';
 import {connectionFailureView, type ConnectionFailureView} from './refusal';
@@ -125,9 +124,9 @@ export type ConnectionFlowValue = {
 	/** Whether this moment traps the user, so the escape hatch is offered. */
 	escapable: boolean;
 	/** The escape hatch's words. */
-	escapeCopy: EscapeHatchCopy;
+	escapeCopy: WalletActivity['escapeCopy'];
 	/** The wallet prompt's words. */
-	promptCopy: WalletPromptCopy;
+	promptCopy: WalletActivity['promptCopy'];
 	/** Whether the wallet prompt offers Unlock. */
 	unlockable: boolean;
 	/** Whether to offer the dev stack's mnemonic shortcut. */
@@ -148,7 +147,7 @@ export type ConnectionFlowOptions = {
 };
 
 export type ConnectionFlowState = Readable<ConnectionFlowValue> & {
-	/** For the component that renders the escape hatch: `$effect(() => flow.registerRenderer())`. */
+	/** Announces the escape hatch's renderer: the flow's component calls it from an effect, and runs what it returns on teardown. */
 	registerRenderer(): () => void;
 	/** Connect the named wallet (and close the wallet picker). */
 	connectWallet(name: string): Promise<unknown>;
@@ -458,16 +457,16 @@ export function connectionFlowSlots(
 	});
 	return derived(
 		[state, ...entries.map((entry) => entry.shows)],
-		([$state, ...$shows]) => {
+		([$modals, ...$shows]) => {
 			const showing = new Map<ConnectionFlowModal, boolean>();
 			entries.forEach((entry, i) => showing.set(entry.key, !!$shows[i]));
 			const covered = new Set<ConnectionFlowModal>();
 			for (const entry of entries) {
-				if (showing.get(entry.key) && $state.open[entry.key])
+				if (showing.get(entry.key) && $modals.open[entry.key])
 					for (const key of entry.covers) covered.add(key);
 			}
 			return CONNECTION_FLOW_MODALS.flatMap((key) => {
-				const open = $state.open[key] && !covered.has(key);
+				const open = $modals.open[key] && !covered.has(key);
 				const entry = entries.find((e) => e.key === key);
 				const taken = !!entry && !!showing.get(key);
 				const coreSlot: ConnectionFlowSlot = {
