@@ -29,7 +29,8 @@ import {
 	type PublicationSigning,
 } from '#lib/push/sources.js';
 import {NEW_GREETING} from '#lib/onchain/notifier/greetings.js';
-import {pushServerOfThisPage, type ServicesMembers} from './services.js';
+// a type only, so this half and the services never import each other at run time
+import type {ServicesMembers} from './services.js';
 import type {TypedDeployments} from '#lib/deployments-store.js';
 import type {CoreServices} from './core.js';
 import type {SignerGrant} from '#lib/ui/delegation/grant.js';
@@ -145,13 +146,17 @@ export function createAppContext(
 	// either service unset it says notifications are not configured.
 	const pageOrigin =
 		typeof location !== 'undefined' ? location.origin : undefined;
+	const pushServer = {
+		PUBLIC_PUSH_SERVER: resolveURLForThisPage(env.PUBLIC_PUSH_SERVER),
+		PUBLIC_VAPID_PUBLIC_KEY: env.PUBLIC_VAPID_PUBLIC_KEY,
+	};
 	// "notify me of new greetings": the trigger service's sender here, and
 	// the account's trigger there
 	const notifications = createNotifications({
 		config: core.ownWorld
 			? notificationsConfig(
 					{
-						...pushServerOfThisPage(),
+						...pushServer,
 						PUBLIC_NOTIFIER: resolveURLForThisPage(env.PUBLIC_NOTIFIER),
 					},
 					pageOrigin,

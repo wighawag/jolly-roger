@@ -54,7 +54,13 @@ export function createServices(core: CoreServices): ServicesMembers {
 	// not, and the menu lists the account's places from it.
 	const pushRegistration = createPushRegistration({
 		config: core.ownWorld
-			? pushConfig(pushServerOfThisPage(), pageOrigin)
+			? pushConfig(
+					{
+						PUBLIC_PUSH_SERVER: resolveURLForThisPage(env.PUBLIC_PUSH_SERVER),
+						PUBLIC_VAPID_PUBLIC_KEY: env.PUBLIC_VAPID_PUBLIC_KEY,
+					},
+					pageOrigin,
+				)
 			: undefined,
 		// the services pushing to this app, as their tokens at the push server
 		// name them: a subscription with no list accepts them all
@@ -113,13 +119,5 @@ export function withServices<App extends AppContext>(
 	return (core) => {
 		const services = createServices(core);
 		return {...createApp(core, services), ...services};
-	};
-}
-
-/** The push server as this page reaches it (`./app.env.ts`). */
-export function pushServerOfThisPage() {
-	return {
-		PUBLIC_PUSH_SERVER: resolveURLForThisPage(env.PUBLIC_PUSH_SERVER),
-		PUBLIC_VAPID_PUBLIC_KEY: env.PUBLIC_VAPID_PUBLIC_KEY,
 	};
 }
