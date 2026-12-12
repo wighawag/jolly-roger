@@ -1,7 +1,7 @@
 import {test, expect, describe} from '../fixtures/test';
 import {getConversationID} from '@missiv/common';
 
-// THE DEMO BRANCH'S OWN, where `with/embedded-chain` and `with/messaging` meet
+// `with/services`' OWN, where `with/embedded-chain` and `with/messaging` meet
 // (demo-fixes DF4). On `/offline-demo/` the greetings list runs in the world's
 // nested context, so every greeting there is the tab's own account's, a fresh
 // one the world generated, not the account in the navbar. "Message this

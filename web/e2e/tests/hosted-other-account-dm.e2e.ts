@@ -2,7 +2,7 @@ import {test, expect, describe} from '../fixtures/test';
 import type {Page} from '@playwright/test';
 import {getConversationID} from '@missiv/common';
 
-// THE DEMO BRANCH'S OWN, where `with/hosted-account` and `with/messaging` meet
+// `with/services`' OWN, where `with/hosted-account` and `with/messaging` meet
 // (demo-fixes DF12): a direct message's push for another account, clicked
 // while signed in with an account the wallet host keeps (no wallet).
 

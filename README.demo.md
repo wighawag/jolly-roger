@@ -2,9 +2,9 @@
 
 > This page describes the `demo` branch of [jolly-roger](https://github.com/wighawag/jolly-roger/tree/demo), where it is kept. Read anywhere else (a branch that merges this one, a project made from it), it describes where that code came from, and the paths it names are this branch's.
 
-**It is `integration`, `with/hosted-account` and `with/messaging` merged, and published.** The local signer, the chain in the tab and the synced account data (`integration`), sign-in by email and Google (`with/hosted-account`), push notifications and messaging (`with/messaging`, which carries `with/push-notifications`); the indexer is `main`'s. Each feature's page says what it is: [`README.integration.md`](README.integration.md), [`README.sync.md`](README.sync.md), [the indexer in `README.md`](README.md#indexed-state), [`README.push-notifications.md`](README.push-notifications.md), [`README.messaging.md`](README.messaging.md).
+**It is `with/services` published: that branch, plus a deployment.** `with/services` ([`README.services.md`](README.services.md)) is `integration`, `with/hosted-account` and `with/messaging` merged: the local signer, the chain in the tab and the synced account data (`integration`), sign-in by email and Google (`with/hosted-account`), push notifications and messaging (`with/messaging`, which carries `with/push-notifications`); the indexer is `main`'s. Each feature's page says what it is: [`README.integration.md`](README.integration.md), [`README.sync.md`](README.sync.md), [the indexer in `README.md`](README.md#indexed-state), [`README.push-notifications.md`](README.push-notifications.md), [`README.messaging.md`](README.messaging.md).
 
-**It is not a template to adopt.** No repository takes it as a stem: it exists to be published. A project that wants one of these features starts from the branch that has it ([`TEMPLATE-TREE.md`](TEMPLATE-TREE.md) lists them); jolly-roger.eth is `main`, with no backend at all.
+**It is not a template to adopt.** No repository takes it as a stem: it exists to be published. A project that wants every feature starts from `with/services`, one that wants some of them from the branch that has them ([`TEMPLATE-TREE.md`](TEMPLATE-TREE.md) lists them); jolly-roger.eth is `main`, with no backend at all.
 
 ## Where it is
 
@@ -34,4 +34,4 @@ The indexer and the trigger service run on a box of `etherplay-boxes` (the opera
 
 ## Running it locally
 
-As `integration` and `with/messaging` do: `pnpm start` opens every pane of both (the wallet host, waxdb, the push server, the indexer, the trigger service and missiv beside the chain), and `web/.env.localhost` points the app at them. `.offshoot-divergences`, under `[demo]`, lists what composing the three stems changes.
+As `with/services` does: `pnpm start` opens every pane of its stems (the wallet host, waxdb, the push server, the indexer, the trigger service and missiv beside the chain), and `web/.env.localhost` points the app at them. `.offshoot-divergences`, under `[demo]`, lists the two shared files the deployment changes; everything else this branch adds is its own (`web/.env.demo`, `contracts/deployments/demo/`, `.github/workflows/ipfs-pin.yml`, this page).

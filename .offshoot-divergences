@@ -241,12 +241,12 @@ web/.env.localhost                                     the dev stack's missiv, s
 scripts/run-e2e-tests.sh                               missiv started with the notifier for the run (its own port, its pushes to the recording push server), the app built against it
 web/e2e/accounts.json                                  a pool of 8: an eighth account (7), the messaging suite's (its two browsers each get their own burner account at that index)
 
-[demo]
-# AND BELOW THIS LINE, WHAT `demo` MODIFIES FROM ITS STEMS, `integration`,
-# `with/hosted-account` and `with/messaging`: every feature in one app,
-# published at demo.jolly-roger.eth against the real services (README.demo.md).
-# A LEAF: no repository takes it as a stem. Where two stems meet, a file holds
-# both; every other file is one stem's.
+[with/services]
+# AND BELOW THIS LINE, WHAT `with/services` MODIFIES FROM ITS STEMS,
+# `integration`, `with/hosted-account` and `with/messaging`: every feature in
+# one app, the services it runs against named by the build (README.services.md).
+# `demo` is its published instance. Where two stems meet, a file holds both;
+# every other file is one stem's.
 
 package.json                                           both stems' scripts: the wallet host's (hosted-account) and the notifier's `zellij:new` (messaging)
 pnpm-lock.yaml                                         the stems' dependencies, re-resolved together
@@ -256,5 +256,13 @@ dev/zellij.kdl                                         every stem's panes: waxdb
 web/.env                                               every stem's settings: the dev wallet host, waxdb, the push server, the trigger service, missiv
 web/.env.localhost                                     the dev stack's waxdb and the notifier's services together
 scripts/run-e2e-tests.sh                               the e2e starts the wallet host (hosted-account) and the notifier with missiv (messaging)
+
+[demo]
+# AND BELOW THIS LINE, WHAT `demo` MODIFIES FROM ITS STEM, `with/services`: its
+# deployment only, published at demo.etherplay.io and demo.jolly-roger.eth
+# against the real services (README.demo.md). A LEAF: no repository takes it as
+# a stem. Its own files (web/.env.demo, contracts/deployments/demo/,
+# .github/workflows/ipfs-pin.yml, README.demo.md) are new, so not listed here.
+
 contracts/rocketh/config.ts                            the environment `demo`, Sepolia, that the published demo is built for
 .gitignore                                             also `/vercel.json`: Vercel writes one into its checkout while it builds the demo (which commits none), and an untracked file marks the version -dirty
