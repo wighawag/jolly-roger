@@ -7,7 +7,11 @@
 	import Address from '#lib/core/ui/ethereum/Address.svelte';
 	import Composer from './Composer.svelte';
 	import Join from './Join.svelte';
-	import {createComposer, authorToMessage} from '#lib/messaging/panel.js';
+	import {
+		createComposer,
+		authorToMessage,
+		roomLine,
+	} from '#lib/messaging/panel.js';
 	import type {Messaging, Room} from '#lib/messaging/messaging.js';
 
 	let {room, messaging}: {room: Room; messaging: Messaging} = $props();
@@ -24,7 +28,20 @@
 		>
 	{:else}
 		<ul class="min-h-0 flex-1 space-y-2 overflow-y-auto">
+			{#if $shown.hasOlder}
+				<!-- missiv 0.11: the room keeps a long history, paged from the newest -->
+				<li>
+					<Button
+						variant="ghost"
+						size="sm"
+						disabled={$shown.loadingOlder}
+						data-testid="room-load-older"
+						onclick={() => room.loadOlder()}>Older messages</Button
+					>
+				</li>
+			{/if}
 			{#each $shown.messages as message, i (i)}
+				{@const line = roomLine(message)}
 				{@const author = authorToMessage(
 					message.from,
 					$messaging.status === 'registered' ? $messaging.address : undefined,
@@ -51,8 +68,10 @@
 							<MailIcon class="h-3 w-3" />
 						</Button>
 					{/if}
-					<span class={message.failed ? 'text-destructive' : ''}
-						>{message.message}</span
+					<span
+						class={message.failed || line.unverified ? 'text-destructive' : ''}
+						data-unverified={line.unverified ? 'true' : undefined}
+						>{line.text}</span
 					>
 				</li>
 			{:else}
