@@ -223,8 +223,8 @@ importers:
         specifier: ^1.33.0
         version: 1.33.0(svelte@5.59.2)
       '@missiv/client':
-        specifier: ^0.11.0
-        version: 0.11.0(svelte@5.59.2)
+        specifier: ^0.12.0
+        version: 0.12.0(svelte@5.59.2)
       '@missiv/common':
         specifier: ^0.11.0
         version: 0.11.0
@@ -1177,8 +1177,8 @@ packages:
     peerDependencies:
       svelte: ^5
 
-  '@missiv/client@0.11.0':
-    resolution: {integrity: sha512-PMmlaTxwZOs7Pl5B+Q8IOKH7tKkUMg4PnJ1RPwvRg9uaNZvpfTNrI+JsmCDk7R2+wtYF1bSRr/2F72wCmPJF1g==}
+  '@missiv/client@0.12.0':
+    resolution: {integrity: sha512-5i+j9fNgQlck5IQ0jeBy3ooykh+6X6scZhipn0ZJ4PQRZj4CBJU9Yz9Znig82kI1NOwDUagVsqjfzREsudjXwA==}
     peerDependencies:
       svelte: ^5.0.0
 
@@ -4624,7 +4624,7 @@ snapshots:
     dependencies:
       svelte: 5.59.2
 
-  '@missiv/client@0.11.0(svelte@5.59.2)':
+  '@missiv/client@0.12.0(svelte@5.59.2)':
     dependencies:
       '@missiv/common': 0.11.0
       '@noble/ciphers': 1.3.0

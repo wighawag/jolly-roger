@@ -613,7 +613,8 @@ describe('openConversationsFromClicks, for another account (QA F23)', () => {
 
 // DF13: joining opens a new socket for the account (missiv's room store is
 // keyed by it), which starts at "Connecting", then an empty list the server's
-// backlog refills, line by line, before its login challenge.
+// newest page refills, line by line; missiv 0.12's `historyLoaded` says when
+// that page is all shown.
 describe('keepRoomLines', () => {
 	// missiv 0.11: a line's text is `content`, and it is keyed by its id
 	const line = (content: string): ChatMessage => ({
@@ -629,9 +630,10 @@ describe('keepRoomLines', () => {
 		messages,
 		users: [],
 		hasOlder: false,
+		historyLoaded: true,
 	});
 
-	it('keeps the lines shown while a socket for an account connects, until its backlog is complete', () => {
+	it('keeps the lines shown while a socket for an account connects, until its newest page is loaded', () => {
 		const room = writable<RoomState>({step: 'Connecting', address: undefined});
 		const shown = keepRoomLines(room);
 		const seen: RoomState[] = [];
@@ -657,6 +659,7 @@ describe('keepRoomLines', () => {
 			messages: [],
 			users: [],
 			hasOlder: false,
+			historyLoaded: false,
 		});
 		expect(get(shown)).toMatchObject({messages: [line('a'), line('b')]});
 		room.set({
@@ -666,11 +669,55 @@ describe('keepRoomLines', () => {
 			messages: [line('a')],
 			users: [],
 			hasOlder: false,
+			historyLoaded: false,
 		});
 		expect(get(shown)).toMatchObject({messages: [line('a'), line('b')]});
 
-		// the challenge comes after the backlog: the socket's own lines from then on
+		// the challenge does not end it: the page may still be opening (each
+		// message checked against its sender's key set)
 		const session = {id: 's', challenge: 'c'};
+		room.set({
+			step: 'Connected',
+			address: ME,
+			loginStatus: 'LoggedOut',
+			session,
+			messages: [line('a')],
+			users: [],
+			hasOlder: false,
+			historyLoaded: false,
+		});
+		expect(get(shown)).toMatchObject({messages: [line('a'), line('b')]});
+
+		// logged in (or a login refused) before the page is shown: still the lines
+		// kept, as a room not logged in yet
+		room.set({
+			step: 'Connected',
+			address: ME,
+			loginStatus: 'LoggedIn',
+			session,
+			messages: [line('a')],
+			users: [],
+			hasOlder: false,
+			historyLoaded: false,
+		});
+		expect(get(shown)).toMatchObject({
+			loginStatus: 'LoggedOut',
+			messages: [line('a'), line('b')],
+		});
+		room.set({
+			step: 'Connected',
+			address: ME,
+			loginStatus: 'LoggedOut',
+			session,
+			messages: [line('a')],
+			users: [],
+			hasOlder: false,
+			historyLoaded: false,
+			error: {message: 'login refused'},
+		});
+		expect(get(shown)).toMatchObject({messages: [line('a'), line('b')]});
+
+		// the newest page loaded: the socket's own lines from then on
 		room.set({
 			step: 'Connected',
 			address: ME,
@@ -679,6 +726,7 @@ describe('keepRoomLines', () => {
 			messages: [line('a'), line('b'), line('c')],
 			users: [],
 			hasOlder: false,
+			historyLoaded: true,
 		});
 		expect(get(shown)).toMatchObject({
 			messages: [line('a'), line('b'), line('c')],
@@ -691,6 +739,7 @@ describe('keepRoomLines', () => {
 			messages: [line('a'), line('b'), line('c')],
 			users: [],
 			hasOlder: false,
+			historyLoaded: true,
 		});
 		expect(get(shown)).toMatchObject({loginStatus: 'LoggedIn'});
 
@@ -702,7 +751,7 @@ describe('keepRoomLines', () => {
 		stop();
 	});
 
-	it('says a lost socket is connecting, then keeps the lines until its backlog is complete again', () => {
+	it('says a lost socket is connecting, then keeps the lines until its newest page is loaded again', () => {
 		const session = {id: 's', challenge: 'c'};
 		const room = writable<RoomState>({
 			step: 'Connected',
@@ -721,6 +770,7 @@ describe('keepRoomLines', () => {
 			],
 			users: [],
 			hasOlder: false,
+			historyLoaded: true,
 		});
 		const shown = keepRoomLines(room);
 		const stop = shown.subscribe(() => {});
@@ -737,11 +787,13 @@ describe('keepRoomLines', () => {
 			messages: [],
 			users: [],
 			hasOlder: false,
+			historyLoaded: false,
 		});
 		// a line still pending on the lost socket is not kept
 		expect(get(shown)).toMatchObject({
 			step: 'Connected',
 			messages: [line('a')],
+			historyLoaded: false,
 		});
 		stop();
 	});
@@ -756,7 +808,7 @@ describe('keepRoomLines', () => {
 		stop();
 	});
 
-	it('passes the room through when there is nothing to keep, or no account to mark the end of the backlog', () => {
+	it('passes the room through when there is nothing to keep, or no account to keep lines for', () => {
 		const room = writable<RoomState>({step: 'Connecting', address: undefined});
 		const shown = keepRoomLines(room);
 		const stop = shown.subscribe(() => {});
@@ -764,6 +816,18 @@ describe('keepRoomLines', () => {
 		room.set({step: 'Connecting', address: ME});
 		expect(get(shown)).toEqual({step: 'Connecting', address: ME});
 		room.set(noAccount([line('a')]));
+		// a reader with no account: its socket's page as it comes
+		const loading: RoomState = {
+			step: 'Connected',
+			address: undefined,
+			loginStatus: 'NoAccount',
+			messages: [],
+			users: [],
+			hasOlder: false,
+			historyLoaded: false,
+		};
+		room.set(loading);
+		expect(get(shown)).toEqual(loading);
 		room.set({step: 'Connecting', address: undefined});
 		expect(get(shown)).toEqual({step: 'Connecting', address: undefined});
 		stop();

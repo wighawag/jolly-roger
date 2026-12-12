@@ -343,14 +343,14 @@ type ChatLines = Extract<RoomState, {step: 'Connected'}>['messages'];
  *
  * missiv's room store opens a new socket when the account changes (joining is
  * one: it is keyed by the registered account) and on a reconnect, and a new
- * socket starts at `Connecting`, then an empty list the server's backlog
+ * socket starts at `Connecting`, then an empty list the server's newest page
  * refills line by line: "Join the chat" emptied the list and filled it again.
- * The server sends a socket its backlog BEFORE its login challenge, so for an
- * account's socket the backlog is complete once the challenge arrived
- * (`session`, or logged in): until then the last complete lines are shown, as
- * a connected room not logged in yet (the panel says "Joining the room...").
- * A socket with no account keeps no challenge, so it marks no end: it is shown
- * as it comes, as before.
+ * The store says when that page is all shown (`historyLoaded`, missiv 0.12;
+ * the login challenge, which the server sends after the page, came before the
+ * page's lines were checked and shown): until then, for an account's socket,
+ * the last complete lines are shown, as a connected room not logged in yet
+ * (the panel says "Joining the room..."). A socket with no account is shown as
+ * it comes, as before.
  */
 export function keepRoomLines(room: Readable<RoomState>): Readable<RoomState> {
 	// its start sets the room's own state at once (`get(room)` here would open
@@ -360,20 +360,20 @@ export function keepRoomLines(room: Readable<RoomState>): Readable<RoomState> {
 		// for one subscription: a panel opened again starts from its socket
 		let kept: ChatLines | undefined;
 		return room.subscribe(($room) => {
-			const complete =
-				$room.step === 'Connected' &&
-				($room.loginStatus !== 'LoggedOut' || !!$room.session);
+			const complete = $room.step === 'Connected' && $room.historyLoaded;
 			if (complete) {
 				kept = $room.messages.filter((line) => !line.pending && !line.failed);
 				set($room);
 				return;
 			}
-			// a socket lost (its error said): shown as it is, "Connecting..."
+			// a socket lost (its error said): shown as it is, "Connecting..."; an
+			// error on a connected socket (a refused login) keeps the lines until
+			// its page is loaded, then shows with them
 			if (
 				!kept ||
 				kept.length === 0 ||
 				$room.address === undefined ||
-				$room.error
+				($room.step === 'Connecting' && $room.error)
 			) {
 				set($room);
 				return;
@@ -385,6 +385,8 @@ export function keepRoomLines(room: Readable<RoomState>): Readable<RoomState> {
 				messages: kept,
 				users: $room.step === 'Connected' ? $room.users : [],
 				hasOlder: $room.step === 'Connected' ? $room.hasOlder : false,
+				// the lines kept are the last socket's: this one's page is still loading
+				historyLoaded: false,
 			});
 		});
 	});
