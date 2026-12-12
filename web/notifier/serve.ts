@@ -3,7 +3,7 @@
  * `build.mjs` into `.generated/serve.js`, then
  *
  *   node notifier/.generated/serve.js push       push-notification-server (its Node.js platform)
- *   node notifier/.generated/serve.js index      `etherfold run` of the greetings' processor
+ *   node notifier/.generated/serve.js index      `etherfold run` of the subject's processor (`subject.mjs`)
  *   node notifier/.generated/serve.js triggers   the trigger service, following that indexer
  *   node notifier/.generated/serve.js all        the three, in one process group
  *
@@ -19,8 +19,9 @@
  * @etherfold/triggers 0.2.)
  *
  * The trigger service hosts its apps by name (@etherfold/triggers 0.3): this
- * one is `greetings`, the indexer's name, so its registration API is at
- * `/greetings/...` and the app's PUBLIC_NOTIFIER names that prefix. Its
+ * one is the subject's (`subject.mjs`, `greetings` here), the indexer's name
+ * too, so its registration API is at `/greetings/...` and the app's
+ * PUBLIC_NOTIFIER names that prefix. Its
  * database is keyed by app since 0.3, and one written by an older service is
  * refused at start: `pnpm notifier:reset` starts it empty.
  *
@@ -49,6 +50,7 @@ import {triggers} from './triggers';
 import {TRIGGERS_SENDER} from '#lib/push/senders.js';
 import {waitForServer} from './wait-for-server';
 import {notifierDataLayout} from './data-layout.mjs';
+import {subject} from './subject.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url)); // notifier/.generated
 const notifier = path.join(here, '..');
@@ -87,7 +89,7 @@ const TRIGGERS_PORT = Number(env.NOTIFIER_TRIGGERS_PORT ?? 34006);
 const DATA = notifierDataLayout(env, path.join(notifier, '.data'));
 const INTERVAL_MS = Number(env.NOTIFIER_INTERVAL_MS ?? 2000);
 const PUSH_TOKEN = env.NOTIFIER_PUSH_TOKEN ?? '';
-const INDEXER = 'greetings';
+const INDEXER = subject.app;
 
 function required(name: string, value: string | undefined) {
 	if (!value) {
@@ -145,8 +147,8 @@ function dataFile(dir: string, name: string) {
 	return path.join(dir, name);
 }
 
-/** the indexer's and the trigger service's folder: GreetingsRegistry's own */
-function greetingsData() {
+/** the indexer's and the trigger service's folder: the subject's contract's own */
+function subjectData() {
 	const source = JSON.parse(
 		readFileSync(path.join(here, 'source.json'), 'utf8'),
 	);
@@ -214,7 +216,7 @@ function serveIndexer(): ChildProcess {
 			'--store',
 			'sqlite',
 			'--db',
-			`file:${dataFile(greetingsData(), 'greetings.db')}`,
+			`file:${dataFile(subjectData(), `${INDEXER}.db`)}`,
 			'-n',
 			RPC_URL,
 			'--port',
@@ -259,10 +261,10 @@ async function serveTriggers(signal: AbortSignal) {
 	const origin =
 		env.NOTIFIER_TRIGGERS_ORIGIN ?? `http://${HOST}:${TRIGGERS_PORT}`;
 	const config = defineConfig({
-		database: `file:${dataFile(greetingsData(), 'triggers.db')}`,
+		database: `file:${dataFile(subjectData(), 'triggers.db')}`,
 		intervalMs: INTERVAL_MS,
 		apps: {
-			// the app's name, the prefix of its routes: `/greetings/subscriptions`, ...
+			// the app's name, the prefix of its routes: `/<app>/subscriptions`, ...
 			[INDEXER]: {
 				chainId: source.chainId,
 				etherfold: {url: `http://${HOST}:${INDEXER_PORT}`, indexer: INDEXER},

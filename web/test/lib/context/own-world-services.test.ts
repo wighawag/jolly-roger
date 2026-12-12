@@ -29,4 +29,18 @@ describe('services kept per account outside the chain', () => {
 		});
 		expect(get(context.notifications).status).toBe('not-configured');
 	});
+
+	// the subscription itself is composed beside the app's half
+	// (`#lib/context/services.js`), so an app replacing that half keeps it
+	it('register this subscription for the app\u2019s own world', () => {
+		const {context} = createContext();
+		expect(get(context.pushRegistration).status).not.toBe('not-configured');
+	});
+
+	it('register none for a world beside it', () => {
+		const {context} = createContext({
+			establishConnection: (request) => establishRemoteConnection(request),
+		});
+		expect(get(context.pushRegistration).status).toBe('not-configured');
+	});
 });

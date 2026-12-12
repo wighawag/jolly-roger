@@ -156,7 +156,7 @@ FAUCET_LOG="${TMPDIR:-/tmp}/$(basename "$REPO_DIR")-e2e-faucet.log"
 
 # The notifier (`with/push-notifications`, web/notifier/serve.ts): the push
 # server (RECORDING: a push is kept and listed at /recorded, never sent to a
-# browser push service), `etherfold run` of the greetings and the trigger
+# browser push service), `etherfold run` of the subject's processor and the trigger
 # service, in one process group. Their own ports, not the dev stack's 34005,
 # 34002 and 34006. The app is built against them (PUBLIC_*), and the suite
 # reads the recorded pushes and checks registrations with the token.
@@ -167,8 +167,9 @@ export E2E_PUSH_SERVER="http://127.0.0.1:${NOTIFIER_PUSH_PORT}"
 export E2E_PUSH_TOKEN="e2e-notifier-token"
 export PUBLIC_PUSH_SERVER="${E2E_PUSH_SERVER}/api"
 # the trigger service's API root for this app: one service hosts several
-# apps, each under its name (`greetings`, web/notifier/serve.ts)
-export PUBLIC_NOTIFIER="http://127.0.0.1:${NOTIFIER_TRIGGERS_PORT}/greetings"
+# apps, each under its name, the notifier's subject's (web/notifier/subject.mjs)
+NOTIFIER_APP="$(node -e 'import(process.argv[1]).then(({subject}) => process.stdout.write(subject.app))' "$REPO_DIR/web/notifier/subject.mjs")"
+export PUBLIC_NOTIFIER="http://127.0.0.1:${NOTIFIER_TRIGGERS_PORT}/${NOTIFIER_APP}"
 NOTIFIER_PGID=""
 NOTIFIER_DATA_DIR=""
 NOTIFIER_LOG="${TMPDIR:-/tmp}/$(basename "$REPO_DIR")-e2e-notifier.log"

@@ -27,6 +27,7 @@ import type {
 } from '#lib/account/AccountData.js';
 import type {DelegationStore} from '#lib/onchain/delegation.js';
 import type {AppMembers} from '#app-specific';
+import type {ServicesMembers} from './services.js';
 import type {ClockStore} from '#lib/core/clock/index.js';
 import type {SyncEnabled} from '#lib/account/sync.js';
 import type {TransactionObserver} from '@etherkit/tx-observer';
@@ -88,7 +89,8 @@ export type TxObserverDebugState = {
 export type TxObserverDebugStore = Readable<TxObserverDebugState>;
 
 /**
- * The app context: the framework's members, and the app's.
+ * The app context: the framework's members, the app's, and the services it
+ * keeps per account outside the chain (`./services.ts`).
  *
  * The app's half is `AppMembers` from `#app-specific` (see web/package.json), so
  * this file names no app type: a framework file reading `Context` compiles
@@ -96,7 +98,7 @@ export type TxObserverDebugStore = Readable<TxObserverDebugState>;
  * its members fully typed. It used to name the greeting demo's two stores here,
  * and every descendant whose app was not the demo edited this file to say so.
  */
-export type Context = CoreContext & AppMembers;
+export type Context = CoreContext & AppMembers & ServicesMembers;
 
 /** Everything in the context that is true of any app on this template. */
 export type CoreContext = {
