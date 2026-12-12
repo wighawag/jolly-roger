@@ -1,6 +1,7 @@
 import {test, expect, describe} from '../fixtures/test';
 import {keptSignInOrigins} from '../fixtures/account-data';
 import type {BrowserContext, Page} from '@playwright/test';
+import {getConversationID} from '@missiv/common';
 
 /**
  * `with/messaging`, end to end, with TWO browsers (two contexts, two accounts,
@@ -484,12 +485,12 @@ describe('Messaging - before an account', () => {
  * from its URL as a click on that push.
  */
 function handoffFor(recipient: string, sender: string): string {
-	const [a, b] = [recipient.toLowerCase(), sender.toLowerCase()].sort();
 	const handoff = {
 		missiv: {
 			type: 'message',
 			namespace: 'greetings',
-			conversationID: a + b,
+			// missiv 0.10 (ADR-0008): `<greater>,<lesser>`, the members lowercased
+			conversationID: getConversationID(recipient, sender),
 			recipient: recipient.toLowerCase(),
 		},
 	};
