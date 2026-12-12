@@ -444,8 +444,8 @@ ETH_NODE_URI_mainnet=SECRET  # Uses configVariable('SECRET_ETH_NODE_URI_mainnet'
 
 Every one is inlined at build time, so a change needs a rebuild, and every one is PUBLIC: it ships to the browser. Never put a secret or a key-bearing URL in `PUBLIC_CHAIN_INFO_NODE_URL`, which is handed to the user's wallet.
 
-| Variable                              | Description                                                                                                                            |
-| ------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| Variable                              | Description                                                                                                                                |
+| ------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
 | `PUBLIC_NODE_URL`                     | The app's own RPC. Empty means the app reads the chain only through the connected wallet, and the UI says so instead of reporting a fault. |
 | `PUBLIC_CHAIN_INFO_NODE_URL`          | The RPC handed to the WALLET, so it can add/switch to an unknown chain. Deliberately separate from the above, which may be private.        |
 | `PUBLIC_WALLET_HOST`                  | Hosted sign-in service. Empty means wallet-only sign-in, which is a supported configuration and not an error.                              |
@@ -453,7 +453,7 @@ Every one is inlined at build time, so a change needs a rebuild, and every one i
 | `PUBLIC_IMPERSONATE_ADDRESSES`        | Comma-separated addresses the burner offers to impersonate. Dev only; e2e runs set it empty.                                               |
 | `PUBLIC_USE_INTERNAL_EXPLORER`        | `true` to link addresses and transactions to the built-in `/explorer` instead of an external block explorer.                               |
 | `PUBLIC_EXPLORER_BLOCK_INDEX_ENABLED` | `true` to enable the explorer's block-index listing.                                                                                       |
-| `PUBLIC_INDEXER_ENABLED`              | `true` to run the in-browser indexer (see [Indexed State](#indexed-state)); anything else runs every read by eth_call, with no worker. On in `web/.env`; a mode's own file may turn it off. |
+| `PUBLIC_INDEXER_ENABLED`              | `true` to run the in-browser indexer ([Indexed State](#indexed-state)); else every read is by eth_call, with no worker. On in `web/.env`.  |
 | `PUBLIC_ENS_NODE_URL`                 | Mainnet RPC used for ENS name and avatar lookups. Empty disables ENS resolution, which is a pure enhancement.                              |
 | `PUBLIC_FAUCET_LINK`                  | Faucet URL opened in a popup for the user to claim from.                                                                                   |
 | `PUBLIC_FAUCET_API`                   | Faucet HTTP API, claimed from directly when set. Takes precedence over the link.                                                           |
