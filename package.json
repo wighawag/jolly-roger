@@ -47,6 +47,7 @@
     "contracts:export": "grun --filter ./contracts export",
     "---------------------- WEB ----------------------": "",
     "web:dev": "grun --filter ./web dev",
+    "web:wallet-host": "grun --filter ./web wallet-host",
     "web:build": "grun --filter ./web build",
     "web:serve": "grun --filter ./web serve",
     "web:check": "grun --filter ./web check",
