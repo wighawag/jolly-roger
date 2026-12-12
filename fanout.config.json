@@ -14,9 +14,6 @@
     "with/sync": {
       "stem": "with/local-signer"
     },
-    "with/indexer": {
-      "stem": "main"
-    },
     "integration": {
       "stem": [
         "with/local-signer",
@@ -25,10 +22,7 @@
       ]
     },
     "with/push-notifications": {
-      "stem": [
-        "with/indexer",
-        "with/local-signer"
-      ]
+      "stem": "with/local-signer"
     },
     "with/messaging": {
       "stem": "with/push-notifications"
