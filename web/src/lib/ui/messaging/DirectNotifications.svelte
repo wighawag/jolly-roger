@@ -1,7 +1,7 @@
 <script lang="ts">
 	// "Notify me of direct messages", the messages pane's switch (demo-fixes
 	// DF19c): renders missiv's switch over this subscription (#lib/push/switch.js,
-	// composed in context/app.ts) and calls its actions. Every decision is the
+	// composed in context/services.ts) and calls its actions. Every decision is the
 	// store's; this only says which state it is in. It never calls the
 	// subscription a device or a browser.
 	import {Spinner} from '#lib/shadcn/ui/spinner/index.js';

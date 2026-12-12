@@ -22,7 +22,7 @@
  * the worker does not know who is signed in.
  *
  * The signed-in account is the app context's (`follow`, from
- * `#lib/context/app.js`): process-scoped like the worker registration it
+ * `#lib/context/services.js`): process-scoped like the worker registration it
  * listens to, it only holds the address the context gives it.
  */
 import type {Readable} from 'svelte/store';
