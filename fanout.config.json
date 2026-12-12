@@ -30,12 +30,15 @@
     "website": {
       "stem": "main"
     },
-    "demo": {
+    "with/services": {
       "stem": [
         "integration",
         "with/hosted-account",
         "with/messaging"
       ]
+    },
+    "demo": {
+      "stem": "with/services"
     }
   },
   "verify": "pnpm install && pnpm --filter ./web check && pnpm --filter ./web run test:unit && pnpm --filter ./contracts typescript && npx -y templint@0.1"
