@@ -85,4 +85,4 @@ Do that ONE sub-step: fetch every repo you touch and re-derive against today's o
 
 ### 2026-12-12, CB2a (conquest-seams/cb2a)
 
-- The flow's state headless and core's modals one view each, `views` with `shows` and `covers` (the human's "go", h_ySAqGtw4, with a parity record asked as proof); cascaded over the 29 nodes, every verify and the six e2e suites green; spike 4's mask deletable (checked, not pushed). Pushed on the human's word (PUSH_ITEM). Next: CB2b.
+- The flow's state headless and core's modals one view each, `views` with `shows` and `covers` (the human's "go", h_ySAqGtw4, with a parity record asked as proof); cascaded over the 29 nodes, every verify and the six e2e suites green; spike 4's mask deletable (checked, not pushed). Pushed on the human's word, asked with each ref. Next: CB2b.
