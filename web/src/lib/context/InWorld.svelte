@@ -29,7 +29,11 @@
 	 * own flows rather than to a wallet's questions.
 	 *
 	 * The debug surfaces are not here either: they are per SESSION rather than
-	 * per context, and a second copy would report the same tab twice.
+	 * per context, and a second copy would report the same tab twice. Nor are
+	 * the app's own overlays (`APP_OVERLAYS` of `#app-specific`, which
+	 * `AcrossPages` renders), for the same reason: a theme, a page tag or a
+	 * trace belongs to the session, so they are mounted once, with the app's
+	 * context.
 	 *
 	 * ORDER IS STACKING ORDER within the system layer, exactly as in
 	 * `AcrossPages`, so this list keeps that file's order rather than inventing
