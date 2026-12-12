@@ -151,7 +151,11 @@ const source = {
 								entry.type === 'event' &&
 								typeof processor[`on${entry.name}`] === 'function',
 						)
-						.map((entry) => [JSON.stringify(entry), entry]),
+						// by signature: two copies may differ in names or key order
+						.map((entry) => [
+							`${entry.name}(${entry.inputs.map((input) => input.type).join(',')})`,
+							entry,
+						]),
 				).values(),
 			],
 			address: registry.address,

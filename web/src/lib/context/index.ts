@@ -1,7 +1,7 @@
 /**
  * The app context, composed.
  *
- * Two halves, deliberately in two files:
+ * Two halves, deliberately in two files, and the services beside them:
  *
  * - `./core.ts` is the template's. Connection, executors, balances, transaction
  *   observation, in-flight safety, navigation and overlays. A descendant merges
