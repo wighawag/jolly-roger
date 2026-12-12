@@ -260,3 +260,4 @@ dev/zellij.kdl                                         every stem's panes: waxdb
 web/.env                                               every stem's settings: the dev wallet host, waxdb, the push server, the trigger service, missiv
 web/.env.localhost                                     the dev stack's waxdb and the notifier's services together
 scripts/run-e2e-tests.sh                               the e2e starts the wallet host (hosted-account) and the notifier with missiv (messaging)
+web/src/lib/context/index.ts                           the account data's sync (integration) and the services composed beside the app's half (messaging) together
