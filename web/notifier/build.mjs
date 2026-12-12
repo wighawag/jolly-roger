@@ -1,9 +1,10 @@
 // Builds what the notifier's three services run, into notifier/.generated/:
 //
-// - processor.bundle.js: the greetings' processor as one self-contained file
-//   (`src/lib/onchain/indexer/processor.bundle.ts`), for `etherfold run -p`;
-// - source.json: what to index (INDEXING_SOURCE), GreetingsRegistry's address,
-//   start block and handled events, read from the contracts' deployment;
+// - processor.bundle.js: the subject's processor as one self-contained file
+//   (`subject.mjs`: the greetings' here), for `etherfold run -p`;
+// - source.json: what to index (INDEXING_SOURCE), the subject's contract's
+//   address, start block and handled events, read from the contracts'
+//   deployment;
 // - triggers.js: `triggers.ts`, the app's trigger definitions as a function of
 //   source.json, a module that imports nothing, for a hosted trigger service;
 // - serve.js: `serve.ts`, the push server, the indexer and the trigger service
@@ -25,6 +26,7 @@ import {
 import path from 'node:path';
 import {fileURLToPath, pathToFileURL} from 'node:url';
 import {waitForCurrentDeployment} from './current-deployment.mjs';
+import {subject} from './subject.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const web = path.join(here, '..');
@@ -38,7 +40,7 @@ const deployments = path.join(
 	'deployments',
 	deployment,
 );
-const registryFile = path.join(deployments, 'GreetingsRegistry.json');
+const registryFile = path.join(deployments, `${subject.contract}.json`);
 
 if (!existsSync(registryFile)) {
 	console.log(`waiting for ${path.relative(process.cwd(), registryFile)} ...`);
@@ -71,7 +73,7 @@ async function bundle(options) {
 }
 
 await bundle({
-	entryPoints: [path.join(web, 'src/lib/onchain/indexer/processor.bundle.ts')],
+	entryPoints: [path.join(web, subject.processor)],
 	bundle: true,
 	format: 'esm',
 	// as stratagems' bundle: the browser's resolution, so a package's node-only
@@ -153,5 +155,5 @@ const source = {
 };
 land(path.join(out, 'source.json'), JSON.stringify(source, null, 2));
 console.log(
-	`notifier built for ${deployment}: GreetingsRegistry ${registry.address} on chain ${source.chainId}`,
+	`notifier built for ${deployment}: ${subject.contract} ${registry.address} on chain ${source.chainId}`,
 );

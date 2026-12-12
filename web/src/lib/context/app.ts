@@ -11,9 +11,9 @@ import {
 import {indexerEnabled} from '#lib/indexer/switch.js';
 import {PUBLIC_INDEXER_ENABLED} from '#lib/kit/env.js';
 import type {EIP1193Provider} from 'viem';
-import {derived, type Readable} from 'svelte/store';
-// three optional services a deployment configures (`./app.env.ts`), read
-// through the app's one door to the environment
+import type {Readable} from 'svelte/store';
+// the trigger service a deployment configures (`./app.env.ts`), read through
+// the app's one door to the environment
 import * as env from '#lib/kit/env.js';
 import {resolveURLForThisPage} from '#lib/core/env/same-host.js';
 import {
@@ -22,37 +22,15 @@ import {
 	type Notifications,
 } from '#lib/push/notifications.js';
 import {
-	createPushRegistration,
-	type PushRegistration,
-} from '#lib/push/registration.js';
-import {
 	notificationsConfig,
-	pushConfig,
 	notifiedAccount,
-	pushServiceWorker,
 	publicationSigner,
 	type ConnectionLike,
 	type PublicationSigning,
 } from '#lib/push/sources.js';
 import {NEW_GREETING} from '#lib/onchain/notifier/greetings.js';
-import {pushNeedsHomeScreen} from '#lib/core/install/index.js';
-import {createMessaging, type Messaging} from '#lib/messaging/messaging.js';
-import {MISSIV_SENDER} from '#lib/messaging/push-sender.js';
-import {
-	createNotificationSwitch,
-	type NotificationSwitch,
-} from '#lib/push/switch.js';
-import {switchToAccount} from '#lib/messaging/other-account.js';
-import {
-	messagingAccount,
-	messagingConfig,
-	missivPushRecipient,
-} from '#lib/messaging/sources.js';
-import {
-	serviceWorker as appServiceWorker,
-	pushRecipients,
-	notifications as inAppNotifications,
-} from '#lib';
+// a type only, so this half and the services never import each other at run time
+import type {ServicesMembers} from './services.js';
 import type {TypedDeployments} from '#lib/deployments-store.js';
 import type {CoreServices} from './core.js';
 import type {SignerGrant} from '#lib/ui/delegation/grant.js';
@@ -101,9 +79,13 @@ export const SIGNER_GRANT: SignerGrant = {action: 'post greetings'};
  * game keeps it beside its own code) points the alias there and no framework
  * file is edited. What the alias must provide is what this module exports:
  * `createAppContext`, `AppMembers`, `SIGNER_GRANT`, `operationScope`,
- * `delegationRegistry` and `MAIN_PAGE`.
+ * `delegationRegistry` and `MAIN_PAGE`, and `MESSAGING_NAMESPACE`
+ * (`with/messaging`).
  */
-export function createAppContext(core: CoreServices): AppMembers {
+export function createAppContext(
+	core: CoreServices,
+	services: ServicesMembers,
+): AppMembers {
 	const {
 		publicClient,
 		deployments,
@@ -158,69 +140,17 @@ export function createAppContext(core: CoreServices): AppMembers {
 	});
 
 	// PUSH NOTIFICATIONS (`with/push-notifications`): "notify me of new
-	// greetings", this subscription registered at the push server and the
-	// account's trigger at the trigger service, both proven by the key set connect
+	// greetings", the account's trigger at the trigger service, on this
+	// subscription at the push server (`services.pushRegistration`, composed
+	// beside this half by `./services.ts`), both proven by the key set connect
 	// derives for this app (`#lib/push`, README.push-notifications.md). With
 	// either service unset it says notifications are not configured.
-	// the BUILD's mode, as +layout.ts reads it (`$app/env`), not `#lib`'s
-	// `dev`, which a `?dev` query sets too
-	const dev = import.meta.env.DEV;
-	const signedInAccount = notifiedAccount(
-		connection as Readable<ConnectionLike>,
-	);
-	// a posted push for another account says so (QA F22): who is signed in,
-	// in the app's own world (a world beside it would put its generated
-	// account there, DF19a)
-	if (typeof window !== 'undefined' && core.ownWorld) {
-		pushRecipients.follow(derived(signedInAccount, ($a) => $a?.address));
-		// with/messaging: a direct message's push names its recipient in
-		// data.missiv (missiv 0.5), labelled too (QA F23)
-		pushRecipients.readRecipientWith(missivPushRecipient);
-	}
 	const pageOrigin =
 		typeof location !== 'undefined' ? location.origin : undefined;
 	const pushServer = {
 		PUBLIC_PUSH_SERVER: resolveURLForThisPage(env.PUBLIC_PUSH_SERVER),
 		PUBLIC_VAPID_PUBLIC_KEY: env.PUBLIC_VAPID_PUBLIC_KEY,
 	};
-	// THIS SUBSCRIPTION AT THE PUSH SERVER, shared by every kind of
-	// notification of the app (DF19c): each switch is a sender it accepts or
-	// not, and the menu lists the account's places from it.
-	const pushRegistration = createPushRegistration({
-		// For the app's own world only: a world beside it (the offline world's
-		// generated account) has no notifications to offer (DF19a).
-		config: core.ownWorld ? pushConfig(pushServer, pageOrigin) : undefined,
-		// the services pushing to this app, as their tokens at the push server
-		// name them: a subscription with no list accepts them all
-		// (with/messaging: missiv, a direct message's push)
-		senders: [TRIGGERS_SENDER, MISSIV_SENDER],
-		account: signedInAccount,
-		// the registration, or why there is none (off in dev, `+layout.ts`), so
-		// a signed-in account is not told to sign in (QA F13)
-		serviceWorker: pushServiceWorker({
-			registers: !dev || env.PUBLIC_ENABLE_SW_IN_DEV === 'true',
-			dev,
-			state: appServiceWorker,
-			container:
-				typeof navigator !== 'undefined' ? navigator.serviceWorker : undefined,
-		}),
-		signOwnership: publicationSigner(connection as PublicationSigning),
-		// what the line offers with no account: the same as a send does
-		signIn: () => connection.ensureConnected(),
-		// ONE ACCOUNT PER SUBSCRIPTION (QA F21): turning notifications on here
-		// makes this subscription the current account's alone, so a browser
-		// switched to another account stops receiving the previous one's pushes
-		// (its direct messages included, which it could not read here). An app
-		// that wants several accounts notified in one place sets false; the line
-		// then offers both.
-		replaceOtherAccounts: true,
-		// AN IPHONE OR IPAD TAB gets push only from the app added to the Home
-		// Screen, so the line says how instead of only that it cannot
-		// (demo-fixes DF9). An app that does not want the nudge sets false.
-		homeScreenHint: pushNeedsHomeScreen(
-			typeof window !== 'undefined' ? window : undefined,
-		),
-	});
 	// "notify me of new greetings": the trigger service's sender here, and
 	// the account's trigger there
 	const notifications = createNotifications({
@@ -235,58 +165,14 @@ export function createAppContext(core: CoreServices): AppMembers {
 			: undefined,
 		kind: NEW_GREETING,
 		sender: TRIGGERS_SENDER,
-		registration: pushRegistration,
-		account: signedInAccount,
+		registration: services.pushRegistration,
+		account: notifiedAccount(connection as Readable<ConnectionLike>),
 		signOwnership: publicationSigner(connection as PublicationSigning),
 	});
-
-	// MESSAGING (`with/messaging`): the domain's chat room and direct messages
-	// on missiv, proven by the same delegate key and the same wallet signature as
-	// the notifications (`#lib/messaging`, README.messaging.md). With
-	// PUBLIC_MISSIV unset the panel says messaging is not configured.
-	const messaging = createMessaging({
-		// For the app's own world only, as the notifications: a world beside it
-		// (the offline world's generated account) looks up no one at missiv and
-		// leaves a clicked direct message to the app's own context (DF19a).
-		config: core.ownWorld
-			? messagingConfig(
-					{PUBLIC_MISSIV: resolveURLForThisPage(env.PUBLIC_MISSIV)},
-					typeof location !== 'undefined' ? location.origin : undefined,
-					MESSAGING_NAMESPACE,
-				)
-			: undefined,
-		account: messagingAccount(connection as Readable<ConnectionLike>),
-		signOwnership: publicationSigner(connection as PublicationSigning),
-		// what the panel offers with no account, as the notifications line does
-		signIn: () => connection.ensureConnected(),
-		// a direct message's push, clicked, opens its conversation (QA F19), the
-		// worker's click or the hand-off of its URL where no worker runs (QA F23)
-		notificationClicks: appServiceWorker.notificationClicks,
-		// one for another account says so and offers the switch (QA F23), a
-		// wallet asked for it, an email or social account signed out first (DF12)
-		otherAccount: {
-			notify: (notification) => inAppNotifications.add(notification),
-			switchTo: (address) => switchToAccount(connection, address),
-		},
-	});
-
-	// with/messaging: "notify me of direct messages", the messages pane's
-	// switch: missiv's sender on this subscription, nothing more (DF19c)
-	const messageNotifications = createNotificationSwitch(
-		pushRegistration,
-		MISSIV_SENDER,
-	);
 
 	// `config` is not returned: it is this half's own construction detail, and
 	// core neither uses it nor puts it in the context.
-	return {
-		onchainState,
-		viewState,
-		notifications,
-		pushRegistration,
-		messaging,
-		messageNotifications,
-	};
+	return {onchainState, viewState, notifications};
 }
 
 /**
@@ -317,19 +203,14 @@ export type AppMembers = {
 	viewState: CountedViewStateStore;
 	/** "notify me of new greetings": this subscription and the account's trigger */
 	notifications: Notifications;
-	/**
-	 * this subscription at the push server and the senders it accepts, shared
-	 * by every switch and the menu's "Where you are notified" (DF19c)
-	 */
-	pushRegistration: PushRegistration;
-	/** the chat room and direct messages (`with/messaging`) */
-	messaging: Messaging;
-	/** direct messages notified here: missiv's sender on this subscription (DF19c) */
-	messageNotifications: NotificationSwitch;
 };
 
-/** The app's conversations within missiv's domain (the page's host). */
-const MESSAGING_NAMESPACE = 'greetings';
+/**
+ * The app's conversations within missiv's domain (the page's host), which
+ * `./services.ts` reads from here (`with/messaging`): a descendant names its
+ * own.
+ */
+export const MESSAGING_NAMESPACE = 'greetings';
 
 /**
  * The address that scopes local operation data: which of this app's contracts
