@@ -885,16 +885,48 @@ exports[`the connection flow, state by state (parity record) > refuses a stray c
     "dialogs": [
       {
         "buttons": [
+          "Stop waiting",
+        ],
+        "inputs": 0,
+        "text": "Getting your transaction ready This app is preparing the transaction. Your wallet will ask you to confirm it in a moment; if it has already asked, approve it there. Stop waiting",
+        "title": "Getting your transaction ready",
+      },
+      {
+        "buttons": [
+          "Cancel",
+          "Switch Network",
+          "Stop waiting",
+        ],
+        "inputs": 0,
+        "text": "Switch Network Required This app requires connection to a different network Current Test Chain Your wallet might prompt you to approve the network switch. Cancel Switch Network Stop waiting",
+        "title": "Switch Network Required",
+      },
+    ],
+    "step": "dispatching again",
+  },
+  {
+    "calls": [],
+    "dialogs": [
+      {
+        "buttons": [
           "Sign in with Email",
           "Continue with Google",
           "Continue with Facebook",
           "Connect Some Wallet",
           "Dev Mode",
-          "Close",
+          "Stop waiting",
         ],
         "inputs": 1,
-        "text": "Sign In Sign in with Email Continue with Google Continue with Facebook Connect Some Wallet Dev Mode Close",
+        "text": "Sign In Sign in with Email Continue with Google Continue with Facebook Connect Some Wallet Dev Mode Stop waiting",
         "title": "Sign In",
+      },
+      {
+        "buttons": [
+          "Stop waiting",
+        ],
+        "inputs": 0,
+        "text": "Getting your transaction ready This app is preparing the transaction. Your wallet will ask you to confirm it in a moment; if it has already asked, approve it there. Stop waiting",
+        "title": "Getting your transaction ready",
       },
     ],
     "step": "choosing while dispatching",
