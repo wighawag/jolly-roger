@@ -66,12 +66,6 @@ web/src/lib/core/utils/format/index.ts                 the web3 formatters (bala
 # The e2e
 web/e2e/tests/service-worker-gateway.e2e.ts            the gateway navigation retried: it races the worker's clients.claim(), which Chromium can abort
 
-[with/indexer]
-# AND BELOW THIS LINE, WHAT `with/indexer` MODIFIES FROM `main`: nothing any
-# more. The indexer moved into `main` (conquest-tree plan, CB1a, on jolly-roger's
-# `work` branch), and this branch leaves the tree in CB1c; until then it is
-# `main`, with this empty section so its check compares nothing.
-
 [with/local-signer]
 # AND BELOW THIS LINE, WHAT `with/local-signer` MODIFIES FROM `main`: the app
 # sends through a LOCAL SIGNER, a key it holds and the account delegates to on
@@ -144,19 +138,20 @@ web/test/lib/view/pending-operations.test.ts           the optimistic entry keye
 web/test/lib/core/transaction/in-flight-store.test.ts  a record left for the pass after the sign-in
 
 [with/push-notifications]
-# AND BELOW THIS LINE, WHAT `with/push-notifications` MODIFIES FROM ITS TWO
-# STEMS, `with/indexer` then `with/local-signer` (merged in that order): a
+# AND BELOW THIS LINE, WHAT `with/push-notifications` MODIFIES FROM ITS STEM,
+# `with/local-signer` (on `main`, which carries the indexer the notifier
+# follows since the conquest-tree plan's CB1a, on jolly-roger's `work`): a
 # device subscribed to Web Push (@push-notification/client) and a trigger
 # registered with the trigger service (@etherfold/platform-nodejs-triggers),
 # both proven by the key set connect derives from the local signer's origin
 # key, so a new greeting by anyone else reaches the account as a push
 # (README.push-notifications.md).
 
-# Where the two stems meet, a file holds both
-pnpm-lock.yaml                                         both stems' dependencies, re-resolved together, and this node's: the push client, the push server and the trigger service
-web/src/lib/context/app.ts                             both stems' compositions in one (the indexed counts, the payment dialog's purpose), and this node's notifications store
+# Where the stem's files take this node's additions
+pnpm-lock.yaml                                         the stem's dependencies, and this node's: the push client, the push server and the trigger service
+web/src/lib/context/app.ts                             the stem's composition (main's indexed counts, the payment dialog's purpose), and this node's notifications store
 web/src/lib/index.ts                                   the in-app notifications the worker feeds say when a push is for another account (QA F22, #lib/push/recipient-label.js)
-web/src/routes/demo/+page.svelte                       both stems' changes (the count badge, the signer's top-up), and this node's "notify me" toggle under the form
+web/src/routes/demo/+page.svelte                       the stem's page (main's count badge, the signer's top-up), and this node's "notify me" toggle under the form
 
 # This node's own changes
 web/src/lib/ui/navbar/navbar.svelte                    the account drawer's "Where you are notified" row, after the sync row (DF19c)
