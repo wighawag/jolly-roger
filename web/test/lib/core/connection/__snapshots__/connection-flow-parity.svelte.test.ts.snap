@@ -1,0 +1,1185 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`the connection flow, state by state (parity record) > asks for another account 1`] = `
+[
+  {
+    "calls": [],
+    "dialogs": [
+      {
+        "buttons": [
+          "Dismiss",
+        ],
+        "inputs": 0,
+        "text": "Switch account This action has to come from 0x2222…2222. Switch Some Wallet to that account and it will carry on by itself. Some Wallet is currently on 0x1111…1111. Dismiss",
+        "title": "Switch account",
+      },
+    ],
+    "step": "switch account",
+  },
+  {
+    "calls": [
+      [
+        "acknowledgeAddressUnavailable",
+      ],
+    ],
+    "dialogs": [
+      {
+        "buttons": [
+          "Dismiss",
+        ],
+        "inputs": 0,
+        "text": "Switch account This action has to come from 0x2222…2222. Switch Some Wallet to that account and it will carry on by itself. Some Wallet is currently on 0x1111…1111. Dismiss",
+        "title": "Switch account",
+      },
+    ],
+    "step": "dismiss",
+  },
+  {
+    "calls": [],
+    "dialogs": [
+      {
+        "buttons": [
+          "Dismiss",
+        ],
+        "inputs": 0,
+        "text": "Unlock your wallet This action has to come from 0x2222…2222, and your wallet is not offering any account right now. Unlock it and select 0x2222…2222. Dismiss",
+        "title": "Unlock your wallet",
+      },
+    ],
+    "step": "locked: unlock",
+  },
+]
+`;
+
+exports[`the connection flow, state by state (parity record) > asks to confirm in the wallet, and to unlock it 1`] = `
+[
+  {
+    "calls": [],
+    "dialogs": [
+      {
+        "buttons": [
+          "Stop waiting",
+        ],
+        "inputs": 0,
+        "text": "Confirm the transaction in your wallet Your wallet is asking you to approve a transaction this app sent. It will not be sent until you approve it there. Stop waiting",
+        "title": "Confirm the transaction in your wallet",
+      },
+    ],
+    "step": "a transaction in the wallet",
+  },
+  {
+    "calls": [],
+    "dialogs": [
+      {
+        "buttons": [
+          "Unlock",
+          "Stop waiting",
+        ],
+        "inputs": 0,
+        "text": "Your wallet is locked This app is waiting on a request your wallet already has, and a locked wallet will not show it to you. Unlock it to see the request and answer it. Nothing has been withdrawn: it is still there waiting. Unlock Stop waiting",
+        "title": "Your wallet is locked",
+      },
+    ],
+    "step": "locked",
+  },
+  {
+    "calls": [
+      [
+        "unlock",
+      ],
+    ],
+    "dialogs": [
+      {
+        "buttons": [
+          "Unlock",
+          "Stop waiting",
+        ],
+        "inputs": 0,
+        "text": "Your wallet is locked This app is waiting on a request your wallet already has, and a locked wallet will not show it to you. Unlock it to see the request and answer it. Nothing has been withdrawn: it is still there waiting. Unlock Stop waiting",
+        "title": "Your wallet is locked",
+      },
+    ],
+    "step": "unlock",
+  },
+]
+`;
+
+exports[`the connection flow, state by state (parity record) > chooses an account and signs in, in one step 1`] = `
+[
+  {
+    "calls": [],
+    "dialogs": [
+      {
+        "buttons": [
+          "0x1111...1111",
+          "0x2222...2222",
+          "Cancel",
+          "Sign In",
+          "Close",
+        ],
+        "inputs": 0,
+        "text": "Confirm sign in Choose an account and sign a message with it to sign in. Accepting the message gives this app access to the account, so only accept on websites you trust. 0x1111...1111 0x2222...2222 Cancel Sign In Close",
+        "title": "Confirm sign in",
+      },
+    ],
+    "step": "choose an account",
+  },
+  {
+    "calls": [],
+    "dialogs": [
+      {
+        "buttons": [
+          "0x1111...1111",
+          "0x2222...2222",
+          "Cancel",
+          "Sign In",
+          "Close",
+        ],
+        "inputs": 0,
+        "text": "Confirm sign in Choose an account and sign a message with it to sign in. Accepting the message gives this app access to the account, so only accept on websites you trust. 0x1111...1111 0x2222...2222 Cancel Sign In Close",
+        "title": "Confirm sign in",
+      },
+    ],
+    "step": "pick the second",
+  },
+  {
+    "calls": [
+      [
+        "connectToAddress",
+        "0x2222222222222222222222222222222222222222",
+      ],
+    ],
+    "dialogs": [
+      {
+        "buttons": [
+          "0x1111...1111 [disabled]",
+          "0x2222...2222 [disabled]",
+          "Cancel [disabled]",
+          "Signing in... [disabled]",
+          "Close",
+        ],
+        "inputs": 0,
+        "text": "Confirm sign in Choose an account and sign a message with it to sign in. Accepting the message gives this app access to the account, so only accept on websites you trust. 0x1111...1111 0x2222...2222 Cancel Signing in... Close",
+        "title": "Confirm sign in",
+      },
+    ],
+    "step": "sign in",
+  },
+  {
+    "calls": [
+      [
+        "requestSignature",
+      ],
+    ],
+    "dialogs": [],
+    "step": "adopted, signature not yet asked",
+  },
+  {
+    "calls": [],
+    "dialogs": [
+      {
+        "buttons": [
+          "Stop waiting",
+        ],
+        "inputs": 0,
+        "text": "Please sign Please accept the signature request... Stop waiting",
+        "title": "Please sign",
+      },
+      {
+        "buttons": [
+          "Stop waiting",
+        ],
+        "inputs": 0,
+        "text": "Confirm the signature request in your wallet Your wallet is asking you to sign something this app requested. Nothing is spent by signing it. Stop waiting",
+        "title": "Confirm the signature request in your wallet",
+      },
+    ],
+    "step": "waiting for the signature",
+  },
+  {
+    "calls": [],
+    "dialogs": [
+      {
+        "buttons": [
+          "Stop waiting",
+        ],
+        "inputs": 0,
+        "text": "Please sign Please accept the signature request... Stop waiting",
+        "title": "Please sign",
+      },
+      {
+        "buttons": [
+          "Stop waiting",
+        ],
+        "inputs": 0,
+        "text": "Confirm the signature request in your wallet Your wallet is asking you to sign something this app requested. Nothing is spent by signing it. Stop waiting",
+        "title": "Confirm the signature request in your wallet",
+      },
+    ],
+    "step": "signed",
+  },
+  {
+    "calls": [],
+    "dialogs": [],
+    "step": "signed in",
+  },
+]
+`;
+
+exports[`the connection flow, state by state (parity record) > chooses an account, wallet only 1`] = `
+[
+  {
+    "calls": [],
+    "dialogs": [
+      {
+        "buttons": [
+          "0x1111...1111",
+          "0x2222...2222",
+          "Cancel",
+          "Close",
+        ],
+        "inputs": 0,
+        "text": "2 accounts available, choose one 0x1111...1111 0x2222...2222 Cancel Close",
+        "title": "2 accounts available, choose one",
+      },
+    ],
+    "step": "choose an account",
+  },
+  {
+    "calls": [
+      [
+        "connectToAddress",
+        "0x2222222222222222222222222222222222222222",
+      ],
+    ],
+    "dialogs": [
+      {
+        "buttons": [
+          "0x1111...1111",
+          "0x2222...2222",
+          "Cancel",
+          "Close",
+        ],
+        "inputs": 0,
+        "text": "2 accounts available, choose one 0x1111...1111 0x2222...2222 Cancel Close",
+        "title": "2 accounts available, choose one",
+      },
+    ],
+    "step": "pick",
+  },
+]
+`;
+
+exports[`the connection flow, state by state (parity record) > chooses, wallet only 1`] = `
+[
+  {
+    "calls": [],
+    "dialogs": [
+      {
+        "buttons": [
+          "Download a Wallet Install a browser extension",
+          "Cancel",
+          "Close",
+        ],
+        "inputs": 0,
+        "text": "No Wallet Detected You need a web3 wallet to continue. Choose an option below: Download a Wallet Install a browser extension Cancel Close",
+        "title": "No Wallet Detected",
+      },
+    ],
+    "step": "no wallet",
+  },
+  {
+    "calls": [
+      [
+        "cancel",
+      ],
+    ],
+    "dialogs": [
+      {
+        "buttons": [
+          "Download a Wallet Install a browser extension",
+          "Cancel",
+          "Close",
+        ],
+        "inputs": 0,
+        "text": "No Wallet Detected You need a web3 wallet to continue. Choose an option below: Download a Wallet Install a browser extension Cancel Close",
+        "title": "No Wallet Detected",
+      },
+    ],
+    "step": "cancel",
+  },
+  {
+    "calls": [],
+    "dialogs": [
+      {
+        "buttons": [
+          "Some Wallet",
+          "Other Wallet",
+          "Cancel",
+          "Close",
+        ],
+        "inputs": 0,
+        "text": "2 wallets available, choose one Some Wallet Other Wallet Cancel Close",
+        "title": "2 wallets available, choose one",
+      },
+    ],
+    "step": "two wallets, listed",
+  },
+  {
+    "calls": [
+      [
+        "connect",
+        {
+          "name": "Other Wallet",
+          "type": "wallet",
+        },
+      ],
+    ],
+    "dialogs": [
+      {
+        "buttons": [
+          "Some Wallet",
+          "Other Wallet",
+          "Cancel",
+          "Close",
+        ],
+        "inputs": 0,
+        "text": "2 wallets available, choose one Some Wallet Other Wallet Cancel Close",
+        "title": "2 wallets available, choose one",
+      },
+    ],
+    "step": "choose from the list",
+  },
+]
+`;
+
+exports[`the connection flow, state by state (parity record) > chooses, with sign-in options (email beside the wallets) 1`] = `
+[
+  {
+    "calls": [],
+    "dialogs": [],
+    "step": "idle",
+  },
+  {
+    "calls": [],
+    "dialogs": [
+      {
+        "buttons": [
+          "Sign in with Email",
+          "Continue with Google",
+          "Continue with Facebook",
+          "Get a Wallet",
+          "Dev Mode",
+          "Close",
+        ],
+        "inputs": 1,
+        "text": "Sign In Sign in with Email Continue with Google Continue with Facebook or use a wallet Get a Wallet Dev Mode Close",
+        "title": "Sign In",
+      },
+    ],
+    "step": "no wallet",
+  },
+  {
+    "calls": [],
+    "dialogs": [
+      {
+        "buttons": [
+          "Sign in with Email",
+          "Continue with Google",
+          "Continue with Facebook",
+          "Connect Some Wallet",
+          "Dev Mode",
+          "Close",
+        ],
+        "inputs": 1,
+        "text": "Sign In Sign in with Email Continue with Google Continue with Facebook Connect Some Wallet Dev Mode Close",
+        "title": "Sign In",
+      },
+    ],
+    "step": "one wallet",
+  },
+  {
+    "calls": [
+      [
+        "connect",
+        {
+          "name": "Some Wallet",
+          "type": "wallet",
+        },
+      ],
+    ],
+    "dialogs": [
+      {
+        "buttons": [
+          "Sign in with Email",
+          "Continue with Google",
+          "Continue with Facebook",
+          "Connect Some Wallet",
+          "Dev Mode",
+          "Close",
+        ],
+        "inputs": 1,
+        "text": "Sign In Sign in with Email Continue with Google Continue with Facebook Connect Some Wallet Dev Mode Close",
+        "title": "Sign In",
+      },
+    ],
+    "step": "connect the one wallet",
+  },
+  {
+    "calls": [],
+    "dialogs": [
+      {
+        "buttons": [
+          "Sign in with Email",
+          "Continue with Google",
+          "Continue with Facebook",
+          "Connect a Wallet",
+          "Dev Mode",
+          "Close",
+        ],
+        "inputs": 1,
+        "text": "Sign In Sign in with Email Continue with Google Continue with Facebook Connect a Wallet Dev Mode Close",
+        "title": "Sign In",
+      },
+    ],
+    "step": "two wallets, collapsed",
+  },
+  {
+    "calls": [],
+    "dialogs": [
+      {
+        "buttons": [
+          "Sign in with Email",
+          "Continue with Google",
+          "Continue with Facebook",
+          "Connect a Wallet",
+          "Dev Mode",
+          "Close",
+        ],
+        "inputs": 1,
+        "text": "Sign In Sign in with Email Continue with Google Continue with Facebook Connect a Wallet Dev Mode Close",
+        "title": "Sign In",
+      },
+      {
+        "buttons": [
+          "Some Wallet",
+          "Other Wallet",
+          "Back",
+          "Close",
+        ],
+        "inputs": 0,
+        "text": "2 wallets available, choose one Some Wallet Other Wallet Back Close",
+        "title": "2 wallets available, choose one",
+      },
+    ],
+    "step": "picker opened",
+  },
+  {
+    "calls": [],
+    "dialogs": [
+      {
+        "buttons": [
+          "Sign in with Email",
+          "Continue with Google",
+          "Continue with Facebook",
+          "Connect a Wallet",
+          "Dev Mode",
+          "Close",
+        ],
+        "inputs": 1,
+        "text": "Sign In Sign in with Email Continue with Google Continue with Facebook Connect a Wallet Dev Mode Close",
+        "title": "Sign In",
+      },
+    ],
+    "step": "picker back",
+  },
+  {
+    "calls": [],
+    "dialogs": [
+      {
+        "buttons": [
+          "Sign in with Email",
+          "Continue with Google",
+          "Continue with Facebook",
+          "Connect a Wallet",
+          "Dev Mode",
+          "Close",
+        ],
+        "inputs": 1,
+        "text": "Sign In Sign in with Email Continue with Google Continue with Facebook Connect a Wallet Dev Mode Close",
+        "title": "Sign In",
+      },
+      {
+        "buttons": [
+          "Some Wallet",
+          "Other Wallet",
+          "Back",
+          "Close",
+        ],
+        "inputs": 0,
+        "text": "2 wallets available, choose one Some Wallet Other Wallet Back Close",
+        "title": "2 wallets available, choose one",
+      },
+    ],
+    "step": "picker opened again",
+  },
+  {
+    "calls": [
+      [
+        "connect",
+        {
+          "name": "Other Wallet",
+          "type": "wallet",
+        },
+      ],
+    ],
+    "dialogs": [
+      {
+        "buttons": [
+          "Sign in with Email",
+          "Continue with Google",
+          "Continue with Facebook",
+          "Connect a Wallet",
+          "Dev Mode",
+          "Close",
+        ],
+        "inputs": 1,
+        "text": "Sign In Sign in with Email Continue with Google Continue with Facebook Connect a Wallet Dev Mode Close",
+        "title": "Sign In",
+      },
+    ],
+    "step": "picker choose",
+  },
+  {
+    "calls": [],
+    "dialogs": [
+      {
+        "buttons": [
+          "Sign in with Email",
+          "Continue with Google",
+          "Continue with Facebook",
+          "Connect a Wallet",
+          "Dev Mode",
+          "Close",
+        ],
+        "inputs": 1,
+        "text": "Sign In Sign in with Email Continue with Google Continue with Facebook Connect a Wallet Dev Mode Close",
+        "title": "Sign In",
+      },
+    ],
+    "step": "wallet to choose",
+  },
+  {
+    "calls": [
+      [
+        "connect",
+        {
+          "index": undefined,
+          "mnemonic": "test test test test test test test test test test test junk",
+          "type": "mnemonic",
+        },
+      ],
+    ],
+    "dialogs": [
+      {
+        "buttons": [
+          "Sign in with Email",
+          "Continue with Google",
+          "Continue with Facebook",
+          "Connect a Wallet",
+          "Dev Mode",
+          "Close",
+        ],
+        "inputs": 1,
+        "text": "Sign In Sign in with Email Continue with Google Continue with Facebook Connect a Wallet Dev Mode Close",
+        "title": "Sign In",
+      },
+    ],
+    "step": "dev mode",
+  },
+]
+`;
+
+exports[`the connection flow, state by state (parity record) > confirms the account, and follows a swap 1`] = `
+[
+  {
+    "calls": [],
+    "dialogs": [
+      {
+        "buttons": [
+          "Copy address",
+          "Cancel",
+          "Sign In",
+          "Close",
+        ],
+        "inputs": 0,
+        "text": "Confirm sign in Sign a message with this account to sign in. Accepting the message gives this app access to the account, so only accept on websites you trust. 0x1111...1111 Cancel Sign In Close",
+        "title": "Confirm sign in",
+      },
+    ],
+    "step": "connected",
+  },
+  {
+    "calls": [
+      [
+        "requestSignature",
+      ],
+    ],
+    "dialogs": [
+      {
+        "buttons": [
+          "Copy address",
+          "Cancel",
+          "Sign In",
+          "Close",
+        ],
+        "inputs": 0,
+        "text": "Confirm sign in Sign a message with this account to sign in. Accepting the message gives this app access to the account, so only accept on websites you trust. 0x1111...1111 Cancel Sign In Close",
+        "title": "Confirm sign in",
+      },
+    ],
+    "step": "sign in",
+  },
+  {
+    "calls": [],
+    "dialogs": [
+      {
+        "buttons": [
+          "Copy address",
+          "Cancel",
+          "Sign In",
+          "Close",
+        ],
+        "inputs": 0,
+        "text": "Confirm sign in Sign a message with this account to sign in. Accepting the message gives this app access to the account, so only accept on websites you trust. 0x2222...2222 Using your currently selected account. Cancel Sign In Close",
+        "title": "Confirm sign in",
+      },
+    ],
+    "step": "swapped",
+  },
+  {
+    "calls": [
+      [
+        "cancel",
+      ],
+    ],
+    "dialogs": [
+      {
+        "buttons": [
+          "Copy address",
+          "Cancel",
+          "Sign In",
+          "Close",
+        ],
+        "inputs": 0,
+        "text": "Confirm sign in Sign a message with this account to sign in. Accepting the message gives this app access to the account, so only accept on websites you trust. 0x2222...2222 Using your currently selected account. Cancel Sign In Close",
+        "title": "Confirm sign in",
+      },
+    ],
+    "step": "cancel",
+  },
+]
+`;
+
+exports[`the connection flow, state by state (parity record) > fails, and retries the wallet it was waiting on 1`] = `
+[
+  {
+    "calls": [],
+    "dialogs": [
+      {
+        "buttons": [
+          "Stop waiting",
+        ],
+        "inputs": 0,
+        "text": "Waiting for Wallet Connection... Please Accept Connection Request... Stop waiting",
+        "title": "Waiting for Wallet Connection...",
+      },
+    ],
+    "step": "waiting for the wallet",
+  },
+  {
+    "calls": [],
+    "dialogs": [
+      {
+        "buttons": [
+          "Dismiss",
+          "Try again",
+        ],
+        "inputs": 0,
+        "text": "Your wallet is not responding Your wallet did not answer within 5 seconds. It may be busy, locked, or waiting for you in another window. Try again in a moment. Dismiss Try again",
+        "title": "Your wallet is not responding",
+      },
+    ],
+    "step": "unresponsive, resting on the chooser",
+  },
+  {
+    "calls": [
+      [
+        "clearError",
+      ],
+      [
+        "connect",
+        {
+          "name": "Other Wallet",
+          "type": "wallet",
+        },
+      ],
+    ],
+    "dialogs": [
+      {
+        "buttons": [
+          "Dismiss",
+          "Try again",
+        ],
+        "inputs": 0,
+        "text": "Your wallet is not responding Your wallet did not answer within 5 seconds. It may be busy, locked, or waiting for you in another window. Try again in a moment. Dismiss Try again",
+        "title": "Your wallet is not responding",
+      },
+    ],
+    "step": "try again",
+  },
+  {
+    "calls": [],
+    "dialogs": [
+      {
+        "buttons": [
+          "Dismiss",
+        ],
+        "inputs": 0,
+        "text": "Connection Failed Your wallet declined the request. Try again if you meant to allow it. Dismiss",
+        "title": "Connection Failed",
+      },
+    ],
+    "step": "rejected, resting on idle",
+  },
+  {
+    "calls": [
+      [
+        "clearError",
+      ],
+    ],
+    "dialogs": [
+      {
+        "buttons": [
+          "Dismiss",
+        ],
+        "inputs": 0,
+        "text": "Connection Failed Your wallet declined the request. Try again if you meant to allow it. Dismiss",
+        "title": "Connection Failed",
+      },
+    ],
+    "step": "dismiss",
+  },
+  {
+    "calls": [],
+    "dialogs": [
+      {
+        "buttons": [
+          "Stop waiting",
+        ],
+        "inputs": 0,
+        "text": "Waiting for Wallet Connection... Please Accept Connection Request... Stop waiting",
+        "title": "Waiting for Wallet Connection...",
+      },
+    ],
+    "step": "a failure on another step shows nothing",
+  },
+]
+`;
+
+exports[`the connection flow, state by state (parity record) > launches the popup 1`] = `
+[
+  {
+    "calls": [],
+    "dialogs": [
+      {
+        "buttons": [
+          "Stop waiting",
+        ],
+        "inputs": 0,
+        "text": "Please wait... please follow instruction... Stop waiting",
+        "title": "Please wait...",
+      },
+    ],
+    "step": "popup open",
+  },
+  {
+    "calls": [],
+    "dialogs": [
+      {
+        "buttons": [
+          "abort",
+        ],
+        "inputs": 0,
+        "text": "Please wait... Popup seems to be closed without giving response. abort",
+        "title": "Please wait...",
+      },
+    ],
+    "step": "popup closed",
+  },
+  {
+    "calls": [
+      [
+        "cancel",
+      ],
+    ],
+    "dialogs": [
+      {
+        "buttons": [
+          "abort",
+        ],
+        "inputs": 0,
+        "text": "Please wait... Popup seems to be closed without giving response. abort",
+        "title": "Please wait...",
+      },
+    ],
+    "step": "abort",
+  },
+]
+`;
+
+exports[`the connection flow, state by state (parity record) > refuses a stray click while the app dispatches 1`] = `
+[
+  {
+    "calls": [],
+    "dialogs": [
+      {
+        "buttons": [
+          "Stop waiting",
+        ],
+        "inputs": 0,
+        "text": "Getting your transaction ready This app is preparing the transaction. Your wallet will ask you to confirm it in a moment; if it has already asked, approve it there. Stop waiting",
+        "title": "Getting your transaction ready",
+      },
+      {
+        "buttons": [
+          "Cancel",
+          "Switch Network",
+          "Stop waiting",
+        ],
+        "inputs": 0,
+        "text": "Switch Network Required This app requires connection to a different network Current Test Chain Your wallet might prompt you to approve the network switch. Cancel Switch Network Stop waiting",
+        "title": "Switch Network Required",
+      },
+    ],
+    "step": "wrong chain while dispatching",
+  },
+  {
+    "calls": [],
+    "dialogs": [
+      {
+        "buttons": [
+          "Cancel",
+          "Switch Network",
+          "Close",
+        ],
+        "inputs": 0,
+        "text": "Switch Network Required This app requires connection to a different network Current Test Chain Your wallet might prompt you to approve the network switch. Cancel Switch Network Close",
+        "title": "Switch Network Required",
+      },
+    ],
+    "step": "dispatch settles",
+  },
+  {
+    "calls": [],
+    "dialogs": [
+      {
+        "buttons": [
+          "Sign in with Email",
+          "Continue with Google",
+          "Continue with Facebook",
+          "Connect Some Wallet",
+          "Dev Mode",
+          "Close",
+        ],
+        "inputs": 1,
+        "text": "Sign In Sign in with Email Continue with Google Continue with Facebook Connect Some Wallet Dev Mode Close",
+        "title": "Sign In",
+      },
+    ],
+    "step": "choosing while dispatching",
+  },
+]
+`;
+
+exports[`the connection flow, state by state (parity record) > shows nothing to confirm when the target is the wallet 1`] = `
+[
+  {
+    "calls": [],
+    "dialogs": [],
+    "step": "connected",
+  },
+]
+`;
+
+exports[`the connection flow, state by state (parity record) > switches the network 1`] = `
+[
+  {
+    "calls": [],
+    "dialogs": [
+      {
+        "buttons": [
+          "Cancel",
+          "Switch Network",
+          "Close",
+        ],
+        "inputs": 0,
+        "text": "Switch Network Required This app requires connection to a different network Current Test Chain Your wallet might prompt you to approve the network switch. Cancel Switch Network Close",
+        "title": "Switch Network Required",
+      },
+    ],
+    "step": "wrong chain",
+  },
+  {
+    "calls": [
+      [
+        "switchWalletChain",
+      ],
+    ],
+    "dialogs": [
+      {
+        "buttons": [
+          "Cancel",
+          "Switch Network",
+          "Close",
+        ],
+        "inputs": 0,
+        "text": "Switch Network Required This app requires connection to a different network Current Test Chain Your wallet might prompt you to approve the network switch. Cancel Switch Network Close",
+        "title": "Switch Network Required",
+      },
+    ],
+    "step": "switch",
+  },
+  {
+    "calls": [],
+    "dialogs": [
+      {
+        "buttons": [
+          "Cancel [disabled]",
+          "Adding network... [disabled]",
+          "Close",
+        ],
+        "inputs": 0,
+        "text": "Switch Network Required This app requires connection to a different network Current Test Chain Your wallet has not seen this network before, so it is asking you to add it first. Cancel Adding network... Close",
+        "title": "Switch Network Required",
+      },
+    ],
+    "step": "adding the chain",
+  },
+  {
+    "calls": [],
+    "dialogs": [
+      {
+        "buttons": [
+          "Copy address",
+          "Cancel",
+          "Sign In",
+          "Close",
+        ],
+        "inputs": 0,
+        "text": "Confirm sign in Sign a message with this account to sign in. Accepting the message gives this app access to the account, so only accept on websites you trust. 0x1111...1111 Cancel Sign In Close",
+        "title": "Confirm sign in",
+      },
+    ],
+    "step": "wrong chain before the target is reached",
+  },
+]
+`;
+
+exports[`the connection flow, state by state (parity record) > waits on the wallet, and offers the escape hatch 1`] = `
+[
+  {
+    "calls": [],
+    "dialogs": [
+      {
+        "buttons": [
+          "Stop waiting",
+        ],
+        "inputs": 0,
+        "text": "Please sign Please accept the signature request... Stop waiting",
+        "title": "Please sign",
+      },
+      {
+        "buttons": [
+          "Stop waiting",
+        ],
+        "inputs": 0,
+        "text": "Confirm the signature request in your wallet Your wallet is asking you to sign something this app requested. Nothing is spent by signing it. Stop waiting",
+        "title": "Confirm the signature request in your wallet",
+      },
+    ],
+    "step": "waiting for the signature",
+  },
+  {
+    "calls": [],
+    "dialogs": [
+      {
+        "buttons": [
+          "Stop waiting",
+        ],
+        "inputs": 0,
+        "text": "Please sign Please accept the signature request... Stop waiting",
+        "title": "Please sign",
+      },
+      {
+        "buttons": [
+          "Stop waiting",
+        ],
+        "inputs": 0,
+        "text": "Confirm the signature request in your wallet Your wallet is asking you to sign something this app requested. Nothing is spent by signing it. Stop waiting",
+        "title": "Confirm the signature request in your wallet",
+      },
+      {
+        "buttons": [
+          "Keep waiting",
+          "Stop waiting",
+          "Close",
+        ],
+        "inputs": 0,
+        "text": "Your wallet still has this signature request This app cannot take a request back once your wallet has it. If you approve it later, the signature is still produced, and this app will simply not be waiting for it. Nothing is spent either way. Keep waiting Stop waiting Close",
+        "title": "Your wallet still has this signature request",
+      },
+    ],
+    "step": "ask to stop waiting",
+  },
+  {
+    "calls": [],
+    "dialogs": [
+      {
+        "buttons": [
+          "Stop waiting",
+        ],
+        "inputs": 0,
+        "text": "Please sign Please accept the signature request... Stop waiting",
+        "title": "Please sign",
+      },
+      {
+        "buttons": [
+          "Stop waiting",
+        ],
+        "inputs": 0,
+        "text": "Confirm the signature request in your wallet Your wallet is asking you to sign something this app requested. Nothing is spent by signing it. Stop waiting",
+        "title": "Confirm the signature request in your wallet",
+      },
+    ],
+    "step": "keep waiting",
+  },
+  {
+    "calls": [],
+    "dialogs": [
+      {
+        "buttons": [
+          "Stop waiting",
+        ],
+        "inputs": 0,
+        "text": "Please sign Please accept the signature request... Stop waiting",
+        "title": "Please sign",
+      },
+      {
+        "buttons": [
+          "Stop waiting",
+        ],
+        "inputs": 0,
+        "text": "Confirm the signature request in your wallet Your wallet is asking you to sign something this app requested. Nothing is spent by signing it. Stop waiting",
+        "title": "Confirm the signature request in your wallet",
+      },
+      {
+        "buttons": [
+          "Keep waiting",
+          "Stop waiting",
+          "Close",
+        ],
+        "inputs": 0,
+        "text": "Your wallet still has this signature request This app cannot take a request back once your wallet has it. If you approve it later, the signature is still produced, and this app will simply not be waiting for it. Nothing is spent either way. Keep waiting Stop waiting Close",
+        "title": "Your wallet still has this signature request",
+      },
+    ],
+    "step": "ask again",
+  },
+  {
+    "calls": [],
+    "dialogs": [],
+    "step": "the wallet answers under the question",
+  },
+  {
+    "calls": [],
+    "dialogs": [
+      {
+        "buttons": [
+          "Stop waiting",
+        ],
+        "inputs": 0,
+        "text": "Please sign Please accept the signature request... Stop waiting",
+        "title": "Please sign",
+      },
+      {
+        "buttons": [
+          "Stop waiting",
+        ],
+        "inputs": 0,
+        "text": "Confirm the signature request in your wallet Your wallet is asking you to sign something this app requested. Nothing is spent by signing it. Stop waiting",
+        "title": "Confirm the signature request in your wallet",
+      },
+    ],
+    "step": "waiting again",
+  },
+  {
+    "calls": [],
+    "dialogs": [
+      {
+        "buttons": [
+          "Stop waiting",
+        ],
+        "inputs": 0,
+        "text": "Please sign Please accept the signature request... Stop waiting",
+        "title": "Please sign",
+      },
+      {
+        "buttons": [
+          "Stop waiting",
+        ],
+        "inputs": 0,
+        "text": "Confirm the signature request in your wallet Your wallet is asking you to sign something this app requested. Nothing is spent by signing it. Stop waiting",
+        "title": "Confirm the signature request in your wallet",
+      },
+      {
+        "buttons": [
+          "Keep waiting",
+          "Stop waiting",
+          "Close",
+        ],
+        "inputs": 0,
+        "text": "Your wallet still has this signature request This app cannot take a request back once your wallet has it. If you approve it later, the signature is still produced, and this app will simply not be waiting for it. Nothing is spent either way. Keep waiting Stop waiting Close",
+        "title": "Your wallet still has this signature request",
+      },
+    ],
+    "step": "ask to stop waiting",
+  },
+  {
+    "calls": [
+      [
+        "cancel",
+      ],
+    ],
+    "dialogs": [
+      {
+        "buttons": [
+          "Stop waiting",
+        ],
+        "inputs": 0,
+        "text": "Please sign Please accept the signature request... Stop waiting",
+        "title": "Please sign",
+      },
+      {
+        "buttons": [
+          "Stop waiting",
+        ],
+        "inputs": 0,
+        "text": "Confirm the signature request in your wallet Your wallet is asking you to sign something this app requested. Nothing is spent by signing it. Stop waiting",
+        "title": "Confirm the signature request in your wallet",
+      },
+    ],
+    "step": "stop waiting",
+  },
+]
+`;
