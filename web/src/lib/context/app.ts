@@ -77,8 +77,8 @@ export const SIGNER_GRANT: SignerGrant = {action: 'post greetings'};
  * game keeps it beside its own code) points the alias there and no framework
  * file is edited. What the alias must provide is what this module exports:
  * `createAppContext`, `AppMembers`, `SIGNER_GRANT`, `operationScope`,
- * `delegationRegistry` and `MAIN_PAGE`, and `MESSAGING_NAMESPACE`
- * (`with/messaging`).
+ * `delegationRegistry`, `MAIN_PAGE` and (`with/messaging`)
+ * `MESSAGING_NAMESPACE`.
  */
 export function createAppContext(
 	core: CoreServices,

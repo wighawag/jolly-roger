@@ -28,4 +28,14 @@ describe('messaging, kept per account outside the chain', () => {
 		expect(get(context.messaging).status).toBe('not-configured');
 		expect(context.messaging.services).toBeUndefined();
 	});
+
+	// the messages pane's switch is missiv's sender on the services' one
+	// subscription (DF19c): none for a world beside the app's
+	it('has no switch of its own in a world beside it', () => {
+		const {context} = createContext({
+			establishConnection: (request) => establishRemoteConnection(request),
+		});
+		expect(get(context.pushRegistration).status).toBe('not-configured');
+		expect(get(context.messageNotifications).status).toBe('not-configured');
+	});
 });

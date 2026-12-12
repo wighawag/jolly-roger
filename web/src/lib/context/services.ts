@@ -46,9 +46,9 @@ import type {AppContext, AppFactory, CoreServices} from './core.js';
  * `with/push-notifications` brings this subscription at the push server, which
  * every kind of notification of the app shares (DF19c); `with/messaging` the
  * chat room and direct messages on missiv, and their switch on that
- * subscription. What the app is
- * notified OF stays in its own half: the greetings' "notify me" is the demo's
- * (`./app.ts`), built on the registration this hands it.
+ * subscription. What the app is notified OF stays in its own half: the
+ * greetings' "notify me" is the demo's (`./app.ts`), built on the registration
+ * this hands it.
  *
  * For the app's own world only (`core.ownWorld`): a world beside it (the
  * offline world's generated account) has nothing to offer (DF19a).
