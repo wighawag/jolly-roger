@@ -11,7 +11,7 @@
  * Each is the published package, configured here: `createNodeServer` from
  * @push-notification/cli, the `etherfold` command, and `createNodeService` from
  * @etherfold/platform-nodejs-triggers with the app's own trigger definitions
- * (`triggers.ts`, over `#lib/onchain/notifier/greetings.js`), bundled in. One
+ * (`triggers.ts`), bundled in. One
  * thing is added, which is why this is not the services' own commands: a
  * RECORDING push sender when NOTIFIER_PUSH_RECORDING is set (the e2e): a push
  * is kept, not sent to the browser's push service, and listed at
@@ -20,9 +20,9 @@
  * @etherfold/triggers 0.2.)
  *
  * The trigger service hosts its apps by name (@etherfold/triggers 0.3): this
- * one is the subject's (`subject.mjs`, `greetings` here), the indexer's name
- * too, so its registration API is at `/greetings/...` and the app's
- * PUBLIC_NOTIFIER names that prefix. Its
+ * one is the subject's (`subject.mjs`), the indexer's name too, so its
+ * registration API is at `/<app>/...` and the app's PUBLIC_NOTIFIER names that
+ * prefix. Its
  * database is keyed by app since 0.3, and one written by an older service is
  * refused at start: `pnpm notifier:reset` starts it empty.
  *
