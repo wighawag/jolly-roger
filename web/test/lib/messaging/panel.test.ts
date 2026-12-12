@@ -403,6 +403,27 @@ describe('conversationFromNotification, missiv 0.5', () => {
 		).toBeUndefined();
 	});
 
+	// the hand-off comes from the URL, so a link can carry anything: a handle
+	// missiv would refuse, or an address in capitals, is no conversation, and
+	// never a throw (a subscriber that throws stops every store of the app)
+	it('is undefined, without throwing, for a malformed handle or a capitalised address in a hand-off', () => {
+		expect(() =>
+			conversationFromNotification(handoff({recipientHandle: 'a.b'}), app),
+		).not.toThrow();
+		expect(
+			conversationFromNotification(handoff({recipientHandle: 'a.b'}), app),
+		).toBeUndefined();
+		expect(
+			conversationFromNotification(
+				handoff({
+					// still the greater first ('b' > 'A'): only the case is wrong
+					conversationID: `${BOB},${ALICE.toUpperCase().replace('0X', '0x')}`,
+				}),
+				app,
+			),
+		).toBeUndefined();
+	});
+
 	// this app's members have no handle, so a thread with one is none it opens
 	it('is undefined for a conversation with a handle, from a hand-off or a click', () => {
 		expect(

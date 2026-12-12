@@ -174,13 +174,16 @@ export function conversationFromNotification(
 			return undefined;
 		}
 		const recipient = lower(handoff.recipient);
+		// this app's members have no handle: a thread with one is none it opens.
+		// Checked before `memberOf`, which throws on a malformed handle, and the
+		// hand-off comes from the URL, so a link chooses it.
+		if (handoff.recipientHandle !== '') return undefined;
 		const members = membersOfConversationID(handoff.conversationID);
 		if (!members) return undefined;
-		const me = memberOf(recipient, handoff.recipientHandle);
+		const me = memberOf(recipient); // cannot throw: an address, checked above
 		const [a, b] = members;
 		const other = sameMember(a, me) ? b : sameMember(b, me) ? a : undefined;
-		// this app's members have no handle: a thread with one is none it opens
-		if (!other || other.handle !== '' || me.handle !== '') return undefined;
+		if (!other || other.handle !== '') return undefined;
 		return {with: other.account, recipient};
 	}
 	const push = missiv as
