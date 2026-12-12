@@ -73,9 +73,12 @@
 		 *   thing; elsewhere that modal still shows, with its Unlock).
 		 *
 		 * A view that refuses a click away while `$flow.dismissable` is false
-		 * owes the user the escape hatch (`flow.askStopWaiting()`, or covering
-		 * `stopWaiting` and asking the question itself), as core's views do:
-		 * see test/lib/core/connection/escape-hatch-reachable.test.ts.
+		 * owes the user the escape hatch while `$flow.escapable`
+		 * (`flow.askStopWaiting()`, or covering `stopWaiting` and asking the
+		 * question itself): otherwise its only exit is a Cancel, which
+		 * disconnects with a transaction in flight. Core's own views are held to
+		 * this by test/lib/core/connection/escape-hatch-reachable.test.ts; an
+		 * app's views are not checked, so the duty is the view's.
 		 *
 		 * Structural, like `name`, `inFlight` and `signInChoice`: read once, when
 		 * the flow mounts.
