@@ -2,6 +2,7 @@
 	import {untrack} from 'svelte';
 	import type {Writable} from 'svelte/store';
 	import ConnectionFlow from '#lib/core/connection/ConnectionFlow.svelte';
+	import type {ConnectionFlowViews} from '#lib/core/connection/connection-flow-state.js';
 	import {setAppContext} from '#lib';
 	import {createNavigationService} from '#lib/core/navigation/service.js';
 	import {createOverlayRegistry} from '#lib/core/ui/overlay/registry.js';
@@ -10,7 +11,8 @@
 	// connection-flow-parity.svelte.test.ts. Only what the flow reads is faked;
 	// the layer is normally supplied by +layout.svelte. Every action the flow
 	// calls is recorded in `calls`, and `requestSignature` resolves only when the
-	// test says so, so the in-flight states can be looked at.
+	// test says so, so the in-flight states can be looked at. `views` is the
+	// app's views, for connection-flow-views.svelte.test.ts.
 	let {
 		state,
 		inFlight,
@@ -18,6 +20,7 @@
 		walletOnly = false,
 		calls,
 		signature,
+		views,
 	}: {
 		state: Writable<Record<string, unknown>>;
 		inFlight?: any;
@@ -25,6 +28,7 @@
 		walletOnly?: boolean;
 		calls: unknown[][];
 		signature: {promise: Promise<void>};
+		views?: ConnectionFlowViews;
 	} = $props();
 
 	const overlays = createOverlayRegistry(createNavigationService());
@@ -60,4 +64,4 @@
 
 <div data-layer="system" id="--layer-system"></div>
 
-<ConnectionFlow {connection} {inFlight} />
+<ConnectionFlow {connection} {inFlight} {views} />
