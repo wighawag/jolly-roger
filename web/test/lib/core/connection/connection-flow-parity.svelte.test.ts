@@ -451,6 +451,7 @@ describe('the connection flow, state by state (parity record)', () => {
 						},
 					},
 					{label: 'dispatch settles', ledger: [0, 0]},
+					{label: 'dispatching again', ledger: [1, 1]},
 					{
 						label: 'choosing while dispatching',
 						state: {step: 'MechanismToChoose', wallets: [WALLET]},
