@@ -1,8 +1,9 @@
 import {defineEnvVars} from '@sveltejs/kit/env';
 
 /**
- * The push notifications' three services, read by the app's half of the
- * context (`./app.ts`), gathered by `src/env.ts`. All three, or the demo says
+ * The push notifications' three services, read by the services beside the
+ * app's half (`./services.ts`: the push server and its VAPID key) and by the
+ * app's half (`./app.ts`: the trigger service), gathered by `src/env.ts`. All three, or the demo says
  * notifications are not configured (README.push-notifications.md).
  *
  * STATIC, like every variable of this app, though they were read dynamically
