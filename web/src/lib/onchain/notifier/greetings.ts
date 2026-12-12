@@ -6,7 +6,7 @@
  * drops this folder with them.
  *
  * It runs in Node, in the trigger service, never in the browser: the notifier's
- * config (`web/notifier/triggers.config.ts`) is bundled with it by
+ * triggers (`web/notifier/triggers.ts`) are bundled with it by
  * `web/notifier/build.mjs`, and the tests fold it in process
  * (`test/lib/onchain/notifier.test.ts`). The app reads only `NEW_GREETING`, the
  * kind its toggle registers.
