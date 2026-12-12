@@ -13,7 +13,7 @@ It comes out in about twenty minutes, and the shape of that is the point. Delete
 - `context/index.ts` builds the ledger, guards the client and calls `startInFlightTracking` (the wiring, which is where wiring should concentrate)
 - `context/AcrossPages.svelte` renders `<InFlightRequestsModal />`
 - `core/connection/executor.ts` warns when handed a client that does not record
-- `core/connection/ConnectionFlow.svelte` takes `inFlight` from the context and hands it to `createWalletActivity`
+- `core/connection/ConnectionFlow.svelte` takes `inFlight` from the context and hands it to `createConnectionFlowState` (`connection-flow-state.ts`), which hands it to `createWalletActivity`
 - `core/connection/wallet-activity.ts` reads it, so that stopping waiting releases whatever started the send
 - `routes/demo/lib/setGreeting.ts`, `routes/contracts/lib/contractCall.ts` and `ui/pending-operation/operation-actions.ts` (twice) treat `isStoppedWaitingError` as "not a failure"
 

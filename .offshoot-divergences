@@ -106,7 +106,12 @@ web/src/lib/view/index.ts                              a greeting is set by setM
 web/src/lib/view/operation.ts                          which executor sent an operation
 
 # The UI
-web/src/lib/core/connection/ConnectionFlow.svelte      a refusal told from a cancellation, a stray click not losing the connection, and "do not ask again on this device" at sign-in
+web/src/lib/core/connection/ConnectionFlow.svelte      the sign-in choice ("do not ask again on this device") taken and handed to the flow's state, the two flows (account and payment rail) named in the ledger's note
+web/src/lib/core/connection/connection-flow-state.ts   the sign-in choice carried for the views, and sign-in with Google or Facebook
+web/src/lib/core/connection/flow/Chooser.svelte        the Google and Facebook sign-ins, and "keep me signed in" for a hosted sign-in
+web/src/lib/core/connection/flow/ConfirmSignIn.svelte  "do not ask again on this device" for a wallet sign-in
+web/src/lib/core/connection/flow/ChooseAccount.svelte  "do not ask again on this device" for a wallet sign-in
+web/test/lib/core/connection/__snapshots__/connection-flow-parity.svelte.test.ts.snap  the parity record of the connection flow, with its Google and Facebook sign-ins
 web/src/lib/core/connection/mode.ts                    the execution mode is the executors' now, one line left
 web/src/lib/core/transaction/AccountCannotSendModal.svelte  names who signs instead of an execution mode
 web/src/lib/core/transaction/InsufficientFundsModal.svelte  which payer is short and the top-up of the signer as one flow
