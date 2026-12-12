@@ -7,12 +7,15 @@
 	import MessageSquareIcon from '@lucide/svelte/icons/message-square';
 	import SendIcon from '@lucide/svelte/icons/send';
 	import AlertCircleIcon from '@lucide/svelte/icons/alert-circle';
+	import MailIcon from '@lucide/svelte/icons/mail';
 	import {getAppContext} from '#lib';
 	import Address from '#lib/core/ui/ethereum/Address.svelte';
 	import EthereumAvatar from '#lib/core/ui/ethereum/EthereumAvatar.svelte';
 	import {toast} from 'svelte-sonner';
 	import {setGreeting as submitGreeting} from './lib/setGreeting';
+	import {authorToMessage} from '#lib/messaging/panel.js';
 	import {formatRelativeTime, getStaleMessage} from './lib/staleness';
+	import NotifyMe from './lib/NotifyMe.svelte';
 
 	const context = getAppContext();
 	const {
@@ -24,6 +27,9 @@
 		accountCannotSend,
 		errorDetails,
 		topUp,
+		notifications,
+		messaging,
+		account,
 	} = context;
 
 	const viewStatus = viewState.status;
@@ -127,6 +133,12 @@
 			</Button>
 		</form>
 
+		<!-- not in a world beside the app's (the offline world): its account is
+		     the tab's own, with nothing to be notified of (DF19a) -->
+		{#if context.ownWorld}
+			<NotifyMe {notifications} />
+		{/if}
+
 		<!-- Messages List -->
 		<div class="space-y-3">
 			{#if $viewStatus.error && $viewState.step === 'Unloaded'}
@@ -199,6 +211,12 @@
 					</div>
 				{:else}
 					{#each $viewState.messages as message}
+						<!-- with/messaging: whom "message this account" opens with, none on
+						     one's own greeting (DF4) -->
+						{@const author =
+							$messaging.status === 'not-configured'
+								? undefined
+								: authorToMessage(message.account, $account)}
 						<!-- data-testid so e2e can address rows without coupling to the
 						     Tailwind class string, which it previously matched on via
 						     [class*="rounded-lg border px-4 py-3"]. -->
@@ -220,6 +238,20 @@
 								value={message.account}
 								class="hidden shrink-0 text-sm sm:inline-flex"
 							/>
+							{#if author}
+								<!-- with/messaging: a direct conversation with this account, in
+								     the shell's messaging panel. -->
+								<Button
+									variant="ghost"
+									size="sm"
+									class="shrink-0"
+									title="Message this account"
+									data-testid="message-author"
+									onclick={() => messaging.panel.openConversation(author)}
+								>
+									<MailIcon class="h-4 w-4" />
+								</Button>
+							{/if}
 							{#if message.greetingCount !== undefined}
 								<!-- the indexer: how many greetings this account has sent, from
 								     the indexer; absent until it answers (lib/onchain/indexer). -->

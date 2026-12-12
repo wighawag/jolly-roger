@@ -175,6 +175,7 @@ web/package.json                                       embedded-chain's packages
 web/src/lib/context/core.ts                            both stems' compositions in one: the local signer and the payment rail beside the world in the tab and its tab leader, both broadcasting through the node url the connection reports (a world's provider, not the app's node), and the sign-in choice and the account data read once signed in
 web/src/lib/offline.ts                                 where the local signer meets the world: the world, signed in at boot, authorises this browser's key itself (ui/delegation/authorise-here), so the offline demo can send
 web/src/lib/context/InWorld.svelte                     both stems' overlays for the world in the tab: embedded-chain's list plus local-signer's top-up and confirmation modals, in AcrossPages' order
+
 [with/hosted-account]
 # AND BELOW THIS LINE, WHAT `with/hosted-account` MODIFIES FROM
 # `with/local-signer`: sign-in at a hosted account (email, OAuth) against a
@@ -189,3 +190,69 @@ web/.env                                               the wallet host's URL and
 web/package.json                                       the hosted sign-in's packages, and the wallet host's script (on @@PORT_WALLET_HOST through ldenv)
 web/playwright.config.ts                               two workers feeding the node, and the workers note corrected
 web/e2e/tests/delegation.e2e.ts                        the delegation flow with a hosted account among the sign-in choices
+
+[with/push-notifications]
+# AND BELOW THIS LINE, WHAT `with/push-notifications` MODIFIES FROM ITS STEM,
+# `with/local-signer` (on `main`, which carries the indexer the notifier
+# follows since the conquest-tree plan's CB1a, on jolly-roger's `work`): a
+# device subscribed to Web Push (@push-notification/client) and a trigger
+# registered with the trigger service (@etherfold/platform-nodejs-triggers),
+# both proven by the key set connect derives from the local signer's origin
+# key, so a new greeting by anyone else reaches the account as a push
+# (README.push-notifications.md).
+
+# Where the stem's files take this node's additions
+pnpm-lock.yaml                                         the stem's dependencies, and this node's: the push client, the push server and the trigger service
+web/src/lib/context/app.ts                             the stem's composition (main's indexed counts, the payment dialog's purpose), and this node's notifications store
+web/src/lib/index.ts                                   the in-app notifications the worker feeds say when a push is for another account (QA F22, #lib/push/recipient-label.js)
+web/src/routes/demo/+page.svelte                       the stem's page (main's count badge, the signer's top-up), and this node's "notify me" toggle under the form
+
+# This node's own changes
+web/src/lib/ui/navbar/navbar.svelte                    the account drawer's "Where you are notified" row, after the sync row (DF19c)
+package.json                                           `zellij:new`, a new dev stack clears the notifier's databases first (QA F20)
+web/package.json                                       the push client and delegated-identity; the push server, the trigger service, etherfold and esbuild for the dev stack and the tests; the notifier's scripts, and `check` type-checking it
+dev/zellij.kdl                                         three panes for the notifier: the push server, `etherfold run` of the greetings, the trigger service
+dev/ports.env                                          the notifier's three ports (NOTIFIER_PUSH_PORT, NOTIFIER_INDEXER_PORT, NOTIFIER_TRIGGERS_PORT)
+web/.env.localhost                                     the dev stack's push server and trigger service, same-host, and the notifier's app origin and RPC; nobody to impersonate (with/local-signer's)
+web/.env                                               the push server, its VAPID public key and the trigger service, empty: notifications not configured
+web/.prettierignore                                    the notifier's build output (web/notifier/.generated) is not formatted
+web/README.md                                          the solved problems list #lib/push, the account's Web Push through @push-notification/client and the trigger service
+scripts/run-e2e-tests.sh                               the notifier started for the run (recording push server, indexer, trigger service), the app built against it
+web/e2e/accounts.json                                  a pool of 7: a seventh account (6), the push-notifications suite's subscriber
+
+[with/messaging]
+# AND BELOW THIS LINE, WHAT `with/messaging` MODIFIES FROM ITS STEM,
+# `with/push-notifications`: a chat room and direct messages on missiv
+# (@missiv/client), proven by the same key set and wallet signature as the
+# notifications, a direct message pushed to its recipient by missiv
+# through the same push server (README.messaging.md).
+
+pnpm-lock.yaml                                         the missiv client, its protocol and its Node.js server
+web/package.json                                       @missiv/client and @missiv/common for the app, missiv (its Node.js server) for the dev stack and the tests, and the notifier:missiv script
+web/src/lib/context/app.ts                             the messaging store composed beside the notifications, on the same identity, and missiv's sender on the shared registration with its switch for the messages pane (DF19c)
+web/src/lib/context/AcrossPages.svelte                 the messaging panel's launcher and side panel, on every page, given its direct-message switch: AcrossPages holds what is fixed or portalled across pages
+web/src/routes/demo/+page.svelte                       a greeting's author opens a direct conversation with them, in the messaging panel (not on one's own greeting)
+web/notifier/serve.ts                                  a fourth service, missiv, its direct messages pushed through the push server, which accepts missiv's token for this app as the sender missiv
+web/notifier/keys.mjs                                  the dev stack's missiv token at the push server
+dev/zellij.kdl                                         a fourth notifier pane: missiv on Node.js
+dev/ports.env                                          missiv's port, NOTIFIER_MISSIV_PORT
+web/.env                                               PUBLIC_MISSIV, empty: messaging not configured
+web/.env.localhost                                     the dev stack's missiv, same-host
+scripts/run-e2e-tests.sh                               missiv started with the notifier for the run (its own port, its pushes to the recording push server), the app built against it
+web/e2e/accounts.json                                  a pool of 8: an eighth account (7), the messaging suite's (its two browsers each get their own burner account at that index)
+
+[with/services]
+# AND BELOW THIS LINE, WHAT `with/services` MODIFIES FROM ITS STEMS,
+# `integration`, `with/hosted-account` and `with/messaging`: every feature in
+# one app, the services it runs against named by the build (README.services.md).
+# `demo` is its published instance. Where two stems meet, a file holds both;
+# every other file is one stem's.
+
+package.json                                           both stems' scripts: the wallet host's (hosted-account) and the notifier's `zellij:new` (messaging)
+pnpm-lock.yaml                                         the stems' dependencies, re-resolved together
+web/package.json                                       the stems' packages together: the chain in the tab's and waxdb's (integration), the wallet host's (hosted-account), the notifier's and missiv's (messaging)
+dev/ports.env                                          every stem's ports: waxdb, the wallet host, the notifier's four services
+dev/zellij.kdl                                         every stem's panes: waxdb, the wallet host, the push server, the indexer, the trigger service, missiv
+web/.env                                               every stem's settings: the dev wallet host, waxdb, the push server, the trigger service, missiv
+web/.env.localhost                                     the dev stack's waxdb and the notifier's services together
+scripts/run-e2e-tests.sh                               the e2e starts the wallet host (hosted-account) and the notifier with missiv (messaging)
