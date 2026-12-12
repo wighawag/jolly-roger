@@ -75,7 +75,14 @@
 					>
 				</li>
 			{:else}
-				<li class="text-sm text-muted-foreground">No message yet.</li>
+				{#if $shown.historyLoaded}
+					<li class="text-sm text-muted-foreground">No message yet.</li>
+				{:else}
+					<!-- missiv 0.12: the newest page is on its way, or being checked -->
+					<li class="flex items-center gap-2 text-sm text-muted-foreground">
+						<Spinner class="h-4 w-4" /> Loading the chat...
+					</li>
+				{/if}
 			{/each}
 		</ul>
 		{#if $shown.loginStatus === 'LoggedIn'}
