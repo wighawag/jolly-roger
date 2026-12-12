@@ -8,11 +8,11 @@
 
 ## The services it needs
 
-Each is named by a public variable; `web/.env` leaves waxdb, push and missiv empty (their features then say they are not configured, and the rest works) and points hosted sign-in at the dev wallet host. A deployment names its own in its build mode's file, as `demo`'s `web/.env.demo` does. `pnpm start` runs a local one of each (`web/.env.localhost` points the app at them), and `scripts/run-e2e-tests.sh` starts them for the e2e.
+Each is named by a public variable; `web/.env` leaves waxdb, push and missiv empty (the account panel then offers no sync, push and messaging say they are not configured, and the rest works) and points hosted sign-in at the dev wallet host. A deployment names its own in its build mode's file, as `demo`'s `web/.env.demo` does. `pnpm start` runs a local one of each (`web/.env.localhost` points the app at them), and `scripts/run-e2e-tests.sh` starts them for the e2e, waxdb excepted (the e2e runs without sync).
 
 | what                     | the service                                                           | the app's setting                                                  |
 | ------------------------ | --------------------------------------------------------------------- | ------------------------------------------------------------------ |
-| the chain                | any node; a chain in the tab for the offline demo                     | `PUBLIC_NODE_URL`                                                  |
+| the chain                | any node (`/offline-demo` runs its own in the tab)                    | `PUBLIC_NODE_URL`                                                  |
 | hosted sign-in           | a wallet host (`@etherplay/dev-wallet-host` in dev)                   | `PUBLIC_WALLET_HOST`                                               |
 | the synced account data  | waxdb                                                                 | `PUBLIC_WAXDB_URL`                                                 |
 | push notifications       | push-notification-server, and etherfold's trigger service and indexer | `PUBLIC_PUSH_SERVER`, `PUBLIC_VAPID_PUBLIC_KEY`, `PUBLIC_NOTIFIER` |
