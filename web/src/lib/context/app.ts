@@ -11,7 +11,6 @@ import {
 import {indexerEnabled} from '#lib/indexer/switch.js';
 import {PUBLIC_INDEXER_ENABLED} from '#lib/kit/env.js';
 import type {EIP1193Provider} from 'viem';
-import type {Readable} from 'svelte/store';
 // the trigger service a deployment configures (`./app.env.ts`), read through
 // the app's one door to the environment
 import * as env from '#lib/kit/env.js';
@@ -23,9 +22,7 @@ import {
 } from '#lib/push/notifications.js';
 import {
 	notificationsConfig,
-	notifiedAccount,
 	publicationSigner,
-	type ConnectionLike,
 	type PublicationSigning,
 } from '#lib/push/sources.js';
 import {NEW_GREETING} from '#lib/onchain/notifier/greetings.js';
@@ -166,7 +163,9 @@ export function createAppContext(
 		kind: NEW_GREETING,
 		sender: TRIGGERS_SENDER,
 		registration: services.pushRegistration,
-		account: notifiedAccount(connection as Readable<ConnectionLike>),
+		// the registration's own account store: the trigger's state is about
+		// the account it reports, by identity
+		account: services.pushRegistration.account,
 		signOwnership: publicationSigner(connection as PublicationSigning),
 	});
 
