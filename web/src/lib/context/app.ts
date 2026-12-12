@@ -29,6 +29,8 @@ import {NEW_GREETING} from '#lib/onchain/notifier/greetings.js';
 // a type only, so the services may read this module (`with/messaging` does)
 // without an import cycle
 import type {ServicesMembers} from './services.js';
+import type {Component} from 'svelte';
+import type {ConnectionFlowViews} from '#lib/core/connection/connection-flow-state.js';
 import type {TypedDeployments} from '#lib/deployments-store.js';
 import type {CoreServices} from './core.js';
 import type {SignerGrant} from '#lib/ui/delegation/grant.js';
@@ -77,8 +79,8 @@ export const SIGNER_GRANT: SignerGrant = {action: 'post greetings'};
  * game keeps it beside its own code) points the alias there and no framework
  * file is edited. What the alias must provide is what this module exports:
  * `createAppContext`, `AppMembers`, `SIGNER_GRANT`, `operationScope`,
- * `delegationRegistry`, `MAIN_PAGE` and (`with/messaging`)
- * `MESSAGING_NAMESPACE`.
+ * `delegationRegistry`, `MAIN_PAGE`, `APP_OVERLAYS`, `CONNECTION_FLOW_VIEWS`
+ * and (`with/messaging`) `MESSAGING_NAMESPACE`.
  */
 export function createAppContext(
 	core: CoreServices,
@@ -188,6 +190,25 @@ export const MAIN_PAGE = {
 	route: '/demo/',
 	homeLink: 'Check The Demo',
 } as const;
+
+/**
+ * THE APP'S OWN APP-WIDE COMPONENTS, mounted once for the whole session by
+ * `./AcrossPages.svelte`, before its modals (so below them): a theme, a page
+ * tag, a development panel, a trace started under `?debug`. Each takes no
+ * props and reads what it needs from the app context. A descendant lists its
+ * own HERE, in its own `#app-specific` module, and edits no shared file. This
+ * demo has none.
+ */
+export const APP_OVERLAYS: Component[] = [];
+
+/**
+ * THE APP'S OWN VIEWS FOR THE CONNECTION FLOW, by modal: handed to the flow of
+ * the app's connection by `./AcrossPages.svelte` (`views`, whose contract is
+ * the prop's comment in `#lib/core/connection/ConnectionFlow.svelte`). A modal
+ * with no view is core's; a second connection's flow (a payment rail) is
+ * always core's. This demo has none, so every modal is core's.
+ */
+export const CONNECTION_FLOW_VIEWS: ConnectionFlowViews = {};
 
 /**
  * What this app adds to the app context. `Context` (see `./types.ts`) is the
