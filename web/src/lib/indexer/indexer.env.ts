@@ -2,7 +2,7 @@ import {defineEnvVars} from '@sveltejs/kit/env';
 
 /**
  * The indexer's switch (`./switch.ts`), read by the module that composes an
- * indexed store (`context/app.ts` here), gathered by `src/env.ts`.
+ * indexed store, gathered by `src/env.ts`.
  */
 export const variables = defineEnvVars({
 	PUBLIC_INDEXER_ENABLED: {
