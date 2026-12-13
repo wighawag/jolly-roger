@@ -50,7 +50,7 @@
 	</div>
 
 	<Modal.Footer>
-		<Button variant="outline" onclick={onCancel}>Cancel</Button>
+		<Button data-dismiss variant="outline" onclick={onCancel}>Cancel</Button>
 		<Button variant={isDropped ? 'default' : 'destructive'} onclick={onConfirm}>
 			Dismiss
 		</Button>
