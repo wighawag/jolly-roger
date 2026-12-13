@@ -181,7 +181,9 @@
 			Connect your account to see this transaction.
 		</p>
 		<Modal.Footer>
-			<Button variant="outline" onclick={() => inspector.close()}>Close</Button>
+			<Button data-dismiss variant="outline" onclick={() => inspector.close()}
+				>Close</Button
+			>
 		</Modal.Footer>
 	{:else if inspected.status === 'unavailable'}
 		<Modal.Title>Pending Transaction</Modal.Title>
@@ -190,7 +192,9 @@
 				.error.message}
 		</p>
 		<Modal.Footer>
-			<Button variant="outline" onclick={() => inspector.close()}>Close</Button>
+			<Button data-dismiss variant="outline" onclick={() => inspector.close()}
+				>Close</Button
+			>
 		</Modal.Footer>
 	{:else if inspected.status === 'cleared' || inspected.status === 'missing'}
 		<Modal.Title>
@@ -210,7 +214,9 @@
 			{/if}
 		</p>
 		<Modal.Footer>
-			<Button variant="outline" onclick={() => inspector.close()}>Close</Button>
+			<Button data-dismiss variant="outline" onclick={() => inspector.close()}
+				>Close</Button
+			>
 		</Modal.Footer>
 	{:else if operation}
 		<Modal.Title>

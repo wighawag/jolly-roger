@@ -100,6 +100,7 @@
 
 	<Modal.Footer>
 		<Button
+			data-dismiss
 			variant="outline"
 			onclick={() => flow.cancel()}
 			disabled={$flow.chainSwitch.busy}
