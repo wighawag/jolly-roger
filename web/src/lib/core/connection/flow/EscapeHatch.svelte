@@ -21,11 +21,19 @@
 	// longer borrow its exit.
 	// `test/lib/core/connection/escape-hatch-reachable.test.ts` keeps them in
 	// step.
+	//
+	// `data-dismiss`: this is the dialog's way out while it shows. The modals that
+	// exist only to be waited on also pass `flow.askStopWaiting()` as their
+	// `onClose`, so an app frame that draws every way out as an X can draw one
+	// here and hide this button (see `onClose` in core/ui/modal/modal.svelte).
+	// Core keeps this button as it is, and draws no X: stopping the wait is not a
+	// cancel, and should not look like one.
 	let {flow}: {flow: ConnectionFlowState} = $props();
 </script>
 
 {#if $flow.escapable}
 	<Button
+		data-dismiss
 		variant="ghost"
 		class="mt-3 w-full text-xs text-muted-foreground"
 		onclick={() => flow.askStopWaiting()}

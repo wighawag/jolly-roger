@@ -234,7 +234,12 @@
 	</div>
 
 	<Modal.Footer>
-		<Button variant="outline" onclick={onCancel} disabled={isSubmitting}>
+		<Button
+			data-dismiss
+			variant="outline"
+			onclick={onCancel}
+			disabled={isSubmitting}
+		>
 			Cancel
 		</Button>
 		<Button
