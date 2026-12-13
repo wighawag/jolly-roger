@@ -128,18 +128,78 @@ const CLOSES_THROUGH_HATCH =
 	/onClose=\{\$flow\.escapable[^}]*\?\s*\(\)\s*=>\s*flow\.askStopWaiting\(\)/;
 
 describe('the waiting modals are closable for an app frame while escapable', () => {
-	it('sets onClose, gated on escapable, in every modal that exists to be waited on', () => {
+	it('sets onClose, gated on escapable, in every modal that offers the hatch', () => {
+		// Named, so a refactor that drops one is caught by name rather than by a
+		// count, and then every block, so a new modal offering the hatch is held
+		// to it too.
 		for (const file of [
 			'WaitingForConnection.svelte',
 			'WaitingForSignature.svelte',
 			'Popup.svelte',
 			'WalletPrompt.svelte',
+			'Chooser.svelte',
+			'ChooseAccount.svelte',
+			'ConfirmSignIn.svelte',
+			'NetworkSwitch.svelte',
 		]) {
 			expect(files[file], file).toBeDefined();
 			const blocks = blocksOf(files[file]);
 			expect(blocks.length, file).toBe(1);
 			expect(blocks[0], file).toMatch(CLOSES_THROUGH_HATCH);
 		}
+		const missing = modalBlocks.filter(
+			(block) =>
+				block.includes(RENDERS_HATCH) && !CLOSES_THROUGH_HATCH.test(block),
+		);
+		expect(missing.map((block) => block.slice(0, 200))).toEqual([]);
+	});
+
+	it('never shows a Cancel beside the hatch: one way out at a time', () => {
+		// While the hatch shows, a dialog's Cancel (`flow.cancel()`, which loses
+		// the transaction in flight) is hidden. Read as: an `{#if` branch still
+		// open around each Cancel in a modal offering the hatch hides it while
+		// escapable. The
+		// popup's abort is the one other case: it shows only once the popup was
+		// closed, a branch the hatch is not in.
+		const offering = modalBlocks.filter((block) =>
+			block.includes(RENDERS_HATCH),
+		);
+		const unguarded: string[] = [];
+		let checked = 0;
+		for (const block of offering) {
+			for (const click of block.matchAll(
+				/onclick=\{\(\) => flow\.cancel\(\)\}/g,
+			)) {
+				checked++;
+				const before = block.slice(0, click.index);
+				// The `{#if` branches still open at the click: an `{:else` swaps its
+				// branch for one the condition does not guard, an `{/if}` closes it.
+				const open: string[] = [];
+				for (const tag of before.matchAll(/\{(#if|:else|\/if)([^}]*)\}/g)) {
+					if (tag[1] === '#if') open.push(tag[2]);
+					else if (tag[1] === ':else') open[open.length - 1] = '(else)';
+					else open.pop();
+				}
+				if (
+					!open.some(
+						(condition) =>
+							condition.includes('!$flow.escapable') ||
+							condition.includes('popupClosed'),
+					)
+				) {
+					unguarded.push(before.slice(-200));
+				}
+			}
+		}
+		// Guards the guard: Chooser, ChooseAccount (two), ConfirmSignIn,
+		// NetworkSwitch and the popup's abort.
+		expect(checked).toBeGreaterThanOrEqual(6);
+		expect(
+			unguarded,
+			'a Cancel shown beside the escape hatch offers two ways out, one of ' +
+				'which disconnects with a transaction in flight. Wrap it in ' +
+				'{#if !$flow.escapable}.',
+		).toEqual([]);
 	});
 
 	it('never sets onClose to anything but the hatch, and only where the hatch is', () => {

@@ -17,6 +17,7 @@
 	layer="system"
 	openWhen={open}
 	onCancel={$flow.dismissable ? () => flow.dismiss() : undefined}
+	onClose={$flow.escapable ? () => flow.askStopWaiting() : undefined}
 >
 	<Modal.Title>Confirm sign in</Modal.Title>
 	<Modal.Description>
@@ -45,9 +46,12 @@
 	{/if}
 
 	<Modal.Footer>
-		<Button data-dismiss variant="outline" onclick={() => flow.cancel()}
-			>Cancel</Button
-		>
+		<!-- ONE WAY OUT AT A TIME: see EscapeHatch.svelte. -->
+		{#if !$flow.escapable}
+			<Button data-dismiss variant="outline" onclick={() => flow.cancel()}
+				>Cancel</Button
+			>
+		{/if}
 		<Button onclick={() => flow.signIn()}>Sign In</Button>
 	</Modal.Footer>
 
