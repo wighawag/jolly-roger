@@ -37,7 +37,7 @@
 					<CopyIcon class="mr-2 h-4 w-4" /> Copy
 				{/if}
 			</Button>
-			<Button onclick={() => errorDetails.dismiss()}>Close</Button>
+			<Button data-dismiss onclick={() => errorDetails.dismiss()}>Close</Button>
 		</Modal.Footer>
 	{/if}
 </Modal.Root>
