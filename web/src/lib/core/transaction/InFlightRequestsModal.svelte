@@ -51,6 +51,8 @@
 		<!-- One button, and it says what it does. There is nothing to retry here
 		     (retrying might send a second transaction) and nothing to cancel (the
 		     request, if it exists, is not ours to withdraw). -->
-		<Button onclick={() => inFlight.acknowledgeAll()}>Got it</Button>
+		<Button data-dismiss onclick={() => inFlight.acknowledgeAll()}
+			>Got it</Button
+		>
 	</Modal.Footer>
 </Modal.Root>

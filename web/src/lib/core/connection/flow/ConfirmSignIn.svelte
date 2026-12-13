@@ -48,7 +48,9 @@
 	<KeepSignedIn choice={flow.signInChoice} kind="wallet" />
 
 	<Modal.Footer>
-		<Button variant="outline" onclick={() => flow.cancel()}>Cancel</Button>
+		<Button data-dismiss variant="outline" onclick={() => flow.cancel()}
+			>Cancel</Button
+		>
 		<Button onclick={() => flow.signIn()}>Sign In</Button>
 	</Modal.Footer>
 
