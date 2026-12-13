@@ -1,10 +1,19 @@
-# SPA fallback for dynamic routes on unique origin IPFS gateways
+# SPA fallback for dynamic routes on unique origin IPFS gateways and Cloudflare Pages
 # Rewrites /explorer/tx/<hash> to the static page that can read the path
 # For path-based IPFS, use hash-based URLs: /explorer/tx/#<hash>
+#
+# Each route needs BOTH lines, in this order (first match wins):
+# - IPFS gateways (kubo, eth.limo) take the first. The second alone would make them
+#   301 to /explorer/tx/<hash>/ (a trailing slash) before serving the page.
+# - Cloudflare Pages drops the first as an infinite loop (it strips `index.html`)
+#   and takes the second, which it serves without a redirect.
 /explorer/address/* /explorer/address/index.html 200
+/explorer/address/* /explorer/address/ 200
 /explorer/tx/* /explorer/tx/index.html 200
+/explorer/tx/* /explorer/tx/ 200
 
 # Custom 404 page for unknown routes
 # This is evaluated only when the path doesn't exist in the DAG
 # and no previous rules matched
+# (Cloudflare Pages rejects a 404 status here, but serves 404.html for unknown paths by itself)
 /* /404.html 404
