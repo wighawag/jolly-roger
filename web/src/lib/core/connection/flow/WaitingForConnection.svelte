@@ -6,7 +6,11 @@
 	let {flow, open}: ConnectionFlowViewProps = $props();
 </script>
 
-<Modal.Root layer="system" openWhen={open}>
+<Modal.Root
+	layer="system"
+	openWhen={open}
+	onClose={$flow.escapable ? () => flow.askStopWaiting() : undefined}
+>
 	<Modal.Title>Waiting for Wallet Connection...</Modal.Title>
 	Please Accept Connection Request...
 	<EscapeHatch {flow} />

@@ -49,7 +49,11 @@
 	</div>
 
 	<Modal.Footer>
-		<Button variant="outline" onclick={() => accountCannotSend.dismiss()}>
+		<Button
+			data-dismiss
+			variant="outline"
+			onclick={() => accountCannotSend.dismiss()}
+		>
 			Close
 		</Button>
 	</Modal.Footer>
