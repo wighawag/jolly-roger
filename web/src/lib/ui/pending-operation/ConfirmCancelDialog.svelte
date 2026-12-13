@@ -57,7 +57,12 @@
 	</div>
 
 	<Modal.Footer>
-		<Button variant="outline" onclick={onCancel} disabled={isSubmitting}>
+		<Button
+			data-dismiss
+			variant="outline"
+			onclick={onCancel}
+			disabled={isSubmitting}
+		>
 			Go Back
 		</Button>
 		<Button variant="destructive" onclick={onConfirm} disabled={isSubmitting}>
