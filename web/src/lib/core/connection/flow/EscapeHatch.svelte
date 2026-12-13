@@ -22,12 +22,21 @@
 	// `test/lib/core/connection/escape-hatch-reachable.test.ts` keeps them in
 	// step.
 	//
-	// `data-dismiss`: this is the dialog's way out while it shows. The modals that
-	// exist only to be waited on also pass `flow.askStopWaiting()` as their
-	// `onClose`, so an app frame that draws every way out as an X can draw one
-	// here and hide this button (see `onClose` in core/ui/modal/modal.svelte).
-	// Core keeps this button as it is, and draws no X: stopping the wait is not a
-	// cancel, and should not look like one.
+	// ONE WAY OUT AT A TIME. While this shows, it IS the dialog's way out: a
+	// dialog that also has a Cancel hides it meanwhile (`{#if !$flow.escapable}`),
+	// because that Cancel is `connection.cancel()`, the exit that loses the
+	// transaction in flight, and two exits side by side, one of them a trap, is
+	// the choice this hatch exists to remove. The Cancel comes back once nothing
+	// is outstanding: at once after stopping, for what only the app was waiting
+	// on; for a transaction the wallet still holds, when the wallet answers,
+	// since cancelling before that is exactly the exit that loses it.
+	//
+	// `data-dismiss` says so to an app's dialog frame, and every dialog showing
+	// this also passes `flow.askStopWaiting()` as its `onClose` while escapable,
+	// so a frame that draws every way out as an X draws one here, which asks the
+	// same question, and hides this button (see `onClose` in
+	// core/ui/modal/modal.svelte). Core keeps this button as it is and draws no
+	// X: stopping the wait is not a cancel, and should not look like one.
 	let {flow}: {flow: ConnectionFlowState} = $props();
 </script>
 
