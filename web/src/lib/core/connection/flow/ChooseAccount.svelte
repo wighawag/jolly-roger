@@ -21,6 +21,7 @@
 	layer="system"
 	openWhen={open}
 	onCancel={$flow.dismissable ? () => flow.dismiss() : undefined}
+	onClose={$flow.escapable ? () => flow.askStopWaiting() : undefined}
 >
 	{#if $flow.connection.step == 'ChooseWalletAccount'}
 		<!-- ASSERT ChooseWalletAccount -->
@@ -61,14 +62,17 @@
 				<KeepSignedIn choice={flow.signInChoice} kind="wallet" />
 
 				<Modal.Footer>
-					<Button
-						data-dismiss
-						variant="outline"
-						disabled={$flow.signingInFromChooser}
-						onclick={() => flow.cancel()}
-					>
-						Cancel
-					</Button>
+					<!-- ONE WAY OUT AT A TIME: see EscapeHatch.svelte. -->
+					{#if !$flow.escapable}
+						<Button
+							data-dismiss
+							variant="outline"
+							disabled={$flow.signingInFromChooser}
+							onclick={() => flow.cancel()}
+						>
+							Cancel
+						</Button>
+					{/if}
 					<Button
 						disabled={!$flow.selectedAccount || $flow.signingInFromChooser}
 						onclick={() => flow.chooseAndSignIn()}
@@ -107,14 +111,16 @@
 					{/each}
 				</div>
 
-				<Button
-					data-dismiss
-					variant="outline"
-					class="w-full"
-					onclick={() => flow.cancel()}
-				>
-					Cancel
-				</Button>
+				{#if !$flow.escapable}
+					<Button
+						data-dismiss
+						variant="outline"
+						class="w-full"
+						onclick={() => flow.cancel()}
+					>
+						Cancel
+					</Button>
+				{/if}
 			</div>
 		{/if}
 	{/if}

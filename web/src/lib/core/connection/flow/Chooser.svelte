@@ -21,6 +21,7 @@
 	layer="system"
 	openWhen={open}
 	onCancel={$flow.dismissable ? () => flow.dismiss() : undefined}
+	onClose={$flow.escapable ? () => flow.askStopWaiting() : undefined}
 	focusDialog
 >
 	{#if $flow.hasOtherSignInOptions}
@@ -133,8 +134,9 @@
 	<!-- The dialog's ONE Cancel, the no-wallet layout's included: NoWalletFlow
 	     draws none of its own (it once did, beside this one). `cancel`, not
 	     `dismiss`: a Cancel BUTTON is a deliberate act; only clicking away is
-	     second-guessed. -->
-	{#if !$flow.hasOtherSignInOptions}
+	     second-guessed. Hidden while the escape hatch shows: one way out at a
+	     time (see EscapeHatch.svelte). -->
+	{#if !$flow.hasOtherSignInOptions && !$flow.escapable}
 		<Button
 			data-dismiss
 			variant="outline"
