@@ -13,6 +13,7 @@
 	layer="system"
 	openWhen={open}
 	onCancel={$flow.dismissable ? () => flow.dismiss() : undefined}
+	onClose={$flow.escapable ? () => flow.askStopWaiting() : undefined}
 >
 	<Modal.Title>{$flow.chainSwitch.title}</Modal.Title>
 	<Modal.Description>
@@ -99,14 +100,17 @@
 	</div>
 
 	<Modal.Footer>
-		<Button
-			data-dismiss
-			variant="outline"
-			onclick={() => flow.cancel()}
-			disabled={$flow.chainSwitch.busy}
-		>
-			Cancel
-		</Button>
+		<!-- ONE WAY OUT AT A TIME: see EscapeHatch.svelte. -->
+		{#if !$flow.escapable}
+			<Button
+				data-dismiss
+				variant="outline"
+				onclick={() => flow.cancel()}
+				disabled={$flow.chainSwitch.busy}
+			>
+				Cancel
+			</Button>
+		{/if}
 		<Button
 			onclick={() => flow.switchChain()}
 			disabled={$flow.chainSwitch.busy}
