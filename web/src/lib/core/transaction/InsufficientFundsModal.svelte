@@ -197,7 +197,7 @@
 					Continue Transaction
 				</Button>
 			{:else}
-				<Button variant="outline" onclick={$balanceCheck.onDismiss}
+				<Button data-dismiss variant="outline" onclick={$balanceCheck.onDismiss}
 					>Dismiss</Button
 				>
 			{/if}

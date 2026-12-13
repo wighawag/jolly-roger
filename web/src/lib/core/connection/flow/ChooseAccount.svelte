@@ -62,6 +62,7 @@
 
 				<Modal.Footer>
 					<Button
+						data-dismiss
 						variant="outline"
 						disabled={$flow.signingInFromChooser}
 						onclick={() => flow.cancel()}
@@ -106,7 +107,12 @@
 					{/each}
 				</div>
 
-				<Button variant="outline" class="w-full" onclick={() => flow.cancel()}>
+				<Button
+					data-dismiss
+					variant="outline"
+					class="w-full"
+					onclick={() => flow.cancel()}
+				>
 					Cancel
 				</Button>
 			</div>

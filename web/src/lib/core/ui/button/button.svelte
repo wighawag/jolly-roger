@@ -57,6 +57,22 @@
 		 * button, it removes it from every suite that drives the flow.
 		 */
 		'data-testid'?: string;
+		/**
+		 * Marks this button as its dialog's WAY OUT: a Cancel, a Close, a Back, a
+		 * Dismiss. When the dialog is closable (a project whose modal wrapper
+		 * says so marks the content `data-dismissable`) the button does what
+		 * closing it does. A dialog's primary action is never marked.
+		 *
+		 * Core draws it like any other button. It is for an app's own dialog frame,
+		 * which may draw the way out its own way (an X in place of the button) and
+		 * needs to know which button that replaces. A dialog can carry more than
+		 * one (a Cancel beside a gentler exit, say), so a
+		 * frame should not assume exactly one. Part of the contract for the
+		 * same reason as `data-testid`: a kit that drops it leaves that frame unable
+		 * to tell a Cancel from a Confirm. Pass it bare (`data-dismiss`) or omit
+		 * it; `false` would still render the attribute.
+		 */
+		'data-dismiss'?: boolean;
 	}
 
 	let {

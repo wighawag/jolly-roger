@@ -61,7 +61,37 @@
 		 * that, because assuming otherwise is what made the bug above survive review.
 		 */
 		layer: 'modal' | 'system';
+		/**
+		 * The dialog can be dismissed, and this is what dismissing it does: core
+		 * draws its close X for it, and Escape and a click outside call it too.
+		 *
+		 * Setting it (or `onClose`) also marks the content `data-dismissable`, the
+		 * seam an app's own dialog frame reads to decide whether to draw ITS way out
+		 * (an X) rather than leave the dialog's buttons to provide one. See
+		 * `onClose` and the note on `data-dismiss` in ../button/button.svelte.
+		 */
 		onCancel?: () => void;
+		/**
+		 * The dialog counts as closable for an app's frame, WITHOUT core drawing a
+		 * close X or accepting Escape and click-outside for it.
+		 *
+		 * The case it exists for is the wallet waits: while a request is
+		 * `$flow.escapable` the waiting modals pass `flow.askStopWaiting()` here.
+		 * Core offers that way out as its own "Stop waiting" button (EscapeHatch),
+		 * deliberately unlike a Cancel or a close X, because the app cannot cancel
+		 * the request the wallet already has. A designed frame whose dialogs all
+		 * leave by an X (conquest's popup panel) draws that X instead, and this is
+		 * what it calls.
+		 *
+		 * It sets `data-dismissable` on the content, like `onCancel`, and it is
+		 * called ONLY when a close control INSIDE the content asks the dialog to
+		 * close (a `Dialog.Close`, which is what an app frame's X is). Escape and a
+		 * click outside stay ignored, and the dialog stays open, as long as
+		 * `openWhen` says so, whatever `onClose` does: the stop-waiting question
+		 * opens OVER it, and answering "keep waiting" must find it still there.
+		 * When both are set, `onCancel` wins.
+		 */
+		onClose?: () => void;
 		children?: Snippet;
 		elementToFocus?: HTMLElement | null;
 		/**
@@ -88,6 +118,7 @@
 		openWhen,
 		layer,
 		onCancel,
+		onClose,
 		children,
 		elementToFocus,
 		focusDialog,
@@ -128,15 +159,35 @@
 		e.preventDefault();
 		onCancel?.();
 	}
+
+	// Whether a close control has closed the dialog under an unchanged
+	// `openWhen`. This is what passing `open={openWhen}` did on its own (the
+	// dialog library writes its `open` locally, which holds until the prop
+	// changes), kept as is for `onCancel`. A dialog without `onCancel` never takes
+	// it: it stays open for as long as `openWhen` says so (with `onClose`, the
+	// close control calls it; with neither, it does nothing).
+	let closedLocally = $state(false);
+	$effect.pre(() => {
+		// a new value of the prop drops the local close, as before
+		void openWhen;
+		closedLocally = false;
+	});
+	const dismissable = $derived(!!(onCancel || onClose));
 </script>
 
 <Dialog.Root
-	open={openWhen}
-	onOpenChange={(open) => {
-		if (!open) {
-			onCancel?.();
+	bind:open={
+		() => openWhen && !closedLocally,
+		(open) => {
+			if (open) return;
+			if (onCancel) {
+				closedLocally = true;
+				onCancel();
+			} else {
+				onClose?.();
+			}
 		}
-	}}
+	}
 	{...restProps}
 >
 	<!--
@@ -169,6 +220,7 @@
 		{onOpenAutoFocus}
 		{onCloseAutoFocus}
 		showCloseButton={!!onCancel}
+		data-dismissable={dismissable || undefined}
 	>
 		{@render children?.()}
 	</Dialog.Content>
