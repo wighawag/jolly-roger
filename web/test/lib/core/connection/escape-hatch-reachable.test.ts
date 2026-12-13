@@ -107,3 +107,73 @@ describe('the escape hatch is reachable wherever the user can be trapped', () =>
 		}
 	});
 });
+
+/**
+ * THE SAME EXIT, SAID TO AN APP'S DIALOG FRAME.
+ *
+ * A designed frame (conquest's `#ui/dialog`) draws every way out as an X, and
+ * draws the X only on a dialog that says it can be closed (`data-dismissable`,
+ * from `onCancel` or `onClose` in core/ui/modal/modal.svelte). The waiting
+ * modals refuse dismissal, so without `onClose` such a frame would show them
+ * with no X, and hide nothing: the hatch would be one more button in a panel
+ * designed to have none. So each modal that exists to be waited on is closable
+ * for the frame while it offers the hatch, and closing it asks the hatch's
+ * question. Core draws no X for it; its own exit stays the "Stop waiting"
+ * button.
+ *
+ * And the frame has to know which button that X replaces: the way-out buttons
+ * carry `data-dismiss`.
+ */
+const CLOSES_THROUGH_HATCH =
+	/onClose=\{\$flow\.escapable[^}]*\?\s*\(\)\s*=>\s*flow\.askStopWaiting\(\)/;
+
+describe('the waiting modals are closable for an app frame while escapable', () => {
+	it('sets onClose, gated on escapable, in every modal that exists to be waited on', () => {
+		for (const file of [
+			'WaitingForConnection.svelte',
+			'WaitingForSignature.svelte',
+			'Popup.svelte',
+			'WalletPrompt.svelte',
+		]) {
+			expect(files[file], file).toBeDefined();
+			const blocks = blocksOf(files[file]);
+			expect(blocks.length, file).toBe(1);
+			expect(blocks[0], file).toMatch(CLOSES_THROUGH_HATCH);
+		}
+	});
+
+	it('never sets onClose to anything but the hatch, and only where the hatch is', () => {
+		const withOnClose = modalBlocks.filter((block) =>
+			block.includes('onClose='),
+		);
+		expect(withOnClose.length).toBeGreaterThanOrEqual(4);
+		for (const block of withOnClose) {
+			expect(block).toMatch(CLOSES_THROUGH_HATCH);
+			expect(block.includes(RENDERS_HATCH), block.slice(0, 200)).toBe(true);
+		}
+	});
+
+	it('marks the hatch trigger as the way out', () => {
+		const hatch = files['EscapeHatch.svelte'];
+		const trigger = hatch.slice(hatch.indexOf('<Button'));
+		expect(trigger.slice(0, trigger.indexOf('>'))).toContain('data-dismiss');
+	});
+
+	it('marks every button that cancels the flow as the way out', () => {
+		// Each `<Button` whose click is `flow.cancel()` or closes the wallet
+		// picker: the Cancels, the Back, the popup's abort. Read from the click
+		// back to the tag that owns it, since an arrow's `>` ends no tag.
+		const clicks = [
+			...source.matchAll(
+				/onclick=\{\(\) => flow\.(?:cancel|closeWalletPicker)\(\)\}/g,
+			),
+		];
+		const tags = clicks.map((click) => {
+			const start = source.lastIndexOf('<', click.index);
+			return source.slice(start, click.index);
+		});
+		expect(tags.length).toBeGreaterThanOrEqual(6);
+		expect(tags.every((tag) => tag.startsWith('<Button'))).toBe(true);
+		expect(tags.filter((tag) => !tag.includes('data-dismiss'))).toEqual([]);
+	});
+});

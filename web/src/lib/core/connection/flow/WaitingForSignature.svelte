@@ -11,6 +11,7 @@
 	openWhen={open}
 	title="Please sign"
 	onCancel={$flow.dismissable ? () => flow.dismiss() : undefined}
+	onClose={$flow.escapable ? () => flow.askStopWaiting() : undefined}
 >
 	<p>Please accept the signature request...</p>
 	<EscapeHatch {flow} />
