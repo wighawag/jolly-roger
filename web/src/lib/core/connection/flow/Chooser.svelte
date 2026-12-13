@@ -135,7 +135,12 @@
 	     `dismiss`: a Cancel BUTTON is a deliberate act; only clicking away is
 	     second-guessed. -->
 	{#if !$flow.hasOtherSignInOptions}
-		<Button variant="outline" class="mt-3 w-full" onclick={() => flow.cancel()}>
+		<Button
+			data-dismiss
+			variant="outline"
+			class="mt-3 w-full"
+			onclick={() => flow.cancel()}
+		>
 			Cancel
 		</Button>
 	{/if}

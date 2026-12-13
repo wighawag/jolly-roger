@@ -29,6 +29,7 @@
 	<Modal.Footer>
 		{#if cancel}
 			<button
+				data-dismiss
 				disabled={typeof cancel === 'object' && cancel.disabled}
 				type="button"
 				class="btn preset-tonal"

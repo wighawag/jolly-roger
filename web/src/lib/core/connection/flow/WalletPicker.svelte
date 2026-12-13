@@ -47,6 +47,7 @@
 			{/each}
 		</div>
 		<Button
+			data-dismiss
 			variant="outline"
 			class="w-full"
 			onclick={() => flow.closeWalletPicker()}
