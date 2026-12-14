@@ -245,6 +245,7 @@ export function createChainConnection(
 				chainInfo,
 				prioritizeWalletProvider: true,
 				autoConnect: true,
+				rememberSignedInAccounts: true,
 				...supplied,
 			});
 		}
@@ -256,6 +257,11 @@ export function createChainConnection(
 			permissions,
 			prioritizeWalletProvider: true,
 			autoConnect: true,
+			// An account signed in earlier in this tab comes back without a
+			// signature or a confirm step, after a Cancel or when the wallet
+			// switches back to it (connect keeps it in memory only, and forgets it
+			// on disconnect).
+			rememberSignedInAccounts: true,
 			...supplied,
 		});
 	}
