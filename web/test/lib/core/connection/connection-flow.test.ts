@@ -338,6 +338,42 @@ describe('signInToAccount', () => {
 		expect(calls).toEqual([`connectToAddress:${addr(2)}`, 'requestSignature']);
 	});
 
+	it('does not sign an account the connection restored as signed in', async () => {
+		// `rememberSignedInAccounts`: connect goes WalletConnected then SignedIn
+		// in the same tick for an account signed in earlier in this tab, and
+		// requestSignature would throw on the SignedIn step.
+		const store = makeStore({
+			step: 'ChooseWalletAccount',
+			wallet: {accounts: [addr(1), addr(2)]},
+		});
+		const calls: string[] = [];
+		const connection = {
+			subscribe: store.subscribe,
+			connectToAddress: (address: `0x${string}`) => {
+				calls.push(`connectToAddress:${address}`);
+				store.set({
+					step: 'WalletConnected',
+					mechanism: {type: 'wallet', name: 'MetaMask', address},
+					wallet: {},
+				});
+				store.set({
+					step: 'SignedIn',
+					mechanism: {type: 'wallet', name: 'MetaMask', address},
+					account: {address},
+					wallet: {},
+				});
+			},
+			requestSignature: async () => {
+				calls.push('requestSignature');
+				throw new Error('invalid step: SignedIn');
+			},
+		};
+
+		await signInToAccount(connection as never, addr(2));
+
+		expect(calls).toEqual([`connectToAddress:${addr(2)}`]);
+	});
+
 	it('rejects (and does not sign) if the flow is cancelled while adopting', async () => {
 		const store = makeStore({
 			step: 'ChooseWalletAccount',
@@ -399,6 +435,27 @@ describe('signInAdoptingSwap', () => {
 		await signInAdoptingSwap(connection as never);
 
 		expect(calls).toEqual(['requestSignature']);
+	});
+
+	it('does nothing when the connection is already signed in (a remembered account)', async () => {
+		const store = makeStore({
+			step: 'SignedIn',
+			mechanism: {type: 'wallet', name: 'MetaMask', address: addr(1)},
+			account: {address: addr(1)},
+			wallet: {},
+		});
+		const calls: string[] = [];
+		const connection = {
+			subscribe: store.subscribe,
+			connectToAddress: () => calls.push('connectToAddress'),
+			requestSignature: async () => {
+				calls.push('requestSignature');
+			},
+		};
+
+		await signInAdoptingSwap(connection as never);
+
+		expect(calls).toEqual([]);
 	});
 
 	it('adopts the swapped account then signs in one action', async () => {
