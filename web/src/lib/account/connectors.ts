@@ -64,12 +64,24 @@ export type BroadcastBeingFiled = (params: {
 }) => void;
 
 /**
+ * Whose data a transaction through a client belongs to, or `undefined` when
+ * that is not known from the transaction alone (it then goes to the connected
+ * account's data, or failing that to the in-flight ledger). `from` for a client
+ * an account sends through itself.
+ */
+export type OwnerOf = (tx: {from: `0x${string}`}) => `0x${string}` | undefined;
+
+/** A client the account it sends from owns: its transactions are `from`'s. */
+export const ownedBySender: OwnerOf = (tx) => tx.from;
+
+/**
  * Attach the broadcast/fetched listeners that feed tracked transactions into
  * Account Data. Returns a teardown.
  */
 function attachTrackedClient(
 	walletClient: TrackedTxEmitter,
 	accountData: MultiAccountDataStore,
+	ownerOf: OwnerOf,
 	onUnrecordedBroadcast?: UnrecordedBroadcast,
 	onBroadcastBeingFiled?: BroadcastBeingFiled,
 ): () => void {
@@ -109,8 +121,12 @@ function attachTrackedClient(
 			// for the occasion, asynchronously, and the ledger keeps the record
 			// until the write is on storage. See `fileBroadcastFor` in
 			// ./AccountData.
+			const owner = ownerOf(tx);
 			const elsewhere = (reason: unknown) => {
-				const filing = accountData.fileBroadcastFor?.(tx, tx.correlation);
+				const filing =
+					owner === undefined
+						? undefined
+						: accountData.fileBroadcastFor?.(tx, tx.correlation, owner);
 				if (!filing) {
 					unrecorded(reason);
 					return;
@@ -126,8 +142,12 @@ function attachTrackedClient(
 					filing.catch(unrecorded);
 				}
 			};
-			if (accountData.canWriteFor && !accountData.canWriteFor(tx.from)) {
-				elsewhere(new Error(`accountData not open for ${tx.from}`));
+			if (
+				owner !== undefined &&
+				accountData.canWriteFor &&
+				!accountData.canWriteFor(owner)
+			) {
+				elsewhere(new Error(`accountData not open for ${owner}`));
 				return;
 			}
 			try {
@@ -181,15 +201,20 @@ function attachTrackedClient(
 			// operation that a successful broadcast already filed), so it is enough
 			// not to lie about what failed.
 			try {
-				if (accountData.canWriteFor && !accountData.canWriteFor(tx.from)) {
-					// The sender's data is not the open one: update it where it is,
+				const owner = ownerOf(tx);
+				if (
+					owner !== undefined &&
+					accountData.canWriteFor &&
+					!accountData.canWriteFor(owner)
+				) {
+					// Its owner's data is not the open one: update it where it is,
 					// as its broadcast was filed there.
 					accountData
-						.updateKnownFor?.(tx)
+						.updateKnownFor?.(tx, owner)
 						.catch((reason) =>
 							console.warn(
 								`[account] could not update operation for ${tx.hash} in the ` +
-									`data of ${tx.from}. The operation keeps its broadcast-time values.`,
+									`data of ${owner}. The operation keeps its broadcast-time values.`,
 								reason,
 							),
 						);
@@ -246,6 +271,9 @@ export function createTrackedWalletConnector(params: {
 		attachTrackedClient(
 			walletClient,
 			accountData,
+			// The executor sends from the authenticated account through this
+			// client, so a transaction's sender is its owner.
+			ownedBySender,
 			onUnrecordedBroadcast,
 			onBroadcastBeingFiled,
 		),

@@ -761,9 +761,10 @@ export function createAccountData<F extends AddedFieldsSchema = {}>(params: {
 	}
 
 	/**
-	 * File a broadcast into the data of the account that SENT it, when that is
-	 * not the data open right now ({@link canWriteFor} is false): another
-	 * account is connected, none is, or the sender's data is still loading.
+	 * File a broadcast into the data of the account that SENT it (`owner`, its
+	 * `from` unless a local signer sent it for that account), when that is not
+	 * the data open right now ({@link canWriteFor} is false): another account is
+	 * connected, none is, or the owner's data is still loading.
 	 *
 	 * WHY. A transaction belongs to its sender, and the wallet may send it long
 	 * after the user moved on: they cancelled the connection while it waited in
@@ -775,8 +776,9 @@ export function createAccountData<F extends AddedFieldsSchema = {}>(params: {
 	function fileBroadcastFor(
 		transaction: TrackedTransaction<TransactionMetadata, TxSource>,
 		correlation: string | undefined,
+		owner: `0x${string}` = transaction.from,
 	): Promise<void> {
-		return writeFor(transaction.from, (writer, immediate) =>
+		return writeFor(owner, (writer, immediate) =>
 			fileInto(writer, transaction, correlation, immediate),
 		);
 	}
@@ -788,8 +790,9 @@ export function createAccountData<F extends AddedFieldsSchema = {}>(params: {
 	 */
 	function updateKnownFor(
 		transaction: KnownTrackedTransaction<TransactionMetadata, TxSource>,
+		owner: `0x${string}` = transaction.from,
 	): Promise<void> {
-		return writeFor(transaction.from, (writer, immediate) => {
+		return writeFor(owner, (writer, immediate) => {
 			const found = findOperationByTxHash(
 				writer.read().operations,
 				transaction.hash,
