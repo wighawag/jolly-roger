@@ -100,17 +100,14 @@
 	</div>
 
 	<Modal.Footer>
-		<!-- ONE WAY OUT AT A TIME: see EscapeHatch.svelte. -->
-		{#if !$flow.escapable}
-			<Button
-				data-dismiss
-				variant="outline"
-				onclick={() => flow.cancel()}
-				disabled={$flow.chainSwitch.busy}
-			>
-				Cancel
-			</Button>
-		{/if}
+		<Button
+			data-dismiss
+			variant="outline"
+			onclick={() => flow.cancel()}
+			disabled={$flow.chainSwitch.busy}
+		>
+			Cancel
+		</Button>
 		<Button
 			onclick={() => flow.switchChain()}
 			disabled={$flow.chainSwitch.busy}
