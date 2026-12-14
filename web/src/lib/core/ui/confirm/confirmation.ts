@@ -61,7 +61,11 @@ export type ConfirmationRequest = {
 	 * the difference between answering and guessing.
 	 */
 	confirmLabel: string;
-	/** The negative button. Defaults to "Not now". */
+	/**
+	 * The negative button. Defaults to "Cancel": declining cancels what asked
+	 * (the delegation check's resume question ends the action), so the label
+	 * must not suggest it can be picked up later.
+	 */
 	cancelLabel?: string;
 	/** Whether saying yes is the destructive choice, for the UI to reflect. */
 	destructive?: boolean;
