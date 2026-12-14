@@ -538,9 +538,13 @@ export function walletAutoApproves(state: ConnectionStateSnapshot): boolean {
  * the flow down here only makes the APP forget; the request is still sitting in
  * the wallet, and the user may approve it minutes later. For a signature or an
  * account request that is merely untidy, but the same predicate guards steps
- * that can have a transaction outstanding, and there it is dangerous: the
- * transaction lands, the app never recorded it, and anything waiting to be
- * resolved against it (a commit expecting its reveal) can no longer be.
+ * that can have a transaction outstanding, and there it was dangerous: the
+ * transaction landed and the app never recorded it, so anything waiting to be
+ * resolved against it (a commit expecting its reveal) could no longer be. A
+ * broadcast is now filed into the data of the account that sent it, connected
+ * or not (`account/AccountData.ts`), but cancelling under a request the user is
+ * still answering is still wrong, and the app forgets a request only when the
+ * user stops waiting for it (`escapable` in ./wallet-activity).
  *
  * So these steps deliberately offer NO app-side cancel, and that is a real
  * trade rather than an oversight. What they DO offer is the escape hatch
