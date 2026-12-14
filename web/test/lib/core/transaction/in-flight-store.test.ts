@@ -959,3 +959,65 @@ describe('in-flight ledger: a read that never answers', () => {
 		}
 	});
 });
+
+describe("in-flight ledger: a broadcast being filed into its sender's data", () => {
+	// The sender's data is not the open one (the user cancelled the connection
+	// while the wallet held the transaction), so it is opened for the occasion,
+	// which takes a moment. broadcast() lands meanwhile, and must not drop the
+	// only other note of the transaction before the filing has succeeded.
+	async function filing(nonce = 7) {
+		const {ledger, store} = ledgerWith();
+		const handle = await ledger.record({
+			account: ACCOUNT,
+			intent: {description: 'setMessage'},
+			nonce,
+		});
+		let resolve: () => void = () => {};
+		let reject: (reason: unknown) => void = () => {};
+		const promise = new Promise<void>((res, rej) => {
+			resolve = res;
+			reject = rej;
+		});
+		ledger.noteBroadcastBeingFiled({
+			account: ACCOUNT,
+			nonce,
+			hash: '0xabc',
+			filing: promise,
+		});
+		return {ledger, store, handle, resolve, reject};
+	}
+
+	it('holds the record through broadcast(), and drops it once filed', async () => {
+		const {ledger, store, handle, resolve} = await filing();
+		handle.broadcast();
+		expect(get(ledger).requests).toHaveLength(1);
+		expect(get(ledger).outcomes[handle.id]).toBeUndefined();
+
+		resolve();
+		await vi.waitFor(() => expect(get(ledger).requests).toHaveLength(0));
+		expect(store.read()).toHaveLength(0);
+	});
+
+	it('keeps the hash when the filing fails', async () => {
+		const {ledger, handle, reject} = await filing();
+		handle.broadcast();
+		reject(new Error('cannot be opened'));
+		await vi.waitFor(() =>
+			expect(get(ledger).outcomes[handle.id]).toEqual({
+				status: 'broadcast-not-recorded',
+				hash: '0xabc',
+				nonce: 7,
+			}),
+		);
+		expect(get(ledger).requests).toHaveLength(1);
+	});
+
+	it('lets broadcast() drop it as usual when the filing finished first', async () => {
+		const {ledger, handle, resolve} = await filing();
+		resolve();
+		await Promise.resolve();
+		await Promise.resolve();
+		handle.broadcast();
+		expect(get(ledger).requests).toHaveLength(0);
+	});
+});

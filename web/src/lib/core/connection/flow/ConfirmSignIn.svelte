@@ -46,12 +46,9 @@
 	{/if}
 
 	<Modal.Footer>
-		<!-- ONE WAY OUT AT A TIME: see EscapeHatch.svelte. -->
-		{#if !$flow.escapable}
-			<Button data-dismiss variant="outline" onclick={() => flow.cancel()}
-				>Cancel</Button
-			>
-		{/if}
+		<Button data-dismiss variant="outline" onclick={() => flow.cancel()}
+			>Cancel</Button
+		>
 		<Button onclick={() => flow.signIn()}>Sign In</Button>
 	</Modal.Footer>
 

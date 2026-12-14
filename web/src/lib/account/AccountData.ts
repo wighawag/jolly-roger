@@ -314,8 +314,23 @@ export function createAccountData<F extends AddedFieldsSchema = {}>(params: {
 	 * they are synced and encrypted wherever the account data is.
 	 */
 	fields?: AddedFields<F>;
+	/**
+	 * How to open the data of an account that is NOT the connected one, to file
+	 * a transaction it sent ({@link fileBroadcastFor}): the arguments its store
+	 * is built with, or `undefined` when it cannot be opened from here (its data
+	 * is encrypted with a key this session does not hold). `privateKey` is
+	 * handed to its store as the connected account's would be (its storage and
+	 * sync adapters' key). The address alone when omitted, which is right
+	 * wherever the data is stored as it is here: by address, unencrypted.
+	 */
+	detachedOwner?: (
+		account: `0x${string}`,
+	) => {account: `0x${string}`; privateKey?: `0x${string}`} | undefined;
 }) {
 	const {accountStore, deployments, clock, scopeAddress, fields} = params;
+	const detachedOwner =
+		params.detachedOwner ??
+		((account: `0x${string}`) => ({account, privateKey: undefined}));
 	type S = AccountDataSchema<F>;
 
 	const fullSchema = defineSchema({
@@ -333,45 +348,46 @@ export function createAccountData<F extends AddedFieldsSchema = {}>(params: {
 		: baseAdapter;
 
 	let lastId: number = 0;
+	/** Increasing, from the clock: never the same id twice from this store. */
 	function generateId() {
-		let id = clock.now();
-		if (id === lastId) {
-			id = lastId + 1;
-		}
+		const id = Math.max(clock.now(), lastId + 1);
 		lastId = id;
 		return id.toString();
 	}
 
+	const storeFor = (account: `0x${string}`, privateKey?: `0x${string}`) =>
+		createSyncableStore<S>({
+			schema: fullSchema,
+			account,
+			privateKey,
+			defaultData,
+			// ONE UPGRADE FUNCTION, TWO READ PATHS. This is the store's; the
+			// same function is applied in `readStoredOperations`, which parses
+			// localStorage itself and never comes through here.
+			schemaVersion: OPERATIONS_SCHEMA_VERSION,
+			migrations: {
+				// It upgrades `operations` and carries every other field of the
+				// envelope through untouched, so it is the whole schema's too.
+				[OPERATIONS_SCHEMA_VERSION]: upgradeStoredOperations as (
+					oldData: unknown,
+				) => InternalStorage<S>,
+			},
+			clock: () => clock.now(),
+			storage: {
+				adapterFactory: storageAdapter,
+				key: operationsStorageKey({
+					chainId: deployments.chain.id,
+					genesisHash: deployments.chain.genesisHash,
+					scopeAddress,
+					account,
+				}),
+			},
+		});
+
 	const store = createMultiAccountStore<S>({
 		accountStore,
 		schema: fullSchema,
-		factory: (account) =>
-			createSyncableStore<S>({
-				schema: fullSchema,
-				account,
-				defaultData,
-				// ONE UPGRADE FUNCTION, TWO READ PATHS. This is the store's; the
-				// same function is applied in `readStoredOperations`, which parses
-				// localStorage itself and never comes through here.
-				schemaVersion: OPERATIONS_SCHEMA_VERSION,
-				migrations: {
-					// It upgrades `operations` and carries every other field of the
-					// envelope through untouched, so it is the whole schema's too.
-					[OPERATIONS_SCHEMA_VERSION]: upgradeStoredOperations as (
-						oldData: unknown,
-					) => InternalStorage<S>,
-				},
-				clock: () => clock.now(),
-				storage: {
-					adapterFactory: storageAdapter,
-					key: operationsStorageKey({
-						chainId: deployments.chain.id,
-						genesisHash: deployments.chain.genesisHash,
-						scopeAddress,
-						account,
-					}),
-				},
-			}),
+		factory: (account, privateKey) => storeFor(account, privateKey),
 	});
 
 	/**
@@ -461,6 +477,28 @@ export function createAccountData<F extends AddedFieldsSchema = {}>(params: {
 		}
 	}
 
+	/** An operation with the final values of one of its attempts folded in. */
+	function knownPatch(
+		operation: OnchainOperation,
+		txIndex: number,
+		transaction: KnownTrackedTransaction<TransactionMetadata, TxSource>,
+	): OnchainOperation {
+		return {
+			...operation,
+			call: {...operation.call, ...callOf(transaction)},
+			attempts: operation.attempts.map((attempt, i) =>
+				i === txIndex
+					? {
+							...attempt,
+							...attemptOf(transaction),
+							// Observer-owned, and the fetch has no opinion on it.
+							state: attempt.state,
+						}
+					: attempt,
+			),
+		};
+	}
+
 	/**
 	 * Fold in the transaction's FINAL values, once the tracker has them.
 	 *
@@ -492,20 +530,9 @@ export function createAccountData<F extends AddedFieldsSchema = {}>(params: {
 			// call it made. PER FIELD, not by replacing the record: the fetched
 			// transaction is one attempt, and it knows nothing about the others or
 			// about the observer state already sitting on them.
-			writer.patchItem('operations', txFound.operationID, (operation) => ({
-				...operation,
-				call: {...operation.call, ...callOf(transaction)},
-				attempts: operation.attempts.map((attempt, i) =>
-					i === txFound.txIndex
-						? {
-								...attempt,
-								...attemptOf(transaction),
-								// Observer-owned, and the fetch has no opinion on it.
-								state: attempt.state,
-							}
-						: attempt,
-				),
-			}));
+			writer.patchItem('operations', txFound.operationID, (operation) =>
+				knownPatch(operation, txFound.txIndex, transaction),
+			);
 		} else {
 			throw new Error(`accountData not ready`);
 		}
@@ -602,6 +629,217 @@ export function createAccountData<F extends AddedFieldsSchema = {}>(params: {
 	}
 
 	/**
+	 * The spelling of `account` its data is stored under, when there is data:
+	 * the key embeds whatever spelling the account store handed in, which is
+	 * normally the provider's lowercase form, while a transaction may carry a
+	 * checksummed one (the same reason {@link readStoredOperations} looks under
+	 * every spelling). As given when nothing is stored yet.
+	 */
+	function storedSpelling(account: `0x${string}`): `0x${string}` {
+		if (typeof localStorage === 'undefined') return account;
+		const spellings = new Set<`0x${string}`>([
+			account,
+			account.toLowerCase() as `0x${string}`,
+		]);
+		try {
+			spellings.add(getAddress(account));
+		} catch {
+			// Not a checksummable address; the other spellings still apply.
+		}
+		for (const spelling of spellings) {
+			const key = operationsStorageKey({
+				chainId: deployments.chain.id,
+				genesisHash: deployments.chain.genesisHash,
+				scopeAddress,
+				account: spelling,
+			});
+			if (localStorage.getItem(key) !== null) return spelling;
+		}
+		return account;
+	}
+
+	/** Whether two spellings name the same address. */
+	function sameAccount(a: string, b: string): boolean {
+		return a.toLowerCase() === b.toLowerCase();
+	}
+
+	/**
+	 * Whether a transaction from `account` can be filed right now, on this call
+	 * stack, into the data that is open: the connected account's, loaded.
+	 *
+	 * False for every other case, and each of them has an answer: the data of
+	 * the account that SENT it is opened for it ({@link fileBroadcastFor}).
+	 */
+	function canWriteFor(account: `0x${string}`): boolean {
+		const writer = currentWriter();
+		return writer !== undefined && sameAccount(writer.account, account);
+	}
+
+	/** Attach a replacement to its operation, or file the transaction as one. */
+	function fileInto(
+		writer: StoreWriter<Schema>,
+		transaction: TrackedTransaction<TransactionMetadata, TxSource>,
+		correlation: string | undefined,
+		immediate: boolean,
+	) {
+		if (correlation !== undefined && writer.read().operations[correlation]) {
+			writer.patchItem(
+				'operations',
+				correlation,
+				(op) => ({...op, attempts: [...op.attempts, attemptOf(transaction)]}),
+				{immediate},
+			);
+			return;
+		}
+		// An id this data does not hold yet: ids are made from the clock by THIS
+		// store, and data written by another session (an account's own data,
+		// opened for the occasion) may already hold the same one.
+		let id = generateId();
+		while (writer.read().operations[id]) id = generateId();
+		writer.addItem(
+			'operations',
+			id,
+			{
+				metadata: transaction.metadata,
+				call: callOf(transaction),
+				attempts: [attemptOf(transaction)],
+			},
+			{deleteAt: clock.now() + getOperationRetentionMs(), immediate},
+		);
+	}
+
+	/**
+	 * Write into the data of `account`, wherever it is: the connected account's
+	 * once it has loaded, or the account's own data opened for the occasion
+	 * when another account, or none, is connected. Resolves once the write is
+	 * on storage; rejects when the data cannot be opened or written.
+	 *
+	 * THE ACCOUNT'S OWN DATA, OPENED AND CLOSED AGAIN. The same store the app
+	 * builds for an account it connects (same key, same migrations), loaded,
+	 * written with `immediate`, and stopped once `persisted()` says the write is
+	 * on storage. When that account connects later, its data is restored from
+	 * there like any other. What it cannot see is a store for the same account
+	 * opened elsewhere at the same instant (another tab, or this account
+	 * connecting during the few milliseconds the write takes); the same limit
+	 * {@link readStoredOperations} documents for reading.
+	 */
+	/** Writes into accounts' own data, chained per account (lowercase). */
+	const detachedWrites = new Map<string, Promise<void>>();
+
+	function writeFor(
+		account: `0x${string}`,
+		write: (writer: StoreWriter<Schema>, immediate: boolean) => void,
+	): Promise<void> {
+		// ONE AT A TIME PER ACCOUNT. Two broadcasts answered together (a Cancel
+		// with two transactions in the wallet) would otherwise open two stores
+		// of the same record, and the last save would drop the first write.
+		const key = account.toLowerCase();
+		const previous = detachedWrites.get(key) ?? Promise.resolve();
+		const next = previous.catch(() => {}).then(() => writeNow(account, write));
+		const settled = next.catch(() => {});
+		detachedWrites.set(key, settled);
+		void settled.then(() => {
+			if (detachedWrites.get(key) === settled) detachedWrites.delete(key);
+		});
+		return next;
+	}
+
+	async function writeNow(
+		account: `0x${string}`,
+		write: (writer: StoreWriter<Schema>, immediate: boolean) => void,
+	): Promise<void> {
+		// Its data is the open one, still loading: wait for it, and write only if
+		// it is still the open one then. A rebuild of the same account's store
+		// (synqable rebuilds it when its key changes) rejects `ready()` while a
+		// new store for it is loading, which is then the one to wait for, never
+		// a second store of its own: bounded, so a store that keeps changing
+		// still gets an answer.
+		for (let attempt = 0; attempt < 3; attempt++) {
+			const live = operationsStore.get();
+			if (!live || !sameAccount(live.account, account)) break;
+			const writer = await operationsStore.ready().catch(() => undefined);
+			if (
+				writer &&
+				operationsStore.get()?.writer() === writer &&
+				sameAccount(writer.account, account)
+			) {
+				write(writer, false);
+				await writer.persisted();
+				return;
+			}
+		}
+		const live = operationsStore.get();
+		if (live && sameAccount(live.account, account)) {
+			throw new Error(`the data of ${account} kept changing while it loaded`);
+		}
+		const owner = detachedOwner(account);
+		if (!owner) {
+			throw new Error(
+				`the data of ${account} cannot be opened while it is not connected`,
+			);
+		}
+		const detached = storeFor(
+			storedSpelling(owner.account),
+			owner.privateKey,
+		) as unknown as ReturnType<typeof createSyncableStore<Schema>>;
+		try {
+			await detached.load();
+			const writer = await detached.ready();
+			write(writer, true);
+			await writer.persisted();
+		} finally {
+			detached.stop();
+		}
+	}
+
+	/**
+	 * File a broadcast into the data of the account that SENT it (`owner`, its
+	 * `from` unless a local signer sent it for that account), when that is not
+	 * the data open right now ({@link canWriteFor} is false): another account is
+	 * connected, none is, or the owner's data is still loading.
+	 *
+	 * WHY. A transaction belongs to its sender, and the wallet may send it long
+	 * after the user moved on: they cancelled the connection while it waited in
+	 * the wallet, switched account, or reloaded. Filing it only into the
+	 * connected account's data lost it from the list in all of those cases (it
+	 * went to the in-flight ledger, which keeps its hash but cannot track it),
+	 * and filed it into the WRONG account's list when another was connected.
+	 */
+	function fileBroadcastFor(
+		transaction: TrackedTransaction<TransactionMetadata, TxSource>,
+		correlation: string | undefined,
+		owner: `0x${string}` = transaction.from,
+	): Promise<void> {
+		return writeFor(owner, (writer, immediate) =>
+			fileInto(writer, transaction, correlation, immediate),
+		);
+	}
+
+	/**
+	 * {@link updateOperationFromKnownTransaction}, for a transaction whose
+	 * sender's data is not the one open right now. A transaction the sender's
+	 * data does not hold is left alone, as there.
+	 */
+	function updateKnownFor(
+		transaction: KnownTrackedTransaction<TransactionMetadata, TxSource>,
+		owner: `0x${string}` = transaction.from,
+	): Promise<void> {
+		return writeFor(owner, (writer, immediate) => {
+			const found = findOperationByTxHash(
+				writer.read().operations,
+				transaction.hash,
+			);
+			if (!found) return;
+			writer.patchItem(
+				'operations',
+				found.operationID,
+				(operation) => knownPatch(operation, found.txIndex, transaction),
+				{immediate},
+			);
+		});
+	}
+
+	/**
 	 * Whether this account's data has been restored and can be read.
 	 *
 	 * Storage is asynchronous and per-account, so "the item is not there" and
@@ -652,6 +890,9 @@ export function createAccountData<F extends AddedFieldsSchema = {}>(params: {
 		addTransactionToOperation,
 		updateOperationFromKnownTransaction,
 		updateOperationFromTransactionStateUpdated,
+		canWriteFor,
+		fileBroadcastFor,
+		updateKnownFor,
 	};
 }
 
