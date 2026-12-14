@@ -74,6 +74,12 @@ export type ExecutorState =
 			address: `0x${string}`;
 			account: Account | `0x${string}`;
 			client: ExecutorClient;
+			/**
+			 * The account a transaction it sends belongs to: the authenticated
+			 * account, whose data it is filed into, which is not `address` when a
+			 * local signer sends for it. Absent means `address`.
+			 */
+			owner?: `0x${string}`;
 	  }
 	/**
 	 * The connected account cannot send: it authenticated without a wallet, so
@@ -256,6 +262,7 @@ export function createExecutor(params: ExecutorParams): ExecutorStore {
 						address: $connection.account.signer.address,
 						account,
 						client,
+						owner: $connection.account.address,
 					};
 				}
 				// Either the signature is not in yet (the sign-in flow will produce
@@ -276,6 +283,7 @@ export function createExecutor(params: ExecutorParams): ExecutorStore {
 				address: $connection.account.address,
 				account: $connection.account.address,
 				client: walletClient,
+				owner: $connection.account.address,
 			};
 		},
 	);

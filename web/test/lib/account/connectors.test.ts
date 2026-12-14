@@ -214,3 +214,52 @@ describe('createTrackedWalletConnector: a broadcast account data cannot take', (
 		}
 	});
 });
+
+describe('createTrackedWalletConnector: a broadcast from an account whose data is not open', () => {
+	// The sender is not the connected account (a Cancel while the wallet held
+	// the transaction, an account switch): it goes into the sender's own data,
+	// and the ledger is told the write is in progress.
+	function setupElsewhere(filing: Promise<void>) {
+		const walletClient = makeFakeClient();
+		const current: unknown[] = [];
+		const elsewhere: unknown[] = [];
+		const beingFiled: unknown[] = [];
+		const unrecorded: unknown[] = [];
+		const connector = createTrackedWalletConnector({
+			walletClient: walletClient as never,
+			accountData: {
+				canWriteFor: () => false,
+				fileBroadcastFor: (tx: unknown) => {
+					elsewhere.push(tx);
+					return filing;
+				},
+				addOperationFromTrackedTransaction: (tx: unknown) => current.push(tx),
+				addTransactionToOperation: () => true,
+				updateOperationFromKnownTransaction: () => {},
+			} as never,
+			onBroadcastBeingFiled: (params) => beingFiled.push(params),
+			onUnrecordedBroadcast: (params) => unrecorded.push(params),
+		});
+		connector.connect();
+		return {walletClient, current, elsewhere, beingFiled, unrecorded};
+	}
+
+	it("files it into the sender's data, never the connected account's", () => {
+		const {walletClient, current, elsewhere, beingFiled, unrecorded} =
+			setupElsewhere(Promise.resolve());
+		walletClient.emit('transaction:broadcasted', broadcastTx);
+		expect(current).toHaveLength(0);
+		expect(elsewhere).toEqual([broadcastTx]);
+		expect(beingFiled).toHaveLength(1);
+		expect(unrecorded).toHaveLength(0);
+	});
+
+	it('does not let a failing filing escape into the send', () => {
+		const failing = Promise.reject(new Error('cannot be opened'));
+		failing.catch(() => {});
+		const {walletClient} = setupElsewhere(failing);
+		expect(() =>
+			walletClient.emit('transaction:broadcasted', broadcastTx),
+		).not.toThrow();
+	});
+});
