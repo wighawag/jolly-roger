@@ -807,15 +807,40 @@ export function createAccountData<F extends AddedFieldsSchema = {}>(params: {
 	 * connecting during the few milliseconds the write takes); the same limit
 	 * {@link readStoredOperations} documents for reading.
 	 */
-	async function writeFor(
+	/** Writes into accounts' own data, chained per account (lowercase). */
+	const detachedWrites = new Map<string, Promise<void>>();
+
+	function writeFor(
 		account: `0x${string}`,
 		write: (writer: StoreWriter<Schema>, immediate: boolean) => void,
 	): Promise<void> {
-		const live = operationsStore.get();
-		if (live && sameAccount(live.account, account)) {
-			// Its data is the open one, still loading: wait for it, and write only
-			// if it is still the open one then. A switch or a disconnect during the
-			// wait rejects `ready()`; the account's own data is opened instead.
+		// ONE AT A TIME PER ACCOUNT. Two broadcasts answered together (a Cancel
+		// with two transactions in the wallet) would otherwise open two stores
+		// of the same record, and the last save would drop the first write.
+		const key = account.toLowerCase();
+		const previous = detachedWrites.get(key) ?? Promise.resolve();
+		const next = previous.catch(() => {}).then(() => writeNow(account, write));
+		const settled = next.catch(() => {});
+		detachedWrites.set(key, settled);
+		void settled.then(() => {
+			if (detachedWrites.get(key) === settled) detachedWrites.delete(key);
+		});
+		return next;
+	}
+
+	async function writeNow(
+		account: `0x${string}`,
+		write: (writer: StoreWriter<Schema>, immediate: boolean) => void,
+	): Promise<void> {
+		// Its data is the open one, still loading: wait for it, and write only if
+		// it is still the open one then. A rebuild of the same account's store
+		// (synqable rebuilds it when its key changes) rejects `ready()` while a
+		// new store for it is loading, which is then the one to wait for, never
+		// a second store of its own: bounded, so a store that keeps changing
+		// still gets an answer.
+		for (let attempt = 0; attempt < 3; attempt++) {
+			const live = operationsStore.get();
+			if (!live || !sameAccount(live.account, account)) break;
 			const writer = await operationsStore.ready().catch(() => undefined);
 			if (
 				writer &&
@@ -826,6 +851,10 @@ export function createAccountData<F extends AddedFieldsSchema = {}>(params: {
 				await writer.persisted();
 				return;
 			}
+		}
+		const live = operationsStore.get();
+		if (live && sameAccount(live.account, account)) {
+			throw new Error(`the data of ${account} kept changing while it loaded`);
 		}
 		const owner = detachedOwner(account);
 		if (!owner) {

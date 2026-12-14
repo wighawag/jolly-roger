@@ -158,6 +158,24 @@ describe("fileBroadcastFor: into the sender's data", () => {
 		}
 	});
 
+	it('keeps both of two transactions filed together', async () => {
+		// A Cancel with two transactions in the wallet: both answered at once,
+		// each filed into the same account's data, neither save dropping the other.
+		const {accountData, stop, stored} = setup(undefined);
+		try {
+			await Promise.all([
+				accountData.fileBroadcastFor(broadcast(30), undefined),
+				accountData.fileBroadcastFor(broadcast(31), undefined),
+			]);
+			const nonces = Object.values(stored(SENDER) ?? {})
+				.map((op) => op.attempts[0].nonce)
+				.sort();
+			expect(nonces).toEqual([30, 31]);
+		} finally {
+			stop();
+		}
+	});
+
 	it('updates the final values of a transaction filed there', async () => {
 		const {accountData, stop, stored} = setup(undefined);
 		try {
