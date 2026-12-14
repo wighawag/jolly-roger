@@ -173,10 +173,11 @@ export function outstandingRequestKind(
 	// app's own count had to outrank it. That reason is gone. The reason that
 	// replaced it is sharper. This function decides whether `stopWaitingForWallet`
 	// may call `connection.cancel()`, and cancelling with a transaction in flight
-	// is the disconnect-and-lose-the-transaction bug. Consider a send the app
-	// signed ITSELF (invisible to the list, by definition) while the wallet holds a
-	// signature request. Reading the list first would answer 'signature' and take
-	// the cancelling branch, and lose the transaction.
+	// disconnects someone who only asked to stop waiting (and once lost the
+	// transaction's record, before a broadcast was filed into its sender's data).
+	// Consider a send the app signed ITSELF (invisible to the list, by
+	// definition) while the wallet holds a signature request. Reading the list
+	// first would answer 'signature' and take the cancelling branch.
 	//
 	// That combination barely existed before 0.10.0 and now does, because the same
 	// release routed `getDelegation` and `getSignatureForPublicKeyPublication`
@@ -591,13 +592,20 @@ export type StopWaitingOutcome = 'released-prompt' | 'cancelled-connection';
  *
  * A TRANSACTION: release the prompt and change NOTHING ELSE. The user is
  * connected, and what they asked to stop waiting for is the request, not the
- * connection. `connection.cancel()` here would be a disaster dressed up as a
- * courtesy: it sets the flow to Idle, clears the wallet and calls
- * `deleteLastWallet()`, so the account goes away, and with it the account data
- * that `transaction:broadcasted` writes into. The user then approves in their
- * wallet, the transaction lands, and the app cannot record it. That is exactly
- * the data loss this whole slice exists to prevent, caused by the feature meant
- * to prevent it. Observed, reproduced, and now covered by a test.
+ * connection. `connection.cancel()` here would answer a question they did not
+ * ask: it sets the flow to Idle, clears the wallet and calls
+ * `deleteLastWallet()`, so the account goes away. That once lost the
+ * transaction's record outright, because a broadcast was filed only into the
+ * CONNECTED account's data. It no longer does (a broadcast is filed into the
+ * data of the account that sent it, connected or not, see
+ * `account/AccountData.ts`, and failing that the in-flight ledger keeps its
+ * hash), but disconnecting someone who only said "stop waiting" is still
+ * wrong, so this branch keeps the account. Covered by a test.
+ *
+ * Either way the app then FORGETS the request: the stopped-waiting set takes it
+ * out of `escapable` and `dismissable` as well as the prompt (see
+ * {@link createWalletActivity}), so no dialog stays locked until the wallet
+ * answers.
  *
  * A CONNECTION OR SIGNATURE REQUEST: cancel the flow. There is no account yet
  * and no transaction to lose, and leaving the flow half-open would strand the
@@ -728,9 +736,18 @@ export type WalletActivity = {
 	 *
 	 * It is the exact complement of {@link escapable}: a moment is either one the
 	 * user may click away from or one that owes them an honest exit, never both.
+	 * So it too counts only the requests the user has not stopped waiting for:
+	 * once they have, a click away cancels the connection like any other, which
+	 * no longer costs the transaction its record (a broadcast is filed into the
+	 * data of the account that sent it, `account/AccountData.ts`).
 	 */
 	dismissable: boolean;
-	/** Whether this moment traps the user, and so must offer a way out. */
+	/**
+	 * Whether this moment traps the user, and so must offer a way out.
+	 *
+	 * Counts only the requests the user has NOT stopped waiting for: once they
+	 * have, the app forgets the request, so it holds no dialog shut for it.
+	 */
 	escapable: boolean;
 	/** The words for that way out, which is also where the kind reaches the user. */
 	escapeCopy: EscapeHatchCopy;
@@ -800,7 +817,19 @@ export function createWalletActivity(params: {
 				// those apart.
 				promptingDispatchInFlight: $inFlight.prompting > 0,
 			};
-			const escapable = offersEscapeHatch($connection, options);
+			// THE REQUESTS THE USER HAS NOT GIVEN UP ON. Once they stop waiting for
+			// a request, the app forgets it: it no longer prompts for it, and it no
+			// longer holds a dialog shut for it either. The request is still with the
+			// wallet, and approving it there still acts (a transaction is then filed
+			// into the data of the account that sent it, `account/AccountData.ts`),
+			// but the user said they are done waiting, and a dialog that stayed
+			// locked until the wallet answered would be the trap again under another
+			// name. A newer request still counts: the set is by id.
+			const live: ConnectionStateSnapshot = {
+				...$connection,
+				pendingRequests: liveRequests($connection, $stoppedWaiting),
+			};
+			const escapable = offersEscapeHatch(live, options);
 			return {
 				// Derived from `escapable` rather than computed alongside it, so the
 				// two cannot disagree about the same moment.
@@ -816,7 +845,7 @@ export function createWalletActivity(params: {
 				promptCopy: walletPromptCopy($connection, $stoppedWaiting, options),
 				unlockable: walletLockState($connection) === 'locked',
 				escapable,
-				escapeCopy: escapeHatchCopy($connection, options),
+				escapeCopy: escapeHatchCopy(live, options),
 			};
 		},
 	);

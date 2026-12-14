@@ -77,10 +77,7 @@
 		 *
 		 * The case it exists for is the escape hatch: while a request is
 		 * `$flow.escapable`, every connection-flow dialog offering the hatch
-		 * passes `flow.askStopWaiting()` here. A dialog has ONE WAY OUT AT A TIME
-		 * (its Cancel or dismiss, or the hatch while a request holds the user, see
-		 * core/connection/flow/EscapeHatch.svelte), and a frame's X does exactly
-		 * that one.
+		 * passes `flow.askStopWaiting()` here.
 		 * Core offers that way out as its own "Stop waiting" button (EscapeHatch),
 		 * deliberately unlike a Cancel or a close X, because the app cannot cancel
 		 * the request the wallet already has. A designed frame whose dialogs all

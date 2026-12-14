@@ -85,10 +85,10 @@ describe('the escape hatch is reachable wherever the user can be trapped', () =>
 		const missing = gated.filter((block) => !block.includes(RENDERS_HATCH));
 		expect(
 			missing.map((block) => block.slice(0, 200)),
-			'these modals refuse a stray click because a dispatch is outstanding, ' +
-				'and then offer no honest way out of it: their only remaining exit is ' +
-				'a Cancel button wired to connection.cancel(), which disconnects with ' +
-				'a transaction in flight and loses it. Render <EscapeHatch {flow} />.',
+			'these modals refuse a stray click because a request is outstanding, ' +
+				'and then offer no way out of it but their Cancel, which gives up the ' +
+				'whole connection when the user only wanted to stop waiting. Render ' +
+				'<EscapeHatch {flow} />.',
 		).toEqual([]);
 	});
 
@@ -113,12 +113,11 @@ describe('the escape hatch is reachable wherever the user can be trapped', () =>
  *
  * A designed frame (conquest's `#ui/dialog`) draws every way out as an X, and
  * draws the X only on a dialog that says it can be closed (`data-dismissable`,
- * from `onCancel` or `onClose` in core/ui/modal/modal.svelte). The waiting
- * modals refuse dismissal, so without `onClose` such a frame would show them
+ * from `onCancel` or `onClose` in core/ui/modal/modal.svelte). The modals
+ * offering the hatch refuse dismissal while it shows, so without `onClose` such a frame would show them
  * with no X, and hide nothing: the hatch would be one more button in a panel
- * designed to have none. So each modal that exists to be waited on is closable
- * for the frame while it offers the hatch, and closing it asks the hatch's
- * question. Core draws no X for it; its own exit stays the "Stop waiting"
+ * designed to have none. So each modal offering the hatch is closable for the
+ * frame while it does, and closing it asks the hatch's question. Core draws no X for it; its own exit stays the "Stop waiting"
  * button.
  *
  * And the frame has to know which button that X replaces: the way-out buttons
@@ -127,7 +126,7 @@ describe('the escape hatch is reachable wherever the user can be trapped', () =>
 const CLOSES_THROUGH_HATCH =
 	/onClose=\{\$flow\.escapable[^}]*\?\s*\(\)\s*=>\s*flow\.askStopWaiting\(\)/;
 
-describe('the waiting modals are closable for an app frame while escapable', () => {
+describe('the modals offering the hatch are closable for an app frame while escapable', () => {
 	it('sets onClose, gated on escapable, in every modal that offers the hatch', () => {
 		// Named, so a refactor that drops one is caught by name rather than by a
 		// count, and then every block, so a new modal offering the hatch is held
@@ -152,54 +151,6 @@ describe('the waiting modals are closable for an app frame while escapable', () 
 				block.includes(RENDERS_HATCH) && !CLOSES_THROUGH_HATCH.test(block),
 		);
 		expect(missing.map((block) => block.slice(0, 200))).toEqual([]);
-	});
-
-	it('never shows a Cancel beside the hatch: one way out at a time', () => {
-		// While the hatch shows, a dialog's Cancel (`flow.cancel()`, which loses
-		// the transaction in flight) is hidden. Read as: an `{#if` branch still
-		// open around each Cancel in a modal offering the hatch hides it while
-		// escapable. The
-		// popup's abort is the one other case: it shows only once the popup was
-		// closed, a branch the hatch is not in.
-		const offering = modalBlocks.filter((block) =>
-			block.includes(RENDERS_HATCH),
-		);
-		const unguarded: string[] = [];
-		let checked = 0;
-		for (const block of offering) {
-			for (const click of block.matchAll(
-				/onclick=\{\(\) => flow\.cancel\(\)\}/g,
-			)) {
-				checked++;
-				const before = block.slice(0, click.index);
-				// The `{#if` branches still open at the click: an `{:else` swaps its
-				// branch for one the condition does not guard, an `{/if}` closes it.
-				const open: string[] = [];
-				for (const tag of before.matchAll(/\{(#if|:else|\/if)([^}]*)\}/g)) {
-					if (tag[1] === '#if') open.push(tag[2]);
-					else if (tag[1] === ':else') open[open.length - 1] = '(else)';
-					else open.pop();
-				}
-				if (
-					!open.some(
-						(condition) =>
-							condition.includes('!$flow.escapable') ||
-							condition.includes('popupClosed'),
-					)
-				) {
-					unguarded.push(before.slice(-200));
-				}
-			}
-		}
-		// Guards the guard: Chooser, ChooseAccount (two), ConfirmSignIn,
-		// NetworkSwitch and the popup's abort.
-		expect(checked).toBeGreaterThanOrEqual(6);
-		expect(
-			unguarded,
-			'a Cancel shown beside the escape hatch offers two ways out, one of ' +
-				'which disconnects with a transaction in flight. Wrap it in ' +
-				'{#if !$flow.escapable}.',
-		).toEqual([]);
 	});
 
 	it('never sets onClose to anything but the hatch, and only where the hatch is', () => {

@@ -833,11 +833,12 @@ exports[`the connection flow, state by state (parity record) > refuses a stray c
       },
       {
         "buttons": [
+          "Cancel",
           "Switch Network",
           "Stop waiting",
         ],
         "inputs": 0,
-        "text": "Switch Network Required This app requires connection to a different network Current Test Chain Your wallet might prompt you to approve the network switch. Switch Network Stop waiting",
+        "text": "Switch Network Required This app requires connection to a different network Current Test Chain Your wallet might prompt you to approve the network switch. Cancel Switch Network Stop waiting",
         "title": "Switch Network Required",
       },
     ],
@@ -872,11 +873,12 @@ exports[`the connection flow, state by state (parity record) > refuses a stray c
       },
       {
         "buttons": [
+          "Cancel",
           "Switch Network",
           "Stop waiting",
         ],
         "inputs": 0,
-        "text": "Switch Network Required This app requires connection to a different network Current Test Chain Your wallet might prompt you to approve the network switch. Switch Network Stop waiting",
+        "text": "Switch Network Required This app requires connection to a different network Current Test Chain Your wallet might prompt you to approve the network switch. Cancel Switch Network Stop waiting",
         "title": "Switch Network Required",
       },
     ],
