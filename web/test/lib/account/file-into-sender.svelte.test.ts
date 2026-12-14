@@ -255,7 +255,7 @@ describe('fileBroadcastFor: a sender whose data is stored encrypted', () => {
 		try {
 			await expect(
 				accountData.fileBroadcastFor(broadcast(21), undefined),
-			).rejects.toThrow();
+			).rejects.toThrow(/encrypted|sign in/);
 			expect(localStorage.getItem(key)).toBe(before);
 		} finally {
 			stop();
@@ -275,6 +275,24 @@ describe('fileBroadcastFor: a sender whose data is stored encrypted', () => {
 		try {
 			await accountData.fileBroadcastFor(broadcast(22), undefined);
 			expect(localStorage.getItem(key)).not.toBe(null);
+			// Both operations are there, read back with the secret.
+			const reader = createAccountData({
+				accountStore: writable<`0x${string}` | undefined>(SENDER),
+				deployments,
+				clock: {now: () => 1000} as never,
+				scopeAddress: SCOPE,
+				dataSecretOf: () => SECRET,
+			});
+			const stopReader = reader.subscribe(() => {});
+			try {
+				await vi.waitFor(() => expect(reader.isReady()).toBe(true));
+				const nonces = Object.values(reader.read()?.operations ?? {})
+					.map((op) => op.attempts[0].nonce)
+					.sort();
+				expect(nonces).toEqual([20, 22]);
+			} finally {
+				stopReader();
+			}
 			expect(
 				readAllStoredOperations({deployments, scopeAddress: SCOPE}).encrypted,
 			).toHaveLength(1);

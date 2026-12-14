@@ -557,6 +557,15 @@ function buildChainConfig(params: {
 			requireSignIn,
 		}),
 		dataSecretOf: (address) => signedInDataSecret(get(connection), address),
+		// An account that is not the connected one, to file a transaction it
+		// sent: where the app signs in, its data is a signed-in account's (./sync:
+		// "before sign-in there is no store at all"), so it is opened only with
+		// its data secret, which this session holds only while it is signed in.
+		// Otherwise the filing fails and the in-flight ledger keeps the hash.
+		detachedOwner: (address) =>
+			requireSignIn && !signedInDataSecret(get(connection), address)
+				? undefined
+				: {account: address},
 		awaitingSignIn: accountAwaitingSignIn,
 		sync: accountDataSync,
 		deployments: deployments.get(),

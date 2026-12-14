@@ -303,15 +303,15 @@ export function createTrackedWalletConnector(params: {
 	return createConnector(() => {
 		// Deduped by reference, because attaching one client twice would record
 		// every transaction through it twice. Same rule the executors below follow.
-		const fixed = [
-			...new Map(
-				clients.map((entry) =>
-					'client' in entry
-						? [entry.client, entry.ownerOf]
-						: [entry, undefined],
-				),
-			),
-		];
+		// One entry per client; when it is listed more than once, an entry that
+		// names its owner wins over a bare one.
+		const owners = new Map<TrackedTxEmitter, OwnerOf | undefined>();
+		for (const entry of clients) {
+			const [client, ownerOf] =
+				'client' in entry ? [entry.client, entry.ownerOf] : [entry, undefined];
+			if (!owners.has(client) || ownerOf) owners.set(client, ownerOf);
+		}
+		const fixed = [...owners];
 		const fixedClients = fixed.map(([client]) => client);
 
 		// The fallback goes to EVERY client, not just the app's wallet one. A signer

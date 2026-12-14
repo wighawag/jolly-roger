@@ -524,7 +524,7 @@ describe('createTrackedWalletConnector: whose data a broadcast belongs to', () =
 	const ACCOUNT = '0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266' as const;
 	const SIGNER = '0x70997970C51812dc3A010C7d01b50e0d17dc79C8' as const;
 
-	function setupOwners() {
+	function setupOwners(open: string | null = ACCOUNT) {
 		const signerClient = makeFakeClient();
 		const paymentClient = makeFakeClient();
 		const askedFor: string[] = [];
@@ -544,10 +544,14 @@ describe('createTrackedWalletConnector: whose data a broadcast belongs to', () =
 			accountData: {
 				canWriteFor: (account: string) => {
 					askedFor.push(account);
-					return account === ACCOUNT;
+					return account === open;
 				},
-				fileBroadcastFor: (tx: unknown) => {
-					elsewhere.push(tx);
+				fileBroadcastFor: (
+					tx: unknown,
+					_correlation: unknown,
+					owner: unknown,
+				) => {
+					elsewhere.push(owner);
 					return Promise.resolve();
 				},
 				addOperationFromTrackedTransaction: (tx: unknown) => current.push(tx),
@@ -570,6 +574,21 @@ describe('createTrackedWalletConnector: whose data a broadcast belongs to', () =
 		expect(askedFor).toEqual([ACCOUNT]);
 		expect(current).toHaveLength(1);
 		expect(elsewhere).toHaveLength(0);
+	});
+
+	it("files a local signer's broadcast into its account's data when that is not open", () => {
+		// The one case where a signer address could become a key: the account's
+		// data is not the open one, so it is opened for the occasion, by the
+		// ACCOUNT's address.
+		const {signerClient, elsewhere, current} = setupOwners(null);
+		signerClient.emit('transaction:broadcasted', {
+			hash: '0x03',
+			from: SIGNER,
+			nonce: 3,
+			metadata: {},
+		});
+		expect(elsewhere).toEqual([ACCOUNT]);
+		expect(current).toHaveLength(0);
 	});
 
 	it("files a payment into the connected account's data, never the payer's", () => {
