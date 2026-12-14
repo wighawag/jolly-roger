@@ -1,4 +1,4 @@
-import {writable, type Readable} from 'svelte/store';
+import {get, writable, type Readable} from 'svelte/store';
 import {createIndexedDBDeploymentStore} from '@rocketh/web';
 import {
 	createEmbeddedWorld,
@@ -306,11 +306,17 @@ export function createOfflineBoot<
 export async function connectTheWorld(
 	connection: Pick<
 		Context['connection'],
-		'ensureConnected' | 'requestSignature' | 'targetStep'
+		'ensureConnected' | 'requestSignature' | 'targetStep' | 'subscribe'
 	>,
 ): Promise<void> {
 	await connection.ensureConnected('WalletConnected');
-	if (connection.targetStep === 'SignedIn') {
+	// Not when it is ALREADY signed in: an account signed in earlier in this
+	// tab is restored by the connection on landing (`rememberSignedInAccounts`,
+	// core/connection/remote), and asking again would throw on that step.
+	if (
+		connection.targetStep === 'SignedIn' &&
+		get(connection).step !== 'SignedIn'
+	) {
 		await connection.requestSignature();
 	}
 }

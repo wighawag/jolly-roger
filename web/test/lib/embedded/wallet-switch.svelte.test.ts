@@ -222,16 +222,10 @@ describe('several accounts in one embedded wallet', () => {
 		expect(secondKey).toBeTruthy();
 		expect(secondKey).not.toBe(firstKey);
 
-		// And back: the same key as the first time, derived again.
+		// And back: signed in again by itself, with the same key, and no
+		// signature asked: the connection remembers the accounts signed in during
+		// this tab (`rememberSignedInAccounts`, core/connection/remote).
 		wallet!.select(wallet!.accounts[0]);
-		await until(
-			connection,
-			(c) =>
-				c.mechanism?.address?.toLowerCase() === first &&
-				(c.step === 'WalletConnected' || c.step === 'SignedIn'),
-			'the connection to follow the first account back',
-		);
-		await connection.requestSignature();
 		const signedInAgain = await until(
 			connection,
 			(c) =>

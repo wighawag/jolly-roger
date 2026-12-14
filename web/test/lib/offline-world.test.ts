@@ -269,12 +269,19 @@ describe('createOfflineBoot', () => {
 });
 
 describe('connectTheWorld', () => {
-	function fakeConnection(targetStep: 'WalletConnected' | 'SignedIn') {
+	function fakeConnection(
+		targetStep: 'WalletConnected' | 'SignedIn',
+		landsOn: string = 'WalletConnected',
+	) {
 		const calls: string[] = [];
 		return {
 			calls,
 			connection: {
 				targetStep,
+				subscribe: (run: (value: unknown) => void) => {
+					run({step: landsOn});
+					return () => {};
+				},
 				ensureConnected: async (step?: string) => {
 					calls.push(`ensureConnected:${step}`);
 				},
@@ -298,5 +305,11 @@ describe('connectTheWorld', () => {
 			'ensureConnected:WalletConnected',
 			'requestSignature',
 		]);
+	});
+
+	it('asks for nothing more when the connection restored a remembered sign-in', async () => {
+		const fake = fakeConnection('SignedIn', 'SignedIn');
+		await connectTheWorld(fake.connection as never);
+		expect(fake.calls).toEqual(['ensureConnected:WalletConnected']);
 	});
 });
