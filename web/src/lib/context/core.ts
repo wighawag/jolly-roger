@@ -50,6 +50,7 @@ import {
 	createTrackedWalletConnector,
 	createTransactionObserverConnector,
 	createOnchainStateRefreshConnector,
+	ownedBySender,
 } from '#lib/account/connectors.js';
 import {createToastConnector} from '#lib/account/toastConnector.js';
 import {initBurnerWallet} from '@etherkit/burner-wallet';
@@ -582,6 +583,15 @@ function buildChainConfig(params: {
 			requireSignIn,
 		}),
 		dataSecretOf: (address) => signedInDataSecret(get(connection), address),
+		// An account that is not the connected one, to file a transaction it
+		// sent: where the app signs in, its data is a signed-in account's (./sync:
+		// "before sign-in there is no store at all"), so it is opened only with
+		// its data secret, which this session holds only while it is signed in.
+		// Otherwise the filing fails and the in-flight ledger keeps the hash.
+		detachedOwner: (address) =>
+			requireSignIn && !signedInDataSecret(get(connection), address)
+				? undefined
+				: {account: address},
 		awaitingSignIn: accountAwaitingSignIn,
 		sync: accountDataSync,
 		deployments: deployments.get(),
@@ -1057,7 +1067,14 @@ function buildExecution(params: {
 	// payer connects to it. Leaving it out was the whole of the bug this list
 	// shape exists to make unrepeatable - see the connector's own header.
 	const trackedWalletConnector = createTrackedWalletConnector({
-		clients: [walletClient, payment.walletClient],
+		// The wallet client sends from the account it sends for, so its
+		// broadcasts are filed into that account's data, connected or not. The
+		// payment rail's sender is a payer: its broadcasts go to the connected
+		// account's data.
+		clients: [
+			{client: walletClient, ownerOf: ownedBySender},
+			payment.walletClient,
+		],
 		executors: [accountExecutor, signerExecutor],
 		accountData,
 		// A transaction that was broadcast but could not be filed as an operation
@@ -1067,6 +1084,12 @@ function buildExecution(params: {
 		// is the outcome the whole in-flight machinery exists to prevent.
 		onUnrecordedBroadcast: ({from, nonce, hash}) =>
 			inFlight.noteUnrecordedBroadcast({account: from, nonce, hash}),
+		// A broadcast whose sender's data is not the one open now (the user
+		// cancelled the connection while the wallet held it, or switched account)
+		// is filed into that data, which takes a moment: the ledger holds the
+		// record until it is on storage, and keeps the hash if it cannot be.
+		onBroadcastBeingFiled: ({from, nonce, hash, filing}) =>
+			inFlight.noteBroadcastBeingFiled({account: from, nonce, hash, filing}),
 	});
 
 	const txObserverConnector = createTransactionObserverConnector({

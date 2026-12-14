@@ -128,7 +128,8 @@ web/e2e/tests/pending-operation.e2e.ts                 the account data on disk 
 
 # Unit tests of the above
 web/test/e2e-account-claims.test.ts                    the stalling-wallet guard matches an import, not a mention (967b10b2; generic, its home is main: a K item)
-web/test/lib/account/connectors.test.ts                several clients and the payment rail's
+web/test/lib/account/connectors.test.ts                several clients and the payment rail's, and whose data each one's broadcasts belong to
+web/test/lib/account/file-into-sender.svelte.test.ts   operations read with readAllStoredOperations (readStoredOperations gone), and a sender whose data is stored encrypted
 web/test/lib/account/operations-migration.test.ts      recorded nonces filtered by sender
 web/test/lib/account/replacement-correlation.test.ts   the connector takes a list of clients
 web/test/lib/account/stored-operations.svelte.test.ts  operations keyed by the account, readStoredOperations gone

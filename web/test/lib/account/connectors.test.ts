@@ -1,6 +1,9 @@
 import {describe, it, expect, vi} from 'vitest';
 import {writable} from 'svelte/store';
-import {createTrackedWalletConnector} from '../../../src/lib/account/connectors';
+import {
+	createTrackedWalletConnector,
+	ownedBySender,
+} from '../../../src/lib/account/connectors';
 
 /**
  * Fake tracked client exposing only `on` (the surface the connector uses),
@@ -461,5 +464,143 @@ describe('createTrackedWalletConnector: a broadcast account data cannot take', (
 		} finally {
 			warn.mockRestore();
 		}
+	});
+});
+
+describe('createTrackedWalletConnector: a broadcast from an account whose data is not open', () => {
+	// The sender is not the connected account (a Cancel while the wallet held
+	// the transaction, an account switch): it goes into the sender's own data,
+	// and the ledger is told the write is in progress.
+	function setupElsewhere(filing: Promise<void>) {
+		const walletClient = makeFakeClient();
+		const current: unknown[] = [];
+		const elsewhere: unknown[] = [];
+		const beingFiled: unknown[] = [];
+		const unrecorded: unknown[] = [];
+		const connector = createTrackedWalletConnector({
+			clients: [{client: walletClient as never, ownerOf: ownedBySender}],
+			executors: [],
+			accountData: {
+				canWriteFor: () => false,
+				fileBroadcastFor: (tx: unknown) => {
+					elsewhere.push(tx);
+					return filing;
+				},
+				addOperationFromTrackedTransaction: (tx: unknown) => current.push(tx),
+				addTransactionToOperation: () => true,
+				updateOperationFromKnownTransaction: () => {},
+			} as never,
+			onBroadcastBeingFiled: (params) => beingFiled.push(params),
+			onUnrecordedBroadcast: (params) => unrecorded.push(params),
+		});
+		connector.connect();
+		return {walletClient, current, elsewhere, beingFiled, unrecorded};
+	}
+
+	it("files it into the sender's data, never the connected account's", () => {
+		const {walletClient, current, elsewhere, beingFiled, unrecorded} =
+			setupElsewhere(Promise.resolve());
+		walletClient.emit('transaction:broadcasted', broadcastTx);
+		expect(current).toHaveLength(0);
+		expect(elsewhere).toEqual([broadcastTx]);
+		expect(beingFiled).toHaveLength(1);
+		expect(unrecorded).toHaveLength(0);
+	});
+
+	it('does not let a failing filing escape into the send', () => {
+		const failing = Promise.reject(new Error('cannot be opened'));
+		failing.catch(() => {});
+		const {walletClient} = setupElsewhere(failing);
+		expect(() =>
+			walletClient.emit('transaction:broadcasted', broadcastTx),
+		).not.toThrow();
+	});
+});
+
+describe('createTrackedWalletConnector: whose data a broadcast belongs to', () => {
+	// Account data is keyed by the account a transaction is FOR. A local
+	// signer's `from` is the signer, and a payment's is the payer: neither is
+	// an account with data of its own, so neither may be filed under its `from`.
+	const ACCOUNT = '0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266' as const;
+	const SIGNER = '0x70997970C51812dc3A010C7d01b50e0d17dc79C8' as const;
+
+	function setupOwners(open: string | null = ACCOUNT) {
+		const signerClient = makeFakeClient();
+		const paymentClient = makeFakeClient();
+		const askedFor: string[] = [];
+		const current: unknown[] = [];
+		const elsewhere: unknown[] = [];
+		const connector = createTrackedWalletConnector({
+			clients: [paymentClient as never],
+			executors: [
+				writable({
+					status: 'ready',
+					address: SIGNER,
+					account: SIGNER,
+					client: signerClient,
+					owner: ACCOUNT,
+				}) as never,
+			],
+			accountData: {
+				canWriteFor: (account: string) => {
+					askedFor.push(account);
+					return account === open;
+				},
+				fileBroadcastFor: (
+					tx: unknown,
+					_correlation: unknown,
+					owner: unknown,
+				) => {
+					elsewhere.push(owner);
+					return Promise.resolve();
+				},
+				addOperationFromTrackedTransaction: (tx: unknown) => current.push(tx),
+				addTransactionToOperation: () => true,
+				updateOperationFromKnownTransaction: () => {},
+			} as never,
+		});
+		connector.connect();
+		return {signerClient, paymentClient, askedFor, current, elsewhere};
+	}
+
+	it("files a local signer's broadcast into the account it sends for", () => {
+		const {signerClient, askedFor, current, elsewhere} = setupOwners();
+		signerClient.emit('transaction:broadcasted', {
+			hash: '0x01',
+			from: SIGNER,
+			nonce: 1,
+			metadata: {},
+		});
+		expect(askedFor).toEqual([ACCOUNT]);
+		expect(current).toHaveLength(1);
+		expect(elsewhere).toHaveLength(0);
+	});
+
+	it("files a local signer's broadcast into its account's data when that is not open", () => {
+		// The one case where a signer address could become a key: the account's
+		// data is not the open one, so it is opened for the occasion, by the
+		// ACCOUNT's address.
+		const {signerClient, elsewhere, current} = setupOwners(null);
+		signerClient.emit('transaction:broadcasted', {
+			hash: '0x03',
+			from: SIGNER,
+			nonce: 3,
+			metadata: {},
+		});
+		expect(elsewhere).toEqual([ACCOUNT]);
+		expect(current).toHaveLength(0);
+	});
+
+	it("files a payment into the connected account's data, never the payer's", () => {
+		const {paymentClient, askedFor, current, elsewhere} = setupOwners();
+		paymentClient.emit('transaction:broadcasted', {
+			hash: '0x02',
+			from: SIGNER,
+			nonce: 2,
+			metadata: {},
+		});
+		expect(askedFor).toEqual([]);
+		expect(current).toHaveLength(1);
+		expect(elsewhere).toHaveLength(0);
 	});
 });
