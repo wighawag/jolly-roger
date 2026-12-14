@@ -25,9 +25,7 @@
 		<!-- ASSERT PopupLaunched -->
 		{#if $flow.connection.popupClosed}
 			<p>Popup seems to be closed without giving response.</p>
-			<Button data-dismiss class="btn btn-primary" onclick={() => flow.cancel()}
-				>abort</Button
-			>
+			<Button data-dismiss onclick={() => flow.cancel()}>abort</Button>
 		{:else}
 			<p>please follow instruction...</p>
 			<EscapeHatch {flow} />
