@@ -165,6 +165,10 @@ export type InFlightHandle = {
 	 * before `writeContract` returns, so by the time we get here we may already
 	 * know that filing it failed. Dropping the record then would throw away the
 	 * only trace of a transaction that is on chain.
+	 *
+	 * DEFERRED while the broadcast is still being filed into its sender's data
+	 * ({@link InFlightLedger.noteBroadcastBeingFiled}): the record goes once that
+	 * write is on storage, and stays, with the hash, if it fails.
 	 */
 	broadcast(): void;
 	/** The wallet said the user rejected it (code 4001). We saw this happen. */
@@ -280,6 +284,22 @@ export type InFlightLedger = Readable<InFlightState> & {
 		account: `0x${string}`;
 		nonce: number | undefined;
 		hash: `0x${string}`;
+	}): void;
+	/**
+	 * A transaction was broadcast and is being filed into its sender's data
+	 * while that is not the data open now (`fileBroadcastFor` in
+	 * account/AccountData.ts), which takes a moment. Matched like
+	 * {@link noteUnrecordedBroadcast}. The record is KEPT until `filing`
+	 * settles, whatever `broadcast()` says meanwhile: resolved, it goes as a
+	 * recorded broadcast does; rejected, it becomes that unrecorded broadcast,
+	 * hash and all. Without this, a record removed by `broadcast()` before a
+	 * filing failed would leave the transaction noted nowhere.
+	 */
+	noteBroadcastBeingFiled(params: {
+		account: `0x${string}`;
+		nonce: number | undefined;
+		hash: `0x${string}`;
+		filing: Promise<void>;
 	}): void;
 	/** The user has read the verdict on this record. Forget it. */
 	acknowledge(id: string): void;
@@ -590,6 +610,11 @@ export function createInFlightLedger(
 					// See the doc on InFlightHandle.broadcast: filing may already have
 					// failed on this same call stack, and that verdict outranks ours.
 					if (current.outcomes[id]?.status === 'broadcast-not-recorded') return;
+					// Still being filed into its sender's data: the filing decides.
+					if (filings.has(id)) {
+						broadcastWhileFiling.add(id);
+						return;
+					}
 					remove(id);
 				}),
 			rejected: () => settle(() => remove(id)),
@@ -606,23 +631,87 @@ export function createInFlightLedger(
 		for (const abandon of releasing) abandon(new StoppedWaitingError());
 	}
 
+	/** The unsettled record a broadcast answers: by account, then nonce. */
+	function matchBroadcast(
+		account: `0x${string}`,
+		nonce: number | undefined,
+	): InFlightRequest | undefined {
+		const sameAccount = current.requests.filter(
+			(request) =>
+				request.account.toLowerCase() === account.toLowerCase() &&
+				!current.outcomes[request.id],
+		);
+		return (
+			(nonce !== undefined
+				? sameAccount.find((request) => request.nonce === nonce)
+				: undefined) ??
+			sameAccount.find((request) => request.nonce === undefined) ??
+			sameAccount[0]
+		);
+	}
+
+	/** Records whose broadcast is being filed, and those `broadcast()` has settled. */
+	const filings = new Map<string, Promise<void>>();
+	const broadcastWhileFiling = new Set<string>();
+
+	function noteBroadcastBeingFiled(params: {
+		account: `0x${string}`;
+		nonce: number | undefined;
+		hash: `0x${string}`;
+		filing: Promise<void>;
+	}) {
+		const {account, nonce, hash, filing} = params;
+		const match = matchBroadcast(account, nonce);
+		if (!match) {
+			// Nothing to hold (a send that predates the ledger, or one already
+			// settled): only a failure is worth a word, as in
+			// noteUnrecordedBroadcast.
+			filing.catch(() => noteUnrecordedBroadcast({account, nonce, hash}));
+			return;
+		}
+		const id = match.id;
+		filings.set(id, filing);
+		filing.then(
+			() => {
+				filings.delete(id);
+				if (broadcastWhileFiling.delete(id)) remove(id);
+			},
+			(reason) => {
+				filings.delete(id);
+				broadcastWhileFiling.delete(id);
+				console.warn(
+					`[in-flight] transaction ${hash} from ${account} could not be filed ` +
+						`into its account data; the ledger keeps its hash.`,
+					reason,
+				);
+				// The HELD record, by id: a reconcile pass may have given it an
+				// outcome meanwhile, which re-matching by nonce would skip.
+				if (!current.requests.some((request) => request.id === id)) {
+					noteUnrecordedBroadcast({account, nonce, hash});
+					return;
+				}
+				commit({
+					requests: current.requests,
+					outcomes: {
+						...current.outcomes,
+						[id]: {
+							status: 'broadcast-not-recorded',
+							hash,
+							...(nonce !== undefined ? {nonce} : {}),
+						},
+					},
+				});
+			},
+		);
+	}
+
 	function noteUnrecordedBroadcast(params: {
 		account: `0x${string}`;
 		nonce: number | undefined;
 		hash: `0x${string}`;
 	}) {
 		const {account, nonce, hash} = params;
-		const sameAccount = current.requests.filter(
-			(request) =>
-				request.account.toLowerCase() === account.toLowerCase() &&
-				!current.outcomes[request.id],
-		);
-		const match =
-			(nonce !== undefined
-				? sameAccount.find((request) => request.nonce === nonce)
-				: undefined) ??
-			sameAccount.find((request) => request.nonce === undefined) ??
-			sameAccount[0];
+		const match = matchBroadcast(account, nonce);
 
 		if (!match) {
 			// Nothing to attach it to (a send that predates the ledger, or one
@@ -756,6 +845,7 @@ export function createInFlightLedger(
 		reconcile,
 		stopAwaiting,
 		noteUnrecordedBroadcast,
+		noteBroadcastBeingFiled,
 		acknowledge: remove,
 		acknowledgeAll() {
 			const reconciled = new Set(Object.keys(current.outcomes));
