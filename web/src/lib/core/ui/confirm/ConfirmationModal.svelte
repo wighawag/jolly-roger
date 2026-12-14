@@ -60,6 +60,7 @@
 
 		<Modal.Footer>
 			<Button
+				data-dismiss
 				variant="outline"
 				onclick={() =>
 					$confirmation.step === 'asking' && $confirmation.onCancel()}
