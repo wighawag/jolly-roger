@@ -66,7 +66,7 @@
 					$confirmation.step === 'asking' && $confirmation.onCancel()}
 				data-testid="confirmation-cancel"
 			>
-				{$confirmation.cancelLabel ?? 'Not now'}
+				{$confirmation.cancelLabel ?? 'Cancel'}
 			</Button>
 			<Button
 				variant={$confirmation.destructive ? 'destructive' : 'default'}
