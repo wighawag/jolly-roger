@@ -11,6 +11,11 @@ import {deployments as deploymentsStore} from '#lib/deployments-store.js';
 import {createWalletClient, custom, http} from 'viem';
 import {privateKeyToAccount} from 'viem/accounts';
 import {
+	createDataSecretCache,
+	dataSecretOf,
+	withForgetOnDisconnect,
+} from '#lib/account/data-secret-cache.js';
+import {
 	writable,
 	derived,
 	get,
@@ -23,7 +28,6 @@ import {
 	accountDataOwner,
 	awaitingSignIn,
 	createSyncPreference,
-	signedInDataSecret,
 	type AccountDataSync,
 } from '#lib/account/sync.js';
 import {establishRemoteConnection} from '#lib/core/connection/index.js';
@@ -413,12 +417,20 @@ function buildConnection(params: {
 				typeof localStorage !== 'undefined' ? localStorage : undefined,
 			)
 		: undefined;
-	const connection = signInChoice
+	const choosingConnection = signInChoice
 		? withSignInChoice(rawConnection, signInChoice)
 		: rawConnection;
+	// The data secrets of the accounts signed in during this tab's life, in
+	// memory only, kept across a Cancel and a switch and forgotten on an
+	// explicit disconnect (see account/data-secret-cache): what opens the data
+	// of an account that is not the connected one, to file a transaction it
+	// sent.
+	const dataSecrets = createDataSecretCache(choosingConnection);
+	const connection = withForgetOnDisconnect(choosingConnection, dataSecrets);
 
 	return {
 		connection,
+		dataSecrets,
 		signInChoice,
 		signer,
 		chainInfo,
@@ -460,8 +472,11 @@ function buildChainConfig(params: {
 	nodeURLAwaitsPage: boolean;
 	/** The account data's sync service, when the composition root has one. */
 	accountDataSync: AccountDataSync | undefined;
+	/** The data secrets signed in during this tab's life (account/data-secret-cache). */
+	dataSecrets: ReturnType<typeof buildConnection>['dataSecrets'];
 }) {
 	const {
+		dataSecrets,
 		deployments,
 		connection,
 		account,
@@ -582,14 +597,17 @@ function buildChainConfig(params: {
 			syncAvailable: accountDataSync !== undefined,
 			requireSignIn,
 		}),
-		dataSecretOf: (address) => signedInDataSecret(get(connection), address),
+		// The connected account's secret while it is signed in, and otherwise one
+		// kept from earlier in this tab's life (account/data-secret-cache).
+		dataSecretOf: (address) => dataSecretOf(connection, dataSecrets, address),
 		// An account that is not the connected one, to file a transaction it
 		// sent: where the app signs in, its data is a signed-in account's (./sync:
 		// "before sign-in there is no store at all"), so it is opened only with
-		// its data secret, which this session holds only while it is signed in.
-		// Otherwise the filing fails and the in-flight ledger keeps the hash.
+		// its data secret: the connection's, or one kept since it was signed in
+		// during this tab's life. Otherwise the filing fails and the in-flight
+		// ledger keeps the hash.
 		detachedOwner: (address) =>
-			requireSignIn && !signedInDataSecret(get(connection), address)
+			requireSignIn && !dataSecretOf(connection, dataSecrets, address)
 				? undefined
 				: {account: address},
 		awaitingSignIn: accountAwaitingSignIn,
@@ -1370,6 +1388,7 @@ export function createCoreContext<App extends AppContext>(params: {
 	// described: each call takes what it needs from the ones above it, so moving
 	// one is a type error here instead of an undefined capture at runtime.
 	const {
+		dataSecrets,
 		connection,
 		signInChoice,
 		signer,
@@ -1429,6 +1448,7 @@ export function createCoreContext<App extends AppContext>(params: {
 		// `resolveSignerRpc`'s `awaitingPage`.
 		nodeURLAwaitsPage,
 		accountDataSync: params.accountDataSync,
+		dataSecrets,
 	});
 
 	const {inFlight} = buildInFlight({
