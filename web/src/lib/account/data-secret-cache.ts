@@ -24,10 +24,13 @@ import {signedInDataSecret} from './sync';
  * It holds nothing the page did not already hold: a secret enters it only from
  * the connection, while signed in.
  *
- * WHAT IT DOES NOT DO: spare a signature when switching back to an account.
- * The sign-in, and the signer it derives, are connect's, which has no way to
- * be handed an account it signed in before; the account data can be opened
- * with a cached secret, but the connection still asks the wallet to sign.
+ * NOT THE SAME THING AS CONNECT'S MEMORY. Switching back to an account signed
+ * in earlier in this tab needs no signature: connect remembers wallet sign-ins
+ * itself (`rememberSignedInAccounts`, core/connection/remote) and restores
+ * them. This cache answers another question: opening the data of an account
+ * the connection is NOT signed in as right now, to file a transaction it sent.
+ * It also keeps hosted sign-ins (email, social), which connect does not
+ * remember.
  */
 export type DataSecretCache = {
 	/** The secret of `account` if it was signed in during this tab's life. */
