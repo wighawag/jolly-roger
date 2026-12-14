@@ -354,13 +354,25 @@
 					Try again
 				</Button>
 			{/if}
-			<Button variant="outline" onclick={() => topUp.cancel()}>Cancel</Button>
+			<Button data-dismiss variant="outline" onclick={() => topUp.cancel()}
+				>Cancel</Button
+			>
 		{:else if $topUp.phase === 'choosing'}
-			<Button variant="outline" class="w-full" onclick={() => topUp.cancel()}>
+			<Button
+				data-dismiss
+				variant="outline"
+				class="w-full"
+				onclick={() => topUp.cancel()}
+			>
 				Cancel
 			</Button>
 		{:else if $topUp.phase === 'unavailable'}
-			<Button variant="outline" class="w-full" onclick={() => topUp.cancel()}>
+			<Button
+				data-dismiss
+				variant="outline"
+				class="w-full"
+				onclick={() => topUp.cancel()}
+			>
 				Close
 			</Button>
 		{:else if $topUp.phase === 're-authorise'}
@@ -375,7 +387,9 @@
 			>
 				Sign in again
 			</Button>
-			<Button variant="outline" onclick={() => topUp.cancel()}>Cancel</Button>
+			<Button data-dismiss variant="outline" onclick={() => topUp.cancel()}
+				>Cancel</Button
+			>
 		{:else if $topUp.phase === 'empty'}
 			{#if $topUp.claimed}
 				<!-- The claim already returned, and it returns once its transaction is
@@ -400,9 +414,16 @@
 				</Button>
 			{/if}
 			<Button variant="outline" onclick={() => topUp.back()}>Back</Button>
-			<Button variant="outline" onclick={() => topUp.cancel()}>Cancel</Button>
+			<Button data-dismiss variant="outline" onclick={() => topUp.cancel()}
+				>Cancel</Button
+			>
 		{:else if $topUp.phase === 'failed'}
-			<Button variant="outline" class="w-full" onclick={() => topUp.cancel()}>
+			<Button
+				data-dismiss
+				variant="outline"
+				class="w-full"
+				onclick={() => topUp.cancel()}
+			>
 				Close
 			</Button>
 		{:else if $topUp.phase === 'ready' || $topUp.phase === 'sending'}
@@ -416,6 +437,7 @@
 				{$topUp.signatureAhead ? 'Sign and pay' : 'Continue'}
 			</Button>
 			<Button
+				data-dismiss
 				variant="outline"
 				onclick={() => topUp.cancel()}
 				disabled={$topUp.busy}
