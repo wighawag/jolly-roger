@@ -62,17 +62,14 @@
 				<KeepSignedIn choice={flow.signInChoice} kind="wallet" />
 
 				<Modal.Footer>
-					<!-- ONE WAY OUT AT A TIME: see EscapeHatch.svelte. -->
-					{#if !$flow.escapable}
-						<Button
-							data-dismiss
-							variant="outline"
-							disabled={$flow.signingInFromChooser}
-							onclick={() => flow.cancel()}
-						>
-							Cancel
-						</Button>
-					{/if}
+					<Button
+						data-dismiss
+						variant="outline"
+						disabled={$flow.signingInFromChooser}
+						onclick={() => flow.cancel()}
+					>
+						Cancel
+					</Button>
 					<Button
 						disabled={!$flow.selectedAccount || $flow.signingInFromChooser}
 						onclick={() => flow.chooseAndSignIn()}
@@ -111,16 +108,14 @@
 					{/each}
 				</div>
 
-				{#if !$flow.escapable}
-					<Button
-						data-dismiss
-						variant="outline"
-						class="w-full"
-						onclick={() => flow.cancel()}
-					>
-						Cancel
-					</Button>
-				{/if}
+				<Button
+					data-dismiss
+					variant="outline"
+					class="w-full"
+					onclick={() => flow.cancel()}
+				>
+					Cancel
+				</Button>
 			</div>
 		{/if}
 	{/if}

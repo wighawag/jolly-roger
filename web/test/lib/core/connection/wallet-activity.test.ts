@@ -921,6 +921,37 @@ describe('createWalletActivity: one answer, so consumers cannot drift', () => {
 		expect(get(activity).promptUser).toBe(true);
 	});
 
+	it('forgets a request once the user stops waiting: no dialog stays locked for it', async () => {
+		// The transaction stays with the wallet (the connection is NOT cancelled),
+		// but the user said they are done waiting, so it no longer holds a dialog
+		// shut: dismissal comes back and the hatch goes, until a NEW request.
+		const {activity, connection, calls} = setup({
+			connection: {
+				step: 'WalletConnected',
+				pendingRequests: [{id: 'r1', kind: 'transaction'}],
+			},
+		});
+		expect(get(activity).escapable).toBe(true);
+		expect(get(activity).dismissable).toBe(false);
+
+		await activity.stopWaiting();
+		expect(calls).not.toContain('cancel');
+		expect(get(activity).escapable).toBe(false);
+		expect(get(activity).dismissable).toBe(true);
+
+		connection.set({
+			step: 'WalletConnected',
+			pendingRequests: [
+				{id: 'r1', kind: 'transaction'},
+				{id: 'r2', kind: 'signature'},
+			],
+		});
+		expect(get(activity).escapable).toBe(true);
+		expect(get(activity).dismissable).toBe(false);
+		// Its words describe the request still held, not the one given up on.
+		expect(get(activity).escapeCopy.title).not.toContain('transaction');
+	});
+
 	it('tracks the connection as it changes', () => {
 		const {activity, connection} = setup();
 		expect(get(activity).escapable).toBe(false);
