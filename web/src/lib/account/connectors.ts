@@ -50,6 +50,20 @@ export type UnrecordedBroadcast = (params: {
 }) => void;
 
 /**
+ * Told when a broadcast is being filed into the data of the account that sent
+ * it, which is not the data open now (another account is connected, none is,
+ * or its data is still loading), with the write in progress: `filing` resolves
+ * once it is on storage and rejects if it cannot be. The in-flight ledger holds
+ * its record until then, and keeps the hash if the filing fails.
+ */
+export type BroadcastBeingFiled = (params: {
+	from: `0x${string}`;
+	nonce: number | undefined;
+	hash: `0x${string}`;
+	filing: Promise<void>;
+}) => void;
+
+/**
  * Attach the broadcast/fetched listeners that feed tracked transactions into
  * Account Data. Returns a teardown.
  */
@@ -57,6 +71,7 @@ function attachTrackedClient(
 	walletClient: TrackedTxEmitter,
 	accountData: MultiAccountDataStore,
 	onUnrecordedBroadcast?: UnrecordedBroadcast,
+	onBroadcastBeingFiled?: BroadcastBeingFiled,
 ): () => void {
 	return combineTeardowns([
 		walletClient.on('transaction:broadcasted', (tx) => {
@@ -76,9 +91,45 @@ function attachTrackedClient(
 			// disconnect, an account switch), or its data is NOT LOADED YET (a send
 			// right after a page load or a switch, before storage has answered).
 			// Neither is a bug to assert against, and sends are not blocked on them;
-			// the honest response is to hand the transaction to something that CAN
-			// keep it: the in-flight ledger, which already holds a record for this
-			// exact request and can now attach the hash to it.
+			// the honest response is to file the transaction where it belongs, the
+			// data of the account that sent it, opened for the occasion (below), and
+			// failing that to hand it to something that CAN keep it: the in-flight
+			// ledger, which already holds a record for this exact request and can
+			// attach the hash to it.
+			const unrecorded = (reason: unknown) =>
+				onUnrecordedBroadcast?.({
+					from: tx.from,
+					nonce: tx.nonce,
+					hash: tx.hash,
+					reason,
+				});
+			// INTO THE DATA OF THE ACCOUNT THAT SENT IT. When that is not the data
+			// open now (the user cancelled the connection while the wallet held
+			// this, switched account, or its data is still loading), it is opened
+			// for the occasion, asynchronously, and the ledger keeps the record
+			// until the write is on storage. See `fileBroadcastFor` in
+			// ./AccountData.
+			const elsewhere = (reason: unknown) => {
+				const filing = accountData.fileBroadcastFor?.(tx, tx.correlation);
+				if (!filing) {
+					unrecorded(reason);
+					return;
+				}
+				if (onBroadcastBeingFiled) {
+					onBroadcastBeingFiled({
+						from: tx.from,
+						nonce: tx.nonce,
+						hash: tx.hash,
+						filing,
+					});
+				} else {
+					filing.catch(unrecorded);
+				}
+			};
+			if (accountData.canWriteFor && !accountData.canWriteFor(tx.from)) {
+				elsewhere(new Error(`accountData not open for ${tx.from}`));
+				return;
+			}
 			try {
 				// A REPLACEMENT ATTACHES, ANYTHING ELSE CREATES.
 				//
@@ -108,12 +159,7 @@ function attachTrackedClient(
 					accountData.addOperationFromTrackedTransaction(tx);
 				}
 			} catch (reason) {
-				onUnrecordedBroadcast?.({
-					from: tx.from,
-					nonce: tx.nonce,
-					hash: tx.hash,
-					reason,
-				});
+				elsewhere(reason);
 			}
 		}),
 		// The same transaction once its values are FINAL rather than intended
@@ -135,6 +181,20 @@ function attachTrackedClient(
 			// operation that a successful broadcast already filed), so it is enough
 			// not to lie about what failed.
 			try {
+				if (accountData.canWriteFor && !accountData.canWriteFor(tx.from)) {
+					// The sender's data is not the open one: update it where it is,
+					// as its broadcast was filed there.
+					accountData
+						.updateKnownFor?.(tx)
+						.catch((reason) =>
+							console.warn(
+								`[account] could not update operation for ${tx.hash} in the ` +
+									`data of ${tx.from}. The operation keeps its broadcast-time values.`,
+								reason,
+							),
+						);
+					return;
+				}
 				accountData.updateOperationFromKnownTransaction(tx);
 			} catch (reason) {
 				console.warn(
@@ -168,11 +228,27 @@ export function createTrackedWalletConnector(params: {
 	 * connected is simply gone.
 	 */
 	onUnrecordedBroadcast?: UnrecordedBroadcast;
+	/**
+	 * Told about a broadcast being filed into its sender's data while that is
+	 * not the data open now. Without one, a filing that fails is reported
+	 * through `onUnrecordedBroadcast` once it has failed.
+	 */
+	onBroadcastBeingFiled?: BroadcastBeingFiled;
 }) {
-	const {accountData, walletClient, onUnrecordedBroadcast} = params;
+	const {
+		accountData,
+		walletClient,
+		onUnrecordedBroadcast,
+		onBroadcastBeingFiled,
+	} = params;
 
 	return createConnector(() =>
-		attachTrackedClient(walletClient, accountData, onUnrecordedBroadcast),
+		attachTrackedClient(
+			walletClient,
+			accountData,
+			onUnrecordedBroadcast,
+			onBroadcastBeingFiled,
+		),
 	);
 }
 

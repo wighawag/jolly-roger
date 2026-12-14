@@ -569,6 +569,12 @@ function buildExecution(params: {
 		// is the outcome the whole in-flight machinery exists to prevent.
 		onUnrecordedBroadcast: ({from, nonce, hash}) =>
 			inFlight.noteUnrecordedBroadcast({account: from, nonce, hash}),
+		// A broadcast whose sender's data is not the one open now (the user
+		// cancelled the connection while the wallet held it, or switched account)
+		// is filed into that data, which takes a moment: the ledger holds the
+		// record until it is on storage, and keeps the hash if it cannot be.
+		onBroadcastBeingFiled: ({from, nonce, hash, filing}) =>
+			inFlight.noteBroadcastBeingFiled({account: from, nonce, hash, filing}),
 	});
 
 	const txObserverConnector = createTransactionObserverConnector({
