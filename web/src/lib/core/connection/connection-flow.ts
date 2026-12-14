@@ -388,7 +388,22 @@ export async function signInToAccount(
 ): Promise<void> {
 	connection.connectToAddress(address);
 	await waitForConnected(connection, address);
+	// ALREADY SIGNED IN AS IT: an account signed in earlier in this tab is
+	// restored by the connection itself (`rememberSignedInAccounts`, see
+	// ./remote), straight from WalletConnected to SignedIn, so there is nothing
+	// left to sign, and asking would throw on the SignedIn step.
+	if (isSignedInAs(readConnection(connection), address)) return;
 	await connection.requestSignature();
+}
+
+/** Whether the connection is signed in as `address`. */
+function isSignedInAs(state: ConnectionState, address: string): boolean {
+	return (
+		state.step === 'SignedIn' &&
+		(
+			state as {account?: {address?: string}}
+		).account?.address?.toLowerCase() === address.toLowerCase()
+	);
 }
 
 /**
@@ -407,6 +422,9 @@ export async function signInAdoptingSwap(
 	connection: SignInConnection,
 ): Promise<void> {
 	const state = readConnection(connection);
+	// Already signed in (a remembered account restored by the connection, see
+	// signInToAccount): nothing to sign.
+	if (state.step === 'SignedIn') return;
 	const swappedTo = state.wallet?.accountChanged;
 
 	if (!swappedTo) {
@@ -428,7 +446,8 @@ function readConnection(connection: SignInConnection): ConnectionState {
 
 /**
  * Resolve once the store is back on `WalletConnected` for `address` with no
- * pending swap, i.e. the adopted account is ready to be signed with. Rejects if
+ * pending swap, i.e. the adopted account is ready to be signed with, or already
+ * SignedIn as it (a remembered account the connection restored). Rejects if
  * the flow leaves the wallet-connected path (e.g. cancelled) or on timeout.
  */
 function waitForConnected(
@@ -461,9 +480,10 @@ function waitForConnected(
 
 		unsubscribe = connection.subscribe((v) => {
 			if (
-				v.step === 'WalletConnected' &&
-				v.wallet?.accountChanged === undefined &&
-				v.mechanism?.address?.toLowerCase() === address.toLowerCase()
+				(v.step === 'WalletConnected' &&
+					v.wallet?.accountChanged === undefined &&
+					v.mechanism?.address?.toLowerCase() === address.toLowerCase()) ||
+				isSignedInAs(v, address)
 			) {
 				finish(resolve);
 			} else if (
