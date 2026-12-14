@@ -348,11 +348,9 @@ export function createAccountData<F extends AddedFieldsSchema = {}>(params: {
 		: baseAdapter;
 
 	let lastId: number = 0;
+	/** Increasing, from the clock: never the same id twice from this store. */
 	function generateId() {
-		let id = clock.now();
-		if (id === lastId) {
-			id = lastId + 1;
-		}
+		const id = Math.max(clock.now(), lastId + 1);
 		lastId = id;
 		return id.toString();
 	}
@@ -693,9 +691,14 @@ export function createAccountData<F extends AddedFieldsSchema = {}>(params: {
 			);
 			return;
 		}
+		// An id this data does not hold yet: ids are made from the clock by THIS
+		// store, and data written by another session (an account's own data,
+		// opened for the occasion) may already hold the same one.
+		let id = generateId();
+		while (writer.read().operations[id]) id = generateId();
 		writer.addItem(
 			'operations',
-			generateId(),
+			id,
 			{
 				metadata: transaction.metadata,
 				call: callOf(transaction),
