@@ -29,6 +29,12 @@ import type {
  * encrypted with a key derived from the same secret (./local-storage), whether
  * or not it syncs, so the device cannot read it without signing in when the
  * user chose not to be kept signed in (core/connection/sign-in-choice).
+ *
+ * THE PAGE KEEPS THE SECRETS IT SAW, in memory and never in storage, until the
+ * tab closes or the user disconnects that account (./data-secret-cache): a
+ * transaction an account sent is filed into its data when the wallet answers
+ * after a Cancel or a switch, which needs the secret once the connection no
+ * longer holds it.
  */
 
 /**
