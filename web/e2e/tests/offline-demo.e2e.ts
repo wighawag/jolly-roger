@@ -62,8 +62,10 @@ describe('Offline demo - a chain in this tab', () => {
 		// never saw it.
 		const input = page.getByPlaceholder('Enter your greeting...');
 		const send = page.getByRole('button', {name: /send/i});
+		const sent: string[] = [];
 		for (const n of [1, 2]) {
 			const message = `Offline ${n} ${Date.now()}`;
+			sent.push(message);
 			await expect(input).toBeEnabled({timeout: 30_000});
 			await input.fill(message);
 			await expect(send).toBeEnabled({timeout: 30_000});
@@ -80,6 +82,16 @@ describe('Offline demo - a chain in this tab', () => {
 		}
 		// No dialog was needed to get here.
 		await expect(page.getByRole('dialog')).toHaveCount(0);
+
+		// AND A RELOAD BRINGS THE SAME WORLD BACK: the chain is restored from
+		// IndexedDB in the Worker (since webevm 0.11, a base dump and a record per
+		// block, replayed), rather than a fresh deploy, so the greeting is still
+		// there. The last one: the registry keeps one greeting per account.
+		await page.reload();
+		await expect(
+			page.locator(MESSAGE_ROW).filter({hasText: sent[sent.length - 1]}),
+			'the last greeting should survive the reload',
+		).toBeVisible({timeout: 90_000});
 	});
 
 	test("shows the world's own overlays, not only the app's", async ({page}) => {

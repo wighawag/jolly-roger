@@ -11,6 +11,12 @@ import {
 	type OfflineWorldDeployment,
 } from '#lib/offline-world.js';
 import {privateKeyToAccount} from 'viem/accounts';
+import {
+	createIndexedDBPersistence,
+	createNode,
+	type SerializedState,
+} from 'webevm';
+import {EMBEDDED_HARDFORK, STATE_HISTORY_BLOCKS} from '#lib/embedded/node.js';
 import * as appWorld from './app-world';
 import {config, extensions, APP_SCRIPTS, APP_CONTRACT} from './app-world';
 
@@ -213,6 +219,100 @@ describe('openOfflineWorld', () => {
 				params: [address, 'latest'],
 			}),
 		).not.toBe('0x');
+	});
+});
+
+describe('openOfflineWorld across webevm versions', () => {
+	// What each world's chain is persisted under, a wire (`#lib/offline-world.js`).
+	const chainDb = (chainId: number) => `offline-world-chain:${chainId}`;
+
+	async function codeAt(world: EmbeddedWorld) {
+		const address = world.deployments.get().contracts[APP_CONTRACT].address;
+		return world.provider.request({
+			method: 'eth_getCode',
+			params: [address, 'latest'],
+		});
+	}
+
+	it('restores a world saved before webevm 0.10: one whole dump, naming no fork', async () => {
+		const storage = memoryStorage();
+		const key = 'offline-world-test:saved-by-0.9';
+		const first = await open({storage, key});
+		const head = await blockNumber(first);
+		const headHash = await blockHash(first, head);
+		await close(first);
+
+		// What webevm 0.9 left in a returning player's browser: the whole chain as
+		// ONE untagged dump, no log after it, and no `hardfork` field, since the
+		// option did not exist (every node ran Cancun). Read back through a node,
+		// then written exactly that way.
+		const db = chainDb(first.chainId);
+		const reader = await createNode({
+			chainId: first.chainId,
+			hardfork: EMBEDDED_HARDFORK,
+			stateHistory: {blocks: STATE_HISTORY_BLOCKS},
+			persistence: createIndexedDBPersistence({db}),
+		});
+		const {
+			hardfork: _fork,
+			logTip: _tip,
+			unfolded: _unfolded,
+			...dump
+		} = (await reader.dumpState()) as SerializedState & {
+			logTip?: unknown;
+			unfolded?: unknown;
+		};
+		await reader.dispose();
+		await createIndexedDBPersistence({db, log: false}).save(
+			dump as SerializedState,
+		);
+
+		const steps: string[] = [];
+		const again = await open({storage, key, steps});
+		expect(again.chainId).toBe(first.chainId);
+		expect(steps).not.toContain('starting a fresh chain');
+		expect(await blockHash(again, head)).toBe(headHash);
+		expect(await codeAt(again)).not.toBe('0x');
+	});
+
+	it('starts a fresh world when webevm refuses the saved chain, leaving the old one untouched', async () => {
+		const storage = memoryStorage();
+		const key = 'offline-world-test:refused';
+		const first = await open({storage, key});
+		await close(first);
+
+		// A record that does not follow the one before it, as two writers or a
+		// damaged store leave: webevm refuses the chain at `createNode` rather
+		// than replay a different one, and writes nothing.
+		const adapter = createIndexedDBPersistence({db: chainDb(first.chainId)});
+		const saved = await adapter.loadLog();
+		const lastSeq = Math.max(
+			saved?.covers ?? 0,
+			...(saved?.records ?? []).map((r) => r.seq),
+		);
+		await adapter.appendLog([
+			{
+				format: 1,
+				seq: lastSeq + 1,
+				prev: `0x${'ab'.repeat(32)}`,
+				kind: 'cheat',
+				method: 'evm_setBalance',
+				params: [`0x${'00'.repeat(19)}01`, '0x1'],
+			},
+		]);
+		const before = await adapter.loadLog();
+
+		const steps: string[] = [];
+		const provisioned: number[] = [];
+		const again = await open({storage, key, steps, provisioned});
+		expect(again.chainId).not.toBe(first.chainId);
+		expect(isEmbeddedChainId(again.chainId)).toBe(true);
+		expect(storage.items.get(key)).toBe(String(again.chainId));
+		expect(steps).toContain('starting a fresh chain');
+		expect(provisioned).toEqual([again.chainId]);
+		expect(await codeAt(again)).not.toBe('0x');
+		// Orphaned, not lost: the refused chain is still there as it was.
+		expect(await adapter.loadLog()).toEqual(before);
 	});
 });
 
