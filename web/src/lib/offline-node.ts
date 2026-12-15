@@ -95,7 +95,9 @@ export function offlineWorldNode(params: {
 						type: 'module',
 					}));
 	const forget = () =>
-		params.db !== undefined ? forgetPersistedChain(params.db) : Promise.resolve();
+		params.db !== undefined
+			? forgetPersistedChain(params.db)
+			: Promise.resolve();
 	if (!makeWorker) {
 		const db = params.db;
 		const createNode = (async (options) => {
