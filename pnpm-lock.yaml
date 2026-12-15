@@ -254,9 +254,6 @@ importers:
       faucet-client:
         specifier: ^0.1.0
         version: 0.1.0
-      idb-keyval:
-        specifier: ^6.3.0
-        version: 6.3.0
       ipfs-gateway-emulator:
         specifier: ^5.1.0
         version: 5.1.0

@@ -1,6 +1,10 @@
 import 'fake-indexeddb/auto';
 import {describe, expect, it, vi} from 'vitest';
-import {declareEntities} from '@etherfold/processor-entities';
+import {
+	declareEntities,
+	type EntityProcessor,
+} from '@etherfold/processor-entities';
+import {deployInProcess} from 'jolly-roger-contracts/utils/in-process-chain.js';
 import {appRoot} from '#lib/indexer/host.js';
 
 describe("a worker's app root", () => {
@@ -27,7 +31,13 @@ describe("a worker's app root", () => {
 });
 
 describe("an offline world's indexer host", () => {
-	it('folds into memory, keeps its stream on disk under the world, and opens no IndexedDB state store', async () => {
+	/**
+	 * The spec `hostWorldIndexer` hands etherfold's worker host, captured, and run
+	 * here on this thread over hardhat's chain: the world's store must answer the
+	 * GraphQL a follower asks, a read pinned to a block hash included (a store
+	 * that lacks etherfold's query reads answers every query `internal-error`).
+	 */
+	it('answers a GraphQL read pinned to the hash of a block it folded', async () => {
 		vi.resetModules();
 		const hosted: Record<string, unknown>[] = [];
 		vi.doMock('@etherfold/browser', async (original) => ({
@@ -36,41 +46,88 @@ describe("an offline world's indexer host", () => {
 				hosted.push(spec);
 			},
 		}));
-		const before = indexedDB.databases ? await indexedDB.databases() : [];
-		vi.stubGlobal('self', {name: 'myapp-world-1234567'});
+		vi.stubGlobal('self', {name: `myapp-world-${Date.now()}`});
+		const chain = await deployInProcess();
 		try {
-			const {hostWorldIndexer, worldStreamDatabase} =
-				await import('#lib/indexer/host.js');
+			const {hostWorldIndexer} = await import('#lib/indexer/host.js');
+			const {createIndexerState} = await import('@etherfold/browser');
+			const {graphqlQueryHandler} = await import('@etherfold/graphql/worker');
+			const {connectToIndexerHost} = await import('@etherfold/browser');
+			const {workerExecutor} = await import('@etherfold/graphql/worker');
 			const entities = declareEntities([
 				{name: 'total', id: 'id', fields: {greetings: 'integer'}},
 			]);
-			hostWorldIndexer({processor: {entities} as never});
-			expect(hosted).toHaveLength(1);
-			const spec = hosted[0] as {
-				createState: (
-					context: {stream: string},
-					patience: {signal?: AbortSignal},
-				) => Promise<{store: {capabilities?: unknown}}>;
-				keepStream?: unknown;
+			// eslint-disable-next-line @typescript-eslint/no-explicit-any
+			const counting: EntityProcessor<any> = {
+				entities,
+				async onMessageChanged(state) {
+					const row = (await state.get('total', {id: 'all'})) as
+						{greetings: number} | undefined;
+					state.set(
+						'total',
+						{id: 'all'},
+						{greetings: (row?.greetings ?? 0) + 1},
+					);
+				},
 			};
-			expect(spec.keepStream).toBeDefined();
-			expect(worldStreamDatabase('myapp-world-1234567')).toBe(
-				'myapp-world-1234567-stream',
+			hostWorldIndexer({processor: counting});
+			expect(hosted).toHaveLength(1);
+			const spec = hosted[0] as Parameters<typeof createIndexerState>[0];
+
+			const registry = chain.env.get('GreetingsRegistry');
+			const [first] = chain.env.unnamedAccounts;
+			for (const message of ['one', 'two']) {
+				await chain.env.execute(
+					registry as never,
+					{
+						functionName: 'setMessage',
+						args: [message],
+						account: first,
+					} as never,
+				);
+			}
+			const indexer = createIndexerState(spec);
+			await indexer.init({
+				provider: chain.provider as never,
+				source: {
+					chainId: '31337',
+					contracts: [
+						{
+							abi: registry.abi.filter(
+								(entry: {type: string; name?: string}) =>
+									entry.type === 'event' && entry.name === 'MessageChanged',
+							),
+							address: registry.address,
+						},
+					],
+				} as never,
+				config: {stream: {finality: 12}},
+			});
+			await indexer.indexToLatest();
+			const port = connectToIndexerHost(
+				indexer.mainThreadHost({query: graphqlQueryHandler()}),
+				{watch: false},
 			);
-			// `deleteWorldIndex` removes every database under the world's prefix
-			expect(worldStreamDatabase('myapp-world-1234567')).toMatch(
-				/^myapp-world-1234567-/,
-			);
-			await spec.createState({stream: 'some-stream'}, {});
-			const after = indexedDB.databases ? await indexedDB.databases() : [];
-			// the state is in memory: no database was opened for it
-			expect(after.map((d) => d.name).sort()).toEqual(
-				before.map((d) => d.name).sort(),
-			);
+			const execute = workerExecutor(port);
+			const tip = await execute({query: '{ total(first: 1) { greetings } }'});
+			expect(tip.errors).toBeUndefined();
+			expect(tip.data).toEqual({total: [{greetings: 2}]});
+			const hash = tip.extensions?.blockHash;
+			expect(typeof hash).toBe('string');
+			const pinned = await execute({
+				query:
+					'query Q($block: BlockAddress!) { total(first: 1, block: $block) { greetings } }',
+				variables: {block: {hash}},
+			});
+			expect(pinned.errors).toBeUndefined();
+			expect(pinned.data).toEqual({total: [{greetings: 2}]});
+			port.close();
+			indexer.dispose?.();
 		} finally {
+			await chain.close();
 			vi.unstubAllGlobals();
 			vi.doUnmock('@etherfold/browser');
 			vi.resetModules();
 		}
-	});
+	}, 60_000);
 });
