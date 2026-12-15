@@ -15,6 +15,8 @@ The branch is named for the capability and not for the library, which has alread
 | **this app's** offline world: which deploy scripts, which accounts, what a player is given before they start | `web/src/lib/offline.ts` |
 | the boot every app's world shares: the opener, the boot's memo, the world's connect | `web/src/lib/offline-world.ts` (its tests in `web/test/lib/offline-world.test.ts`) |
 | the world's node in a Worker, so that running the chain never blocks the page | `web/src/lib/offline-node.ts`, with `offline-node-host.ts` and `offline-node-worker.ts` beside it |
+| or the world's node outside the tab: any EVM node reached over a loopback WebSocket (a native node, a pagurus shell's `evm_chain` module), chosen by the app (`openOfflineWorld`'s `node`) | `web/src/lib/embedded/websocket-node.ts`, with `json-rpc-websocket.ts` beside it; its tests in `web/test/lib/embedded/websocket-node.test.ts` and `web/test/lib/offline-world-websocket.test.ts` |
+| webevm imported only when a world runs in the tab, and none of it in a build made with `IN_TAB_CHAIN=false` | `web/src/lib/embedded/webevm.ts`, `no-webevm.ts`; `web/vite.in-tab-chain.ts` |
 | the page that shows it | `web/src/routes/offline-demo/+page.svelte` |
 | that page end to end | `web/e2e/tests/offline-demo.e2e.ts` |
 
@@ -28,11 +30,12 @@ The header of each file says more, at the place it applies.
 
 ## What it changes from `main`
 
-Each file is in `.offshoot-divergences`, under `[with/embedded-chain]`, with its reason. Besides the dependencies (webevm, comlink for its node in a Worker, and `@rocketh/web`; the lockfile; the contracts package, built at install because the app imports its deploy scripts), there are three changes:
+Each file is in `.offshoot-divergences`, under `[with/embedded-chain]`, with its reason. Besides the dependencies (webevm, comlink for its node in a Worker, and `@rocketh/web`; the lockfile; the contracts package, built at install because the app imports its deploy scripts), there are four changes:
 
 - **A connection can be made to a chain that is not an endpoint** (`web/src/lib/core/connection/remote.ts`, `types.ts`). `ConnectableChainInfo` is the chain a connection is made TO, either an endpoint or a provider. `establishConnectionOn({chainInfo, deployments, ...})` is `establishRemoteConnection` with the two world-shaped facts taken out, so the remote factory is a few lines on top of it and behaves as before. It is an extraction rather than a second copy on purpose: the fault injection, the derived stores and the exact shape of `EstablishedConnection` are things every world has to get identically, or the app behaves differently depending on which world it is pointed at. `storagePrefix` is forwarded to `createConnection` because every connection persists "the wallet I last used", and two sharing the slot reconnect as each other. `walletPrompts` says whether the world's wallet asks the player anything.
 - **The tab-leader election takes a namespace** (`web/src/lib/core/tab-leader/`, and `web/src/lib/context/core.ts`, which passes the chain id). The transaction observer runs only while its `TabLeaderService` says this tab leads, and the election used one channel and one lock per origin. Two contexts in one tab therefore competed, the layout's won, and the world's observer never processed a tick: a mined transaction stayed "pending" for ever. An app with one context cannot reach it, which is the only reason the fix is on this branch and not on `main`.
 - **The home page links to the demo** (`web/src/routes/+page.svelte`, one button).
+- **A build can leave webevm out** (`web/vite.plugins.ts`, one plugin, inert unless built with `IN_TAB_CHAIN=false`; `web/vite.in-tab-chain.ts` says what it does). A resolve rather than a flag in the code, because the bundler decides its chunks before it folds a constant, so a flag left webevm's chunks in the output, never fetched.
 
 ## What `/offline-demo` is, and what it deliberately is not
 

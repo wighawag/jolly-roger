@@ -1,5 +1,6 @@
 import type {PluginOption} from 'vite';
 import tailwindcss from '@tailwindcss/vite';
+import {inTabChain} from './vite.in-tab-chain.js';
 
 /**
  * The vite plugins THIS project adds to the template's.
@@ -61,5 +62,7 @@ export function extraPlugins(): PluginOption[] {
 	// `vite.config.ts` guarantees and what Tailwind's own SvelteKit
 	// instructions require. If that ever needs to change, it changes there,
 	// for everyone, rather than here.
-	return [tailwindcss()];
+	// `inTabChain()`: `with/embedded-chain`'s, inert unless built with
+	// `IN_TAB_CHAIN=false` (see `vite.in-tab-chain.ts`).
+	return [tailwindcss(), inTabChain()];
 }
