@@ -8,6 +8,7 @@ import {
 	connectTheWorld,
 	createOfflineBoot,
 	openOfflineWorld,
+	UnrestorableWorldError,
 	type OfflineWorldDeployment,
 } from '#lib/offline-world.js';
 import {privateKeyToAccount} from 'viem/accounts';
@@ -234,18 +235,16 @@ describe('openOfflineWorld across webevm versions', () => {
 		});
 	}
 
-	it('restores a world saved before webevm 0.10: one whole dump, naming no fork', async () => {
+	it('tells the player a world saved on another fork cannot be restored, and replaces nothing', async () => {
+		// What webevm 0.9 left in a returning player's browser: the whole chain as
+		// ONE untagged dump, no log after it, and no `hardfork` field (every node
+		// then ran Cancun, which webevm assumes of such a dump). Not kept since
+		// 0.11 (decided 2026-12-15), but the player is told, not handed a new
+		// world: the same as for any future move of EMBEDDED_HARDFORK.
 		const storage = memoryStorage();
 		const key = 'offline-world-test:saved-by-0.9';
 		const first = await open({storage, key});
-		const head = await blockNumber(first);
-		const headHash = await blockHash(first, head);
 		await close(first);
-
-		// What webevm 0.9 left in a returning player's browser: the whole chain as
-		// ONE untagged dump, no log after it, and no `hardfork` field, since the
-		// option did not exist (every node ran Cancun). Read back through a node,
-		// then written exactly that way.
 		const db = chainDb(first.chainId);
 		const reader = await createNode({
 			chainId: first.chainId,
@@ -264,14 +263,15 @@ describe('openOfflineWorld across webevm versions', () => {
 		};
 		await reader.dispose();
 		// `save` writes the dump untagged and drops the log: what 0.9 wrote.
-		await createIndexedDBPersistence({db}).save(dump as SerializedState);
+		const adapter = createIndexedDBPersistence({db});
+		await adapter.save(dump as SerializedState);
+		const before = await adapter.loadLog();
 
-		const steps: string[] = [];
-		const again = await open({storage, key, steps});
-		expect(again.chainId).toBe(first.chainId);
-		expect(steps).not.toContain('starting a fresh chain');
-		expect(await blockHash(again, head)).toBe(headHash);
-		expect(await codeAt(again)).not.toBe('0x');
+		const error = await open({storage, key}).catch((e: unknown) => e);
+		expect(error).toBeInstanceOf(UnrestorableWorldError);
+		expect((error as UnrestorableWorldError).detail).toMatch(/hardfork/);
+		expect(storage.items.get(key)).toBe(String(first.chainId));
+		expect(await adapter.loadLog()).toEqual(before);
 	});
 
 	it('builds a chain that never mined a block again, from today\u2019s genesis', async () => {
@@ -297,7 +297,7 @@ describe('openOfflineWorld across webevm versions', () => {
 		expect(await codeAt(world)).not.toBe('0x');
 	});
 
-	it('starts a fresh world when webevm refuses the saved chain, leaving the old one untouched', async () => {
+	it('tells the player a chain webevm will not replay cannot be restored, then plays a fresh one on their word', async () => {
 		const storage = memoryStorage();
 		const key = 'offline-world-test:refused';
 		const first = await open({storage, key});
@@ -324,16 +324,23 @@ describe('openOfflineWorld across webevm versions', () => {
 		]);
 		const before = await adapter.loadLog();
 
+		// Told, and nothing replaced: the same id, the same store, every reload.
+		for (const _attempt of [1, 2]) {
+			const error = await open({storage, key}).catch((e: unknown) => e);
+			expect(error).toBeInstanceOf(UnrestorableWorldError);
+			expect((error as UnrestorableWorldError).detail).toMatch(
+				/refusing to load the saved chain/,
+			);
+			expect(storage.items.get(key)).toBe(String(first.chainId));
+		}
+
+		// The player starts a fresh chain (the reset forgets the remembered id):
+		// a new world, and the refused one still there as it was, orphaned.
+		storage.items.delete(key);
 		const steps: string[] = [];
-		const provisioned: number[] = [];
-		const again = await open({storage, key, steps, provisioned});
-		expect(again.chainId).not.toBe(first.chainId);
-		expect(isEmbeddedChainId(again.chainId)).toBe(true);
-		expect(storage.items.get(key)).toBe(String(again.chainId));
-		expect(steps).toContain('starting a fresh chain');
-		expect(provisioned).toEqual([again.chainId]);
-		expect(await codeAt(again)).not.toBe('0x');
-		// Orphaned, not lost: the refused chain is still there as it was.
+		const fresh = await open({storage, key, steps});
+		expect(fresh.chainId).not.toBe(first.chainId);
+		expect(await codeAt(fresh)).not.toBe('0x');
 		expect(await adapter.loadLog()).toEqual(before);
 	});
 });
@@ -387,6 +394,17 @@ describe('createOfflineBoot', () => {
 		expect(boot.current()).toBeUndefined();
 
 		expect(await boot.start()).toEqual({step: 'Ready', attempt: 2});
+	});
+
+	it('marks a world that cannot be restored, so a page offers only a fresh chain', async () => {
+		const boot = createOfflineBoot(async () => {
+			throw new UnrestorableWorldError(
+				new Error('webevm: refusing to load the saved chain: damaged'),
+			);
+		});
+		const status = await boot.start();
+		expect(status).toMatchObject({step: 'Failed', unrestorable: true});
+		expect((status as {error: string}).error).toMatch(/fresh chain/);
 	});
 });
 
