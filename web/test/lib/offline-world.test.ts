@@ -404,7 +404,7 @@ describe('createOfflineBoot', () => {
 		});
 		const status = await boot.start();
 		expect(status).toMatchObject({step: 'Failed', unrestorable: true});
-		expect((status as {error: string}).error).toMatch(/fresh chain/);
+		expect((status as {error: string}).error).toMatch(/Start afresh/);
 	});
 });
 
