@@ -110,9 +110,7 @@ export function connectJsonRpc(
 			}
 		};
 		ws.onclose = () => {
-			closedError ??= new Error(
-				`the JSON-RPC socket ${shown(url)} closed`,
-			);
+			closedError ??= new Error(`the JSON-RPC socket ${shown(url)} closed`);
 			for (const waiting of pending.values()) waiting.reject(closedError);
 			pending.clear();
 			markClosed();
@@ -131,7 +129,12 @@ export function connectJsonRpc(
 						pending.set(id, {resolve: resolveRequest, reject: rejectRequest});
 						try {
 							ws.send(
-								JSON.stringify({jsonrpc: '2.0', id, method, params: params ?? []}),
+								JSON.stringify({
+									jsonrpc: '2.0',
+									id,
+									method,
+									params: params ?? [],
+								}),
 							);
 						} catch (error) {
 							pending.delete(id);

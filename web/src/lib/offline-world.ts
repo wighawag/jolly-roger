@@ -10,7 +10,10 @@ import {
 import type {ProvisionResult} from '#lib/embedded/world.js';
 import {mintChainId, rememberChainId} from '#lib/embedded/chain-id.js';
 import {startEmbeddedNode} from '#lib/embedded/node.js';
-import {offlineWorldNode, type OfflineWebSocketNode} from '#lib/offline-node.js';
+import {
+	offlineWorldNode,
+	type OfflineWebSocketNode,
+} from '#lib/offline-node.js';
 import type {Context} from '#lib/context/types.js';
 
 /**
@@ -140,7 +143,9 @@ async function openAt(
 	const {deployment, provision, onStep} = params;
 	const webSocket = params.node?.webSocket;
 	onStep?.(
-		webSocket ? 'opening the world on its node' : 'starting a chain in this tab',
+		webSocket
+			? 'opening the world on its node'
+			: 'starting a chain in this tab',
 	);
 
 	const deploymentStore = await createIndexedDBDeploymentStore({

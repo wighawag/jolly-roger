@@ -3,7 +3,10 @@ import {createWalletClient, custom, parseEther} from 'viem';
 import {privateKeyToAccount} from 'viem/accounts';
 import {startEmbeddedNode, type EmbeddedNode} from '#lib/embedded/node.js';
 import {webSocketNodeFactory} from '#lib/embedded/websocket-node.js';
-import {connectJsonRpc, JsonRpcError} from '#lib/embedded/json-rpc-websocket.js';
+import {
+	connectJsonRpc,
+	JsonRpcError,
+} from '#lib/embedded/json-rpc-websocket.js';
 import {letGoOfWorld} from '#lib/embedded/claim.js';
 import {tabHeads} from '#lib/indexer/heads.js';
 import {startStubNode, type StubNode} from './websocket-stub-node';
@@ -52,7 +55,9 @@ function wallet(node: EmbeddedNode) {
 	});
 }
 
-async function blockNumber(node: {request: EmbeddedNode['provider']['request']}) {
+async function blockNumber(node: {
+	request: EmbeddedNode['provider']['request'];
+}) {
 	return BigInt((await node.request({method: 'eth_blockNumber'})) as string);
 }
 
