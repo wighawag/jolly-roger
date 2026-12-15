@@ -26,7 +26,19 @@ export {createWorldReset} from './reset.js';
 export type {WorldReset, WorldResetState, WorldResetParams} from './reset.js';
 export {announceEmbeddedWallet} from './wallet.js';
 export type {EmbeddedWallet} from './wallet.js';
-export type {EmbeddedNode, StartEmbeddedNodeParams} from './node.js';
+export type {
+	EmbeddedNode,
+	StartEmbeddedNodeParams,
+	WorldNode,
+	WorldNodeFactory,
+} from './node.js';
+export {webSocketNodeFactory, deleteWebSocketWorld} from './websocket-node.js';
+export type {
+	WebSocketNodeParams,
+	WebSocketWorldNode,
+} from './websocket-node.js';
+export {connectJsonRpc, JsonRpcError} from './json-rpc-websocket.js';
+export type {JsonRpcSocket} from './json-rpc-websocket.js';
 export {deployWorldContracts, composeWorldConfig} from './deploy.js';
 export {
 	createEmbeddedDeployments,

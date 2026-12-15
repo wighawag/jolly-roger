@@ -1,34 +1,49 @@
 import type {Endpoint} from 'comlink';
-import {createIndexedDBPersistence, type SlimNode} from 'webevm';
-import {createWorkerNode} from 'webevm/worker-client';
-import type {StartEmbeddedNodeParams} from '#lib/embedded/node.js';
+import type {SlimNode} from 'webevm';
+import type {StartEmbeddedNodeParams, WorldNode} from '#lib/embedded/node.js';
+import {loadWebevm, loadWebevmWorkerClient} from '#lib/embedded/webevm.js';
+import {
+	deleteWebSocketWorld,
+	webSocketNodeFactory,
+	type WebSocketNodeParams,
+} from '#lib/embedded/websocket-node.js';
 import type {OfflineNodeOptions} from './offline-node-host.js';
 
 /**
  * WHERE THE OFFLINE WORLD'S NODE RUNS: in a Worker whenever there is one, so
  * that interpreting a commit, a 1.3M-gas reveal, the deploy or a poll of the
- * board never happens on the thread that draws the board.
+ * board never happens on the thread that draws the board; or OUTSIDE THE TAB,
+ * on an EVM node reached over a loopback WebSocket (a native node, pagurus'
+ * `evm_chain` module), when the app is given one (`webSocket`).
  *
  * Plugged in through the embedded node's `createNode` seam, which exists for
- * exactly this, so `#lib/embedded/index.js` does not know a Worker is involved. Outside
- * a browser (unit tests, SSR) there is no `Worker` and the node stays on this
- * thread, so the unit tests run the world exactly as before.
+ * exactly this, so `#lib/embedded/index.js` does not know a Worker or a socket
+ * is involved. Outside a browser (unit tests, SSR) there is no `Worker` and the
+ * in-tab node stays on this thread, so the unit tests run the world exactly as
+ * before.
+ *
+ * WEBEVM IS IMPORTED ONLY BY THE IN-TAB CHOICES, when their node is made
+ * (`#lib/embedded/webevm.js`): a world on a WebSocket node never fetches it, and
+ * a build made with `IN_TAB_CHAIN=false` carries none of it (`web/vite.in-tab-chain.ts`).
  *
  * ONE CHOICE PER NODE: the restore probe and the world's node each take their
  * own, so each can be waited on to be gone ({@link OfflineNodeChoice.released}).
  */
 export type OfflineNodeChoice = {
-	where: 'worker' | 'main-thread';
-	/** The factory to hand `startEmbeddedNode`; undefined on the main thread. */
-	createNode?: StartEmbeddedNodeParams['createNode'];
-	/** The adapter to hand `startEmbeddedNode`; undefined in a Worker, which builds its own. */
-	persistence?: StartEmbeddedNodeParams['persistence'];
+	where: 'worker' | 'main-thread' | 'websocket';
+	/** The factory to hand `startEmbeddedNode`. */
+	createNode: NonNullable<StartEmbeddedNodeParams['createNode']>;
 	/**
-	 * Resolves once the node is gone for good: its Worker terminated, after
-	 * every request sent to it has settled. Immediately on the main thread, and
-	 * when no Worker was made.
+	 * Resolves once the node is gone for good: its Worker terminated, or its
+	 * world closed on the WebSocket node, after every request sent to it has
+	 * settled. Immediately on the main thread, and when no node was made.
 	 */
 	released(): Promise<void>;
+	/**
+	 * Forget the chain this choice persists (its database, or its world on the
+	 * WebSocket node). Only once no node has it open: after {@link released}.
+	 */
+	forget(): Promise<void>;
 };
 
 /**
@@ -36,22 +51,41 @@ export type OfflineNodeChoice = {
  * its log), from this thread. Only once no node has it open: see
  * {@link OfflineNodeChoice.released}.
  */
-export function forgetPersistedChain(db: string): Promise<void> {
-	return createIndexedDBPersistence({db}).clear();
+export async function forgetPersistedChain(db: string): Promise<void> {
+	const {createIndexedDBPersistence} = await loadWebevm();
+	await createIndexedDBPersistence({db}).clear();
 }
 
 /** What the client needs of a Worker. A parameter so a test can bring its own. */
 export type WorkerLike = Endpoint & {terminate(): void};
 
+/**
+ * A node outside the tab: its URL and how to reach it. The world's name there
+ * is the chain's database name, made safe for a file name, unless given.
+ */
+export type OfflineWebSocketNode = Omit<WebSocketNodeParams, 'world'> & {
+	world?: string;
+};
+
+/** A database name as a WebSocket node's world name (letters, digits, `-`, `_`, `.`). */
+export function worldNameOf(db: string): string {
+	return db.replace(/[^A-Za-z0-9._-]/g, '-');
+}
+
 export function offlineWorldNode(params: {
 	/**
-	 * The IndexedDB database the chain persists in. `undefined` for a chain that
-	 * is never persisted, which lives as long as its node.
+	 * The IndexedDB database the chain persists in (on a WebSocket node, the
+	 * world's name). `undefined` for a chain that is never persisted, which
+	 * lives as long as its node: an in-tab one only.
 	 */
 	db: string | undefined;
 	/** Defaults to a Worker running `./offline-node-worker.ts`, when `Worker` exists. */
 	worker?: () => WorkerLike;
+	/** Run the chain on this node outside the tab instead (no webevm at all). */
+	webSocket?: OfflineWebSocketNode;
 }): OfflineNodeChoice {
+	if (params.webSocket) return webSocketChoice(params.db, params.webSocket);
+
 	const makeWorker =
 		params.worker ??
 		(typeof Worker === 'undefined'
@@ -60,13 +94,24 @@ export function offlineWorldNode(params: {
 					new Worker(new URL('./offline-node-worker.ts', import.meta.url), {
 						type: 'module',
 					}));
+	const forget = () =>
+		params.db !== undefined ? forgetPersistedChain(params.db) : Promise.resolve();
 	if (!makeWorker) {
+		const db = params.db;
+		const createNode = (async (options) => {
+			const webevm = await loadWebevm();
+			return webevm.createNode({
+				...options,
+				...(db !== undefined
+					? {persistence: webevm.createIndexedDBPersistence({db})}
+					: {}),
+			});
+		}) as OfflineNodeChoice['createNode'];
 		return {
 			where: 'main-thread',
-			...(params.db !== undefined
-				? {persistence: createIndexedDBPersistence({db: params.db})}
-				: {}),
+			createNode,
 			released: () => Promise.resolve(),
+			forget,
 		};
 	}
 
@@ -83,6 +128,7 @@ export function offlineWorldNode(params: {
 		if (engine !== undefined) {
 			throw new Error('a Worker-hosted offline node takes no `engine`');
 		}
+		const {createWorkerNode} = await loadWebevmWorkerClient();
 		const draining = drainingWorker(makeWorker());
 		released = draining.terminated;
 		let node: SlimNode;
@@ -98,9 +144,40 @@ export function offlineWorldNode(params: {
 			throw error;
 		}
 		return draining.track(node);
-	}) as NonNullable<StartEmbeddedNodeParams['createNode']>;
+	}) as OfflineNodeChoice['createNode'];
 
-	return {where: 'worker', createNode, released: () => released};
+	return {where: 'worker', createNode, released: () => released, forget};
+}
+
+/**
+ * THE WEBSOCKET CHOICE: the world opened by name on the node, closed when its
+ * node is let go of (`#lib/embedded/websocket-node.js` says how, and what it
+ * refuses). It persists every block itself, so a chain that is never persisted
+ * is not something it offers.
+ */
+function webSocketChoice(
+	db: string | undefined,
+	node: OfflineWebSocketNode,
+): OfflineNodeChoice {
+	const world = node.world ?? (db !== undefined ? worldNameOf(db) : undefined);
+	if (world === undefined) {
+		throw new Error(
+			'a WebSocket node keeps its world: give it a name (`db` or `webSocket.world`)',
+		);
+	}
+	const factory = webSocketNodeFactory({...node, world});
+	let released: Promise<void> = Promise.resolve();
+	const createNode = (async (options) => {
+		const made = await factory(options);
+		released = made.released();
+		return made as WorldNode;
+	}) as OfflineNodeChoice['createNode'];
+	return {
+		where: 'websocket',
+		createNode,
+		released: () => released,
+		forget: () => deleteWebSocketWorld({...node, world}),
+	};
 }
 
 /**

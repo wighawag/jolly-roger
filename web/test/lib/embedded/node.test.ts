@@ -7,6 +7,7 @@ import {
 	startEmbeddedNode,
 	type EmbeddedNode,
 } from '#lib/embedded/node.js';
+import {tabHeads} from '#lib/indexer/heads.js';
 
 // No `.svelte.` infix: the `server` project, in node, where webevm's core runs.
 //
@@ -92,5 +93,38 @@ describe('the embedded node', () => {
 		});
 		expect(asked?.hardfork).toBe(EMBEDDED_HARDFORK);
 		expect((await node.node.dumpState()).hardfork).toBe(EMBEDDED_HARDFORK);
+	});
+
+	it('announces a head after every request that mined, and after nothing else', async () => {
+		node = await startEmbeddedNode({
+			chainId: 31337,
+			initialBalances: {[ACCOUNT.address]: parseEther('10')},
+		});
+		let heads = 0;
+		let otherChain = 0;
+		const stop = tabHeads.of(31337)(() => heads++);
+		const stopOther = tabHeads.of(31338)(() => otherChain++);
+		try {
+			await sendOne(node);
+			// the wallet's own reads and the fill announced nothing: only the send
+			expect(heads).toBe(1);
+			await sendOne(node);
+			expect(heads).toBe(2);
+			await node.provider.request({method: 'eth_blockNumber'});
+			await node.provider.request({method: 'evm_mine', params: []});
+			expect(heads).toBe(3);
+			// a transaction the node refuses mined nothing
+			await expect(
+				node.provider.request({
+					method: 'eth_sendRawTransaction',
+					params: ['0x00'],
+				}),
+			).rejects.toThrow();
+			expect(heads).toBe(3);
+			expect(otherChain).toBe(0);
+		} finally {
+			stop();
+			stopOther();
+		}
 	});
 });
