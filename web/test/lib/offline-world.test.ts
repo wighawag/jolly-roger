@@ -263,9 +263,8 @@ describe('openOfflineWorld across webevm versions', () => {
 			unfolded?: unknown;
 		};
 		await reader.dispose();
-		await createIndexedDBPersistence({db, log: false}).save(
-			dump as SerializedState,
-		);
+		// `save` writes the dump untagged and drops the log: what 0.9 wrote.
+		await createIndexedDBPersistence({db}).save(dump as SerializedState);
 
 		const steps: string[] = [];
 		const again = await open({storage, key, steps});
@@ -273,6 +272,29 @@ describe('openOfflineWorld across webevm versions', () => {
 		expect(steps).not.toContain('starting a fresh chain');
 		expect(await blockHash(again, head)).toBe(headHash);
 		expect(await codeAt(again)).not.toBe('0x');
+	});
+
+	it('builds a chain that never mined a block again, from today\u2019s genesis', async () => {
+		// A first boot whose deploy failed left only a genesis behind (since 0.11
+		// webevm writes block 0 at once), here one funding nobody: the world must
+		// not restore it, or a fix to the balances would never take effect.
+		const storage = memoryStorage();
+		const key = 'offline-world-test:never-mined';
+		const remembered = mintChainId();
+		storage.setItem(key, String(remembered));
+		const stale = await createNode({
+			chainId: remembered,
+			hardfork: EMBEDDED_HARDFORK,
+			stateHistory: {blocks: STATE_HISTORY_BLOCKS},
+			persistence: createIndexedDBPersistence({db: chainDb(remembered)}),
+		});
+		await stale.dispose();
+
+		const steps: string[] = [];
+		const world = await open({storage, key, steps});
+		expect(world.chainId).toBe(remembered);
+		expect(steps).not.toContain('starting a fresh chain');
+		expect(await codeAt(world)).not.toBe('0x');
 	});
 
 	it('starts a fresh world when webevm refuses the saved chain, leaving the old one untouched', async () => {

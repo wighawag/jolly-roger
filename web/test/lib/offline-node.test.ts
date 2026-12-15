@@ -2,6 +2,7 @@ import 'fake-indexeddb/auto';
 import {describe, it, expect} from 'vitest';
 import {createWalletClient, custom, parseEther} from 'viem';
 import {privateKeyToAccount} from 'viem/accounts';
+import {createIndexedDBPersistence} from 'webevm';
 import {startEmbeddedNode} from '#lib/embedded/node.js';
 import {offlineWorldNode, type WorkerLike} from '#lib/offline-node.js';
 import {exposeOfflineNode} from '#lib/offline-node-host.js';
@@ -146,6 +147,45 @@ describe("the offline world's node", () => {
 		});
 		await node.dispose();
 		await choice.released();
+		expect(log).toEqual(['terminate']);
+	});
+
+	it('rejects a saved chain webevm refuses with its own message, and leaves no Worker', async () => {
+		const db = 'offline-node-test:refused-chain';
+		const first = offlineWorldNode({db, worker: fakeWorker([]).worker});
+		const node = await startEmbeddedNode({
+			chainId: 31337,
+			createNode: first.createNode,
+		});
+		await node.dispose();
+		await first.released();
+
+		// A record that does not follow the one before it (two writers, damage).
+		const adapter = createIndexedDBPersistence({db});
+		const saved = await adapter.loadLog();
+		const lastSeq = Math.max(
+			saved?.covers ?? 0,
+			...(saved?.records ?? []).map((r) => r.seq),
+		);
+		await adapter.appendLog([
+			{
+				format: 1,
+				seq: lastSeq + 1,
+				prev: `0x${'ab'.repeat(32)}`,
+				kind: 'cheat',
+				method: 'evm_setBalance',
+				params: [`0x${'00'.repeat(19)}01`, '0x1'],
+			},
+		]);
+
+		// The message crosses the Worker intact, which is what the world matches
+		// on (`#lib/offline-world.js`), and the Worker is gone all the same.
+		const log: string[] = [];
+		const again = offlineWorldNode({db, worker: fakeWorker(log).worker});
+		await expect(
+			startEmbeddedNode({chainId: 31337, createNode: again.createNode}),
+		).rejects.toThrow(/refusing to load the saved chain/);
+		await again.released();
 		expect(log).toEqual(['terminate']);
 	});
 
