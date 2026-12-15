@@ -176,4 +176,81 @@ describe('Offline demo - a chain in this tab', () => {
 		await page.reload();
 		await expect(page.locator(CHAIN_ID)).toHaveText(after!, {timeout: 90_000});
 	});
+
+	test('says a saved world cannot be restored, and plays a fresh chain only on the player\u2019s word', async ({
+		page,
+	}) => {
+		await page.goto('/offline-demo');
+		await expect
+			.poll(() => page.evaluate(worldIsAtItsTarget), {timeout: 90_000})
+			.toBe(true);
+		const before = (await page.locator(CHAIN_ID).textContent())?.trim();
+		expect(before).toMatch(/^\d+$/);
+
+		// The saved chain damaged as two writers leave it: a log record that does
+		// not follow the one before it, written straight into webevm's store
+		// (database `offline-world-chain:<id>`, store `state`, records keyed
+		// [`node-state`, seq]). webevm then refuses to load it.
+		await page.evaluate(async (chainId) => {
+			const db = await new Promise<IDBDatabase>((resolve, reject) => {
+				const req = indexedDB.open(`offline-world-chain:${chainId}`, 1);
+				req.onsuccess = () => resolve(req.result);
+				req.onerror = () => reject(req.error);
+			});
+			const store = db.transaction('state', 'readwrite').objectStore('state');
+			const range = IDBKeyRange.bound(
+				['node-state', -Infinity],
+				['node-state', Infinity],
+			);
+			const [base, keys] = await Promise.all(
+				[store.get('node-state'), store.getAllKeys(range)].map(
+					(req) =>
+						new Promise<unknown>((resolve, reject) => {
+							req.onsuccess = () => resolve(req.result);
+							req.onerror = () => reject(req.error);
+						}),
+				),
+			);
+			const seqs = (keys as [string, number][]).map(([, seq]) => seq);
+			const covers = (base as {log?: {covers: number}}).log?.covers ?? 0;
+			const seq = Math.max(covers, ...seqs) + 1;
+			await new Promise<void>((resolve, reject) => {
+				const tx = db.transaction('state', 'readwrite');
+				tx.objectStore('state').put(
+					{
+						format: 1,
+						seq,
+						prev: `0x${'ab'.repeat(32)}`,
+						kind: 'cheat',
+						method: 'evm_setBalance',
+						params: [`0x${'00'.repeat(19)}01`, '0x1'],
+					},
+					['node-state', seq],
+				);
+				tx.oncomplete = () => resolve();
+				tx.onerror = () => reject(tx.error);
+			});
+			db.close();
+		}, before);
+
+		// Told, and nothing replaced: the boot fails saying so, on every reload.
+		for (const _attempt of [1, 2]) {
+			await page.reload();
+			await expect(page.getByText('cannot be restored')).toBeVisible({
+				timeout: 90_000,
+			});
+			await expect(page.locator(CHAIN_ID)).toHaveCount(0);
+		}
+
+		// The player's word: a fresh chain, on a new id, that plays.
+		await page.getByTestId('start-fresh-chain').click();
+		await page.getByTestId('confirm-start-fresh-chain').click();
+		await expect(page.locator(CHAIN_ID)).toBeVisible({timeout: 90_000});
+		const after = (await page.locator(CHAIN_ID).textContent())?.trim();
+		expect(after).toMatch(/^\d+$/);
+		expect(after).not.toBe(before);
+		await expect
+			.poll(() => page.evaluate(worldIsAtItsTarget), {timeout: 60_000})
+			.toBe(true);
+	});
 });
