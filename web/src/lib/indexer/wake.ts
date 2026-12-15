@@ -7,10 +7,11 @@
  *   game that reads its board from the indexer and needs it reactive.
  * - `'on-demand'`: the app wakes it itself (`IndexedStore.wake()`), where its
  *   own unit of play ends (template-commit-reveal: the end of a cycle), so the
- *   fold takes a whole burst of blocks in one go. etherfold folds a range of
- *   blocks in one IndexedDB transaction: on a Pixel 8a a heavy cycle of 14
- *   blocks costs 103 ms folded once against 259 folded block by block
- *   (etherfold `docs/spikes/what-the-fold-costs-to-write-on-a-phone/`). A
+ *   fold takes a whole burst of blocks in one go: on a Pixel 8a a heavy cycle
+ *   of 14 blocks costs 15 ms folded once against 84 block by block in memory
+ *   (a world's default store), 103 against 259 on IndexedDB, where the burst
+ *   is one transaction (etherfold
+ *   `docs/spikes/what-the-fold-costs-to-write-on-a-phone/`). A
  *   BACKSTOP keeps the board from ever waiting on a hook that is missing or
  *   late: announced heads still wake the host, once the chain has been quiet
  *   for `idleMs` or at the latest `maxWaitMs` after the first head nobody
