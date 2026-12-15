@@ -1,9 +1,9 @@
+import 'fake-indexeddb/auto';
 import {afterEach, describe, expect, it} from 'vitest';
 import {createWalletClient, custom, parseEther} from 'viem';
 import {privateKeyToAccount} from 'viem/accounts';
-import {createIndexerState} from '@etherfold/browser';
+import {createBrowserStateStore, createIndexerState} from '@etherfold/browser';
 import {graphqlQueryHandler} from '@etherfold/graphql/worker';
-import {MemoryStateStore} from '@etherfold/state-store';
 import {
 	declareEntities,
 	fromEntityProcessor,
@@ -12,7 +12,10 @@ import {
 } from '@etherfold/processor-entities';
 import {startEmbeddedNode, type EmbeddedNode} from '#lib/embedded/node.js';
 import {createIndexed, type IndexedValue} from '#lib/indexer/indexed.js';
-import type {StateFollowerSpec} from '#lib/indexer/follower.js';
+import {
+	StateQueryError,
+	type StateFollowerSpec,
+} from '#lib/indexer/follower.js';
 
 // No `.svelte.` infix: the `server` project, in node, where webevm's core runs.
 //
@@ -35,11 +38,20 @@ const entities = declareEntities([
 ]);
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const nothing: EntityProcessor<any> = {entities, async onPing() {}};
+/** A real GraphQL read, at the tip, as the world's board is read: no ping is ever emitted, so it counts none. */
 const follower: StateFollowerSpec<'ping', {pings: number}> = {
 	parts: ['ping'],
 	partOf: {ping: 'ping'},
-	async read() {
-		return {data: {pings: 0}};
+	async read(execute) {
+		const result = await execute({query: '{ ping(first: 10) { count } }'});
+		if (result.errors?.length) {
+			throw new StateQueryError(result.errors[0].message, undefined);
+		}
+		return {
+			data: {pings: (result.data as {ping: unknown[]}).ping.length},
+			block: result.extensions?.block ?? undefined,
+			blockHash: result.extensions?.blockHash ?? undefined,
+		};
 	},
 };
 const source = {
@@ -97,9 +109,8 @@ describe('the embedded node and its indexer', () => {
 		const indexer = createIndexerState({
 			createState: async (_context, {signal}) =>
 				openForWriting(
-					new MemoryStateStore(entities, {
-						retention: 'revert-only',
-						finalityDepth: 64,
+					await createBrowserStateStore(entities, {
+						databaseName: `node-wakes-${Date.now()}-${Math.random()}`,
 					}),
 					{signal},
 				),
@@ -136,11 +147,18 @@ describe('the embedded node and its indexer', () => {
 		}
 
 		await folded(await head(node), 5000);
+		await indexed.refresh();
+		expect(value.error).toBeUndefined();
+		expect(value.read?.data).toEqual({pings: 0});
 		// let the first cycle end, so the host is resting
 		await new Promise((resolve) => setTimeout(resolve, 200));
 		for (let i = 0; i < 3; i++) {
 			await sendOne(node);
 			expect(await folded(await head(node), 1500)).toBeLessThan(1500);
 		}
+		// and the store still answers its reads (no event was folded, so it names no block)
+		await indexed.refresh();
+		expect(value.error).toBeUndefined();
+		expect(value.read?.data).toEqual({pings: 0});
 	}, 60_000);
 });
