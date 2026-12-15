@@ -283,12 +283,15 @@ export function createWorldClaim(params: WorldClaimParams): WorldClaim {
  * What every world shares in letting go: wait for its boot, stop its node, and
  * wait until everything already sent to it is saved.
  *
- * THE LAST STEP IS THE ONE THAT MATTERS, because `dispose()` is not a barrier.
- * webevm's `dispose` stops its timer and its served ports and does NOT cancel
- * work already queued, nor wait for it; every request is serialised and resolves
- * only after its block's `persistence.save()`. So one more request, sent after
- * the world has stopped issuing them, resolves only when every write accepted
- * before it is durable, and a reload after that cannot cut a save in flight.
+ * THE LAST STEP IS THE ONE THAT MATTERS, because `dispose()` is not a barrier
+ * for every node. webevm's `dispose` stops its timer and its served ports and
+ * does NOT cancel work already queued; it waits for it only with a log adapter
+ * (since 0.11, the IndexedDB default), and a Worker's client terminates the
+ * Worker right after it. Every request is serialised and resolves only once
+ * its block is durable (its record appended, or with a whole-dump adapter its
+ * `persistence.save()`). So one more request, sent after the world has stopped
+ * issuing them, resolves only when every write accepted before it is durable,
+ * whatever the adapter, and a reload after that cannot cut a save in flight.
  *
  * A boot that failed, or a world never started, has nothing to let go of.
  */

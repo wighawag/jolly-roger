@@ -10,7 +10,7 @@ import {
 import type {ProvisionResult} from '#lib/embedded/world.js';
 import {mintChainId, rememberChainId} from '#lib/embedded/chain-id.js';
 import {startEmbeddedNode} from '#lib/embedded/node.js';
-import {offlineWorldNode} from '#lib/offline-node.js';
+import {forgetPersistedChain, offlineWorldNode} from '#lib/offline-node.js';
 import type {Context} from '#lib/context/types.js';
 
 /**
@@ -102,8 +102,8 @@ export const OFFLINE_CHAIN_TIMING = {averageBlockTimeMs: 1000, finality: 0};
  * back when you reload". Yes, and it costs nothing to say so: webevm keeps its
  * chain in IndexedDB (a record per block over a base dump, since 0.11, so a
  * block costs that block however long the chain is) and `@rocketh/web` keeps
- * the deployment records the same way, so a reload restores the chain AND skips the deploy rather than building
- * a second game beside the first. Both are namespaced by the chain id, so two
+ * the deployment records the same way, so a reload restores the chain AND
+ * skips the deploy rather than building a second game beside the first. Both are namespaced by the chain id, so two
  * worlds never share a database.
  *
  * It is also what makes the operations ledger honest. That ledger already
@@ -149,9 +149,11 @@ async function openAt(
 	// THE PROBE RUNS WHERE THE WORLD'S NODE WILL (a Worker, in a browser), so
 	// loading the dump does not stall the page either, and it is GONE before
 	// the real node opens the same database: disposed, every request it was
-	// sent settled, and its Worker terminated (`released`). It only reads, so
-	// nothing of it could be saved over the real node's chain anyway; waiting
-	// is what makes that a fact rather than an argument. See `#lib/offline-node.js`.
+	// sent settled, and its Worker terminated (`released`). It sends nothing,
+	// and webevm writes only while constructing it (block 0 on an empty store, a
+	// pre-0.11 dump rewritten as a log's base, both the chain it found), so
+	// nothing of it can be saved over the real node's chain; waiting is what
+	// makes that a fact rather than an argument. See `#lib/offline-node.js`.
 	//
 	// THE PROBE IS GIVEN THE WORLD'S GENESIS, though it deploys nothing. On an
 	// empty store webevm (since 0.11) writes the new chain's block 0 at once, as
@@ -167,9 +169,17 @@ async function openAt(
 	// (a damaged store, two writers, a webevm that executes it differently), and
 	// writes nothing, so the old database is orphaned, not lost. Without this the
 	// boot would fail the same way on every reload, for good.
+	//
+	// A CHAIN THAT NEVER MINED A BLOCK IS FORGOTTEN before the world's node opens
+	// it. It holds a genesis and nothing else (a first boot whose deploy failed),
+	// and since webevm 0.11 that genesis would be restored as saved, so a
+	// developer who fixes the failure by funding another account would reload
+	// into the old genesis again. Forgotten, block 0 is built from today's
+	// options, as it was before 0.11. Nothing is lost: no block, no record.
 	const db = `offline-world-chain:${chainId}`;
 	const probeNode = offlineWorldNode({db});
 	let coherent: boolean;
+	let neverMined = false;
 	try {
 		const probe = await startEmbeddedNode({
 			chainId,
@@ -179,10 +189,16 @@ async function openAt(
 			createNode: probeNode.createNode,
 			persistence: probeNode.persistence,
 		});
-		coherent = await restoreIsCoherent({
-			provider: probe.provider,
-			vfs: deploymentStore.vfs,
-		}).finally(() => probe.dispose());
+		try {
+			coherent = await restoreIsCoherent({
+				provider: probe.provider,
+				vfs: deploymentStore.vfs,
+			});
+			const head = await probe.provider.request({method: 'eth_blockNumber'});
+			neverMined = BigInt(head as string) === 0n;
+		} finally {
+			await probe.dispose();
+		}
 	} catch (error) {
 		if (!isRefusedRestore(error)) throw error;
 		console.error(
@@ -193,6 +209,7 @@ async function openAt(
 	} finally {
 		await probeNode.released();
 	}
+	if (coherent && neverMined) await forgetPersistedChain(db);
 	if (!coherent) {
 		onStep?.('starting a fresh chain');
 		const fresh = mintChainId();
