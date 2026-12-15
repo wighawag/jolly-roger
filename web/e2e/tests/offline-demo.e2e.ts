@@ -236,7 +236,7 @@ describe('Offline demo - a chain in this tab', () => {
 		// Told, and nothing replaced: the boot fails saying so, on every reload.
 		for (const _attempt of [1, 2]) {
 			await page.reload();
-			await expect(page.getByText('cannot be restored')).toBeVisible({
+			await expect(page.getByText('can no longer be loaded')).toBeVisible({
 				timeout: 90_000,
 			});
 			await expect(page.locator(CHAIN_ID)).toHaveCount(0);
