@@ -41,7 +41,6 @@ describe("an app's indexer worker", () => {
 			).toEqual({
 				kind: 'world',
 				name: `myapp-world-${id}`,
-				chainId: id,
 			});
 		}
 	});
@@ -51,7 +50,6 @@ describe("an app's indexer worker", () => {
 			expect(indexerWorkerFor(PREFIX, {chain: {id}}, CONTRACT)).toEqual({
 				kind: 'live',
 				name: `myapp-${id}-${CONTRACT.toLowerCase()}`,
-				chainId: id,
 			});
 		}
 		expect(
@@ -68,7 +66,6 @@ describe("an app's indexer worker", () => {
 		expect(local).toEqual({
 			kind: 'live',
 			name: `myapp-31337-${CONTRACT.toLowerCase()}`,
-			chainId: 31337,
 		});
 		const base = indexerWorkerFor(PREFIX, {chain: {id: 8453}}, CONTRACT);
 		expect(base.kind).toBe('live');

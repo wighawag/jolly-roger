@@ -32,11 +32,6 @@ export type IndexerWorker = {
 	kind: 'world' | 'live';
 	/** The worker's name: its election (live) or its database prefix (world). */
 	name: string;
-	/**
-	 * The chain it folds, so the store can listen for the heads a chain in this
-	 * tab announces (`./heads.ts`). Left out, nothing wakes it and it polls.
-	 */
-	chainId?: number;
 };
 
 /** The prefix of every IndexedDB database an offline world's indexer writes. */
@@ -60,16 +55,11 @@ export function indexerWorkerFor(
 ): IndexerWorker {
 	const chainId = deployment.chain.id;
 	if (options.isWorld?.(chainId)) {
-		return {
-			kind: 'world',
-			name: worldIndexDatabasePrefix(prefix, chainId),
-			chainId,
-		};
+		return {kind: 'world', name: worldIndexDatabasePrefix(prefix, chainId)};
 	}
 	return {
 		kind: 'live',
 		name: `${prefix}-${chainId}-${gameAddress.toLowerCase()}`,
-		chainId,
 	};
 }
 

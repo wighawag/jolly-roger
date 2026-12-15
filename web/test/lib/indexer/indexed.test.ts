@@ -316,8 +316,8 @@ describe("an indexed store's wake", () => {
 		const {chain, greet, indexer, source} = await resting(2);
 		const indexed = createIndexed({
 			provider: chain.provider as never,
-			// the default source: this tab's heads of the worker's chain
-			worker: {kind: 'world', name: 'indexed-wake-test', chainId: 31337},
+			// the default source: this tab's heads of the chain the source names
+			worker: {kind: 'world', name: 'indexed-wake-test'},
 			host: () => indexer.mainThreadHost({query: graphqlQueryHandler()}),
 			source,
 			finality: 12,
@@ -346,7 +346,7 @@ describe("an indexed store's wake", () => {
 		const heads = createHeads();
 		const indexed = createIndexed({
 			provider: chain.provider as never,
-			worker: {kind: 'world', name: 'indexed-wake-test', chainId: 31337},
+			worker: {kind: 'world', name: 'indexed-wake-test'},
 			host: () => indexer.mainThreadHost({query: graphqlQueryHandler()}),
 			source,
 			finality: 12,
@@ -370,7 +370,7 @@ describe("an indexed store's wake", () => {
 		const {chain, greet, indexer, source} = await resting(1);
 		const indexed = createIndexed({
 			provider: chain.provider as never,
-			worker: {kind: 'world', name: 'indexed-wake-test', chainId: 31337},
+			worker: {kind: 'world', name: 'indexed-wake-test'},
 			host: () => indexer.mainThreadHost({query: graphqlQueryHandler()}),
 			source,
 			finality: 12,
@@ -399,7 +399,7 @@ describe("an indexed store's wake", () => {
 		const {chain, greet, indexer, source} = await resting(1, 1);
 		const indexed = createIndexed({
 			provider: chain.provider as never,
-			worker: {kind: 'live', name: 'indexed-poll-test', chainId: 31337},
+			worker: {kind: 'live', name: 'indexed-poll-test'},
 			host: () => indexer.mainThreadHost({query: graphqlQueryHandler()}),
 			source,
 			finality: 12,
@@ -443,25 +443,9 @@ describe("an offline world's indexer host (`hostWorldIndexer`)", () => {
 			const {graphqlQueryHandler} = await import('@etherfold/graphql/worker');
 			const {connectToIndexerHost} = await import('@etherfold/browser');
 			const {workerExecutor} = await import('@etherfold/graphql/worker');
-			const entities = declareEntities([
-				{name: 'total', id: 'id', fields: {greetings: 'integer'}},
-			]);
-			// eslint-disable-next-line @typescript-eslint/no-explicit-any
-			const counting: EntityProcessor<any> = {
-				entities,
-				async onMessageChanged(state) {
-					const row = (await state.get('total', {id: 'all'})) as
-						{greetings: number} | undefined;
-					state.set(
-						'total',
-						{id: 'all'},
-						{greetings: (row?.greetings ?? 0) + 1},
-					);
-				},
-			};
 			hostWorldIndexer({processor: counting});
 			expect(hosted).toHaveLength(1);
-			// its store is what is under test: the fold is the toy's, as in `indexed.test.ts`
+			// its store is what is under test: the fold is the toy's, as in `chainWithGreetings` above
 			const spec = hosted[0] as {
 				createState: Parameters<typeof createIndexerState>[0]['createState'];
 			};
