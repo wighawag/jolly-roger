@@ -55,7 +55,11 @@ afterEach(async () => {
 	for (const stub of stubs.splice(0)) await stub.close();
 });
 
-async function open(stub: StubNode, storage: ReturnType<typeof memoryStorage>, steps?: string[]) {
+async function open(
+	stub: StubNode,
+	storage: ReturnType<typeof memoryStorage>,
+	steps?: string[],
+) {
 	const world = await openOfflineWorld({
 		chainIdKey: 'offline-world-websocket-test',
 		storage,
@@ -70,6 +74,14 @@ async function open(stub: StubNode, storage: ReturnType<typeof memoryStorage>, s
 async function letGo(world: EmbeddedWorld) {
 	opened.splice(opened.indexOf(world), 1);
 	await letGoOfWorld(Promise.resolve({step: 'Ready', world}));
+}
+
+async function blockHash(world: EmbeddedWorld, number: bigint) {
+	const block = (await world.provider.request({
+		method: 'eth_getBlockByNumber',
+		params: [`0x${number.toString(16)}`, false],
+	} as never)) as {hash: string} | null;
+	return block?.hash;
 }
 
 async function blockNumber(world: EmbeddedWorld) {
@@ -121,16 +133,24 @@ describe('openOfflineWorld on a WebSocket node', () => {
 		const first = await open(stub, storage);
 		const head = await blockNumber(first);
 		expect(head).toBeGreaterThan(0n);
+		const headHash = await blockHash(first, head);
 		await letGo(first);
 		expect(stub.open()).toBeUndefined();
 
-		const sends = stub.methods.filter((m) => m.startsWith('eth_sendRaw')).length;
 		const again = await open(stub, storage);
 		expect(again.chainId).toBe(first.chainId);
-		expect(await blockNumber(again)).toBe(head);
-		expect(
-			stub.methods.filter((m) => m.startsWith('eth_sendRaw')).length,
-		).toBe(sends);
+		expect(again.deployments.get().contracts[APP_CONTRACT].address).toBe(
+			first.deployments.get().contracts[APP_CONTRACT].address,
+		);
+		// The same chain, from the node: the block the first open ended on is
+		// still there. Not the height itself, since a deploy script may send on
+		// every run by design (stratagems' generator update), as
+		// `offline-world.test.ts` says.
+		expect(await blockNumber(again)).toBeGreaterThanOrEqual(head);
+		expect(await blockHash(again, head)).toBe(headHash);
+		expect(stub.methods.filter((m) => m === 'evmnode_openWorld').length).toBe(
+			4,
+		);
 	});
 
 	it('forgets a world that never mined on the node, then builds it again', async () => {

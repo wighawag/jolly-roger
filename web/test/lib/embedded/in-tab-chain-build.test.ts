@@ -41,7 +41,9 @@ describe('the in-tab chain build switch', () => {
 	it('refuses every name the app runs webevm by', async () => {
 		await expect(noWebevm.createNode()).rejects.toThrow(NO_IN_TAB_CHAIN);
 		await expect(noWebevm.createWorkerNode()).rejects.toThrow(NO_IN_TAB_CHAIN);
-		expect(() => noWebevm.createIndexedDBPersistence()).toThrow(NO_IN_TAB_CHAIN);
+		expect(() => noWebevm.createIndexedDBPersistence()).toThrow(
+			NO_IN_TAB_CHAIN,
+		);
 		expect(() => noWebevm.createNodeWorkerApi()).toThrow(NO_IN_TAB_CHAIN);
 	});
 });
