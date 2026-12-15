@@ -34,6 +34,13 @@ export type OfflineNodeChoice = {
 	/** The factory to hand `startEmbeddedNode`. */
 	createNode: NonNullable<StartEmbeddedNodeParams['createNode']>;
 	/**
+	 * ALWAYS UNDEFINED since every factory builds its own persistence (webevm is
+	 * imported only when a node is made). Kept so an opener written before,
+	 * which hands it to `startEmbeddedNode` beside `createNode` (a game's own
+	 * copy of the opener), still compiles and behaves the same.
+	 */
+	persistence?: StartEmbeddedNodeParams['persistence'];
+	/**
 	 * Resolves once the node is gone for good: its Worker terminated, or its
 	 * world closed on the WebSocket node, after every request sent to it has
 	 * settled. Immediately on the main thread, and when no node was made.
