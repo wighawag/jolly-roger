@@ -126,7 +126,7 @@ describe('the embedded node and its indexer', () => {
 
 		const indexed = createIndexed({
 			provider: node.provider as never,
-			worker: {kind: 'world', name: 'node-wakes-test', chainId: CHAIN_ID},
+			worker: {kind: 'world', name: 'node-wakes-test'},
 			host: () => indexer.mainThreadHost({query: graphqlQueryHandler()}),
 			source,
 			finality: 12,
