@@ -86,7 +86,7 @@ describe("an offline world's indexer host", () => {
 					} as never,
 				);
 			}
-			const indexer = createIndexerState(spec);
+			const indexer = createIndexerState(spec, {});
 			await indexer.init({
 				provider: chain.provider as never,
 				source: {
