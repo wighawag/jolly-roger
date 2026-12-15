@@ -126,7 +126,7 @@ describe('openOfflineWorld on a WebSocket node', () => {
 		}
 	});
 
-	it('restores the world on a reload, from the node, deploying nothing again', async () => {
+	it('restores the world on a reload, from the node, on the same chain', async () => {
 		const stub = await startStubNode();
 		stubs.push(stub);
 		const storage = memoryStorage();
@@ -137,6 +137,7 @@ describe('openOfflineWorld on a WebSocket node', () => {
 		await letGo(first);
 		expect(stub.open()).toBeUndefined();
 
+		const before = stub.methods.length;
 		const again = await open(stub, storage);
 		expect(again.chainId).toBe(first.chainId);
 		expect(again.deployments.get().contracts[APP_CONTRACT].address).toBe(
@@ -148,9 +149,12 @@ describe('openOfflineWorld on a WebSocket node', () => {
 		// `offline-world.test.ts` says.
 		expect(await blockNumber(again)).toBeGreaterThanOrEqual(head);
 		expect(await blockHash(again, head)).toBe(headHash);
+		// Reopened by name, never rebuilt: the restore probe and the world, per open.
 		expect(stub.methods.filter((m) => m === 'evmnode_openWorld').length).toBe(
 			4,
 		);
+		// (A first open forgets the empty world its probe made; a reload does not.)
+		expect(stub.methods.slice(before)).not.toContain('evmnode_deleteWorld');
 	});
 
 	it('forgets a world that never mined on the node, then builds it again', async () => {
