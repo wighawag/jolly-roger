@@ -31,6 +31,15 @@ export type OfflineNodeChoice = {
 	released(): Promise<void>;
 };
 
+/**
+ * Forget the chain persisted in the IndexedDB database `db` (its base dump and
+ * its log), from this thread. Only once no node has it open: see
+ * {@link OfflineNodeChoice.released}.
+ */
+export function forgetPersistedChain(db: string): Promise<void> {
+	return createIndexedDBPersistence({db}).clear();
+}
+
 /** What the client needs of a Worker. A parameter so a test can bring its own. */
 export type WorkerLike = Endpoint & {terminate(): void};
 
@@ -101,9 +110,9 @@ export function offlineWorldNode(params: {
  * node's own dispose. But a world is let go of as dispose THEN one more request
  * (`letGoOfWorld`, `#lib/embedded/claim.js`): that request is the "everything
  * is saved" barrier, since a webevm node serialises its requests and resolves
- * each only after its block's `persistence.save()`. Terminated on the spot,
- * the barrier would never be answered (the take-over hangs) and a save still
- * running in the Worker could be cut.
+ * each only once its block is durable (since 0.11, its log record appended).
+ * Terminated on the spot, the barrier would never be answered (the take-over
+ * hangs) and a save still running in the Worker could be cut.
  *
  * So the client is handed this Worker, whose `terminate()` sends a barrier of
  * its own and terminates for real only once that, and every other request in
