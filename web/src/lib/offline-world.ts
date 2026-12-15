@@ -260,8 +260,9 @@ export class UnrestorableWorldError extends Error {
 	constructor(cause: unknown) {
 		const detail = cause instanceof Error ? cause.message : String(cause);
 		super(
-			'The world saved in this browser cannot be restored by this version of the app. ' +
-				'Start a fresh chain to play again (the old one stays in this browser, unplayed).',
+			'The test chain saved in this browser can no longer be loaded (it was made by an older ' +
+				'version of this app, or its saved data is damaged). Start a fresh chain to keep ' +
+				'playing; the old one cannot be recovered.',
 			{cause},
 		);
 		this.name = 'UnrestorableWorldError';
@@ -293,7 +294,8 @@ export type OfflineBootStatus<Ready extends object> =
 			/**
 			 * The world saved in this browser cannot be loaded at all
 			 * ({@link UnrestorableWorldError}): booting it again fails again, and
-			 * only a fresh chain plays.
+			 * only a fresh chain plays. For a page whose failed boot offers more
+			 * than a fresh chain (a "try again"), to offer only that.
 			 */
 			unrestorable?: true;
 	  };
