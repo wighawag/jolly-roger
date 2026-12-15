@@ -55,12 +55,36 @@ async function blockNumber(provider: {
 }
 
 describe("the offline world's node", () => {
-	it('is the main-thread node outside a browser, persisted on this thread', () => {
+	it('is the main-thread node outside a browser, persisted on this thread', async () => {
 		expect(typeof Worker).toBe('undefined');
-		const choice = offlineWorldNode({db: 'offline-node-test:main'});
+		const db = 'offline-node-test:main';
+		const choice = offlineWorldNode({db});
 		expect(choice.where).toBe('main-thread');
-		expect(choice.createNode).toBeUndefined();
-		expect(choice.persistence).toBeDefined();
+		const node = await startEmbeddedNode({
+			chainId: 31337,
+			createNode: choice.createNode,
+		});
+		await node.provider.request({method: 'evm_mine'});
+		await node.dispose();
+		await choice.released();
+
+		// Persisted where this thread keeps it (webevm imported on first use).
+		const again = offlineWorldNode({db});
+		const restored = await startEmbeddedNode({
+			chainId: 31337,
+			createNode: again.createNode,
+		});
+		expect(await blockNumber(restored.provider)).toBe(1n);
+		await restored.dispose();
+
+		// And forgotten by its choice.
+		await again.forget();
+		const fresh = await startEmbeddedNode({
+			chainId: 31337,
+			createNode: offlineWorldNode({db}).createNode,
+		});
+		expect(await blockNumber(fresh.provider)).toBe(0n);
+		await fresh.dispose();
 	});
 
 	it('is Worker-hosted when a Worker is given, with its persistence built in the Worker', async () => {
@@ -69,7 +93,6 @@ describe("the offline world's node", () => {
 		const db = 'offline-node-test:restore';
 		const choice = offlineWorldNode({db, worker: fake.worker});
 		expect(choice.where).toBe('worker');
-		expect(choice.persistence).toBeUndefined();
 
 		const node = await startEmbeddedNode({
 			chainId: 31337,

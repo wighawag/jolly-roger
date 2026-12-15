@@ -10,7 +10,7 @@ import {
 import type {ProvisionResult} from '#lib/embedded/world.js';
 import {mintChainId, rememberChainId} from '#lib/embedded/chain-id.js';
 import {startEmbeddedNode} from '#lib/embedded/node.js';
-import {forgetPersistedChain, offlineWorldNode} from '#lib/offline-node.js';
+import {offlineWorldNode, type OfflineWebSocketNode} from '#lib/offline-node.js';
 import type {Context} from '#lib/context/types.js';
 
 /**
@@ -66,6 +66,15 @@ export type OpenOfflineWorldParams = {
 	) => Promise<ProvisionResult>;
 	/** What the boot is doing, for the page to say while it waits. */
 	onStep?: (what: string) => void;
+	/**
+	 * WHERE THE CHAIN RUNS. Unset: in this tab (webevm, in a Worker when there
+	 * is one). `{webSocket}`: on an EVM node outside the tab, reached over a
+	 * loopback WebSocket (a native node, pagurus' `evm_chain` module), which
+	 * keeps the world under its chain's database name and persists it itself;
+	 * webevm is then never fetched (`#lib/offline-node.js`). The app decides
+	 * from what its host tells it (a shell's own client, never the user agent).
+	 */
+	node?: {webSocket: OfflineWebSocketNode};
 	/** Defaults to `localStorage`. */
 	storage?: {
 		getItem(key: string): string | null;
@@ -129,7 +138,10 @@ async function openAt(
 	storage: NonNullable<OpenOfflineWorldParams['storage']>,
 ): Promise<EmbeddedWorld> {
 	const {deployment, provision, onStep} = params;
-	onStep?.('starting a chain in this tab');
+	const webSocket = params.node?.webSocket;
+	onStep?.(
+		webSocket ? 'opening the world on its node' : 'starting a chain in this tab',
+	);
 
 	const deploymentStore = await createIndexedDBDeploymentStore({
 		db: `offline-world-deployments:${chainId}`,
@@ -181,7 +193,7 @@ async function openAt(
 	// into the old genesis again. Forgotten, block 0 is built from today's
 	// options, as it was before 0.11. Nothing is lost: no block, no record.
 	const db = `offline-world-chain:${chainId}`;
-	const probeNode = offlineWorldNode({db});
+	const probeNode = offlineWorldNode({db, ...(webSocket ? {webSocket} : {})});
 	let coherent: boolean;
 	let neverMined = false;
 	try {
@@ -191,7 +203,6 @@ async function openAt(
 				? {initialBalances: {...deployment.initialBalances}}
 				: {}),
 			createNode: probeNode.createNode,
-			persistence: probeNode.persistence,
 		});
 		try {
 			coherent = await restoreIsCoherent({
@@ -209,7 +220,7 @@ async function openAt(
 	} finally {
 		await probeNode.released();
 	}
-	if (coherent && neverMined) await forgetPersistedChain(db);
+	if (coherent && neverMined) await probeNode.forget();
 	if (!coherent) {
 		onStep?.('starting a fresh chain');
 		const fresh = mintChainId();
@@ -217,7 +228,7 @@ async function openAt(
 		return openAt(fresh, params, storage);
 	}
 
-	const worldNode = offlineWorldNode({db});
+	const worldNode = offlineWorldNode({db, ...(webSocket ? {webSocket} : {})});
 	return createEmbeddedWorld({
 		chainId,
 		chain: {
@@ -239,9 +250,9 @@ async function openAt(
 			? {expectedContracts: [...deployment.expectedContracts]}
 			: {}),
 		// IN A WORKER whenever there is one, with its IndexedDB persistence built
-		// inside it; on this thread otherwise. See `#lib/offline-node.js`.
+		// inside it; on this thread otherwise; or on the WebSocket node. See
+		// `#lib/offline-node.js`.
 		createNode: worldNode.createNode,
-		persistence: worldNode.persistence,
 		deploymentStore,
 		...(provision
 			? {provision: (provisioning) => provision({...provisioning, chainId})}

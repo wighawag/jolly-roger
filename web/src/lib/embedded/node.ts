@@ -1,5 +1,27 @@
-import {createNode, type NodeOptions, type SlimNode} from 'webevm';
+import type {NodeOptions, SlimNode} from 'webevm';
+import {announceHead} from '#lib/indexer/heads.js';
+import {createFastPathProvider} from '#lib/core/connection/fast-path.js';
 import type {EIP1193ProviderLike} from './types.js';
+import {loadWebevm} from './webevm.js';
+import {WEBSOCKET_NODE_HARMLESS} from './websocket-node.js';
+
+/**
+ * THE NODE A WORLD RUNS ON: webevm's (in the tab, on this thread or in a
+ * Worker) or one outside the tab (`./websocket-node.ts`), behind one shape.
+ *
+ * `ownHeads`: the node tells its own heads through `onNewHead`, the blocks the
+ * tab did not mine included (a native node's `evmnode_waitForHead`), so the
+ * world announces those rather than guessing from the requests it saw. Read
+ * at each request, so a node that loses its wake is announced after them again.
+ */
+export type WorldNode = SlimNode & {readonly ownHeads?: boolean};
+
+/** What makes a world's node from the options below. */
+export type WorldNodeFactory = (options?: NodeOptions) => Promise<WorldNode>;
+
+/** webevm's own factory, imported only when it is used (`./webevm.ts`). */
+const inTabNode: WorldNodeFactory = async (options) =>
+	(await loadWebevm()).createNode(options);
 
 /**
  * THE CHAIN IN THE TAB.
@@ -16,7 +38,7 @@ export type EmbeddedNode = {
 	/** The EIP-1193 surface the app's clients and the wallet both talk to. */
 	provider: EIP1193ProviderLike;
 	/** The node itself, for the things only its owner may do: mine, dump, load. */
-	node: SlimNode;
+	node: WorldNode;
 	dispose(): Promise<void>;
 };
 
@@ -33,10 +55,18 @@ export type StartEmbeddedNodeParams = {
 	stateHistoryBlocks?: number;
 	/**
 	 * The node factory. Injected ONLY so a caller can supply a Worker-hosted node
-	 * (`createWorkerNode`) or a faster engine without this module knowing about
-	 * either. Defaults to the main-thread one.
+	 * (`createWorkerNode`), a node outside the tab (`./websocket-node.ts`) or a
+	 * faster engine without this module knowing about any. Defaults to webevm's
+	 * main-thread one, imported when it is first used.
 	 */
-	createNode?: typeof createNode;
+	createNode?: WorldNodeFactory;
+	/**
+	 * Whether the provider takes the fast path (`#lib/core/connection/fast-path.js`):
+	 * raw sends as `eth_sendRawTransactionSync`, every wait answered from the
+	 * receipt it returned, and the fill done here when the caller gave its gas.
+	 * Default `true`; see {@link startEmbeddedNode}.
+	 */
+	fastPath?: boolean;
 };
 
 /**
@@ -113,6 +143,29 @@ export const STATE_HISTORY_BLOCKS = 64;
  */
 export const EMBEDDED_HARDFORK = 'osaka' as const;
 
+/**
+ * THE REQUESTS AFTER WHICH THE HEAD HAS MOVED, so the node says so
+ * (`announceHead`, `#lib/indexer/heads.js`) and an indexer folding this chain
+ * folds the block at once instead of after its rest at the tip (four seconds,
+ * etherfold's; measured 3.2 to 4.0 s click to board in TCR's indexed build,
+ * EC0 of the embedded-chain plan on jolly-roger `work`).
+ *
+ * Under automine (above) a raw transaction is mined before its request
+ * returns, so its answer is the moment the block exists; every sender goes
+ * through this provider (the player's wallet, the world's own seats, the
+ * deploy), so every receipt wakes it, whoever sent it. A request that fails
+ * mined nothing and announces nothing. `node.mine()` and `node.loadState()`,
+ * the owner's, are not wrapped: nothing in the tree calls them on a live world.
+ */
+export const HEAD_MOVING_METHODS: ReadonlySet<string> = new Set([
+	'eth_sendRawTransaction',
+	'eth_sendRawTransactionSync',
+	'evm_mine',
+	'hardhat_mine',
+	'anvil_mine',
+	'evm_revert',
+]);
+
 export async function startEmbeddedNode(
 	params: StartEmbeddedNodeParams,
 ): Promise<EmbeddedNode> {
@@ -122,7 +175,8 @@ export async function startEmbeddedNode(
 		persistence,
 		blockGasLimit,
 		stateHistoryBlocks = STATE_HISTORY_BLOCKS,
-		createNode: create = createNode,
+		createNode: create = inTabNode,
+		fastPath = true,
 	} = params;
 
 	const node = await create({
@@ -139,18 +193,49 @@ export async function startEmbeddedNode(
 	// wallet are handed must be an EIP-1193 surface and nothing more, so nobody
 	// downstream can reach `dumpState` or `mine` off the provider they were
 	// given. Rewinding the chain is the world owner's, not a caller's.
-	const provider: EIP1193ProviderLike = {
-		request: (args) =>
-			node.request(
+	//
+	// A NODE THAT TELLS ITS OWN HEADS (`ownHeads`) is announced from those, and
+	// not after the requests as well: each head would wake the indexer twice.
+	const stopHeads =
+		node.ownHeads === true
+			? node.onNewHead(() => announceHead(chainId))
+			: undefined;
+	const announcing: EIP1193ProviderLike = {
+		request: async (args) => {
+			const result = (await node.request(
 				args as Parameters<SlimNode['request']>[0],
-			) as Promise<unknown>,
+			)) as unknown;
+			if (node.ownHeads !== true && HEAD_MOVING_METHODS.has(args.method)) {
+				announceHead(chainId);
+			}
+			return result;
+		},
 	};
+
+	// THE FAST PATH, on by default: this chain answers
+	// `eth_sendRawTransactionSync` and mines on receipt (automine, above), and
+	// every transaction reaches it through this provider, which is the two things
+	// the fast path assumes. A send then costs the fill and the sync send (just
+	// the send where the caller gave its gas), and the caller's own wait for the
+	// receipt costs nothing, measured in `test/lib/embedded/fast-path.test.ts`.
+	// Outside the announcing layer, so a sync send still wakes the indexer.
+	// Without it (`fastPath: false`) a send is three requests: fill, send, receipt.
+	// A node outside the tab answers the same (pagurus' native node does), and
+	// its own methods that move no nonce are named harmless, so they keep what
+	// the fast path tracks.
+	const provider: EIP1193ProviderLike = fastPath
+		? createFastPathProvider(announcing, {
+				chainId,
+				harmless: WEBSOCKET_NODE_HARMLESS,
+			})
+		: announcing;
 
 	return {
 		chainId,
 		provider,
 		node,
 		async dispose() {
+			stopHeads?.();
 			await node.dispose?.();
 		},
 	};

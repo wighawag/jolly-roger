@@ -1,6 +1,5 @@
 import {expose, type Endpoint} from 'comlink';
-import {createIndexedDBPersistence, type NodeOptions} from 'webevm';
-import {createNodeWorkerApi} from 'webevm/worker-host';
+import type {NodeOptions} from 'webevm';
 
 /**
  * THE WORKER SIDE OF THE OFFLINE WORLD'S NODE: webevm's own worker api, with
@@ -16,6 +15,11 @@ import {createNodeWorkerApi} from 'webevm/worker-host';
  *
  * Its own module rather than the Worker entry itself, so a test can expose it
  * on one end of a `MessageChannel` and drive it with the real client.
+ *
+ * WEBEVM IS IMPORTED WHEN THE FIRST NODE IS MADE, not with the module: the api
+ * must be exposed at once (below), and the Worker's own bundle then holds
+ * webevm in a chunk of its own (the plan's EC3, which made every import of
+ * webevm dynamic; `#lib/embedded/webevm.js` says why).
  */
 export type OfflineNodeOptions = Omit<NodeOptions, 'persistence' | 'engine'> & {
 	/** Persist the chain in the IndexedDB database of this name, in the Worker. */
@@ -23,14 +27,34 @@ export type OfflineNodeOptions = Omit<NodeOptions, 'persistence' | 'engine'> & {
 };
 
 export function offlineNodeApi() {
-	const api = createNodeWorkerApi();
+	let loading:
+		| Promise<{
+				api: ReturnType<
+					typeof import('webevm/worker-host').createNodeWorkerApi
+				>;
+				createIndexedDBPersistence: typeof import('webevm').createIndexedDBPersistence;
+		  }>
+		| undefined;
+	function load() {
+		loading ??= Promise.all([
+			import('webevm/worker-host'),
+			import('webevm'),
+		]).then(([host, webevm]) => ({
+			api: host.createNodeWorkerApi(),
+			createIndexedDBPersistence: webevm.createIndexedDBPersistence,
+		}));
+		return loading;
+	}
 	return {
-		createNode(options: OfflineNodeOptions) {
+		// webevm's own `createNode` is async too, and comlink awaits a result
+		// before it marks a proxy, so the node crosses exactly as before.
+		async createNode(options: OfflineNodeOptions) {
 			const {indexedDB, ...rest} = options;
-			return api.createNode({
+			const loaded = await load();
+			return loaded.api.createNode({
 				...rest,
 				...(indexedDB
-					? {persistence: createIndexedDBPersistence({db: indexedDB})}
+					? {persistence: loaded.createIndexedDBPersistence({db: indexedDB})}
 					: {}),
 			});
 		},

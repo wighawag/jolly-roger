@@ -121,6 +121,7 @@ export type EmbeddedWorldSpec = {
 	persistence?: StartEmbeddedNodeParams['persistence'];
 	blockGasLimit?: StartEmbeddedNodeParams['blockGasLimit'];
 	createNode?: StartEmbeddedNodeParams['createNode'];
+	fastPath?: StartEmbeddedNodeParams['fastPath'];
 	deploymentStore?: Parameters<
 		typeof deployWorldContracts
 	>[0]['deploymentStore'];
@@ -181,28 +182,38 @@ export async function createEmbeddedWorld(
 		persistence: spec.persistence,
 		blockGasLimit: spec.blockGasLimit,
 		createNode: spec.createNode,
+		fastPath: spec.fastPath,
 	});
 
-	const {env} = await deployWorldContracts({
-		provider: node.provider,
-		rocketh: spec.rocketh,
-		scripts: spec.scripts,
-		chainId: spec.chainId,
-		environment,
-		accounts: spec.accounts,
-		data: spec.data,
-		chainProperties: spec.chain.properties,
-		deploymentStore: spec.deploymentStore,
-	});
-
+	// A BOOT THAT FAILS LETS GO OF ITS NODE: a retry starts another, and the
+	// first would otherwise stay open (a Worker, or a world on a node outside
+	// the tab with its wake still announcing).
+	let env: Awaited<ReturnType<typeof deployWorldContracts>>['env'];
 	let wallets = spec.wallets;
-	if (spec.provision) {
-		const provisioned = await spec.provision({
-			env,
-			node,
+	try {
+		({env} = await deployWorldContracts({
+			provider: node.provider,
+			rocketh: spec.rocketh,
+			scripts: spec.scripts,
+			chainId: spec.chainId,
+			environment,
 			accounts: spec.accounts,
-		});
-		wallets = provisioned?.wallets ?? wallets;
+			data: spec.data,
+			chainProperties: spec.chain.properties,
+			deploymentStore: spec.deploymentStore,
+		}));
+
+		if (spec.provision) {
+			const provisioned = await spec.provision({
+				env,
+				node,
+				accounts: spec.accounts,
+			});
+			wallets = provisioned?.wallets ?? wallets;
+		}
+	} catch (error) {
+		await node.dispose().catch(() => {});
+		throw error;
 	}
 
 	const deployments = createEmbeddedDeployments({
