@@ -80,3 +80,4 @@ web/src/lib/core/tab-leader/TabLeaderService.ts        one leader election per t
 web/src/lib/core/tab-leader/storage-lock.ts            the same fix, in the storage lock
 web/test/lib/core/tab-leader/storage-lock.test.ts      the two-worlds case of that fix
 web/src/routes/+page.svelte                            the home page's "Play Offline" button to /offline-demo/
+web/vite.plugins.ts                                    a build made with IN_TAB_CHAIN=false carries none of webevm (vite.in-tab-chain.ts)

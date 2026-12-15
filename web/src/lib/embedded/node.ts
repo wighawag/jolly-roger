@@ -1,7 +1,26 @@
-import {createNode, type NodeOptions, type SlimNode} from 'webevm';
+import type {NodeOptions, SlimNode} from 'webevm';
 import {announceHead} from '#lib/indexer/heads.js';
 import {createFastPathProvider} from '#lib/core/connection/fast-path.js';
 import type {EIP1193ProviderLike} from './types.js';
+import {loadWebevm} from './webevm.js';
+import {WEBSOCKET_NODE_HARMLESS} from './websocket-node.js';
+
+/**
+ * THE NODE A WORLD RUNS ON: webevm's (in the tab, on this thread or in a
+ * Worker) or one outside the tab (`./websocket-node.ts`), behind one shape.
+ *
+ * `ownHeads`: the node tells its own heads through `onNewHead`, the blocks the
+ * tab did not mine included (a native node's `evmnode_waitForHead`), so the
+ * world announces those rather than guessing from the requests it saw.
+ */
+export type WorldNode = SlimNode & {readonly ownHeads?: true};
+
+/** What makes a world's node from the options below. */
+export type WorldNodeFactory = (options?: NodeOptions) => Promise<WorldNode>;
+
+/** webevm's own factory, imported only when it is used (`./webevm.ts`). */
+const inTabNode: WorldNodeFactory = async (options) =>
+	(await loadWebevm()).createNode(options);
 
 /**
  * THE CHAIN IN THE TAB.
@@ -18,7 +37,7 @@ export type EmbeddedNode = {
 	/** The EIP-1193 surface the app's clients and the wallet both talk to. */
 	provider: EIP1193ProviderLike;
 	/** The node itself, for the things only its owner may do: mine, dump, load. */
-	node: SlimNode;
+	node: WorldNode;
 	dispose(): Promise<void>;
 };
 
@@ -35,10 +54,11 @@ export type StartEmbeddedNodeParams = {
 	stateHistoryBlocks?: number;
 	/**
 	 * The node factory. Injected ONLY so a caller can supply a Worker-hosted node
-	 * (`createWorkerNode`) or a faster engine without this module knowing about
-	 * either. Defaults to the main-thread one.
+	 * (`createWorkerNode`), a node outside the tab (`./websocket-node.ts`) or a
+	 * faster engine without this module knowing about any. Defaults to webevm's
+	 * main-thread one, imported when it is first used.
 	 */
-	createNode?: typeof createNode;
+	createNode?: WorldNodeFactory;
 	/**
 	 * Whether the provider takes the fast path (`#lib/core/connection/fast-path.js`):
 	 * raw sends as `eth_sendRawTransactionSync`, every wait answered from the
@@ -154,7 +174,7 @@ export async function startEmbeddedNode(
 		persistence,
 		blockGasLimit,
 		stateHistoryBlocks = STATE_HISTORY_BLOCKS,
-		createNode: create = createNode,
+		createNode: create = inTabNode,
 		fastPath = true,
 	} = params;
 
@@ -172,12 +192,21 @@ export async function startEmbeddedNode(
 	// wallet are handed must be an EIP-1193 surface and nothing more, so nobody
 	// downstream can reach `dumpState` or `mine` off the provider they were
 	// given. Rewinding the chain is the world owner's, not a caller's.
+	//
+	// A NODE THAT TELLS ITS OWN HEADS (`ownHeads`) is announced from those, and
+	// not after the requests as well: each head would wake the indexer twice.
+	const ownHeads = node.ownHeads === true;
+	const stopHeads = ownHeads
+		? node.onNewHead(() => announceHead(chainId))
+		: undefined;
 	const announcing: EIP1193ProviderLike = {
 		request: async (args) => {
 			const result = (await node.request(
 				args as Parameters<SlimNode['request']>[0],
 			)) as unknown;
-			if (HEAD_MOVING_METHODS.has(args.method)) announceHead(chainId);
+			if (!ownHeads && HEAD_MOVING_METHODS.has(args.method)) {
+				announceHead(chainId);
+			}
 			return result;
 		},
 	};
@@ -190,8 +219,14 @@ export async function startEmbeddedNode(
 	// receipt costs nothing, measured in `test/lib/embedded/fast-path.test.ts`.
 	// Outside the announcing layer, so a sync send still wakes the indexer.
 	// Without it (`fastPath: false`) a send is three requests: fill, send, receipt.
+	// A node outside the tab answers the same (pagurus' native node does), and
+	// its own methods that move no nonce are named harmless, so they keep what
+	// the fast path tracks.
 	const provider: EIP1193ProviderLike = fastPath
-		? createFastPathProvider(announcing, {chainId})
+		? createFastPathProvider(announcing, {
+				chainId,
+				harmless: WEBSOCKET_NODE_HARMLESS,
+			})
 		: announcing;
 
 	return {
@@ -199,6 +234,7 @@ export async function startEmbeddedNode(
 		provider,
 		node,
 		async dispose() {
+			stopHeads?.();
 			await node.dispose?.();
 		},
 	};
