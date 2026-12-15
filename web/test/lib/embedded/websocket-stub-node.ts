@@ -33,6 +33,8 @@ export type StubNode = {
 	node(world: string): SlimNode | undefined;
 	/** Open sockets right now. */
 	sockets(): number;
+	/** Drop every socket whose last request was a wake poll (the wake lost). */
+	dropWakes(): void;
 	close(): Promise<void>;
 };
 
@@ -47,6 +49,7 @@ export async function startStubNode(
 	let single: SlimNode | undefined;
 	const methods: string[] = [];
 	const sockets = new Set<Duplex>();
+	const waiting = new Set<Duplex>();
 
 	async function chain(): Promise<SlimNode> {
 		if (!managed) {
@@ -220,6 +223,7 @@ export async function startStubNode(
 				}
 				if (opcode !== 0x1) continue;
 				const text = payload.toString('utf8');
+				if (text.includes('"evmnode_waitForHead"')) waiting.add(socket);
 				// IN ORDER, one socket's requests after another's, as the module does.
 				queue = queue.then(async () => {
 					const parsed = JSON.parse(text) as Rpc | Rpc[];
@@ -263,6 +267,10 @@ export async function startStubNode(
 		worlds: () => [...worlds.keys()],
 		node: (world) => worlds.get(world),
 		sockets: () => sockets.size,
+		dropWakes() {
+			for (const socket of waiting) socket.destroy();
+			waiting.clear();
+		},
 		async close() {
 			for (const socket of sockets) socket.destroy();
 			await new Promise<void>((resolve) => server.close(() => resolve()));

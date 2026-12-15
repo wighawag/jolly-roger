@@ -1,8 +1,9 @@
 /**
  * WEBEVM, LOADED ONLY WHEN A WORLD RUNS ITS CHAIN IN THE TAB.
  *
- * The in-tab chain is the largest thing the app can load (430 KB gzipped on
- * the offline page, measured on jolly-roger `with/embedded-chain` before this,
+ * The in-tab chain is the largest thing the app can load (about 140 KB
+ * gzipped per copy, one on the page and one in its Worker; the offline page's
+ * chunk was 431 KB with it, measured on jolly-roger `with/embedded-chain`,
  * embedded-chain plan EC3), and a world on a node outside the tab
  * (`./websocket-node.ts`) needs none of it. So every module that runs webevm
  * imports it through here, dynamically: a page whose world is elsewhere never

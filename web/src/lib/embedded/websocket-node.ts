@@ -177,6 +177,24 @@ async function openWorld(
 		// A node that serves one chain and has no worlds: that chain is the world.
 		managed = false;
 	}
+	try {
+		return await serve(socket, connect, params, chainId, managed);
+	} catch (error) {
+		// Opened but not handed out: nobody would close it otherwise.
+		if (managed) {
+			await socket.request({method: 'evmnode_closeWorld'}).catch(() => {});
+		}
+		throw error;
+	}
+}
+
+async function serve(
+	socket: JsonRpcSocket,
+	connect: (url: string) => Promise<JsonRpcSocket>,
+	params: WebSocketNodeParams,
+	chainId: number,
+	managed: boolean,
+): Promise<WebSocketWorldNode> {
 	const served = Number(
 		BigInt((await socket.request({method: 'eth_chainId'})) as string),
 	);
@@ -204,6 +222,8 @@ async function openWorld(
 
 	const listeners = new Set<(head: {number: number; hash: string}) => void>();
 	let stopping = false;
+	/** The wake is running: false from the start without one, or once it ends. */
+	let waking = wake !== undefined;
 	/** The head when the world was closed: what the let-go barrier is answered. */
 	let closing: Promise<string> | undefined;
 	let markReleased: () => void = () => {};
@@ -222,8 +242,18 @@ async function openWorld(
 						params: [quantity(head), timeout],
 					})) as string,
 				);
-			} catch {
-				return; // the socket closed: disposed, or the node went away
+			} catch (error) {
+				// Disposed, or the wake's socket or poll failed. In the second case
+				// the world is announced after its requests from now on
+				// (`ownHeads` turns false), rather than not at all.
+				waking = false;
+				if (!stopping) {
+					console.warn(
+						"the world's WebSocket node lost its wake; announcing after requests instead",
+						error,
+					);
+				}
+				return;
 			}
 			if (stopping) return;
 			if (next > head) {
@@ -301,7 +331,9 @@ async function openWorld(
 		computeStateRoot: false,
 		senderMode: 'recover',
 		engine: {id: 'json-rpc-websocket'},
-		...(wake ? {ownHeads: true as const} : {}),
+		get ownHeads() {
+			return waking;
+		},
 		released: () => released,
 		async dispose() {
 			if (!closing) {

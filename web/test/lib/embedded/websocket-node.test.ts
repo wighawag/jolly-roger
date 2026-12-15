@@ -115,10 +115,28 @@ describe('a world on a WebSocket node', () => {
 		}
 	});
 
+	it('announces after its requests again once the node\u2019s wake is lost', async () => {
+		const s = await stub();
+		const node = await start(s.url);
+		expect(node.node.ownHeads).toBe(true);
+		const warn = console.warn;
+		console.warn = () => {};
+		const heads = countHeads(CHAIN_ID);
+		try {
+			s.dropWakes();
+			await until(() => node.node.ownHeads === false);
+			await node.provider.request({method: 'evm_mine'});
+			expect(heads.count()).toBe(1);
+		} finally {
+			heads.stop();
+			console.warn = warn;
+		}
+	});
+
 	it('announces after the requests that moved the head on a node with no wake and no worlds', async () => {
 		const s = await stub({worlds: false, chainId: CHAIN_ID});
 		const node = await start(s.url);
-		expect(node.node.ownHeads).toBeUndefined();
+		expect(node.node.ownHeads).toBe(false);
 		const heads = countHeads(CHAIN_ID);
 		try {
 			await node.provider.request({method: 'evm_mine'});

@@ -11,9 +11,10 @@ import {WEBSOCKET_NODE_HARMLESS} from './websocket-node.js';
  *
  * `ownHeads`: the node tells its own heads through `onNewHead`, the blocks the
  * tab did not mine included (a native node's `evmnode_waitForHead`), so the
- * world announces those rather than guessing from the requests it saw.
+ * world announces those rather than guessing from the requests it saw. Read
+ * at each request, so a node that loses its wake is announced after them again.
  */
-export type WorldNode = SlimNode & {readonly ownHeads?: true};
+export type WorldNode = SlimNode & {readonly ownHeads?: boolean};
 
 /** What makes a world's node from the options below. */
 export type WorldNodeFactory = (options?: NodeOptions) => Promise<WorldNode>;
@@ -195,16 +196,16 @@ export async function startEmbeddedNode(
 	//
 	// A NODE THAT TELLS ITS OWN HEADS (`ownHeads`) is announced from those, and
 	// not after the requests as well: each head would wake the indexer twice.
-	const ownHeads = node.ownHeads === true;
-	const stopHeads = ownHeads
-		? node.onNewHead(() => announceHead(chainId))
-		: undefined;
+	const stopHeads =
+		node.ownHeads === true
+			? node.onNewHead(() => announceHead(chainId))
+			: undefined;
 	const announcing: EIP1193ProviderLike = {
 		request: async (args) => {
 			const result = (await node.request(
 				args as Parameters<SlimNode['request']>[0],
 			)) as unknown;
-			if (!ownHeads && HEAD_MOVING_METHODS.has(args.method)) {
+			if (node.ownHeads !== true && HEAD_MOVING_METHODS.has(args.method)) {
 				announceHead(chainId);
 			}
 			return result;
