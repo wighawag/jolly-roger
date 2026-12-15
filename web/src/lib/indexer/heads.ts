@@ -15,7 +15,7 @@
  *
  * Keyed by CHAIN ID, because the two ends never meet: the node is built by the
  * world, the indexed store by the app's composition, which knows the chain only
- * by its deployment (`indexerWorkerFor` records the id on the worker it picks).
+ * by its deployment (the indexing source names it: `source.chainId`).
  * One registry per tab (`tabHeads`); a test makes its own (`createHeads`).
  */
 

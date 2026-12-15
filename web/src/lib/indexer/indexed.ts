@@ -25,7 +25,7 @@
  * WOKEN BY THE HEADS A CHAIN IN THIS TAB ANNOUNCES (`./heads.ts`): a chain the
  * tab runs says when it mines, and the host folds the new block at once instead
  * of after its rest at the tip (four seconds). By default the store listens to
- * this tab's registry for the worker's chain (`IndexerWorker.chainId`); `wake`
+ * this tab's registry for the chain its `source` names (`source.chainId`); `wake`
  * names another source (a game waking it once per cycle), or `false` for none.
  * A chain nobody announces, any remote one, is polled as before.
  *
@@ -109,19 +109,27 @@ export type IndexedOptions<Part extends string, Data> = {
 	gate?: Readable<boolean>;
 	/**
 	 * What wakes the host before its rest at the tip ends: this tab's announced
-	 * heads of the worker's chain when left out (`tabHeads`), `false` for nothing.
+	 * heads of the source's chain when left out (`tabHeads`), `false` for nothing.
 	 */
 	wake?: WakeSource | false;
 };
 
-/** The wake source a store listens to: the one given, else this tab's heads of the worker's chain. */
+/**
+ * The wake source a store listens to: the one given, else this tab's heads of
+ * the chain its source names (etherfold's `IndexingSource.chainId`, a decimal
+ * string), else none.
+ */
 export function wakeSourceOf(
-	options: Pick<IndexedOptions<string, unknown>, 'wake' | 'worker'>,
+	options: Pick<IndexedOptions<string, unknown>, 'wake' | 'source'>,
 ): WakeSource | undefined {
 	if (options.wake === false) return undefined;
 	if (options.wake) return options.wake;
-	const chainId = options.worker.chainId;
-	return chainId === undefined ? undefined : tabHeads.of(chainId);
+	const named = (options.source as {chainId?: unknown} | undefined)?.chainId;
+	const chainId =
+		typeof named === 'string' || typeof named === 'number'
+			? Number(named)
+			: NaN;
+	return Number.isSafeInteger(chainId) ? tabHeads.of(chainId) : undefined;
 }
 
 export function createIndexed<Part extends string, Data>(
