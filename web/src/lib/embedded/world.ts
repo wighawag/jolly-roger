@@ -121,6 +121,7 @@ export type EmbeddedWorldSpec = {
 	persistence?: StartEmbeddedNodeParams['persistence'];
 	blockGasLimit?: StartEmbeddedNodeParams['blockGasLimit'];
 	createNode?: StartEmbeddedNodeParams['createNode'];
+	fastPath?: StartEmbeddedNodeParams['fastPath'];
 	deploymentStore?: Parameters<
 		typeof deployWorldContracts
 	>[0]['deploymentStore'];
@@ -181,6 +182,7 @@ export async function createEmbeddedWorld(
 		persistence: spec.persistence,
 		blockGasLimit: spec.blockGasLimit,
 		createNode: spec.createNode,
+		fastPath: spec.fastPath,
 	});
 
 	const {env} = await deployWorldContracts({

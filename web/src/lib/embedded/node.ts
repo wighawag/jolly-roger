@@ -1,5 +1,6 @@
 import {createNode, type NodeOptions, type SlimNode} from 'webevm';
 import {announceHead} from '#lib/indexer/heads.js';
+import {createFastPathProvider} from '#lib/core/connection/fast-path.js';
 import type {EIP1193ProviderLike} from './types.js';
 
 /**
@@ -38,6 +39,13 @@ export type StartEmbeddedNodeParams = {
 	 * either. Defaults to the main-thread one.
 	 */
 	createNode?: typeof createNode;
+	/**
+	 * Whether the provider takes the fast path (`#lib/core/connection/fast-path.js`):
+	 * raw sends as `eth_sendRawTransactionSync`, every wait answered from the
+	 * receipt it returned, and the fill done here when the caller gave its gas.
+	 * Default `true`; see {@link startEmbeddedNode}.
+	 */
+	fastPath?: boolean;
 };
 
 /**
@@ -147,6 +155,7 @@ export async function startEmbeddedNode(
 		blockGasLimit,
 		stateHistoryBlocks = STATE_HISTORY_BLOCKS,
 		createNode: create = createNode,
+		fastPath = true,
 	} = params;
 
 	const node = await create({
@@ -163,7 +172,7 @@ export async function startEmbeddedNode(
 	// wallet are handed must be an EIP-1193 surface and nothing more, so nobody
 	// downstream can reach `dumpState` or `mine` off the provider they were
 	// given. Rewinding the chain is the world owner's, not a caller's.
-	const provider: EIP1193ProviderLike = {
+	const announcing: EIP1193ProviderLike = {
 		request: async (args) => {
 			const result = (await node.request(
 				args as Parameters<SlimNode['request']>[0],
@@ -172,6 +181,18 @@ export async function startEmbeddedNode(
 			return result;
 		},
 	};
+
+	// THE FAST PATH, on by default: this chain answers
+	// `eth_sendRawTransactionSync` and mines on receipt (automine, above), and
+	// every transaction reaches it through this provider, which is the two things
+	// the fast path assumes. A send then costs the fill and the sync send (just
+	// the send where the caller gave its gas), and the caller's own wait for the
+	// receipt costs nothing, measured in `test/lib/embedded/fast-path.test.ts`.
+	// Outside the announcing layer, so a sync send still wakes the indexer.
+	// Without it (`fastPath: false`) a send is three requests: fill, send, receipt.
+	const provider: EIP1193ProviderLike = fastPath
+		? createFastPathProvider(announcing, {chainId})
+		: announcing;
 
 	return {
 		chainId,
