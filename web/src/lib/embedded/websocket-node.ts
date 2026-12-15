@@ -207,7 +207,9 @@ async function serve(
 	// THE WAKE, probed once: a poll that returns at once (timeout 0) tells
 	// whether the node has it, on the socket the wake will use.
 	let wake: JsonRpcSocket | undefined;
-	let head = BigInt((await socket.request({method: 'eth_blockNumber'})) as string);
+	let head = BigInt(
+		(await socket.request({method: 'eth_blockNumber'})) as string,
+	);
 	try {
 		wake = await connect(params.url);
 		await wake.request({
@@ -364,12 +366,14 @@ async function serve(
 export async function deleteWebSocketWorld(
 	params: Pick<WebSocketNodeParams, 'url' | 'world' | 'connect' | 'WebSocket'>,
 ): Promise<void> {
-	const socket = await (params.connect ??
+	const socket = await (
+		params.connect ??
 		((url: string) =>
 			connectJsonRpc(
 				url,
 				params.WebSocket ? {WebSocket: params.WebSocket} : {},
-			)))(params.url);
+			))
+	)(params.url);
 	try {
 		await socket.request({
 			method: 'evmnode_deleteWorld',
