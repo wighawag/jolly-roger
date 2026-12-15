@@ -341,7 +341,7 @@ describe("an indexed store's wake", () => {
 		}
 	}, 60_000);
 
-	it('wakes on the source it is given', async () => {
+	it('wakes on the heads it is given', async () => {
 		const {chain, greet, indexer, source} = await resting(1);
 		const heads = createHeads();
 		const indexed = createIndexed({
@@ -351,7 +351,7 @@ describe("an indexed store's wake", () => {
 			source,
 			finality: 12,
 			follower: totalFollower,
-			wake: heads.of(31337),
+			heads: heads.of(31337),
 		});
 		let value: IndexedValue<Data> = {};
 		cleanups.push(indexed.subscribe((next) => (value = next)));
@@ -364,6 +364,42 @@ describe("an indexed store's wake", () => {
 		await greet('woken by its own source');
 		heads.announce(31337);
 		expect(await timeToRead(() => value, 2, 1500)).toBeLessThan(1500);
+	}, 60_000);
+
+	it("folds on the app's own wake with `wake: 'on-demand'`, and on announced heads only through the backstop", async () => {
+		const {chain, greet, indexer, source} = await resting(1);
+		const indexed = createIndexed({
+			provider: chain.provider as never,
+			worker: {kind: 'world', name: 'indexed-wake-test'},
+			host: () => indexer.mainThreadHost({query: graphqlQueryHandler()}),
+			source,
+			finality: 12,
+			follower: totalFollower,
+			wake: 'on-demand',
+			// a long quiet window, so the backstop is told apart from the app's wake
+			wakeBackstop: {idleMs: 1000, maxWaitMs: 2500},
+		});
+		let value: IndexedValue<Data> = {};
+		cleanups.push(indexed.subscribe((next) => (value = next)));
+		await until(
+			() => value,
+			(v) => v.read?.data.greetings === 1,
+			'the first read',
+		);
+		await new Promise((resolve) => setTimeout(resolve, 200));
+
+		// the app's own wake: at once, nothing announced
+		await greet('a cycle ended');
+		indexed.wake();
+		expect(await timeToRead(() => value, 2, 800)).toBeLessThan(800);
+
+		// an announced head with no app wake: not at once, but by the backstop
+		await greet('a head nobody woke it for');
+		announceHead(31337);
+		await expect(timeToRead(() => value, 3, 700)).rejects.toThrow(
+			/did not read 3 greetings within 700 ms/,
+		);
+		expect(await timeToRead(() => value, 3, 2500)).toBeLessThan(2500);
 	}, 60_000);
 
 	it('rests out its interval when nothing wakes it (`wake: false`), as before the wake existed', async () => {
