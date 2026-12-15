@@ -248,6 +248,15 @@ async function serve(
 				// (`ownHeads` turns false), rather than not at all.
 				waking = false;
 				if (!stopping) {
+					// A block the lost poll would have reported may have no other
+					// announce: one spare costs at most one more fold.
+					for (const listener of [...listeners]) {
+						try {
+							listener({number: Number(head), hash: ''});
+						} catch {
+							// a hint
+						}
+					}
 					console.warn(
 						"the world's WebSocket node lost its wake; announcing after requests instead",
 						error,

@@ -41,7 +41,7 @@ export type StubNode = {
 type Rpc = {id?: unknown; method?: string; params?: unknown[]};
 
 export async function startStubNode(
-	options: {worlds?: boolean; chainId?: number} = {},
+	options: {worlds?: boolean; chainId?: number; brokenWake?: boolean} = {},
 ): Promise<StubNode> {
 	const managed = options.worlds !== false;
 	const worlds = new Map<string, SlimNode>();
@@ -119,6 +119,7 @@ export async function startStubNode(
 				return true;
 			}
 			case 'evmnode_waitForHead': {
+				if (options.brokenWake) throw {code: -32000, message: 'wake broken'};
 				const node = await chain();
 				const known = BigInt(params[0] as string);
 				const timeout = Number(params[1] ?? 1000);

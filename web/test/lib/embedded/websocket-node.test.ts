@@ -125,8 +125,10 @@ describe('a world on a WebSocket node', () => {
 		try {
 			s.dropWakes();
 			await until(() => node.node.ownHeads === false);
-			await node.provider.request({method: 'evm_mine'});
+			// One spare announce as the wake is lost, for a block it may have missed.
 			expect(heads.count()).toBe(1);
+			await node.provider.request({method: 'evm_mine'});
+			expect(heads.count()).toBe(2);
 		} finally {
 			heads.stop();
 			console.warn = warn;
@@ -149,6 +151,14 @@ describe('a world on a WebSocket node', () => {
 	it("refuses a node serving another chain than the world's", async () => {
 		const s = await stub({worlds: false, chainId: 1337});
 		await expect(start(s.url)).rejects.toThrow(/serves chain 1337/);
+		await until(() => s.sockets() === 0);
+	});
+
+	it('closes a world it opened when a later step fails, and leaves no socket', async () => {
+		const s = await stub({brokenWake: true});
+		await expect(start(s.url)).rejects.toThrow(/wake broken/);
+		expect(s.methods).toContain('evmnode_closeWorld');
+		expect(s.open()).toBeUndefined();
 		await until(() => s.sockets() === 0);
 	});
 
