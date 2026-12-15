@@ -11,10 +11,10 @@
 		"#ui/*": "./src/lib/shadcn/ui/*"
 	},
 	"devDependencies": {
-		"@etherfold/browser": "^0.13.0",
-		"@etherfold/graphql": "^0.2.2",
-		"@etherfold/processor-entities": "^0.4.2",
-		"@etherfold/state-store": "^0.5.1",
+		"@etherfold/browser": "^0.15.0",
+		"@etherfold/graphql": "^0.2.5",
+		"@etherfold/processor-entities": "^0.6.1",
+		"@etherfold/state-store": "^0.8.0",
 		"@etherkit/burner-wallet": "^0.2.4",
 		"@etherkit/tx-observer": "0.3.0",
 		"@etherkit/viem-tx-tracker": "0.2.1",
@@ -42,6 +42,7 @@
 		"eip-1193": "^0.7.4",
 		"fake-indexeddb": "^6.2.8",
 		"faucet-client": "^0.1.0",
+		"idb-keyval": "^6.3.0",
 		"ipfs-gateway-emulator": "^5.1.0",
 		"jolly-roger-contracts": "workspace:*",
 		"json-stable-stringify": "^1.3.0",

@@ -22,6 +22,16 @@
  * otherwise. Give it the app's `chainFetchGate` as `gate` and it starts only
  * once the chain can be read, and stops when it no longer can.
  *
+ * WOKEN BY THE HEADS A CHAIN IN THIS TAB ANNOUNCES (`./heads.ts`): a chain the
+ * tab runs says when it mines, and the host folds the new block at once instead
+ * of after its rest at the tip (four seconds). By default the store listens to
+ * this tab's registry for the chain its `source` names (`source.chainId`), or
+ * to `heads`. WHEN a head wakes it is the game's switch, `wake` (`./wake.ts`):
+ * `'each-head'` by default, `'on-demand'` for a game that wakes it itself
+ * (`wake()`, at the end of its cycle) with a backstop that never lets a head
+ * wait long, `false` for none. A chain nobody announces, any remote one, is
+ * polled as before.
+ *
  * Started by its first subscriber, in the browser only (or on a test's
  * `host`), and stopped by its last.
  *
@@ -46,6 +56,13 @@ import {
 	type StateFollowerSpec,
 	type StateRead,
 } from './follower';
+import {tabHeads, type WakeSource} from './heads';
+import {
+	createWakePolicy,
+	type WakeBackstop,
+	type WakeMode,
+	type WakePolicy,
+} from './wake';
 import type {IndexerWorker} from './worker-choice';
 
 const logger = logs('indexer:indexed');
@@ -72,6 +89,11 @@ export type IndexedValue<Data> = {
 export type IndexedStore<Data> = Readable<IndexedValue<Data>> & {
 	/** Read everything again (a no-op while nothing is subscribed). */
 	refresh(): Promise<void>;
+	/**
+	 * Fold now: the app's own wake (a game's cycle ended), in any `wake` mode. A
+	 * hint, a no-op while nothing is subscribed.
+	 */
+	wake(): void;
 };
 
 export type IndexedOptions<Part extends string, Data> = {
@@ -99,7 +121,33 @@ export type IndexedOptions<Part extends string, Data> = {
 	account?: Readable<string | undefined>;
 	/** Run only while this is truthy (the app's `chainFetchGate`); always when left out. */
 	gate?: Readable<boolean>;
+	/**
+	 * When an announced head wakes the host (`./wake.ts`): `'each-head'` (the
+	 * default), `'on-demand'` (the app's `wake()`, with a backstop), or `false`.
+	 */
+	wake?: WakeMode;
+	/** The on-demand backstop; `DEFAULT_WAKE_BACKSTOP` when left out. */
+	wakeBackstop?: WakeBackstop;
+	/** Where announced heads come from: this tab's heads of the source's chain when left out (`tabHeads`). */
+	heads?: WakeSource;
 };
+
+/**
+ * The heads a store listens to: the ones given, else this tab's heads of the
+ * chain its source names (etherfold's `IndexingSource.chainId`, a decimal
+ * string), else none.
+ */
+export function headsOf(
+	options: Pick<IndexedOptions<string, unknown>, 'heads' | 'source'>,
+): WakeSource | undefined {
+	if (options.heads) return options.heads;
+	const named = (options.source as {chainId?: unknown} | undefined)?.chainId;
+	const chainId =
+		typeof named === 'string' || typeof named === 'number'
+			? Number(named)
+			: NaN;
+	return Number.isSafeInteger(chainId) ? tabHeads.of(chainId) : undefined;
+}
 
 export function createIndexed<Part extends string, Data>(
 	options: IndexedOptions<Part, Data>,
@@ -111,6 +159,7 @@ export function createIndexed<Part extends string, Data>(
 	}
 	const value = writable<IndexedValue<Data>>({});
 	let follower: StateFollower<Data> | undefined;
+	let policy: WakePolicy | undefined;
 
 	function connect(
 		onConnect: (outcome: {accepted: boolean; error?: unknown}) => void,
@@ -188,12 +237,26 @@ export function createIndexed<Part extends string, Data>(
 			}
 		});
 		indexer.onStateMoved((moved) => void following.moved(moved as never));
+		// a hint: a refused wake (a closed port) is the next poll's to recover
+		const wakes = createWakePolicy(
+			options.wake ?? 'each-head',
+			() => {
+				if (!stopped) void indexer.wake().catch(() => undefined);
+			},
+			{backstop: options.wakeBackstop},
+		);
+		policy = wakes;
+		const stopHeads =
+			options.wake === false ? undefined : headsOf(options)?.(wakes.head);
 		const stopAccount = options.account?.subscribe(
 			(account) => void following.setAccount(account?.toLowerCase() ?? ''),
 		);
 		void following.refreshAll();
 		return () => {
 			stopped = true;
+			stopHeads?.();
+			wakes.stop();
+			if (policy === wakes) policy = undefined;
 			stopAccount?.();
 			stopProgress();
 			progress.close();
@@ -230,6 +293,9 @@ export function createIndexed<Part extends string, Data>(
 		subscribe: lifecycle.subscribe,
 		async refresh() {
 			await follower?.refreshAll();
+		},
+		wake() {
+			policy?.demand();
 		},
 	};
 }
