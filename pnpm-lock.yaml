@@ -45,17 +45,17 @@ importers:
   contracts:
     devDependencies:
       '@etherfold/browser':
-        specifier: ^0.13.0
-        version: 0.13.0(typescript@6.0.3)(vitest@4.1.11)(zod@3.25.76)
+        specifier: ^0.14.2
+        version: 0.14.2(typescript@6.0.3)(vitest@4.1.11)(zod@3.25.76)
       '@etherfold/graphql':
-        specifier: ^0.2.2
-        version: 0.2.2(@etherfold/browser@0.13.0(typescript@6.0.3)(vitest@4.1.11)(zod@3.25.76))(vitest@4.1.11)
+        specifier: ^0.2.4
+        version: 0.2.4(@etherfold/browser@0.14.2(typescript@6.0.3)(vitest@4.1.11)(zod@3.25.76))(vitest@4.1.11)
       '@etherfold/processor-entities':
-        specifier: ^0.4.2
-        version: 0.4.2(typescript@6.0.3)(zod@3.25.76)
+        specifier: ^0.6.0
+        version: 0.6.0(typescript@6.0.3)(zod@3.25.76)
       '@etherfold/state-store-sqlite':
-        specifier: ^0.5.1
-        version: 0.5.1(vitest@4.1.11)
+        specifier: ^0.5.3
+        version: 0.5.3(vitest@4.1.11)
       '@libsql/client':
         specifier: ^0.17.4
         version: 0.17.4
@@ -177,17 +177,17 @@ importers:
   web:
     devDependencies:
       '@etherfold/browser':
-        specifier: ^0.13.0
-        version: 0.13.0(typescript@6.0.3)(vitest@4.1.11)(zod@4.4.3)
+        specifier: ^0.14.2
+        version: 0.14.2(typescript@6.0.3)(vitest@4.1.11)(zod@4.4.3)
       '@etherfold/graphql':
-        specifier: ^0.2.2
-        version: 0.2.2(@etherfold/browser@0.13.0(typescript@6.0.3)(vitest@4.1.11)(zod@4.4.3))(vitest@4.1.11)
+        specifier: ^0.2.4
+        version: 0.2.4(@etherfold/browser@0.14.2(typescript@6.0.3)(vitest@4.1.11)(zod@4.4.3))(vitest@4.1.11)
       '@etherfold/processor-entities':
-        specifier: ^0.4.2
-        version: 0.4.2(typescript@6.0.3)(zod@4.4.3)
+        specifier: ^0.6.0
+        version: 0.6.0(typescript@6.0.3)(zod@4.4.3)
       '@etherfold/state-store':
-        specifier: ^0.5.1
-        version: 0.5.1
+        specifier: ^0.7.0
+        version: 0.7.0
       '@etherkit/burner-wallet':
         specifier: ^0.2.4
         version: 0.2.4(typescript@6.0.3)(viem@2.55.19(typescript@6.0.3)(zod@4.4.3))(zod@4.4.3)
@@ -266,6 +266,9 @@ importers:
       faucet-client:
         specifier: ^0.1.0
         version: 0.1.0
+      idb-keyval:
+        specifier: ^6.3.0
+        version: 6.3.0
       ipfs-gateway-emulator:
         specifier: ^5.1.0
         version: 5.1.0
@@ -587,24 +590,24 @@ packages:
     resolution: {integrity: sha512-tnhWnQOgA6AkgWTjDg2dcF11tlTV9eOq/VJdyzo06DwN7PzKHDEacI3tge+40Izqt9KqX16Nc37Agd8dqhDYMw==}
     engines: {node: '>=20'}
 
-  '@etherfold/accessor@0.1.2':
-    resolution: {integrity: sha512-A2I+7Yxky5YMNkK++kffV3wg46QfFxS0H2Put/P6CdfE52wjYs4rcMrUuDzc0iQsi8Lun7ta6ZLlR9P5v74JeQ==}
+  '@etherfold/accessor@0.1.4':
+    resolution: {integrity: sha512-3QvHq3BZpO/Ksp1PmQk6ytPk2gQEFbwxjQCNYVHWTQ2hnw0D5orBvRTHqPXqy/kvCRqbZkgvO879hYZ3sxhf5A==}
     peerDependencies:
       vitest: '>=3'
     peerDependenciesMeta:
       vitest:
         optional: true
 
-  '@etherfold/browser@0.13.0':
-    resolution: {integrity: sha512-0oerE70+V6y2CThvmADbv0fNrmyjWGnOqXOoqpuFzHuaKb8BtTZnGAZVh1lnfaX0hwrrFL0LJUYJ6A2eO/vGug==}
+  '@etherfold/browser@0.14.2':
+    resolution: {integrity: sha512-30pyPT7DSPtyT9xGjKqBBX/nQkapazDUtBBfc35rafyDptZFOzqNkt1/ZKud2kYSoJyXFxF/frMnfILB08Z1Uw==}
 
-  '@etherfold/core@0.12.0':
-    resolution: {integrity: sha512-QkigIe9/npoMQvzslO9MxtKaUiZb0tWo6oGwItqbNVxoVPluM+nmuXOsOcOCMWzdD4Q8sF7CIZyaAqapSBVOkw==}
+  '@etherfold/core@0.13.0':
+    resolution: {integrity: sha512-fXRzCTu49RBiPxDP+qxHqx3X4TaPTY4JWonGpYLOzcvEyeKAAZTJGMb0p/4gQIgoDUGJMUYGAhrl5od1R9Hhqw==}
 
-  '@etherfold/graphql@0.2.2':
-    resolution: {integrity: sha512-s4xkC5GbJYyhrfhNlCBSv+kjRY54+w1kdaH8rrDGACkZ/IbRKv/yA7W5Hb/Mi2M5rZGDosV8ROvhCXpoHZEsMA==}
+  '@etherfold/graphql@0.2.4':
+    resolution: {integrity: sha512-jkcoYP8zr9xrTfQWthrtNVrcLG18VQeE3Yx50Bt4ZhM8E2qdhM3AUO4s93r9G4rIY2DnTePmPxyhppjEyp3fHQ==}
     peerDependencies:
-      '@etherfold/browser': ^0.13.0
+      '@etherfold/browser': ^0.14.2
       vitest: '>=3'
     peerDependenciesMeta:
       '@etherfold/browser':
@@ -612,17 +615,17 @@ packages:
       vitest:
         optional: true
 
-  '@etherfold/processor-entities@0.4.2':
-    resolution: {integrity: sha512-zDGWw/Mk3z+zhNIPbDTL+DvchCMPRW5/s95u31Mrs6wI6T9xOftYxwLYAF9I269Q/Zvgh+Q/z68lNFmyP5KRHg==}
+  '@etherfold/processor-entities@0.6.0':
+    resolution: {integrity: sha512-CRQO2CqixgwANI4R2CYdsLYROQCygMaAdM5fUDYjSN735imhQfsZO/3rMT0nyawk4g6Meql5kwEG5wnOHOmZbw==}
 
-  '@etherfold/state-store-indexeddb@0.4.1':
-    resolution: {integrity: sha512-tHYAc7wVtwDzrbBXJYC0t/mJcl+qjcHUREwlEeRNBMYRGgd1TQLfswohwvbcAOv//HsfFj3crI10OVlqg0CmUg==}
+  '@etherfold/state-store-indexeddb@0.5.0':
+    resolution: {integrity: sha512-SU4E3UN5+nNXzq2h5SKdr50GZ3gDRUdrYz/uvNS6eYH+tNjczSwrxTmnYzcebE4zHirm+CUL0hyqq9ZKS2VsWQ==}
 
-  '@etherfold/state-store-sqlite@0.5.1':
-    resolution: {integrity: sha512-S+0hptqY7jncJsBHGyqY62zV5M+cElcM/pHrQZbL1LUzr4egoJq/yQ1pnZWFCMO6AcgBRG14QZeAq5m1DURlig==}
+  '@etherfold/state-store-sqlite@0.5.3':
+    resolution: {integrity: sha512-SWDAc9BNJL8FW6+DRRip5JvtvTPvvAuivOij5A6hHXK1RSDRFdFS8G1C6XUCgdBFHHHigc7rYu+hxQT2x7mBJA==}
 
-  '@etherfold/state-store@0.5.1':
-    resolution: {integrity: sha512-0NXxg0cE2zKrwyWD3nrHf0lp1QZX/YQCBI4CAapmtgOI4NHdCIICbek45rIMfgYv/1k1BEULSech6F+K3ohgaQ==}
+  '@etherfold/state-store@0.7.0':
+    resolution: {integrity: sha512-+SNSxzD3UXOOdK06U4NZhcI9eB9GaVqwGINO8w4janY4RwiOAAkDzzb+ZK4WId39Avj1bZenO83bXVa8DWmoSQ==}
 
   '@etherkit/burner-wallet@0.2.4':
     resolution: {integrity: sha512-SkW9b4+uzmDVc00yPLG7euCVPGVHVf5AtvOFVuGgC4076QIVksRLzB5CVdgHuFBEHJ42b1yjhzlJuCtmCuboBA==}
@@ -3565,18 +3568,18 @@ snapshots:
     transitivePeerDependencies:
       - supports-color
 
-  '@etherfold/accessor@0.1.2(vitest@4.1.11)':
+  '@etherfold/accessor@0.1.4(vitest@4.1.11)':
     dependencies:
-      '@etherfold/state-store': 0.5.1
+      '@etherfold/state-store': 0.7.0
     optionalDependencies:
       vitest: 4.1.11(@types/node@26.2.0)(@vitest/browser-playwright@4.1.11)(vite@8.2.4(@types/node@26.2.0)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.12))
 
-  '@etherfold/browser@0.13.0(typescript@6.0.3)(vitest@4.1.11)(zod@3.25.76)':
+  '@etherfold/browser@0.14.2(typescript@6.0.3)(vitest@4.1.11)(zod@3.25.76)':
     dependencies:
       '@eip-1193/over-port': 0.2.1
-      '@etherfold/core': 0.12.0(typescript@6.0.3)(zod@3.25.76)
-      '@etherfold/state-store': 0.5.1
-      '@etherfold/state-store-indexeddb': 0.4.1(vitest@4.1.11)
+      '@etherfold/core': 0.13.0(typescript@6.0.3)(zod@3.25.76)
+      '@etherfold/state-store': 0.7.0
+      '@etherfold/state-store-indexeddb': 0.5.0(vitest@4.1.11)
       eip-1193: 0.7.4
       idb-keyval: 6.3.0
       named-logs: 0.4.1
@@ -3589,12 +3592,12 @@ snapshots:
       - vitest
       - zod
 
-  '@etherfold/browser@0.13.0(typescript@6.0.3)(vitest@4.1.11)(zod@4.4.3)':
+  '@etherfold/browser@0.14.2(typescript@6.0.3)(vitest@4.1.11)(zod@4.4.3)':
     dependencies:
       '@eip-1193/over-port': 0.2.1
-      '@etherfold/core': 0.12.0(typescript@6.0.3)(zod@4.4.3)
-      '@etherfold/state-store': 0.5.1
-      '@etherfold/state-store-indexeddb': 0.4.1(vitest@4.1.11)
+      '@etherfold/core': 0.13.0(typescript@6.0.3)(zod@4.4.3)
+      '@etherfold/state-store': 0.7.0
+      '@etherfold/state-store-indexeddb': 0.5.0(vitest@4.1.11)
       eip-1193: 0.7.4
       idb-keyval: 6.3.0
       named-logs: 0.4.1
@@ -3607,7 +3610,7 @@ snapshots:
       - vitest
       - zod
 
-  '@etherfold/core@0.12.0(typescript@6.0.3)(zod@3.25.76)':
+  '@etherfold/core@0.13.0(typescript@6.0.3)(zod@3.25.76)':
     dependencies:
       abitype: 1.3.0(typescript@6.0.3)(zod@3.25.76)
       eip-1193: 0.7.4
@@ -3619,7 +3622,7 @@ snapshots:
       - utf-8-validate
       - zod
 
-  '@etherfold/core@0.12.0(typescript@6.0.3)(zod@4.4.3)':
+  '@etherfold/core@0.13.0(typescript@6.0.3)(zod@4.4.3)':
     dependencies:
       abitype: 1.3.0(typescript@6.0.3)(zod@4.4.3)
       eip-1193: 0.7.4
@@ -3631,30 +3634,30 @@ snapshots:
       - utf-8-validate
       - zod
 
-  '@etherfold/graphql@0.2.2(@etherfold/browser@0.13.0(typescript@6.0.3)(vitest@4.1.11)(zod@3.25.76))(vitest@4.1.11)':
+  '@etherfold/graphql@0.2.4(@etherfold/browser@0.14.2(typescript@6.0.3)(vitest@4.1.11)(zod@3.25.76))(vitest@4.1.11)':
     dependencies:
-      '@etherfold/accessor': 0.1.2(vitest@4.1.11)
-      '@etherfold/state-store': 0.5.1
+      '@etherfold/accessor': 0.1.4(vitest@4.1.11)
+      '@etherfold/state-store': 0.7.0
       '@pothos/core': 4.18.0(graphql@16.15.0)
       graphql: 16.15.0
     optionalDependencies:
-      '@etherfold/browser': 0.13.0(typescript@6.0.3)(vitest@4.1.11)(zod@3.25.76)
+      '@etherfold/browser': 0.14.2(typescript@6.0.3)(vitest@4.1.11)(zod@3.25.76)
       vitest: 4.1.11(@types/node@26.2.0)(@vitest/browser-playwright@4.1.11)(vite@8.2.4(@types/node@26.2.0)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.12))
 
-  '@etherfold/graphql@0.2.2(@etherfold/browser@0.13.0(typescript@6.0.3)(vitest@4.1.11)(zod@4.4.3))(vitest@4.1.11)':
+  '@etherfold/graphql@0.2.4(@etherfold/browser@0.14.2(typescript@6.0.3)(vitest@4.1.11)(zod@4.4.3))(vitest@4.1.11)':
     dependencies:
-      '@etherfold/accessor': 0.1.2(vitest@4.1.11)
-      '@etherfold/state-store': 0.5.1
+      '@etherfold/accessor': 0.1.4(vitest@4.1.11)
+      '@etherfold/state-store': 0.7.0
       '@pothos/core': 4.18.0(graphql@16.15.0)
       graphql: 16.15.0
     optionalDependencies:
-      '@etherfold/browser': 0.13.0(typescript@6.0.3)(vitest@4.1.11)(zod@4.4.3)
+      '@etherfold/browser': 0.14.2(typescript@6.0.3)(vitest@4.1.11)(zod@4.4.3)
       vitest: 4.1.11(@types/node@26.2.0)(@vitest/browser-playwright@4.1.11)(vite@8.2.4(@types/node@26.2.0)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.12))
 
-  '@etherfold/processor-entities@0.4.2(typescript@6.0.3)(zod@3.25.76)':
+  '@etherfold/processor-entities@0.6.0(typescript@6.0.3)(zod@3.25.76)':
     dependencies:
-      '@etherfold/core': 0.12.0(typescript@6.0.3)(zod@3.25.76)
-      '@etherfold/state-store': 0.5.1
+      '@etherfold/core': 0.13.0(typescript@6.0.3)(zod@3.25.76)
+      '@etherfold/state-store': 0.7.0
       named-logs: 0.4.1
     transitivePeerDependencies:
       - bufferutil
@@ -3662,10 +3665,10 @@ snapshots:
       - utf-8-validate
       - zod
 
-  '@etherfold/processor-entities@0.4.2(typescript@6.0.3)(zod@4.4.3)':
+  '@etherfold/processor-entities@0.6.0(typescript@6.0.3)(zod@4.4.3)':
     dependencies:
-      '@etherfold/core': 0.12.0(typescript@6.0.3)(zod@4.4.3)
-      '@etherfold/state-store': 0.5.1
+      '@etherfold/core': 0.13.0(typescript@6.0.3)(zod@4.4.3)
+      '@etherfold/state-store': 0.7.0
       named-logs: 0.4.1
     transitivePeerDependencies:
       - bufferutil
@@ -3673,23 +3676,23 @@ snapshots:
       - utf-8-validate
       - zod
 
-  '@etherfold/state-store-indexeddb@0.4.1(vitest@4.1.11)':
+  '@etherfold/state-store-indexeddb@0.5.0(vitest@4.1.11)':
     dependencies:
-      '@etherfold/accessor': 0.1.2(vitest@4.1.11)
-      '@etherfold/state-store': 0.5.1
+      '@etherfold/accessor': 0.1.4(vitest@4.1.11)
+      '@etherfold/state-store': 0.7.0
     transitivePeerDependencies:
       - vitest
 
-  '@etherfold/state-store-sqlite@0.5.1(vitest@4.1.11)':
+  '@etherfold/state-store-sqlite@0.5.3(vitest@4.1.11)':
     dependencies:
-      '@etherfold/accessor': 0.1.2(vitest@4.1.11)
-      '@etherfold/state-store': 0.5.1
+      '@etherfold/accessor': 0.1.4(vitest@4.1.11)
+      '@etherfold/state-store': 0.7.0
       named-logs: 0.4.1
       remote-sql: 0.0.7
     transitivePeerDependencies:
       - vitest
 
-  '@etherfold/state-store@0.5.1': {}
+  '@etherfold/state-store@0.7.0': {}
 
   '@etherkit/burner-wallet@0.2.4(typescript@6.0.3)(viem@2.55.19(typescript@6.0.3)(zod@4.4.3))(zod@4.4.3)':
     dependencies:
