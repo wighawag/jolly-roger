@@ -1,4 +1,5 @@
 import {createNode, type NodeOptions, type SlimNode} from 'webevm';
+import {announceHead} from '#lib/indexer/heads.js';
 import type {EIP1193ProviderLike} from './types.js';
 
 /**
@@ -113,6 +114,29 @@ export const STATE_HISTORY_BLOCKS = 64;
  */
 export const EMBEDDED_HARDFORK = 'osaka' as const;
 
+/**
+ * THE REQUESTS AFTER WHICH THE HEAD HAS MOVED, so the node says so
+ * (`announceHead`, `#lib/indexer/heads.js`) and an indexer folding this chain
+ * folds the block at once instead of after its rest at the tip (four seconds,
+ * etherfold's; measured 3.2 to 4.0 s click to board in TCR's indexed build,
+ * EC0 of the embedded-chain plan on jolly-roger `work`).
+ *
+ * Under automine (above) a raw transaction is mined before its request
+ * returns, so its answer is the moment the block exists; every sender goes
+ * through this provider (the player's wallet, the world's own seats, the
+ * deploy), so every receipt wakes it, whoever sent it. A request that fails
+ * mined nothing and announces nothing. `node.mine()` and `node.loadState()`,
+ * the owner's, are not wrapped: nothing in the tree calls them on a live world.
+ */
+export const HEAD_MOVING_METHODS: ReadonlySet<string> = new Set([
+	'eth_sendRawTransaction',
+	'eth_sendRawTransactionSync',
+	'evm_mine',
+	'hardhat_mine',
+	'anvil_mine',
+	'evm_revert',
+]);
+
 export async function startEmbeddedNode(
 	params: StartEmbeddedNodeParams,
 ): Promise<EmbeddedNode> {
@@ -140,10 +164,13 @@ export async function startEmbeddedNode(
 	// downstream can reach `dumpState` or `mine` off the provider they were
 	// given. Rewinding the chain is the world owner's, not a caller's.
 	const provider: EIP1193ProviderLike = {
-		request: (args) =>
-			node.request(
+		request: async (args) => {
+			const result = (await node.request(
 				args as Parameters<SlimNode['request']>[0],
-			) as Promise<unknown>,
+			)) as unknown;
+			if (HEAD_MOVING_METHODS.has(args.method)) announceHead(chainId);
+			return result;
+		},
 	};
 
 	return {
