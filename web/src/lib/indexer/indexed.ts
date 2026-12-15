@@ -22,6 +22,13 @@
  * otherwise. Give it the app's `chainFetchGate` as `gate` and it starts only
  * once the chain can be read, and stops when it no longer can.
  *
+ * WOKEN BY THE HEADS A CHAIN IN THIS TAB ANNOUNCES (`./heads.ts`): a chain the
+ * tab runs says when it mines, and the host folds the new block at once instead
+ * of after its rest at the tip (four seconds). By default the store listens to
+ * this tab's registry for the worker's chain (`IndexerWorker.chainId`); `wake`
+ * names another source (a game waking it once per cycle), or `false` for none.
+ * A chain nobody announces, any remote one, is polled as before.
+ *
  * Started by its first subscriber, in the browser only (or on a test's
  * `host`), and stopped by its last.
  *
@@ -46,6 +53,7 @@ import {
 	type StateFollowerSpec,
 	type StateRead,
 } from './follower';
+import {tabHeads, type WakeSource} from './heads';
 import type {IndexerWorker} from './worker-choice';
 
 const logger = logs('indexer:indexed');
@@ -99,7 +107,22 @@ export type IndexedOptions<Part extends string, Data> = {
 	account?: Readable<string | undefined>;
 	/** Run only while this is truthy (the app's `chainFetchGate`); always when left out. */
 	gate?: Readable<boolean>;
+	/**
+	 * What wakes the host before its rest at the tip ends: this tab's announced
+	 * heads of the worker's chain when left out (`tabHeads`), `false` for nothing.
+	 */
+	wake?: WakeSource | false;
 };
+
+/** The wake source a store listens to: the one given, else this tab's heads of the worker's chain. */
+export function wakeSourceOf(
+	options: Pick<IndexedOptions<string, unknown>, 'wake' | 'worker'>,
+): WakeSource | undefined {
+	if (options.wake === false) return undefined;
+	if (options.wake) return options.wake;
+	const chainId = options.worker.chainId;
+	return chainId === undefined ? undefined : tabHeads.of(chainId);
+}
 
 export function createIndexed<Part extends string, Data>(
 	options: IndexedOptions<Part, Data>,
@@ -188,12 +211,17 @@ export function createIndexed<Part extends string, Data>(
 			}
 		});
 		indexer.onStateMoved((moved) => void following.moved(moved as never));
+		// a hint: a refused wake (a closed port) is the next poll's to recover
+		const stopWake = wakeSourceOf(options)?.(() => {
+			if (!stopped) void indexer.wake().catch(() => undefined);
+		});
 		const stopAccount = options.account?.subscribe(
 			(account) => void following.setAccount(account?.toLowerCase() ?? ''),
 		);
 		void following.refreshAll();
 		return () => {
 			stopped = true;
+			stopWake?.();
 			stopAccount?.();
 			stopProgress();
 			progress.close();

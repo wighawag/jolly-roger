@@ -14,6 +14,7 @@ import {
 } from '@etherfold/processor-entities';
 import {deployInProcess} from 'jolly-roger-contracts/utils/in-process-chain.js';
 import {createIndexed, type IndexedValue} from '#lib/indexer/indexed.js';
+import {announceHead, createHeads} from '#lib/indexer/heads.js';
 import {
 	StateQueryError,
 	type StateFollowerSpec,
@@ -277,4 +278,143 @@ describe('an indexed store', () => {
 			}),
 		).toThrow(/needs the app's worker \(startWorker\) or a host/);
 	});
+});
+
+/**
+ * THE HOST RESTS AT THE TIP, AND A HEAD THE TAB'S OWN CHAIN ANNOUNCES CUTS THE
+ * REST SHORT (`#lib/indexer/heads.js`). The host here drives itself as a
+ * worker's does (`startAutoIndexing`, etherfold's four-second rest by default),
+ * so a block mined after its first fold is found on its next poll unless
+ * something wakes it.
+ */
+describe("an indexed store's wake", () => {
+	/** How long the store took to read `greetings` after `act`, failing past `within` ms. */
+	async function timeToRead(
+		value: () => IndexedValue<Data>,
+		greetings: number,
+		within: number,
+	): Promise<number> {
+		const started = Date.now();
+		while (Date.now() - started < within) {
+			if (value().read?.data.greetings === greetings) {
+				return Date.now() - started;
+			}
+			await new Promise((resolve) => setTimeout(resolve, 10));
+		}
+		throw new Error(
+			`the store did not read ${greetings} greetings within ${within} ms`,
+		);
+	}
+
+	async function resting(count: number, intervalInSeconds?: number) {
+		const setup = await chainWithGreetings(count);
+		await setup.indexer.startAutoIndexing(intervalInSeconds);
+		return setup;
+	}
+
+	it("folds a head its chain announces at once, without the host's rest at the tip", async () => {
+		const {chain, greet, indexer, source} = await resting(2);
+		const indexed = createIndexed({
+			provider: chain.provider as never,
+			// the default source: this tab's heads of the worker's chain
+			worker: {kind: 'world', name: 'indexed-wake-test', chainId: 31337},
+			host: () => indexer.mainThreadHost({query: graphqlQueryHandler()}),
+			source,
+			finality: 12,
+			follower: totalFollower,
+		});
+		let value: IndexedValue<Data> = {};
+		cleanups.push(indexed.subscribe((next) => (value = next)));
+		await until(
+			() => value,
+			(v) => v.read?.data.greetings === 2,
+			'the first read',
+		);
+		// let the first cycle end, so the host is resting
+		await new Promise((resolve) => setTimeout(resolve, 200));
+
+		for (let n = 3; n <= 5; n++) {
+			await greet(`mined in the tab ${n}`);
+			announceHead(31337);
+			// the rest is 4 s: well under it, every time
+			expect(await timeToRead(() => value, n, 1500)).toBeLessThan(1500);
+		}
+	}, 60_000);
+
+	it('wakes on the source it is given', async () => {
+		const {chain, greet, indexer, source} = await resting(1);
+		const heads = createHeads();
+		const indexed = createIndexed({
+			provider: chain.provider as never,
+			worker: {kind: 'world', name: 'indexed-wake-test', chainId: 31337},
+			host: () => indexer.mainThreadHost({query: graphqlQueryHandler()}),
+			source,
+			finality: 12,
+			follower: totalFollower,
+			wake: heads.of(31337),
+		});
+		let value: IndexedValue<Data> = {};
+		cleanups.push(indexed.subscribe((next) => (value = next)));
+		await until(
+			() => value,
+			(v) => v.read?.data.greetings === 1,
+			'the first read',
+		);
+		await new Promise((resolve) => setTimeout(resolve, 200));
+		await greet('woken by its own source');
+		heads.announce(31337);
+		expect(await timeToRead(() => value, 2, 1500)).toBeLessThan(1500);
+	}, 60_000);
+
+	it('rests out its interval when nothing wakes it (`wake: false`), as before the wake existed', async () => {
+		const {chain, greet, indexer, source} = await resting(1);
+		const indexed = createIndexed({
+			provider: chain.provider as never,
+			worker: {kind: 'world', name: 'indexed-wake-test', chainId: 31337},
+			host: () => indexer.mainThreadHost({query: graphqlQueryHandler()}),
+			source,
+			finality: 12,
+			follower: totalFollower,
+			wake: false,
+		});
+		let value: IndexedValue<Data> = {};
+		cleanups.push(indexed.subscribe((next) => (value = next)));
+		await until(
+			() => value,
+			(v) => v.read?.data.greetings === 1,
+			'the first read',
+		);
+		await new Promise((resolve) => setTimeout(resolve, 200));
+		await greet('not announced to this store');
+		announceHead(31337);
+		// the announced head does not reach it: it waits for its rest (4 s)
+		await expect(timeToRead(() => value, 2, 1500)).rejects.toThrow(
+			/did not read 2 greetings within 1500 ms/,
+		);
+		expect(await timeToRead(() => value, 2, 6000)).toBeLessThan(6000);
+	}, 60_000);
+
+	it('still polls a chain nobody announces (a remote RPC), after its rest', async () => {
+		// a one-second rest, so the test is short; the default is four
+		const {chain, greet, indexer, source} = await resting(1, 1);
+		const indexed = createIndexed({
+			provider: chain.provider as never,
+			worker: {kind: 'live', name: 'indexed-poll-test', chainId: 31337},
+			host: () => indexer.mainThreadHost({query: graphqlQueryHandler()}),
+			source,
+			finality: 12,
+			follower: totalFollower,
+		});
+		let value: IndexedValue<Data> = {};
+		cleanups.push(indexed.subscribe((next) => (value = next)));
+		await until(
+			() => value,
+			(v) => v.read?.data.greetings === 1,
+			'the first read',
+		);
+		await new Promise((resolve) => setTimeout(resolve, 200));
+		await greet('found by polling');
+		// nothing announced: the next poll finds it, within its rest and a fold
+		expect(await timeToRead(() => value, 2, 5000)).toBeLessThan(5000);
+	}, 60_000);
 });
