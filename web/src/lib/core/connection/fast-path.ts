@@ -37,7 +37,9 @@ import {
  *   with the contract's own error, into a mined revert with none.
  *
  * So a transaction costs two requests (the fill and the sync send) and one where
- * the caller gave its gas; a sender's first send reads its nonce once more.
+ * the caller gave its gas; a sender whose client reads its own nonce first
+ * (viem-tx-tracker's, the executor's) pays one read more on its first send, and
+ * again after anything made the wrapper forget the nonces.
  *
  * WHO MAY USE IT: a chain that answers `eth_sendRawTransactionSync` and mines on
  * receipt (webevm under `auto` mining, a native world node). It is declared by
@@ -50,9 +52,9 @@ import {
  * safe: the refused request sent nothing.
  *
  * WHAT IT ASSUMES: it is the only way transactions reach that chain, so the
- * nonces it tracks are the chain's. It forgets everything it tracks on anything
- * that could make them wrong: a send the chain refused, a revert or a reset, a
- * nonce set, and any method it does not know to be harmless.
+ * nonces it tracks are the chain's. It forgets the nonces and fees on a send
+ * the chain refused, and everything it tracks on a revert or a reset, a nonce
+ * set, and any method it does not know to be harmless.
  */
 
 /** The EIP-1193 surface this wraps and returns. */
