@@ -1,6 +1,7 @@
 import {describe, it, expect, afterEach} from 'vitest';
 import {createWalletClient, custom, parseEther, toHex} from 'viem';
 import {privateKeyToAccount} from 'viem/accounts';
+import {createNode} from 'webevm';
 import {
 	EMBEDDED_HARDFORK,
 	startEmbeddedNode,
@@ -79,8 +80,17 @@ describe('the embedded node', () => {
 
 	it('runs the fork it names, not whatever webevm defaults to', async () => {
 		// A saved world loads only into a node on its own fork, so the fork moves
-		// when EMBEDDED_HARDFORK does, never on a webevm upgrade.
-		node = await startEmbeddedNode({chainId: 31337});
+		// when EMBEDDED_HARDFORK does, never on a webevm upgrade: it is passed,
+		// not left to the default (which it may equal today).
+		let asked: Parameters<typeof createNode>[0] | undefined;
+		node = await startEmbeddedNode({
+			chainId: 31337,
+			createNode: (options) => {
+				asked = options;
+				return createNode(options);
+			},
+		});
+		expect(asked?.hardfork).toBe(EMBEDDED_HARDFORK);
 		expect((await node.node.dumpState()).hardfork).toBe(EMBEDDED_HARDFORK);
 	});
 });
