@@ -2,6 +2,7 @@ import 'fake-indexeddb/auto';
 import {describe, expect, it, vi} from 'vitest';
 import {
 	declareEntities,
+	fromEntityProcessor,
 	type EntityProcessor,
 } from '@etherfold/processor-entities';
 import {deployInProcess} from 'jolly-roger-contracts/utils/in-process-chain.js';
@@ -72,7 +73,10 @@ describe("an offline world's indexer host", () => {
 			};
 			hostWorldIndexer({processor: counting});
 			expect(hosted).toHaveLength(1);
-			const spec = hosted[0] as Parameters<typeof createIndexerState>[0];
+			// its store is what is under test: the fold is the toy's, as in `indexed.test.ts`
+			const spec = hosted[0] as {
+				createState: Parameters<typeof createIndexerState>[0]['createState'];
+			};
 
 			const registry = chain.env.get('GreetingsRegistry');
 			const [first] = chain.env.unnamedAccounts;
@@ -86,7 +90,10 @@ describe("an offline world's indexer host", () => {
 					} as never,
 				);
 			}
-			const indexer = createIndexerState(spec, {});
+			const indexer = createIndexerState({
+				createState: spec.createState,
+				createProcessor: (state) => fromEntityProcessor(counting)(state),
+			});
 			await indexer.init({
 				provider: chain.provider as never,
 				source: {
