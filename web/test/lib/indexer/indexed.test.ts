@@ -371,7 +371,7 @@ describe("an indexed store's wake", () => {
 	}, 60_000);
 
 	it("folds on the app's own wake with `wake: 'on-demand'`, and on announced heads only through the backstop", async () => {
-		const {chain, greet, indexer, source} = await resting(1);
+		const {chain, greet, indexer, source} = await resting(1, 10);
 		const indexed = createIndexed({
 			provider: chain.provider as never,
 			worker: {kind: 'world', name: 'indexed-wake-test'},
@@ -380,6 +380,7 @@ describe("an indexed store's wake", () => {
 			finality: 12,
 			follower: totalFollower,
 			wake: 'on-demand',
+			// a 10 s rest, so only the backstop can fold the announced block in time;
 			// a long quiet window, so the backstop is told apart from the app's wake
 			wakeBackstop: {idleMs: 1000, maxWaitMs: 2500},
 		});
