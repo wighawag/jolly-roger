@@ -8,9 +8,10 @@ import type {EIP1193ProviderLike} from './types.js';
  * WHY A WORLD NEEDS ONE. A world is persisted in the browser (webevm's dump, the
  * deployment records, the chain id in `localStorage`), so a second tab on the
  * same page restores the same chain, boots a second node from it, and from then
- * on each tab mines its own blocks and saves its own dump over the other's.
+ * on each tab mines its own blocks and saves them into the other's store.
  * Nothing about either tab looks wrong while it happens; the two copies simply
- * stop being one world, and the player finds out on a reload.
+ * stop being one world, and the player finds out on a reload (since webevm
+ * 0.11, as a chain it refuses to load).
  *
  * SO A TAB HOLDS A WEB LOCK FOR AS LONG AS IT HAS THE WORLD, and a tab that cannot
  * take it does not boot. A Web Lock rather than a `localStorage` heartbeat or a
