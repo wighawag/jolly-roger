@@ -50,7 +50,10 @@ export function createHeads(): Heads {
 				set.add(wake);
 				return () => {
 					set.delete(wake);
-					if (set.size === 0) listeners.delete(chainId);
+					// only this set: a stale unsubscribe never drops a newer one
+					if (set.size === 0 && listeners.get(chainId) === set) {
+						listeners.delete(chainId);
+					}
 				};
 			};
 		},

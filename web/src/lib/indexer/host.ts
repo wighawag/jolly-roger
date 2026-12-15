@@ -27,20 +27,17 @@
  * from the app's root (`appRoot`), and no other.
  *
  * `hostWorldIndexer` is an offline world's: no election (no other tab can read
- * this tab's chain), no publication (nobody snapshots a world), and its STATE IN
- * MEMORY (`MemoryStateStore`) with its STREAM ON DISK (`keepStreamOnIndexedDB`,
- * in a database named by the world: the worker's own name, then `-stream`). The
- * fold then costs no IndexedDB write but the stream's one append per fetch
- * (etherfold `docs/spikes/what-the-fold-costs-to-write-on-a-phone/`: on a Pixel
- * 8a a heavy cycle folds in 15 ms woken once per cycle, 84 woken per block,
- * against 103 and 259 on IndexedDB), and a reload re-folds the stored stream
- * without asking the chain for what it already answered (a few seconds for a
- * long heavy game, most of it decoding). A memory store is one tab's, which a
- * world already is. The stream cannot disagree with the restored chain: webevm
- * appends a mined block to its log and awaits it before the request returns,
- * so the stream never holds a block the saved chain lacks, and after a reload
- * it is at most behind, and the fold catches up. A world's indexer is woken by
- * the heads its node announces (`./heads.ts`), so it does not rest at the tip.
+ * this tab's chain), no publication (nobody snapshots a world), and its
+ * database named by the world (the worker's own name) and the stream, kept
+ * across reloads. That is not a store that can disagree with the restored
+ * chain: webevm appends each mined block to its log and awaits it before the
+ * request returns, so the index never holds a block the saved chain lacks;
+ * after a reload it is at most behind, and folds forward. It is woken by the
+ * heads the world's node announces (`./heads.ts`), so it does not rest at the
+ * tip. Its state stays on IndexedDB rather than in etherfold's
+ * `MemoryStateStore`, which folds faster but has none of the reads GraphQL is
+ * answered from (state-store 0.7.0): every query, the follower's, would be
+ * refused.
  *
  * GraphQL is answered in the worker, where the store is (etherfold ADR-0099);
  * the tab reads it with a follower (`./follower.ts`).
@@ -51,12 +48,9 @@
 import {
 	createBrowserStateStore,
 	hostIndexerInThisWorker,
-	keepStreamOnIndexedDB,
 	type InstantiatedProcessorBundle,
 } from '@etherfold/browser';
 import {graphqlQueryHandler} from '@etherfold/graphql/worker';
-import {MemoryStateStore} from '@etherfold/state-store';
-import {createStore} from 'idb-keyval';
 import {
 	EntityEventProcessor,
 	openForWriting,
@@ -154,28 +148,8 @@ export function hostLiveIndexer(options: LiveIndexerOptions): void {
 	});
 }
 
-/**
- * How many blocks below its tip a world's state keeps the versions of, for a
- * revert and for a read pinned to a recent block (the follower pins each
- * partial read to the block a signal named, and the fold may be a few blocks
- * further on by then). A world never reorganises, so it is not a finality but a
- * window, the node's own (`STATE_HISTORY_BLOCKS`, 64, in `with/embedded-chain`)
- * for the same reason: it only has to outlast milliseconds of mining. It must
- * be at least the stream finality the tab asks for (12 in the tree).
- */
-export const WORLD_STATE_WINDOW = 64;
-
-/** The IndexedDB database a world's stream is kept in, under the world's prefix so `deleteWorldIndex` removes it. */
-export function worldStreamDatabase(worldName: string): string {
-	return `${worldName}-stream`;
-}
-
 /** The body of an app's offline-world worker entry. */
-export function hostWorldIndexer(options: {
-	processor: AnyProcessor;
-	/** Defaults to {@link WORLD_STATE_WINDOW}. */
-	stateWindow?: number;
-}): void {
+export function hostWorldIndexer(options: {processor: AnyProcessor}): void {
 	/** Given by the tab (`new Worker(url, {name})`): `<prefix>-world-<chainId>`. */
 	const worldName = self.name;
 	if (!worldName) {
@@ -183,22 +157,14 @@ export function hostWorldIndexer(options: {
 			`an offline world's indexer worker was started without the world's name`,
 		);
 	}
-	const finalityDepth = options.stateWindow ?? WORLD_STATE_WINDOW;
 	hostIndexerInThisWorker({
-		createState: async (_context, {signal}) =>
+		createState: async (context, {signal}) =>
 			openForWriting(
 				await createBrowserStateStore(options.processor.entities, {
-					backend: (entities) =>
-						new MemoryStateStore(entities, {
-							retention: 'revert-only',
-							finalityDepth,
-						}),
+					databaseName: `${worldName}-${context.stream}`,
 				}),
 				{signal},
 			),
-		keepStream: keepStreamOnIndexedDB(worldName, {
-			store: createStore(worldStreamDatabase(worldName), 'stream'),
-		}),
 		createProcessor: (state) =>
 			new EntityEventProcessor(state as never, options.processor),
 		query: graphqlQueryHandler(),
