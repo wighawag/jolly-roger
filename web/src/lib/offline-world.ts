@@ -253,16 +253,18 @@ async function openAt(
  * THE WORLD SAVED IN THIS BROWSER CANNOT BE LOADED by this version of the app.
  * Its message is for the player, and webevm's own is its `detail` (and its
  * `cause`). See `openOfflineWorld` for what happens next: nothing, until the
- * player chooses a fresh chain.
+ * player chooses a fresh chain. It names neither a chain nor a button, since
+ * each app words both its own way (here "Start a fresh chain", a game's
+ * "Leave this table").
  */
 export class UnrestorableWorldError extends Error {
 	readonly detail: string;
 	constructor(cause: unknown) {
 		const detail = cause instanceof Error ? cause.message : String(cause);
 		super(
-			'The test chain saved in this browser can no longer be loaded (it was made by an older ' +
-				'version of this app, or its saved data is damaged). Start a fresh chain to keep ' +
-				'playing; the old one cannot be recovered.',
+			'What was saved in this browser can no longer be loaded (it was made by an older ' +
+				'version of this app, or its saved data is damaged). Start afresh to keep playing; ' +
+				'the old one cannot be recovered.',
 			{cause},
 		);
 		this.name = 'UnrestorableWorldError';
