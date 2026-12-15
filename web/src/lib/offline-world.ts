@@ -103,8 +103,8 @@ export const OFFLINE_CHAIN_TIMING = {averageBlockTimeMs: 1000, finality: 0};
  * chain in IndexedDB (a record per block over a base dump, since 0.11, so a
  * block costs that block however long the chain is) and `@rocketh/web` keeps
  * the deployment records the same way, so a reload restores the chain AND
- * skips the deploy rather than building a second game beside the first. Both are namespaced by the chain id, so two
- * worlds never share a database.
+ * skips the deploy rather than building a second game beside the first. Both
+ * are namespaced by the chain id, so two worlds never share a database.
  *
  * It is also what makes the operations ledger honest. That ledger already
  * persists (keyed by chain id), and without a persisted chain it would come
@@ -156,12 +156,13 @@ async function openAt(
 	// makes that a fact rather than an argument. See `#lib/offline-node.js`.
 	//
 	// THE PROBE IS GIVEN THE WORLD'S GENESIS, though it deploys nothing. On an
-	// empty store webevm (since 0.11) writes the new chain's block 0 at once, as
-	// the base its log replays onto, and a reload restores exactly that: genesis
-	// options apply to a new chain only. So the first node to open a world's
-	// database decides its genesis for good, and that node is the probe. Opened
-	// without the balances, it wrote an unfunded block 0 that the world's node
-	// then restored, and the deploy failed for want of gas on every first boot.
+	// empty store webevm (since 0.11) writes block 0 at construction, and a
+	// reload restores exactly the saved state: genesis options apply to a new
+	// chain only. Opened without the balances, the probe wrote an unfunded block
+	// 0 that the world's node restored, and every first boot's deploy failed for
+	// want of gas. A chain that never mined is now forgotten below anyway, so
+	// this is the second guard: a probe opened with the world's own options
+	// never writes a genesis the world would not.
 	//
 	// A SAVED CHAIN WEBEVM REFUSES is a world that cannot be restored, so it is
 	// treated as an incoherent one: a new id, a fresh world. webevm refuses
