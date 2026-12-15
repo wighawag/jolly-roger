@@ -99,9 +99,10 @@ export const OFFLINE_CHAIN_TIMING = {averageBlockTimeMs: 1000, finality: 0};
  * Boot (or restore) this browser's offline world.
  *
  * PERSISTED BY DEFAULT, which is the answer to "should an offline game come
- * back when you reload". Yes, and it costs nothing to say so: webevm dumps its
- * state to IndexedDB and `@rocketh/web` keeps the deployment records the same
- * way, so a reload restores the chain AND skips the deploy rather than building
+ * back when you reload". Yes, and it costs nothing to say so: webevm keeps its
+ * chain in IndexedDB (a record per block over a base dump, since 0.11, so a
+ * block costs that block however long the chain is) and `@rocketh/web` keeps
+ * the deployment records the same way, so a reload restores the chain AND skips the deploy rather than building
  * a second game beside the first. Both are namespaced by the chain id, so two
  * worlds never share a database.
  *
@@ -151,18 +152,47 @@ async function openAt(
 	// sent settled, and its Worker terminated (`released`). It only reads, so
 	// nothing of it could be saved over the real node's chain anyway; waiting
 	// is what makes that a fact rather than an argument. See `#lib/offline-node.js`.
+	//
+	// THE PROBE IS GIVEN THE WORLD'S GENESIS, though it deploys nothing. On an
+	// empty store webevm (since 0.11) writes the new chain's block 0 at once, as
+	// the base its log replays onto, and a reload restores exactly that: genesis
+	// options apply to a new chain only. So the first node to open a world's
+	// database decides its genesis for good, and that node is the probe. Opened
+	// without the balances, it wrote an unfunded block 0 that the world's node
+	// then restored, and the deploy failed for want of gas on every first boot.
+	//
+	// A SAVED CHAIN WEBEVM REFUSES is a world that cannot be restored, so it is
+	// treated as an incoherent one: a new id, a fresh world. webevm refuses
+	// rather than serve a chain that would replay differently from the one saved
+	// (a damaged store, two writers, a webevm that executes it differently), and
+	// writes nothing, so the old database is orphaned, not lost. Without this the
+	// boot would fail the same way on every reload, for good.
 	const db = `offline-world-chain:${chainId}`;
 	const probeNode = offlineWorldNode({db});
-	const probe = await startEmbeddedNode({
-		chainId,
-		createNode: probeNode.createNode,
-		persistence: probeNode.persistence,
-	});
-	const coherent = await restoreIsCoherent({
-		provider: probe.provider,
-		vfs: deploymentStore.vfs,
-	}).finally(() => probe.dispose());
-	await probeNode.released();
+	let coherent: boolean;
+	try {
+		const probe = await startEmbeddedNode({
+			chainId,
+			...(deployment.initialBalances
+				? {initialBalances: {...deployment.initialBalances}}
+				: {}),
+			createNode: probeNode.createNode,
+			persistence: probeNode.persistence,
+		});
+		coherent = await restoreIsCoherent({
+			provider: probe.provider,
+			vfs: deploymentStore.vfs,
+		}).finally(() => probe.dispose());
+	} catch (error) {
+		if (!isRefusedRestore(error)) throw error;
+		console.error(
+			'the offline world saved in this browser cannot be restored; starting a fresh one',
+			error,
+		);
+		coherent = false;
+	} finally {
+		await probeNode.released();
+	}
 	if (!coherent) {
 		onStep?.('starting a fresh chain');
 		const fresh = mintChainId();
@@ -200,6 +230,16 @@ async function openAt(
 			? {provision: (provisioning) => provision({...provisioning, chainId})}
 			: {}),
 	});
+}
+
+/**
+ * webevm's refusal of a saved chain at `createNode` ("refusing to load the saved
+ * chain", its README's recovery section). Matched on the message, the only
+ * thing that crosses from the Worker intact.
+ */
+function isRefusedRestore(error: unknown): boolean {
+	const message = error instanceof Error ? error.message : String(error);
+	return message.includes('refusing to load the saved chain');
 }
 
 export type OfflineBootStatus<Ready extends object> =

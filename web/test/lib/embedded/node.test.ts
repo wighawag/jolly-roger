@@ -1,7 +1,11 @@
 import {describe, it, expect, afterEach} from 'vitest';
 import {createWalletClient, custom, parseEther, toHex} from 'viem';
 import {privateKeyToAccount} from 'viem/accounts';
-import {startEmbeddedNode, type EmbeddedNode} from '#lib/embedded/node.js';
+import {
+	EMBEDDED_HARDFORK,
+	startEmbeddedNode,
+	type EmbeddedNode,
+} from '#lib/embedded/node.js';
 
 // No `.svelte.` infix: the `server` project, in node, where webevm's core runs.
 //
@@ -71,5 +75,14 @@ describe('the embedded node', () => {
 			params: [{to: RECIPIENT, data: '0x'}, pinned],
 		});
 		expect(call).toBe('0x');
+	});
+
+	it('runs Cancun, the fork every world saved before webevm 0.10 was mined on', async () => {
+		// webevm reads a dump that names no fork as Cancun and refuses it on any
+		// other fork, so a node on webevm's own default (Osaka) would refuse every
+		// returning player's world. `offline-world.test.ts` restores one.
+		expect(EMBEDDED_HARDFORK).toBe('cancun');
+		node = await startEmbeddedNode({chainId: 31337});
+		expect((await node.node.dumpState()).hardfork).toBe('cancun');
 	});
 });

@@ -88,10 +88,30 @@ const MINING = {type: 'auto'} as const;
  * at most a handful of blocks (one per transaction its seats and the player
  * send). 64 is that with a wide margin. It is not free: webevm keeps, per
  * retained block, the prior value of every key the block changed (about 300
- * bytes each, its README's "What it costs"), and the persisted dump carries
- * them, so a window of thousands would grow the dump written after every block.
+ * bytes each, its README's "What it costs"), and the persisted base dump
+ * carries them, so a window of thousands would grow every compaction (since
+ * webevm 0.11 a block appends a record of its own, and the whole state is
+ * rewritten only every 256 records and when idle).
  */
 export const STATE_HISTORY_BLOCKS = 64;
+
+/**
+ * EVERY CHAIN IN THE TAB RUNS CANCUN, and it is pinned rather than left to
+ * webevm's default (Osaka since 0.10) for two reasons, either of which is
+ * enough.
+ *
+ * A SAVED WORLD IS A CANCUN CHAIN. Every world a browser persisted before
+ * webevm 0.10 was mined on Cancun, its dump carries no fork, and webevm reads
+ * such a dump as Cancun and refuses to load it into a node on any other fork
+ * (a chain's block hashes depend on its fork). On the default fork, every
+ * returning player's offline world would fail to boot.
+ *
+ * AND IT IS WHAT THE CONTRACTS TARGET. solc 0.8.28 compiles for Cancun by
+ * default, and the tree's games pin older targets still, so nothing they run
+ * needs a later fork. Moving to one is a migration of every saved world, to be
+ * decided as such, not a side effect of a webevm upgrade.
+ */
+export const EMBEDDED_HARDFORK = 'cancun' as const;
 
 export async function startEmbeddedNode(
 	params: StartEmbeddedNodeParams,
@@ -107,6 +127,7 @@ export async function startEmbeddedNode(
 
 	const node = await create({
 		chainId,
+		hardfork: EMBEDDED_HARDFORK,
 		miningConfig: MINING,
 		stateHistory: {blocks: stateHistoryBlocks},
 		...(initialBalances ? {initialBalances} : {}),
