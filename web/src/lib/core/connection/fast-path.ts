@@ -45,8 +45,9 @@ import {
  * that knows the method but times out (its mempool holds the transaction) leaves
  * a send whose outcome is a question, which a caller expecting a hash cannot
  * answer. A remote RPC is not wrapped. A chain that turns out NOT to know the
- * method (`-32601`) is sent the plain request from then on, which is safe: the
- * refused request sent nothing.
+ * method (`-32601`) gets the plain request, and from then on the wrapper passes
+ * every request through untouched (it can no longer know the nonces), which is
+ * safe: the refused request sent nothing.
  *
  * WHAT IT ASSUMES: it is the only way transactions reach that chain, so the
  * nonces it tracks are the chain's. It forgets everything it tracks on anything
@@ -73,6 +74,13 @@ export type FastPathOptions = {
 	localFill?: boolean;
 	/** How many receipts are kept for the waits that follow a send (default 256). */
 	receiptsKept?: number;
+	/**
+	 * Methods of this chain's own that move no nonce and rewind nothing (a
+	 * native node's wake, say), added to the ones known here. Any other method
+	 * that is not an `eth_` one makes the wrapper forget what it tracks, which is
+	 * safe and costs the fast path until it has learned again.
+	 */
+	harmless?: Iterable<string>;
 	/**
 	 * The chain's id, when the maker knows it, so a local fill needs no request
 	 * to learn it (otherwise the first `eth_chainId` or chain fill teaches it).
@@ -103,6 +111,8 @@ type Fees =
  */
 const HARMLESS = new Set([
 	'evm_mine',
+	'hardhat_mine',
+	'anvil_mine',
 	'evm_increaseTime',
 	'evm_setNextBlockTimestamp',
 	'evm_setBalance',
@@ -117,11 +127,9 @@ const HARMLESS = new Set([
 const NONCE_MOVING_ETH = new Set(['eth_sendTransaction']);
 
 function isMethodNotFound(error: unknown): boolean {
-	return (
-		typeof error === 'object' &&
-		error !== null &&
-		(error as {code?: unknown}).code === -32601
-	);
+	if (typeof error !== 'object' || error === null) return false;
+	const {code, cause} = error as {code?: unknown; cause?: unknown};
+	return code === -32601 || (cause !== error && isMethodNotFound(cause));
 }
 
 function lower(value: unknown): string | undefined {
@@ -133,6 +141,7 @@ export function createFastPathProvider(
 	options: FastPathOptions = {},
 ): FastPathProvider {
 	const {localFill = true, receiptsKept = 256} = options;
+	const harmless = new Set([...HARMLESS, ...(options.harmless ?? [])]);
 
 	let sync = true;
 	let chainId: Hex | undefined =
@@ -165,40 +174,43 @@ export function createFastPathProvider(
 		}
 	}
 
-	async function sendSync(raw: Hex): Promise<RpcReceipt> {
+	/**
+	 * A refused send spent no nonce, and the nonce or the fees this provider
+	 * handed out for it may be why it was refused: both are learned again.
+	 */
+	function refused(): void {
+		nonces.clear();
+		fees = undefined;
+	}
+
+	async function sendSync(raw: Hex, params: unknown): Promise<RpcReceipt> {
 		try {
 			const receipt = (await provider.request({
 				method: 'eth_sendRawTransactionSync',
-				params: [raw],
+				params,
 			})) as RpcReceipt;
 			keep(raw, receipt);
 			return receipt;
 		} catch (error) {
-			// A refused send spent no nonce, and the one this provider handed out
-			// for it may be why it was refused.
-			nonces.clear();
+			refused();
 			throw error;
 		}
 	}
 
 	async function sendRaw(raw: Hex): Promise<unknown> {
-		if (sync) {
-			try {
-				return (await sendSync(raw)).transactionHash;
-			} catch (error) {
-				if (!isMethodNotFound(error)) throw error;
-				sync = false;
-			}
-		}
 		try {
-			return await provider.request({
-				method: 'eth_sendRawTransaction',
-				params: [raw],
-			});
+			return (await sendSync(raw, [raw])).transactionHash;
 		} catch (error) {
-			nonces.clear();
-			throw error;
+			if (!isMethodNotFound(error)) throw error;
 		}
+		// THE CHAIN DOES NOT HAVE IT, so this wrapper steps aside for good: from
+		// here every request is passed through untouched. Not only the sends: a
+		// plain send answers no receipt, so the nonces it tracks would go stale
+		// and a sender it answered would send a spent nonce. The refused request
+		// sent nothing, so sending it plainly now is safe.
+		sync = false;
+		forget();
+		return provider.request({method: 'eth_sendRawTransaction', params: [raw]});
 	}
 
 	function transactionOf({receipt, raw}: Kept): Record<string, unknown> {
@@ -236,7 +248,8 @@ export function createFastPathProvider(
 			...('accessList' in tx && tx.accessList
 				? {accessList: tx.accessList}
 				: {}),
-			v: hex(tx.v ?? (tx.yParity === undefined ? undefined : tx.yParity)),
+			// A typed transaction's `v` is its y parity, as a node answers it.
+			v: tx.type === 'legacy' ? hex(tx.v) : hex(tx.yParity),
 			...(tx.yParity !== undefined ? {yParity: hex(tx.yParity)} : {}),
 			r: tx.r,
 			s: tx.s,
@@ -376,6 +389,7 @@ export function createFastPathProvider(
 		method: string;
 		params?: unknown;
 	}): Promise<unknown> {
+		if (!sync) return provider.request(args);
 		const {method, params} = args;
 		const first = Array.isArray(params) ? params[0] : undefined;
 		switch (method) {
@@ -386,7 +400,7 @@ export function createFastPathProvider(
 			case 'eth_sendRawTransaction':
 				return sendRaw(first as Hex);
 			case 'eth_sendRawTransactionSync':
-				return sendSync(first as Hex);
+				return sendSync(first as Hex, params);
 			case 'eth_getTransactionReceipt': {
 				const hit = kept.get(lower(first) ?? '');
 				return hit ? hit.receipt : provider.request(args);
@@ -404,7 +418,7 @@ export function createFastPathProvider(
 			nonces.clear();
 			return provider.request(args);
 		}
-		if (method.startsWith('eth_') || HARMLESS.has(method)) {
+		if (method.startsWith('eth_') || harmless.has(method)) {
 			return provider.request(args);
 		}
 		try {

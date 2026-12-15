@@ -276,7 +276,7 @@ describe('the fast path', () => {
 		expect(log.filter((m) => m === 'eth_getTransactionByHash')).toEqual([]);
 	});
 
-	it('a send that carries its gas and fees is filled locally from the first', async () => {
+	it('a send that carries its gas and fees is filled locally from its second (the first learns the nonce)', async () => {
 		const {provider, log} = stubChain();
 		const fast = createFastPathProvider(provider, {chainId: chain.id});
 		const account = privateKeyToAccount(KEY_A);
@@ -332,6 +332,75 @@ describe('the fast path', () => {
 			'eth_sendRawTransaction',
 			'eth_getTransactionReceipt',
 		]);
+	});
+
+	it('a tracked sender over a chain without the sync method keeps sending', async () => {
+		// The wrapper steps aside once the chain refuses the method: a plain send
+		// answers no receipt, so a nonce it kept answering would go stale.
+		const {provider, log} = stubChain({sync: false});
+		const fast = createFastPathProvider(provider);
+		const account = privateKeyToAccount(KEY_B);
+		const transport = custom(fast as never);
+		const reader = createPublicClient({chain, transport});
+		const tracked = createTrackedWalletClient({populateMetadata: false}).using(
+			createWalletClient({account, chain, transport}),
+			reader,
+		);
+		for (let i = 0; i < 4; i++) {
+			const hash = await tracked.sendTransaction({
+				to: TARGET,
+				value: 1n,
+			} as never);
+			const receipt = await reader.waitForTransactionReceipt({hash});
+			expect(receipt.status).toBe('success');
+		}
+		const {requests} = await counted(log, async () => {
+			const hash = await tracked.sendTransaction({
+				to: TARGET,
+				value: 1n,
+			} as never);
+			return reader.waitForTransactionReceipt({hash});
+		});
+		// Every request goes to the chain, as unwrapped (the tracker's own
+		// `eth_getTransaction` after the send included, whenever it lands).
+		expect(
+			requests.filter((method) => method !== 'eth_getTransactionByHash'),
+		).toEqual([
+			'eth_getTransactionCount',
+			'eth_fillTransaction',
+			'eth_sendRawTransaction',
+			'eth_getTransactionReceipt',
+		]);
+	});
+
+	it("a chain's own harmless methods keep what it tracks; an unknown one forgets", async () => {
+		const {provider, log} = stubChain();
+		const quiet = {
+			async request(args: {method: string; params?: unknown}) {
+				if (args.method.startsWith('evmnode_')) return null;
+				return provider.request(args);
+			},
+		};
+		const fast = createFastPathProvider(quiet, {
+			harmless: ['evmnode_waitForHead'],
+		});
+		const account = privateKeyToAccount(KEY_A);
+		const wallet = createWalletClient({
+			account,
+			chain,
+			transport: custom(fast as never),
+		});
+		const hash = await wallet.sendTransaction({to: TARGET, value: 1n});
+		await fast.request({method: 'evmnode_waitForHead', params: []});
+		const kept = await counted(log, () =>
+			fast.request({method: 'eth_getTransactionReceipt', params: [hash]}),
+		);
+		expect(kept.requests).toEqual([]);
+		await fast.request({method: 'evmnode_somethingElse', params: []});
+		const forgotten = await counted(log, () =>
+			fast.request({method: 'eth_getTransactionReceipt', params: [hash]}),
+		);
+		expect(forgotten.requests).toEqual(['eth_getTransactionReceipt']);
 	});
 
 	it('a nonce moved behind its back costs one refused send, then it reads again', async () => {

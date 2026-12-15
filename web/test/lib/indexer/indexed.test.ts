@@ -4,8 +4,12 @@
 import 'fake-indexeddb/auto';
 import {afterEach, describe, expect, it, vi} from 'vitest';
 import {get, writable} from 'svelte/store';
-import {createBrowserStateStore, createIndexerState} from '@etherfold/browser';
-import {graphqlQueryHandler} from '@etherfold/graphql/worker';
+import {
+	connectToIndexerHost,
+	createBrowserStateStore,
+	createIndexerState,
+} from '@etherfold/browser';
+import {graphqlQueryHandler, workerExecutor} from '@etherfold/graphql/worker';
 import {
 	declareEntities,
 	fromEntityProcessor,
@@ -458,75 +462,98 @@ describe("an indexed store's wake", () => {
 describe("an offline world's indexer host (`hostWorldIndexer`)", () => {
 	/**
 	 * The spec `hostWorldIndexer` hands etherfold's worker host, captured, and run
-	 * here on this thread over hardhat's chain: the world's store must answer the
-	 * GraphQL a follower asks, a read pinned to a block hash included (a store
-	 * that lacks etherfold's query reads answers every query `internal-error`).
+	 * here on this thread over hardhat's chain (its store, its stream keeper; the
+	 * fold is the toy's, as in `chainWithGreetings` above): the world's store must
+	 * answer the GraphQL a follower asks, a read pinned to a block hash included
+	 * (a store that lacks etherfold's query reads answers every query
+	 * `internal-error`, as the memory store did before etherfold 0.15).
 	 */
-	it('answers a GraphQL read pinned to the hash of a block it folded', async () => {
+	type Captured = {
+		createState: Parameters<typeof createIndexerState>[0]['createState'];
+		keepStream?: never;
+	};
+
+	async function worldHost(
+		options: Omit<
+			Parameters<typeof import('#lib/indexer/host.js').hostWorldIndexer>[0],
+			'processor'
+		>,
+		worldName: string,
+	): Promise<Captured> {
 		vi.resetModules();
-		const hosted: Record<string, unknown>[] = [];
+		const hosted: Captured[] = [];
 		vi.doMock('@etherfold/browser', async (original) => ({
 			...(await original<typeof import('@etherfold/browser')>()),
-			hostIndexerInThisWorker: (spec: Record<string, unknown>) => {
+			hostIndexerInThisWorker: (spec: Captured) => {
 				hosted.push(spec);
 			},
 		}));
-		vi.stubGlobal('self', {name: `myapp-world-${Date.now()}`});
-		const chain = await deployInProcess();
+		vi.stubGlobal('self', {name: worldName});
 		try {
 			const {hostWorldIndexer} = await import('#lib/indexer/host.js');
-			const {createIndexerState} = await import('@etherfold/browser');
-			const {graphqlQueryHandler} = await import('@etherfold/graphql/worker');
-			const {connectToIndexerHost} = await import('@etherfold/browser');
-			const {workerExecutor} = await import('@etherfold/graphql/worker');
-			hostWorldIndexer({processor: counting});
-			expect(hosted).toHaveLength(1);
-			// its store is what is under test: the fold is the toy's, as in `chainWithGreetings` above
-			const spec = hosted[0] as {
-				createState: Parameters<typeof createIndexerState>[0]['createState'];
-			};
+			hostWorldIndexer({processor: counting, ...options});
+		} finally {
+			vi.unstubAllGlobals();
+			vi.doUnmock('@etherfold/browser');
+			vi.resetModules();
+		}
+		expect(hosted).toHaveLength(1);
+		return hosted[0];
+	}
 
-			const registry = chain.env.get('GreetingsRegistry');
-			const [first] = chain.env.unnamedAccounts;
-			for (const message of ['one', 'two']) {
-				await chain.env.execute(
-					registry as never,
-					{
-						functionName: 'setMessage',
-						args: [message],
-						account: first,
-					} as never,
-				);
-			}
-			const indexer = createIndexerState({
+	async function greetings(
+		chain: Awaited<ReturnType<typeof deployInProcess>>,
+		messages: string[],
+	) {
+		const registry = chain.env.get('GreetingsRegistry');
+		const [first] = chain.env.unnamedAccounts;
+		for (const message of messages) {
+			await chain.env.execute(
+				registry as never,
+				{functionName: 'setMessage', args: [message], account: first} as never,
+			);
+		}
+		return {
+			chainId: '31337',
+			contracts: [
+				{
+					abi: registry.abi.filter(
+						(entry: {type: string; name?: string}) =>
+							entry.type === 'event' && entry.name === 'MessageChanged',
+					),
+					address: registry.address,
+				},
+			],
+		};
+	}
+
+	/** Index the chain with the captured spec, and read the total at the tip and pinned to that block's hash. */
+	async function indexAndRead(
+		spec: Captured,
+		chain: Awaited<ReturnType<typeof deployInProcess>>,
+		source: unknown,
+	) {
+		const indexer = createIndexerState(
+			{
 				createState: spec.createState,
 				createProcessor: (state) => fromEntityProcessor(counting)(state),
-			});
-			await indexer.init({
-				provider: chain.provider as never,
-				source: {
-					chainId: '31337',
-					contracts: [
-						{
-							abi: registry.abi.filter(
-								(entry: {type: string; name?: string}) =>
-									entry.type === 'event' && entry.name === 'MessageChanged',
-							),
-							address: registry.address,
-						},
-					],
-				} as never,
-				config: {stream: {finality: 12}},
-			});
-			await indexer.indexToLatest();
-			const port = connectToIndexerHost(
-				indexer.mainThreadHost({query: graphqlQueryHandler()}),
-				{watch: false},
-			);
+			},
+			spec.keepStream ? {keepStream: spec.keepStream} : {},
+		);
+		await indexer.init({
+			provider: chain.provider as never,
+			source: source as never,
+			config: {stream: {finality: 12}},
+		});
+		await indexer.indexToLatest();
+		const port = connectToIndexerHost(
+			indexer.mainThreadHost({query: graphqlQueryHandler()}),
+			{watch: false},
+		);
+		try {
 			const execute = workerExecutor(port);
 			const tip = await execute({query: '{ total(first: 1) { greetings } }'});
 			expect(tip.errors).toBeUndefined();
-			expect(tip.data).toEqual({total: [{greetings: 2}]});
 			const hash = tip.extensions?.blockHash;
 			expect(typeof hash).toBe('string');
 			const pinned = await execute({
@@ -535,14 +562,52 @@ describe("an offline world's indexer host (`hostWorldIndexer`)", () => {
 				variables: {block: {hash}},
 			});
 			expect(pinned.errors).toBeUndefined();
-			expect(pinned.data).toEqual({total: [{greetings: 2}]});
+			expect(pinned.data).toEqual(tip.data);
+			return (tip.data as {total: {greetings: number}[]}).total[0]?.greetings;
+		} finally {
 			port.close();
 			indexer.dispose?.();
-		} finally {
-			await chain.close();
-			vi.unstubAllGlobals();
-			vi.doUnmock('@etherfold/browser');
-			vi.resetModules();
 		}
+	}
+
+	async function databaseNames(): Promise<string[]> {
+		return (await indexedDB.databases()).map((d) => d.name!).sort();
+	}
+
+	it('keeps its state in memory by default, its stream on disk, and answers GraphQL, pinned reads included', async () => {
+		const world = `myapp-world-${Date.now()}`;
+		const spec = await worldHost({}, world);
+		expect(spec.keepStream).toBeDefined();
+		const chain = await deployInProcess();
+		cleanups.push(chain.close);
+		const source = await greetings(chain, ['one', 'two']);
+		expect(await indexAndRead(spec, chain, source)).toBe(2);
+		const names = (await databaseNames()).filter((n) => n.startsWith(world));
+		// the stream, under the world's prefix (`deleteWorldIndex`), and no state store
+		expect(names).toContain(`${world}-stream`);
+		expect(
+			names.filter(
+				(n) => n !== `${world}-stream` && !n.startsWith(`${world}-snapshot-`),
+			),
+		).toEqual([]);
+
+		// a reload: a fresh memory store over the kept stream lands on the same state
+		await greetings(chain, ['three']);
+		expect(await indexAndRead(await worldHost({}, world), chain, source)).toBe(
+			3,
+		);
+	}, 60_000);
+
+	it("keeps its state on IndexedDB with `stateStore: 'indexeddb'`", async () => {
+		const world = `myapp-world-idb-${Date.now()}`;
+		const spec = await worldHost({stateStore: 'indexeddb'}, world);
+		expect(spec.keepStream).toBeUndefined();
+		const chain = await deployInProcess();
+		cleanups.push(chain.close);
+		const source = await greetings(chain, ['one', 'two']);
+		expect(await indexAndRead(spec, chain, source)).toBe(2);
+		const names = (await databaseNames()).filter((n) => n.startsWith(world));
+		expect(names).toHaveLength(1);
+		expect(names[0]).not.toBe(`${world}-stream`);
 	}, 60_000);
 });
