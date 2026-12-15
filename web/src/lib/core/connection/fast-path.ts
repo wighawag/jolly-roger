@@ -73,6 +73,11 @@ export type FastPathOptions = {
 	localFill?: boolean;
 	/** How many receipts are kept for the waits that follow a send (default 256). */
 	receiptsKept?: number;
+	/**
+	 * The chain's id, when the maker knows it, so a local fill needs no request
+	 * to learn it (otherwise the first `eth_chainId` or chain fill teaches it).
+	 */
+	chainId?: number;
 };
 
 type RpcReceipt = {
@@ -130,7 +135,8 @@ export function createFastPathProvider(
 	const {localFill = true, receiptsKept = 256} = options;
 
 	let sync = true;
-	let chainId: Hex | undefined;
+	let chainId: Hex | undefined =
+		options.chainId === undefined ? undefined : numberToHex(options.chainId);
 	let fees: Fees | undefined;
 	const nonces = new Map<string, number>();
 	const kept = new Map<string, Kept>();
@@ -255,6 +261,40 @@ export function createFastPathProvider(
 		}
 	}
 
+	/**
+	 * The fees a local fill gives `request`: its own where it set them, the
+	 * chain's last fill's otherwise. Undefined (the chain fills it) for anything
+	 * this does not model: blobs, authorisations, a type its fees do not match.
+	 */
+	function feesFor(request: Record<string, unknown>): Fees | undefined {
+		if (
+			request.authorizationList !== undefined ||
+			request.blobVersionedHashes !== undefined
+		) {
+			return undefined;
+		}
+		let chosen: Fees | undefined;
+		if (typeof request.gasPrice === 'string') {
+			chosen = {type: '0x0', gasPrice: request.gasPrice as Hex};
+		} else if (typeof request.maxFeePerGas === 'string') {
+			const maxFeePerGas = request.maxFeePerGas as Hex;
+			const priority =
+				typeof request.maxPriorityFeePerGas === 'string'
+					? (request.maxPriorityFeePerGas as Hex)
+					: fees?.type === '0x2' &&
+						  BigInt(fees.maxPriorityFeePerGas) <= BigInt(maxFeePerGas)
+						? fees.maxPriorityFeePerGas
+						: maxFeePerGas;
+			chosen = {type: '0x2', maxFeePerGas, maxPriorityFeePerGas: priority};
+		} else if (request.maxPriorityFeePerGas === undefined) {
+			chosen = fees;
+		}
+		if (chosen && request.type !== undefined && request.type !== chosen.type) {
+			return undefined;
+		}
+		return chosen;
+	}
+
 	async function fill(params: unknown): Promise<unknown> {
 		const [request] = (Array.isArray(params) ? params : []) as [
 			Record<string, unknown> | undefined,
@@ -263,22 +303,16 @@ export function createFastPathProvider(
 		const known = from === undefined ? undefined : nonces.get(from);
 
 		// Filled here: the caller gave the gas, and everything else is known.
-		// Only a plain request (no type or fee of its own beyond what is known)
-		// is filled, so nothing the caller set is second-guessed.
+		// The fees the caller set are kept; what it left is the chain's last.
+		const filledFees = request ? feesFor(request) : undefined;
 		if (
 			localFill &&
 			request &&
 			from !== undefined &&
 			typeof request.gas === 'string' &&
-			fees &&
+			filledFees &&
 			chainId &&
-			(request.nonce !== undefined || known !== undefined) &&
-			request.type === undefined &&
-			request.gasPrice === undefined &&
-			request.maxFeePerGas === undefined &&
-			request.maxPriorityFeePerGas === undefined &&
-			request.authorizationList === undefined &&
-			request.blobVersionedHashes === undefined
+			(request.nonce !== undefined || known !== undefined)
 		) {
 			const nonce =
 				typeof request.nonce === 'string'
@@ -295,8 +329,8 @@ export function createFastPathProvider(
 					input: request.input ?? request.data ?? '0x',
 					chainId,
 					...(request.accessList ? {accessList: request.accessList} : {}),
-					...fees,
-					...(fees.type === '0x2' ? {gasPrice: null} : {}),
+					...filledFees,
+					...(filledFees.type === '0x2' ? {gasPrice: null} : {}),
 				},
 			};
 		}

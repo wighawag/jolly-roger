@@ -255,11 +255,53 @@ describe('the fast path', () => {
 		const withGas = await counted(log, () => send({gas: 100_000n}));
 		expect(withGas.requests).toEqual(['eth_sendRawTransactionSync']);
 
+		// What the balance check hands a caller (reserve.ts's withdraw): gas AND
+		// fees, so with the tracker's nonce there is nothing left to fill.
+		const checked = await counted(log, async () => {
+			const hash = await tracked.sendTransaction({
+				to: TARGET,
+				value: 1n,
+				gas: 100_000n,
+				maxFeePerGas: 2_000_000_000n,
+				maxPriorityFeePerGas: 1_000_000_000n,
+			} as never);
+			return reader.waitForTransactionReceipt({hash});
+		});
+		expect(checked.requests).toEqual(['eth_sendRawTransactionSync']);
+
 		// The tracker's own `eth_getTransaction` was answered from the kept
 		// receipt, with the values the chain mined.
 		await new Promise((resolve) => setTimeout(resolve, 0));
-		expect(known.map((tx) => tx.nonce)).toEqual([0, 1, 2, 3]);
+		expect(known.map((tx) => tx.nonce)).toEqual([0, 1, 2, 3, 4]);
 		expect(log.filter((m) => m === 'eth_getTransactionByHash')).toEqual([]);
+	});
+
+	it('a send that carries its gas and fees is filled locally from the first', async () => {
+		const {provider, log} = stubChain();
+		const fast = createFastPathProvider(provider, {chainId: chain.id});
+		const account = privateKeyToAccount(KEY_A);
+		const transport = custom(fast as never);
+		const wallet = createWalletClient({account, chain, transport});
+		const reader = createPublicClient({chain, transport});
+		async function send() {
+			const hash = await wallet.sendTransaction({
+				to: TARGET,
+				value: 1n,
+				gas: 100_000n,
+				maxFeePerGas: 2_000_000_000n,
+				maxPriorityFeePerGas: 1_000_000_000n,
+			});
+			return reader.waitForTransactionReceipt({hash});
+		}
+		// The nonce is read once, the first time.
+		const first = await counted(log, send);
+		expect(first.requests).toEqual([
+			'eth_fillTransaction',
+			'eth_sendRawTransactionSync',
+		]);
+		const second = await counted(log, send);
+		expect(second.result.status).toBe('success');
+		expect(second.requests).toEqual(['eth_sendRawTransactionSync']);
 	});
 
 	it('the remote path: an unwrapped provider is unchanged (three requests)', async () => {
