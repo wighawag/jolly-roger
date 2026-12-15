@@ -164,12 +164,15 @@ async function openAt(
 	// this is the second guard: a probe opened with the world's own options
 	// never writes a genesis the world would not.
 	//
-	// A SAVED CHAIN WEBEVM REFUSES is a world that cannot be restored, so it is
-	// treated as an incoherent one: a new id, a fresh world. webevm refuses
-	// rather than serve a chain that would replay differently from the one saved
-	// (a damaged store, two writers, a webevm that executes it differently), and
-	// writes nothing, so the old database is orphaned, not lost. Without this the
-	// boot would fail the same way on every reload, for good.
+	// A SAVED CHAIN WEBEVM WILL NOT LOAD is a world that cannot be restored, and
+	// the PLAYER is told, rather than handed a fresh world in its place: the boot
+	// fails with an {@link UnrestorableWorldError}, which says so and is marked
+	// `unrestorable` on the boot's status, and the page's way out of a failed
+	// boot (start a fresh chain) is what orphans it, on the player's word.
+	// webevm refuses rather than serve a chain different from the one saved (a
+	// damaged store, two writers, a webevm that replays it differently, a chain
+	// mined on a fork other than `EMBEDDED_HARDFORK`), and writes nothing,
+	// so the old database is kept, never deleted.
 	//
 	// A CHAIN THAT NEVER MINED A BLOCK IS FORGOTTEN before the world's node opens
 	// it. It holds a genesis and nothing else (a first boot whose deploy failed),
@@ -201,12 +204,8 @@ async function openAt(
 			await probe.dispose();
 		}
 	} catch (error) {
-		if (!isRefusedRestore(error)) throw error;
-		console.error(
-			'the offline world saved in this browser cannot be restored; starting a fresh one',
-			error,
-		);
-		coherent = false;
+		if (isUnloadableChain(error)) throw new UnrestorableWorldError(error);
+		throw error;
 	} finally {
 		await probeNode.released();
 	}
@@ -251,20 +250,53 @@ async function openAt(
 }
 
 /**
- * webevm's refusal of a saved chain at `createNode` ("refusing to load the saved
- * chain", its README's recovery section). Matched on the message, the only
+ * THE WORLD SAVED IN THIS BROWSER CANNOT BE LOADED by this version of the app.
+ * Its message is for the player, and webevm's own is its `detail` (and its
+ * `cause`). See `openOfflineWorld` for what happens next: nothing, until the
+ * player chooses a fresh chain.
+ */
+export class UnrestorableWorldError extends Error {
+	readonly detail: string;
+	constructor(cause: unknown) {
+		const detail = cause instanceof Error ? cause.message : String(cause);
+		super(
+			'The world saved in this browser cannot be restored by this version of the app. ' +
+				'Start a fresh chain to play again (the old one stays in this browser, unplayed).',
+			{cause},
+		);
+		this.name = 'UnrestorableWorldError';
+		this.detail = detail;
+	}
+}
+
+/**
+ * webevm's two refusals of a saved chain at `createNode`: one that would replay
+ * differently ("refusing to load the saved chain", its README's recovery
+ * section) and one mined on another fork. Matched on the message, the only
  * thing that crosses from the Worker intact.
  */
-function isRefusedRestore(error: unknown): boolean {
+function isUnloadableChain(error: unknown): boolean {
 	const message = error instanceof Error ? error.message : String(error);
-	return message.includes('refusing to load the saved chain');
+	return (
+		message.includes('refusing to load the saved chain') ||
+		message.includes('this state was dumped from a node running hardfork')
+	);
 }
 
 export type OfflineBootStatus<Ready extends object> =
 	| {step: 'Idle'}
 	| {step: 'Booting'; what: string}
 	| ({step: 'Ready'} & Ready)
-	| {step: 'Failed'; error: string};
+	| {
+			step: 'Failed';
+			error: string;
+			/**
+			 * The world saved in this browser cannot be loaded at all
+			 * ({@link UnrestorableWorldError}): booting it again fails again, and
+			 * only a fresh chain plays.
+			 */
+			unrestorable?: true;
+	  };
 
 export type OfflineBoot<Ready extends object, Args extends unknown[]> = {
 	/** What the page renders. */
@@ -320,6 +352,9 @@ export function createOfflineBoot<
 						const failure: OfflineBootStatus<Ready> = {
 							step: 'Failed',
 							error: err instanceof Error ? err.message : String(err),
+							...(err instanceof UnrestorableWorldError
+								? {unrestorable: true as const}
+								: {}),
 						};
 						status.set(failure);
 						return failure;

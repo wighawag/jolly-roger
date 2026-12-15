@@ -96,22 +96,22 @@ const MINING = {type: 'auto'} as const;
 export const STATE_HISTORY_BLOCKS = 64;
 
 /**
- * EVERY CHAIN IN THE TAB RUNS CANCUN, and it is pinned rather than left to
- * webevm's default (Osaka since 0.10) for two reasons, either of which is
- * enough.
+ * THE FORK EVERY CHAIN IN THE TAB RUNS, named here rather than left to webevm's
+ * default, so that it changes only when this line does.
  *
- * A SAVED WORLD IS A CANCUN CHAIN. Every world a browser persisted before
- * webevm 0.10 was mined on Cancun, its dump carries no fork, and webevm reads
- * such a dump as Cancun and refuses to load it into a node on any other fork
- * (a chain's block hashes depend on its fork). On the default fork, every
- * returning player's offline world would fail to boot.
+ * A saved world can only be loaded into a node on the fork it was mined on (a
+ * chain's block hashes depend on its fork), and webevm moves its default when a
+ * fork ships (Cancun to Osaka in 0.10). Left to the default, a webevm upgrade
+ * would silently make every saved world unloadable. Moving this line does the
+ * same, so it is a decision: the player is then told their world cannot be
+ * restored and offered a fresh one (`#lib/offline-world.js`).
  *
- * AND IT IS WHAT THE CONTRACTS TARGET. solc 0.8.28 compiles for Cancun by
- * default, and the tree's games pin older targets still, so nothing they run
- * needs a later fork. Moving to one is a migration of every saved world, to be
- * decided as such, not a side effect of a webevm upgrade.
+ * Osaka, webevm's latest, since 0.11 (worlds saved before that ran Cancun and
+ * are not kept: decided 2026-12-15). Every contract of the tree targets Cancun
+ * or older, which Osaka runs unchanged; what differs is gas (a transaction is
+ * capped at 16,777,216 gas, EIP-7825, and calldata costs a floor, EIP-7623).
  */
-export const EMBEDDED_HARDFORK = 'cancun' as const;
+export const EMBEDDED_HARDFORK = 'osaka' as const;
 
 export async function startEmbeddedNode(
 	params: StartEmbeddedNodeParams,

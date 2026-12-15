@@ -77,12 +77,10 @@ describe('the embedded node', () => {
 		expect(call).toBe('0x');
 	});
 
-	it('runs Cancun, the fork every world saved before webevm 0.10 was mined on', async () => {
-		// webevm reads a dump that names no fork as Cancun and refuses it on any
-		// other fork, so a node on webevm's own default (Osaka) would refuse every
-		// returning player's world. `offline-world.test.ts` restores one.
-		expect(EMBEDDED_HARDFORK).toBe('cancun');
+	it('runs the fork it names, not whatever webevm defaults to', async () => {
+		// A saved world loads only into a node on its own fork, so the fork moves
+		// when EMBEDDED_HARDFORK does, never on a webevm upgrade.
 		node = await startEmbeddedNode({chainId: 31337});
-		expect((await node.node.dumpState()).hardfork).toBe('cancun');
+		expect((await node.node.dumpState()).hardfork).toBe(EMBEDDED_HARDFORK);
 	});
 });
