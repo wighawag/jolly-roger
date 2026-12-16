@@ -182,15 +182,27 @@ export type WorldIndexerOptions = {
 	 * Defaults to {@link WORLD_FINALITY}.
 	 */
 	finality?: number;
-	/** `'memory'` only: blocks between two snapshots, `false` for none (every load re-folds the whole stream). */
+	/** `'memory'` only: blocks between two snapshots ({@link WORLD_SNAPSHOT_EVERY_BLOCKS} when left out), `false` for none (every load re-folds the whole stream). */
 	snapshotEveryBlocks?: number | false;
 };
 
 /** The finality the tree's games index with (`STREAM_FINALITY`). */
 export const WORLD_FINALITY = 12;
 
-/** A snapshot every this many blocks: about 18 heavy cycles of template-commit-reveal's reference game, 14 blocks each. */
-export const WORLD_SNAPSHOT_EVERY_BLOCKS = 256;
+/**
+ * A snapshot every this many blocks, etherfold's recommendation for a world's
+ * memory store (given to the tree's maintainer on 2026-12-16, from the
+ * measures of etherfold `main` 701fed52,
+ * `docs/spikes/what-the-fold-costs-to-write-on-a-phone/`): about 10 heavy
+ * cycles of a 14-block game. A reload re-folds at most this many blocks after
+ * the last snapshot, at about 0.4 ms a block at 6x CPU throttling, so about
+ * 0.3 s with the stream read where a whole 150-cycle re-fold was 0.8 s; on a
+ * Pixel 8a a 150-cycle heavy reload takes 453 ms with no snapshot and 126 ms
+ * from one. A save (about 190 ms at 6x for that game, growing with the state)
+ * runs behind the fold. A busy world can lower it and a quiet one turn
+ * snapshots off (`snapshotEveryBlocks`).
+ */
+export const WORLD_SNAPSHOT_EVERY_BLOCKS = 140;
 
 /** The IndexedDB database a world's stream is kept in (`'memory'`). */
 export function worldStreamDatabase(worldName: string): string {
