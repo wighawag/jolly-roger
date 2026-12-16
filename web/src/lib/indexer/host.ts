@@ -191,7 +191,8 @@ export const WORLD_FINALITY = 12;
 
 /**
  * A snapshot every this many blocks, etherfold's recommendation for a world's
- * memory store (etherfold `main` 701fed52,
+ * memory store (given to the tree's maintainer on 2026-12-16, from the
+ * measures of etherfold `main` 701fed52,
  * `docs/spikes/what-the-fold-costs-to-write-on-a-phone/`): about 10 heavy
  * cycles of a 14-block game. A reload re-folds at most this many blocks after
  * the last snapshot, at about 0.4 ms a block at 6x CPU throttling, so about
