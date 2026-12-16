@@ -1,0 +1,932 @@
+{
+	"summary": {
+		"label": "indexer-on-eachhead-noopt-desktop-8p-150c",
+		"app": "/home/wighawag/dev/worktrees/template-commit-reveal/tf-EC6/bench",
+		"head": "7e8f003e1a272a981107f6eb6779e3a2cd780e19",
+		"build": "/tmp/ec6/build-indexer-on-eachhead-noopt",
+		"throttle": 1,
+		"placements": 8,
+		"cycles": 150,
+		"bootMs": 1114,
+		"date": "2026-12-16T00:00:11.010Z",
+		"cycle1": {
+			"cycle": 1,
+			"chainCycle": 2,
+			"board": 72.69999998807907,
+			"next": 94.79999995231628
+		},
+		"cycleN": {
+			"cycle": 150,
+			"chainCycle": 151,
+			"board": 53.90000003576279,
+			"next": 72.90000003576279
+		},
+		"boardFirst10": 63.30000001192093,
+		"boardLast10": 62.60000002384186,
+		"nextFirst10": 83.40000000596046,
+		"nextLast10": 73.30000001192093,
+		"pageErrors": []
+	},
+	"results": [
+		{
+			"cycle": 1,
+			"chainCycle": 2,
+			"board": 72.69999998807907,
+			"next": 94.79999995231628
+		},
+		{
+			"cycle": 2,
+			"chainCycle": 3,
+			"board": 72.69999998807907,
+			"next": 105.19999998807907
+		},
+		{
+			"cycle": 3,
+			"chainCycle": 4,
+			"board": 57.80000001192093,
+			"next": 88.70000004768372
+		},
+		{
+			"cycle": 4,
+			"chainCycle": 5,
+			"board": 55.10000002384186,
+			"next": 77
+		},
+		{
+			"cycle": 5,
+			"chainCycle": 6,
+			"board": 68.80000001192093,
+			"next": 74.19999998807907
+		},
+		{
+			"cycle": 6,
+			"chainCycle": 7,
+			"board": 73,
+			"next": 106.20000004768372
+		},
+		{
+			"cycle": 7,
+			"chainCycle": 8,
+			"board": 89.09999996423721,
+			"next": 119.19999998807907
+		},
+		{
+			"cycle": 8,
+			"chainCycle": 9,
+			"board": 54.5,
+			"next": 78.09999996423721
+		},
+		{
+			"cycle": 9,
+			"chainCycle": 10,
+			"board": 54.80000001192093,
+			"next": 75.20000004768372
+		},
+		{
+			"cycle": 10,
+			"chainCycle": 11,
+			"board": 56.90000003576279,
+			"next": 74.90000003576279
+		},
+		{
+			"cycle": 11,
+			"chainCycle": 12,
+			"board": 70.30000001192093,
+			"next": 92.5
+		},
+		{
+			"cycle": 12,
+			"chainCycle": 13,
+			"board": 75.39999997615814,
+			"next": 109.80000001192093
+		},
+		{
+			"cycle": 13,
+			"chainCycle": 14,
+			"board": 55.30000001192093,
+			"next": 74.20000004768372
+		},
+		{
+			"cycle": 14,
+			"chainCycle": 15,
+			"board": 54.69999998807907,
+			"next": 75.09999996423721
+		},
+		{
+			"cycle": 15,
+			"chainCycle": 16,
+			"board": 51.30000001192093,
+			"next": 72.60000002384186
+		},
+		{
+			"cycle": 16,
+			"chainCycle": 17,
+			"board": 66.69999998807907,
+			"next": 87.69999998807907
+		},
+		{
+			"cycle": 17,
+			"chainCycle": 18,
+			"board": 54,
+			"next": 71.80000001192093
+		},
+		{
+			"cycle": 18,
+			"chainCycle": 19,
+			"board": 53.80000001192093,
+			"next": 73.39999997615814
+		},
+		{
+			"cycle": 19,
+			"chainCycle": 20,
+			"board": 59,
+			"next": 73.60000002384186
+		},
+		{
+			"cycle": 20,
+			"chainCycle": 21,
+			"board": 70.59999996423721,
+			"next": 91.5
+		},
+		{
+			"cycle": 21,
+			"chainCycle": 22,
+			"board": 74.69999998807907,
+			"next": 101.89999997615814
+		},
+		{
+			"cycle": 22,
+			"chainCycle": 23,
+			"board": 53.10000002384186,
+			"next": 75.80000001192093
+		},
+		{
+			"cycle": 23,
+			"chainCycle": 24,
+			"board": 53.299999952316284,
+			"next": 76.89999997615814
+		},
+		{
+			"cycle": 24,
+			"chainCycle": 25,
+			"board": 56.5,
+			"next": 71.60000002384186
+		},
+		{
+			"cycle": 25,
+			"chainCycle": 26,
+			"board": 71.10000002384186,
+			"next": 91.30000001192093
+		},
+		{
+			"cycle": 26,
+			"chainCycle": 27,
+			"board": 74.40000003576279,
+			"next": 96
+		},
+		{
+			"cycle": 27,
+			"chainCycle": 28,
+			"board": 54.09999996423721,
+			"next": 76.5
+		},
+		{
+			"cycle": 28,
+			"chainCycle": 29,
+			"board": 71.90000003576279,
+			"next": 73.30000001192093
+		},
+		{
+			"cycle": 29,
+			"chainCycle": 30,
+			"board": 70.60000002384186,
+			"next": 90.60000002384186
+		},
+		{
+			"cycle": 30,
+			"chainCycle": 31,
+			"board": 52,
+			"next": 72.19999998807907
+		},
+		{
+			"cycle": 31,
+			"chainCycle": 32,
+			"board": 69.40000003576279,
+			"next": 91.40000003576279
+		},
+		{
+			"cycle": 32,
+			"chainCycle": 33,
+			"board": 55,
+			"next": 75.70000004768372
+		},
+		{
+			"cycle": 33,
+			"chainCycle": 34,
+			"board": 55.10000002384186,
+			"next": 74
+		},
+		{
+			"cycle": 34,
+			"chainCycle": 35,
+			"board": 71.19999998807907,
+			"next": 91.5
+		},
+		{
+			"cycle": 35,
+			"chainCycle": 36,
+			"board": 53.30000001192093,
+			"next": 74.10000002384186
+		},
+		{
+			"cycle": 36,
+			"chainCycle": 37,
+			"board": 70.39999997615814,
+			"next": 91.09999996423721
+		},
+		{
+			"cycle": 37,
+			"chainCycle": 38,
+			"board": 53.19999998807907,
+			"next": 72.30000001192093
+		},
+		{
+			"cycle": 38,
+			"chainCycle": 39,
+			"board": 58.5,
+			"next": 72.5
+		},
+		{
+			"cycle": 39,
+			"chainCycle": 40,
+			"board": 69.89999997615814,
+			"next": 90.5
+		},
+		{
+			"cycle": 40,
+			"chainCycle": 41,
+			"board": 53.89999997615814,
+			"next": 73.10000002384186
+		},
+		{
+			"cycle": 41,
+			"chainCycle": 42,
+			"board": 69.90000003576279,
+			"next": 90
+		},
+		{
+			"cycle": 42,
+			"chainCycle": 43,
+			"board": 54.5,
+			"next": 76.69999998807907
+		},
+		{
+			"cycle": 43,
+			"chainCycle": 44,
+			"board": 70.19999998807907,
+			"next": 71.29999995231628
+		},
+		{
+			"cycle": 44,
+			"chainCycle": 45,
+			"board": 72,
+			"next": 94.60000002384186
+		},
+		{
+			"cycle": 45,
+			"chainCycle": 46,
+			"board": 54.39999997615814,
+			"next": 73.39999997615814
+		},
+		{
+			"cycle": 46,
+			"chainCycle": 47,
+			"board": 73,
+			"next": 94.89999997615814
+		},
+		{
+			"cycle": 47,
+			"chainCycle": 48,
+			"board": 54.5,
+			"next": 73.30000001192093
+		},
+		{
+			"cycle": 48,
+			"chainCycle": 49,
+			"board": 54.30000001192093,
+			"next": 75.20000004768372
+		},
+		{
+			"cycle": 49,
+			"chainCycle": 50,
+			"board": 54.19999998807907,
+			"next": 74.09999996423721
+		},
+		{
+			"cycle": 50,
+			"chainCycle": 51,
+			"board": 70.80000001192093,
+			"next": 71.89999997615814
+		},
+		{
+			"cycle": 51,
+			"chainCycle": 52,
+			"board": 72.60000002384186,
+			"next": 93
+		},
+		{
+			"cycle": 52,
+			"chainCycle": 53,
+			"board": 73.09999996423721,
+			"next": 101
+		},
+		{
+			"cycle": 53,
+			"chainCycle": 54,
+			"board": 54.39999997615814,
+			"next": 74.5
+		},
+		{
+			"cycle": 54,
+			"chainCycle": 55,
+			"board": 53.89999997615814,
+			"next": 73.39999997615814
+		},
+		{
+			"cycle": 55,
+			"chainCycle": 56,
+			"board": 72.19999998807907,
+			"next": 92.59999996423721
+		},
+		{
+			"cycle": 56,
+			"chainCycle": 57,
+			"board": 75.09999996423721,
+			"next": 121.69999998807907
+		},
+		{
+			"cycle": 57,
+			"chainCycle": 58,
+			"board": 52.700000047683716,
+			"next": 71.90000003576279
+		},
+		{
+			"cycle": 58,
+			"chainCycle": 59,
+			"board": 53.19999998807907,
+			"next": 72.30000001192093
+		},
+		{
+			"cycle": 59,
+			"chainCycle": 60,
+			"board": 52.39999997615814,
+			"next": 73.30000001192093
+		},
+		{
+			"cycle": 60,
+			"chainCycle": 61,
+			"board": 56.700000047683716,
+			"next": 74
+		},
+		{
+			"cycle": 61,
+			"chainCycle": 62,
+			"board": 68.80000001192093,
+			"next": 91.09999996423721
+		},
+		{
+			"cycle": 62,
+			"chainCycle": 63,
+			"board": 73.79999995231628,
+			"next": 105.69999998807907
+		},
+		{
+			"cycle": 63,
+			"chainCycle": 64,
+			"board": 52.80000001192093,
+			"next": 72
+		},
+		{
+			"cycle": 64,
+			"chainCycle": 65,
+			"board": 55.30000001192093,
+			"next": 74.80000001192093
+		},
+		{
+			"cycle": 65,
+			"chainCycle": 66,
+			"board": 55.10000002384186,
+			"next": 74.80000001192093
+		},
+		{
+			"cycle": 66,
+			"chainCycle": 67,
+			"board": 75.40000003576279,
+			"next": 100.60000002384186
+		},
+		{
+			"cycle": 67,
+			"chainCycle": 68,
+			"board": 54.30000001192093,
+			"next": 75.5
+		},
+		{
+			"cycle": 68,
+			"chainCycle": 69,
+			"board": 56,
+			"next": 76
+		},
+		{
+			"cycle": 69,
+			"chainCycle": 70,
+			"board": 53.80000001192093,
+			"next": 73.80000001192093
+		},
+		{
+			"cycle": 70,
+			"chainCycle": 71,
+			"board": 55,
+			"next": 72.29999995231628
+		},
+		{
+			"cycle": 71,
+			"chainCycle": 72,
+			"board": 70.40000003576279,
+			"next": 90.70000004768372
+		},
+		{
+			"cycle": 72,
+			"chainCycle": 73,
+			"board": 75.79999995231628,
+			"next": 107.59999996423721
+		},
+		{
+			"cycle": 73,
+			"chainCycle": 74,
+			"board": 54.10000002384186,
+			"next": 74.89999997615814
+		},
+		{
+			"cycle": 74,
+			"chainCycle": 75,
+			"board": 71.89999997615814,
+			"next": 74.10000002384186
+		},
+		{
+			"cycle": 75,
+			"chainCycle": 76,
+			"board": 71.69999998807907,
+			"next": 93.60000002384186
+		},
+		{
+			"cycle": 76,
+			"chainCycle": 77,
+			"board": 92.30000001192093,
+			"next": 123.60000002384186
+		},
+		{
+			"cycle": 77,
+			"chainCycle": 78,
+			"board": 53.299999952316284,
+			"next": 73.5
+		},
+		{
+			"cycle": 78,
+			"chainCycle": 79,
+			"board": 55,
+			"next": 76.60000002384186
+		},
+		{
+			"cycle": 79,
+			"chainCycle": 80,
+			"board": 54.40000003576279,
+			"next": 75.20000004768372
+		},
+		{
+			"cycle": 80,
+			"chainCycle": 81,
+			"board": 52,
+			"next": 70.19999998807907
+		},
+		{
+			"cycle": 81,
+			"chainCycle": 82,
+			"board": 69.40000003576279,
+			"next": 91
+		},
+		{
+			"cycle": 82,
+			"chainCycle": 83,
+			"board": 72.5,
+			"next": 94.19999998807907
+		},
+		{
+			"cycle": 83,
+			"chainCycle": 84,
+			"board": 54.40000003576279,
+			"next": 74.10000002384186
+		},
+		{
+			"cycle": 84,
+			"chainCycle": 85,
+			"board": 51.89999997615814,
+			"next": 71.59999996423721
+		},
+		{
+			"cycle": 85,
+			"chainCycle": 86,
+			"board": 73.30000001192093,
+			"next": 94.20000004768372
+		},
+		{
+			"cycle": 86,
+			"chainCycle": 87,
+			"board": 73.5,
+			"next": 95.5
+		},
+		{
+			"cycle": 87,
+			"chainCycle": 88,
+			"board": 53.80000001192093,
+			"next": 74
+		},
+		{
+			"cycle": 88,
+			"chainCycle": 89,
+			"board": 72.10000002384186,
+			"next": 73.60000002384186
+		},
+		{
+			"cycle": 89,
+			"chainCycle": 90,
+			"board": 70.5,
+			"next": 91.30000001192093
+		},
+		{
+			"cycle": 90,
+			"chainCycle": 91,
+			"board": 54,
+			"next": 74.80000001192093
+		},
+		{
+			"cycle": 91,
+			"chainCycle": 92,
+			"board": 69.69999998807907,
+			"next": 91.39999997615814
+		},
+		{
+			"cycle": 92,
+			"chainCycle": 93,
+			"board": 54.80000001192093,
+			"next": 75
+		},
+		{
+			"cycle": 93,
+			"chainCycle": 94,
+			"board": 70.60000002384186,
+			"next": 76.10000002384186
+		},
+		{
+			"cycle": 94,
+			"chainCycle": 95,
+			"board": 70.39999997615814,
+			"next": 91.39999997615814
+		},
+		{
+			"cycle": 95,
+			"chainCycle": 96,
+			"board": 54.09999996423721,
+			"next": 73.19999998807907
+		},
+		{
+			"cycle": 96,
+			"chainCycle": 97,
+			"board": 71.69999998807907,
+			"next": 93.39999997615814
+		},
+		{
+			"cycle": 97,
+			"chainCycle": 98,
+			"board": 54.799999952316284,
+			"next": 73.39999997615814
+		},
+		{
+			"cycle": 98,
+			"chainCycle": 99,
+			"board": 53.19999998807907,
+			"next": 71.69999998807907
+		},
+		{
+			"cycle": 99,
+			"chainCycle": 100,
+			"board": 53.5,
+			"next": 73.5
+		},
+		{
+			"cycle": 100,
+			"chainCycle": 101,
+			"board": 71.80000001192093,
+			"next": 73.30000001192093
+		},
+		{
+			"cycle": 101,
+			"chainCycle": 102,
+			"board": 73.40000003576279,
+			"next": 95
+		},
+		{
+			"cycle": 102,
+			"chainCycle": 103,
+			"board": 93.30000001192093,
+			"next": 123.69999998807907
+		},
+		{
+			"cycle": 103,
+			"chainCycle": 104,
+			"board": 54,
+			"next": 75
+		},
+		{
+			"cycle": 104,
+			"chainCycle": 105,
+			"board": 52.80000001192093,
+			"next": 71.89999997615814
+		},
+		{
+			"cycle": 105,
+			"chainCycle": 106,
+			"board": 54.19999998807907,
+			"next": 74.30000001192093
+		},
+		{
+			"cycle": 106,
+			"chainCycle": 107,
+			"board": 72.80000001192093,
+			"next": 93.69999998807907
+		},
+		{
+			"cycle": 107,
+			"chainCycle": 108,
+			"board": 53.40000003576279,
+			"next": 72.10000002384186
+		},
+		{
+			"cycle": 108,
+			"chainCycle": 109,
+			"board": 78.5,
+			"next": 85.70000004768372
+		},
+		{
+			"cycle": 109,
+			"chainCycle": 110,
+			"board": 68.90000003576279,
+			"next": 91.80000001192093
+		},
+		{
+			"cycle": 110,
+			"chainCycle": 111,
+			"board": 53.59999996423721,
+			"next": 73.19999998807907
+		},
+		{
+			"cycle": 111,
+			"chainCycle": 112,
+			"board": 70.30000001192093,
+			"next": 90.5
+		},
+		{
+			"cycle": 112,
+			"chainCycle": 113,
+			"board": 52.799999952316284,
+			"next": 73.69999998807907
+		},
+		{
+			"cycle": 113,
+			"chainCycle": 114,
+			"board": 52.39999997615814,
+			"next": 71.59999996423721
+		},
+		{
+			"cycle": 114,
+			"chainCycle": 115,
+			"board": 71.30000001192093,
+			"next": 92.60000002384186
+		},
+		{
+			"cycle": 115,
+			"chainCycle": 116,
+			"board": 53.89999997615814,
+			"next": 72.30000001192093
+		},
+		{
+			"cycle": 116,
+			"chainCycle": 117,
+			"board": 70.10000002384186,
+			"next": 89
+		},
+		{
+			"cycle": 117,
+			"chainCycle": 118,
+			"board": 52.30000001192093,
+			"next": 74.30000001192093
+		},
+		{
+			"cycle": 118,
+			"chainCycle": 119,
+			"board": 67,
+			"next": 71.39999997615814
+		},
+		{
+			"cycle": 119,
+			"chainCycle": 120,
+			"board": 72.09999996423721,
+			"next": 93.19999998807907
+		},
+		{
+			"cycle": 120,
+			"chainCycle": 121,
+			"board": 53.39999997615814,
+			"next": 72.69999998807907
+		},
+		{
+			"cycle": 121,
+			"chainCycle": 122,
+			"board": 69.90000003576279,
+			"next": 91.20000004768372
+		},
+		{
+			"cycle": 122,
+			"chainCycle": 123,
+			"board": 54.69999998807907,
+			"next": 73.40000003576279
+		},
+		{
+			"cycle": 123,
+			"chainCycle": 124,
+			"board": 56.799999952316284,
+			"next": 71.89999997615814
+		},
+		{
+			"cycle": 124,
+			"chainCycle": 125,
+			"board": 70.59999996423721,
+			"next": 91
+		},
+		{
+			"cycle": 125,
+			"chainCycle": 126,
+			"board": 53.30000001192093,
+			"next": 72.10000002384186
+		},
+		{
+			"cycle": 126,
+			"chainCycle": 127,
+			"board": 70.20000004768372,
+			"next": 92.80000001192093
+		},
+		{
+			"cycle": 127,
+			"chainCycle": 128,
+			"board": 73.79999995231628,
+			"next": 104.69999998807907
+		},
+		{
+			"cycle": 128,
+			"chainCycle": 129,
+			"board": 71.90000003576279,
+			"next": 91.70000004768372
+		},
+		{
+			"cycle": 129,
+			"chainCycle": 130,
+			"board": 54.5,
+			"next": 74.30000001192093
+		},
+		{
+			"cycle": 130,
+			"chainCycle": 131,
+			"board": 70.5,
+			"next": 93.5
+		},
+		{
+			"cycle": 131,
+			"chainCycle": 132,
+			"board": 78.59999996423721,
+			"next": 107.59999996423721
+		},
+		{
+			"cycle": 132,
+			"chainCycle": 133,
+			"board": 52.80000001192093,
+			"next": 72.80000001192093
+		},
+		{
+			"cycle": 133,
+			"chainCycle": 134,
+			"board": 72.19999998807907,
+			"next": 73.5
+		},
+		{
+			"cycle": 134,
+			"chainCycle": 135,
+			"board": 72.10000002384186,
+			"next": 92.39999997615814
+		},
+		{
+			"cycle": 135,
+			"chainCycle": 136,
+			"board": 54,
+			"next": 74.59999996423721
+		},
+		{
+			"cycle": 136,
+			"chainCycle": 137,
+			"board": 73,
+			"next": 94.10000002384186
+		},
+		{
+			"cycle": 137,
+			"chainCycle": 138,
+			"board": 53.39999997615814,
+			"next": 72.80000001192093
+		},
+		{
+			"cycle": 138,
+			"chainCycle": 139,
+			"board": 53.799999952316284,
+			"next": 74.29999995231628
+		},
+		{
+			"cycle": 139,
+			"chainCycle": 140,
+			"board": 67.90000003576279,
+			"next": 88.90000003576279
+		},
+		{
+			"cycle": 140,
+			"chainCycle": 141,
+			"board": 54.19999998807907,
+			"next": 72.80000001192093
+		},
+		{
+			"cycle": 141,
+			"chainCycle": 142,
+			"board": 71.30000001192093,
+			"next": 93.10000002384186
+		},
+		{
+			"cycle": 142,
+			"chainCycle": 143,
+			"board": 52.09999996423721,
+			"next": 70.59999996423721
+		},
+		{
+			"cycle": 143,
+			"chainCycle": 144,
+			"board": 68.20000004768372,
+			"next": 73.10000002384186
+		},
+		{
+			"cycle": 144,
+			"chainCycle": 145,
+			"board": 73.60000002384186,
+			"next": 95.5
+		},
+		{
+			"cycle": 145,
+			"chainCycle": 146,
+			"board": 53.89999997615814,
+			"next": 73.09999996423721
+		},
+		{
+			"cycle": 146,
+			"chainCycle": 147,
+			"board": 70,
+			"next": 90.40000003576279
+		},
+		{
+			"cycle": 147,
+			"chainCycle": 148,
+			"board": 53.5,
+			"next": 73
+		},
+		{
+			"cycle": 148,
+			"chainCycle": 149,
+			"board": 57,
+			"next": 73.5
+		},
+		{
+			"cycle": 149,
+			"chainCycle": 150,
+			"board": 71.79999995231628,
+			"next": 91.09999996423721
+		},
+		{
+			"cycle": 150,
+			"chainCycle": 151,
+			"board": 53.90000003576279,
+			"next": 72.90000003576279
+		}
+	]
+}
