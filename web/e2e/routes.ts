@@ -54,7 +54,7 @@ export const MAIN_PAGE = {
  * WHAT A DESCENDANT DOES: an app whose home page is full-bleed (its chrome
  * floats over the page, `floating` on `SurfaceChrome`) names another of its
  * pages here, one with the ordinary chrome, and keeps the suite. Measured on a
- * floating page the suite fails on its first assertion and says so; the
+ * floating page each test of the suite fails as it opens it and says so; the
  * floating contract itself is checked by the suite's walk of `SMOKE_ROUTES`.
  */
 export const LAYOUT_SHELL_ROUTE: string = '/';
