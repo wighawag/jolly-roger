@@ -1,6 +1,6 @@
 import type {Page} from '@playwright/test';
 import {test, expect, describe, waitForAppReady} from '../fixtures/test';
-import {SMOKE_ROUTES} from '../routes';
+import {LAYOUT_SHELL_ROUTE, SMOKE_ROUTES} from '../routes';
 
 /**
  * The height contract `+layout.svelte` states, measured in a real browser
@@ -13,6 +13,10 @@ import {SMOKE_ROUTES} from '../routes';
  * viewport-tall surface got one, plus a navbar, and overflowed by the height of
  * the navbar - and it was silent in the TEMPLATE, so every descendant inherited
  * it armed.
+ *
+ * MEASURED ON `LAYOUT_SHELL_ROUTE` (`../routes`), the page the app names for
+ * it, never on a literal `/`: a home page may be full-bleed, with its chrome
+ * floating over it, and that is a different contract (the last test walks it).
  */
 describe('The layout height shell', () => {
 	/** The region the page is rendered into, named by the layout. */
@@ -106,10 +110,16 @@ describe('The layout height shell', () => {
 	test('the content region is exactly what the chrome leaves', async ({
 		page,
 	}) => {
-		await page.goto('/');
+		await page.goto(LAYOUT_SHELL_ROUTE);
 
-		const {nav, content, viewportHeight} = await geometry(page);
+		const {nav, content, viewportHeight, floating} = await geometry(page);
 
+		// THE PRECONDITION of every test here, asserted once: the page named is
+		// one the shell reserves the chrome's space on.
+		expect(
+			floating,
+			`${LAYOUT_SHELL_ROUTE} has floating chrome: name a page with the ordinary chrome as LAYOUT_SHELL_ROUTE in e2e/routes.ts`,
+		).toBe(false);
 		expect(nav, 'the navbar is the chrome being measured').toBeTruthy();
 		expect(content, 'the layout renders a content region').toBeTruthy();
 
@@ -138,7 +148,7 @@ describe('The layout height shell', () => {
 		// window at half height or a phone in landscape reaches on quite ordinary
 		// pages. That is why the navbar is `fixed`.
 		await page.setViewportSize({width: 1280, height: 348});
-		await page.goto('/');
+		await page.goto(LAYOUT_SHELL_ROUTE);
 		await makeThePageTall(page);
 
 		const {nav, viewportHeight} = await geometry(page);
@@ -172,7 +182,7 @@ describe('The layout height shell', () => {
 	test('a durable-condition bar shrinks the page instead of pushing it down', async ({
 		page,
 	}) => {
-		await page.goto('/');
+		await page.goto(LAYOUT_SHELL_ROUTE);
 		// EVERY offline test in this file waits for the app to be up FIRST, and it
 		// is not politeness. Cutting the network while the boot is still using it
 		// leaves the app permanently half-started, so no bar can ever appear and the
@@ -229,7 +239,7 @@ describe('The layout height shell', () => {
 		// the second exactly on top of the first, and the first was never seen
 		// again. `AppShell` pins the group instead.
 		await page.setViewportSize({width: 1280, height: 348});
-		await page.goto('/');
+		await page.goto(LAYOUT_SHELL_ROUTE);
 		await waitForAppReady(page);
 
 		await page.context().setOffline(true);
@@ -309,7 +319,7 @@ describe('The layout height shell', () => {
 		// (the tallest is 690 against a 1030 threshold at 600). A short window is
 		// also the only place a user would meet it.
 		await page.setViewportSize({width: 1280, height: 348});
-		await page.goto('/');
+		await page.goto(LAYOUT_SHELL_ROUTE);
 		await waitForAppReady(page);
 		await page.context().setOffline(true);
 		await expect(page.getByTestId('offline-banner')).toBeVisible();
@@ -369,7 +379,7 @@ describe('The layout height shell', () => {
 		// load-bearing. The viewport is a literal because it is the INPUT being
 		// chosen; the chrome height it is compared against is read below.
 		await page.setViewportSize({width: 1280, height: 80});
-		await page.goto('/');
+		await page.goto(LAYOUT_SHELL_ROUTE);
 		await waitForAppReady(page);
 		await page.context().setOffline(true);
 		const bar = page.getByTestId('offline-banner');
@@ -423,7 +433,7 @@ describe('The layout height shell', () => {
 		// is gone once the app takes the page over. This passed without the wait
 		// only while the home page was tall enough to scroll with no probe at all.
 		await page.setViewportSize({width: 1280, height: 600});
-		await page.goto('/');
+		await page.goto(LAYOUT_SHELL_ROUTE);
 		await waitForAppReady(page);
 
 		const before = await geometry(page);

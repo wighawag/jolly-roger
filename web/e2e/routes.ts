@@ -46,6 +46,20 @@ export const MAIN_PAGE = {
 } as const;
 
 /**
+ * THE PAGE THE LAYOUT SHELL IS MEASURED ON (`tests/layout-shell.e2e.ts`): one
+ * whose chrome is the shell's ordinary one, the navbar above the content
+ * region with its space reserved. The home page here, and wherever the home
+ * page has that chrome.
+ *
+ * WHAT A DESCENDANT DOES: an app whose home page is full-bleed (its chrome
+ * floats over the page, `floating` on `SurfaceChrome`) names another of its
+ * pages here, one with the ordinary chrome, and keeps the suite. Measured on a
+ * floating page the suite fails on its first assertion and says so; the
+ * floating contract itself is checked by the suite's walk of `SMOKE_ROUTES`.
+ */
+export const LAYOUT_SHELL_ROUTE: string = '/';
+
+/**
  * The routes a smoke test walks, in ONE place so a descendant overrides a list
  * rather than editing a suite.
  *
