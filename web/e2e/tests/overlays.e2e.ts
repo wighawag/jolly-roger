@@ -1,6 +1,6 @@
 import type {Page} from '@playwright/test';
 import {test, expect, describe} from '../fixtures/test';
-import {MAIN_PAGE} from '../routes';
+import {MAIN_PAGE} from '#app-specific/e2e';
 
 /**
  * The behaviour ADR-0004 (`work` branch) exists to guarantee, driven

@@ -1,6 +1,6 @@
 import type {Page} from '@playwright/test';
 import {test, expect, describe, waitForAppReady} from '../fixtures/test';
-import {SMOKE_ROUTES} from '../routes';
+import {LAYOUT_SHELL_ROUTE, SMOKE_ROUTES} from '#app-specific/e2e';
 
 /**
  * The height contract `+layout.svelte` states, measured in a real browser
@@ -13,10 +13,30 @@ import {SMOKE_ROUTES} from '../routes';
  * viewport-tall surface got one, plus a navbar, and overflowed by the height of
  * the navbar - and it was silent in the TEMPLATE, so every descendant inherited
  * it armed.
+ *
+ * MEASURED ON `LAYOUT_SHELL_ROUTE` (`#app-specific/e2e`), the page the app names for
+ * it, never on a literal `/`: a home page may be full-bleed, with its chrome
+ * floating over it, and that is a different contract (the last test walks it).
  */
 describe('The layout height shell', () => {
 	/** The region the page is rendered into, named by the layout. */
 	const contentOf = (page: Page) => page.locator('[data-app-content]');
+
+	/**
+	 * Go to the page every test here measures, and check THE PRECONDITION of
+	 * them all: it is a page the shell reserves the chrome's space on. In each
+	 * test rather than once, so a test run alone on a floating page says what
+	 * is wrong instead of failing on a measurement. The attribute is in the
+	 * prerendered page (the layout decides it from the page's data), so it is
+	 * there as soon as the navigation returns.
+	 */
+	async function openTheMeasuredPage(page: Page) {
+		await page.goto(LAYOUT_SHELL_ROUTE);
+		expect(
+			await page.locator('[data-app-shell-floating]').count(),
+			`${LAYOUT_SHELL_ROUTE} has floating chrome: name a page with the ordinary chrome as LAYOUT_SHELL_ROUTE in the module #app-specific/e2e names (e2e/routes.ts by default)`,
+		).toBe(0);
+	}
 
 	/**
 	 * Boxes as the browser resolved them, plus the two viewport facts the
@@ -106,7 +126,7 @@ describe('The layout height shell', () => {
 	test('the content region is exactly what the chrome leaves', async ({
 		page,
 	}) => {
-		await page.goto('/');
+		await openTheMeasuredPage(page);
 
 		const {nav, content, viewportHeight} = await geometry(page);
 
@@ -138,7 +158,7 @@ describe('The layout height shell', () => {
 		// window at half height or a phone in landscape reaches on quite ordinary
 		// pages. That is why the navbar is `fixed`.
 		await page.setViewportSize({width: 1280, height: 348});
-		await page.goto('/');
+		await openTheMeasuredPage(page);
 		await makeThePageTall(page);
 
 		const {nav, viewportHeight} = await geometry(page);
@@ -172,7 +192,7 @@ describe('The layout height shell', () => {
 	test('a durable-condition bar shrinks the page instead of pushing it down', async ({
 		page,
 	}) => {
-		await page.goto('/');
+		await openTheMeasuredPage(page);
 		// EVERY offline test in this file waits for the app to be up FIRST, and it
 		// is not politeness. Cutting the network while the boot is still using it
 		// leaves the app permanently half-started, so no bar can ever appear and the
@@ -229,7 +249,7 @@ describe('The layout height shell', () => {
 		// the second exactly on top of the first, and the first was never seen
 		// again. `AppShell` pins the group instead.
 		await page.setViewportSize({width: 1280, height: 348});
-		await page.goto('/');
+		await openTheMeasuredPage(page);
 		await waitForAppReady(page);
 
 		await page.context().setOffline(true);
@@ -309,7 +329,7 @@ describe('The layout height shell', () => {
 		// (the tallest is 690 against a 1030 threshold at 600). A short window is
 		// also the only place a user would meet it.
 		await page.setViewportSize({width: 1280, height: 348});
-		await page.goto('/');
+		await openTheMeasuredPage(page);
 		await waitForAppReady(page);
 		await page.context().setOffline(true);
 		await expect(page.getByTestId('offline-banner')).toBeVisible();
@@ -369,7 +389,7 @@ describe('The layout height shell', () => {
 		// load-bearing. The viewport is a literal because it is the INPUT being
 		// chosen; the chrome height it is compared against is read below.
 		await page.setViewportSize({width: 1280, height: 80});
-		await page.goto('/');
+		await openTheMeasuredPage(page);
 		await waitForAppReady(page);
 		await page.context().setOffline(true);
 		const bar = page.getByTestId('offline-banner');
@@ -423,7 +443,7 @@ describe('The layout height shell', () => {
 		// is gone once the app takes the page over. This passed without the wait
 		// only while the home page was tall enough to scroll with no probe at all.
 		await page.setViewportSize({width: 1280, height: 600});
-		await page.goto('/');
+		await openTheMeasuredPage(page);
 		await waitForAppReady(page);
 
 		const before = await geometry(page);
