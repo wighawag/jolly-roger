@@ -251,6 +251,7 @@ web/.env                                               PUBLIC_MISSIV, empty: mes
 web/.env.localhost                                     the dev stack's missiv, same-host
 scripts/run-e2e-tests.sh                               missiv started with the notifier for the run (its own port, its pushes to the recording push server), the app built against it
 web/e2e/accounts.json                                  a pool of 8: an eighth account (7), the messaging suite's (its two browsers each get their own burner account at that index)
+web/e2e/routes.ts                                      the app's messaging namespace among the suites' names (MESSAGING_NAMESPACE), the one the push hand-off suites send, held equal to the app's by test/messaging-namespace.test.ts
 
 [with/services]
 # AND BELOW THIS LINE, WHAT `with/services` MODIFIES FROM ITS STEMS,

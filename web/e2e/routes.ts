@@ -7,7 +7,7 @@
  * WHAT A DESCENDANT DOES. A template below changes the values here, in this
  * file. An app that keeps its own files apart from the stem's (a game whose
  * divergence budget counts every stem file it edits) writes its own module
- * with the same three exports, typed with `MainPageWrite` imported from here,
+ * with the same exports, typed with `MainPageWrite` imported from here,
  * and points `#app-specific/e2e` at it: no suite and no stem file is edited.
  * The target is written as the `.ts` file it is (`./e2e/routes.ts`), because
  * Playwright resolves a subpath import as written, where TypeScript and Vite
@@ -104,3 +104,11 @@ export const SMOKE_ROUTES = [
 	'/transactions/',
 	'/explorer/',
 ] as const;
+
+/**
+ * THE APP'S MESSAGING NAMESPACE (`MESSAGING_NAMESPACE` of `#app-specific`):
+ * what a push's hand-off names, as the suites that simulate one send it. A
+ * suite cannot import the app's module, so the app's e2e names carry it, and
+ * `test/messaging-namespace.test.ts` holds the two equal. A node sets both.
+ */
+export const MESSAGING_NAMESPACE = 'greetings';

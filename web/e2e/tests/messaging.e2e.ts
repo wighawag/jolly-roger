@@ -2,6 +2,7 @@ import {test, expect, describe} from '../fixtures/test';
 import {keptSignInOrigins} from '../fixtures/account-data';
 import type {BrowserContext, Page} from '@playwright/test';
 import {getConversationID} from '@missiv/common';
+import {MESSAGING_NAMESPACE} from '#app-specific/e2e';
 
 /**
  * `with/messaging`, end to end, with TWO browsers (two contexts, two accounts,
@@ -488,7 +489,7 @@ function handoffFor(recipient: string, sender: string): string {
 	const handoff = {
 		missiv: {
 			type: 'message',
-			namespace: 'greetings',
+			namespace: MESSAGING_NAMESPACE,
 			// missiv 0.10 (ADR-0008): `<greater>,<lesser>`, the members lowercased
 			conversationID: getConversationID(recipient, sender),
 			recipient: recipient.toLowerCase(),
