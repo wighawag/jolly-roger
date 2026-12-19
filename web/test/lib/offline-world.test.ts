@@ -18,8 +18,13 @@ import {
 	type SerializedState,
 } from 'webevm';
 import {EMBEDDED_HARDFORK, STATE_HISTORY_BLOCKS} from '#lib/embedded/node.js';
-import * as appWorld from './app-world';
-import {config, extensions, APP_SCRIPTS, APP_CONTRACT} from './app-world';
+import * as appWorld from '#app-specific/test-world';
+import {
+	config,
+	extensions,
+	APP_SCRIPTS,
+	APP_CONTRACT,
+} from '#app-specific/test-world';
 
 // No `.svelte.` infix: the `server` project, in node, which has no `Worker`, so
 // the world's node runs on this thread and persists in `fake-indexeddb`. That
@@ -28,12 +33,12 @@ import {config, extensions, APP_SCRIPTS, APP_CONTRACT} from './app-world';
 
 // THE DEPLOYER AND THE ADMIN, both funded, as `embedded/world.test.ts` deploys:
 // the two named accounts a deploy config of this tree declares. A descendant's
-// `APP_SCRIPTS` (`./app-world`) may need either (template-commit-reveal's game
+// `APP_SCRIPTS` (`#app-specific/test-world`) may need either (template-commit-reveal's game
 // is owned by its admin), and a world of the deployer alone leaves the admin
 // unresolved there.
 //
 // A DESCENDANT WHOSE DEPLOY NAMES OTHER ACCOUNTS exports `APP_ACCOUNTS` from
-// `./app-world` (named account to private key), and the world deploys as
+// `#app-specific/test-world` (named account to private key), and the world deploys as
 // those, each funded: the world's accounts REPLACE the config's
 // (`#lib/embedded/deploy.js`), so an account its scripts name and this list does
 // not is unresolved (stratagems' `tokensBeneficiary`, found by K2c). Optional,

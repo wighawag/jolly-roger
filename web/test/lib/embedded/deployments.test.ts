@@ -1,6 +1,6 @@
 import {describe, it, expect} from 'vitest';
 import {get} from 'svelte/store';
-import {APP_CONTRACT} from '../app-world';
+import {APP_CONTRACT} from '#app-specific/test-world';
 import {
 	createEmbeddedDeployments,
 	expectedContractNames,
