@@ -3,7 +3,12 @@ import {get} from 'svelte/store';
 import {createContext} from '#lib/context/index.js';
 import {createEmbeddedWorld, type EmbeddedWorld} from '#lib/embedded/index.js';
 import buildTimeDeployments from '#lib/deployments.js';
-import {config, extensions, APP_SCRIPTS, APP_CONTRACT} from '../app-world';
+import {
+	config,
+	extensions,
+	APP_SCRIPTS,
+	APP_CONTRACT,
+} from '#app-specific/test-world';
 
 // No `.svelte.` infix, so this runs in the `server` project: node, no DOM.
 // That is not a compromise, it is the harness this deserves - webevm's core

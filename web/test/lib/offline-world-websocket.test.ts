@@ -10,14 +10,19 @@ import {
 import {worldNameOf} from '#lib/offline-node.js';
 import {mintChainId} from '#lib/embedded/chain-id.js';
 import {tabHeads} from '#lib/indexer/heads.js';
-import * as appWorld from './app-world';
-import {config, extensions, APP_SCRIPTS, APP_CONTRACT} from './app-world';
+import * as appWorld from '#app-specific/test-world';
+import {
+	config,
+	extensions,
+	APP_SCRIPTS,
+	APP_CONTRACT,
+} from '#app-specific/test-world';
 import {startStubNode, type StubNode} from './embedded/websocket-stub-node';
 
 // THE OFFLINE WORLD ON A NODE OUTSIDE THE TAB: the same opener a browser runs,
 // its chain on a stub native node over a real WebSocket
 // (`./embedded/websocket-stub-node.ts`) rather than webevm in the tab. Deploys
-// through `./app-world`, as `offline-world.test.ts` does, so a descendant that
+// through `#app-specific/test-world`, as `offline-world.test.ts` does, so a descendant that
 // replaces its contracts inherits this file unchanged.
 
 const DEPLOYER =
