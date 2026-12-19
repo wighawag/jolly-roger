@@ -3,8 +3,8 @@ import {createNode} from 'webevm';
 import {createEmbeddedWorld} from '#lib/embedded/index.js';
 import type {WorldNodeFactory} from '#lib/embedded/node.js';
 import {privateKeyToAccount} from 'viem/accounts';
-import * as appWorld from '../app-world';
-import {config, extensions, APP_SCRIPTS} from '../app-world';
+import * as appWorld from '#app-specific/test-world';
+import {config, extensions, APP_SCRIPTS} from '#app-specific/test-world';
 
 // A BOOT THAT FAILS LETS GO OF ITS NODE (`createEmbeddedWorld`): a retry starts
 // another node, and the first would otherwise stay open (a Worker, or a world
