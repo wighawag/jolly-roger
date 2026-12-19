@@ -1,6 +1,6 @@
 import type {Page} from '@playwright/test';
 import {test, expect, describe, waitForAppReady} from '../fixtures/test';
-import {LAYOUT_SHELL_ROUTE, SMOKE_ROUTES} from '../routes';
+import {LAYOUT_SHELL_ROUTE, SMOKE_ROUTES} from '#app-specific/e2e';
 
 /**
  * The height contract `+layout.svelte` states, measured in a real browser
@@ -14,7 +14,7 @@ import {LAYOUT_SHELL_ROUTE, SMOKE_ROUTES} from '../routes';
  * the navbar - and it was silent in the TEMPLATE, so every descendant inherited
  * it armed.
  *
- * MEASURED ON `LAYOUT_SHELL_ROUTE` (`../routes`), the page the app names for
+ * MEASURED ON `LAYOUT_SHELL_ROUTE` (`#app-specific/e2e`), the page the app names for
  * it, never on a literal `/`: a home page may be full-bleed, with its chrome
  * floating over it, and that is a different contract (the last test walks it).
  */
@@ -34,7 +34,7 @@ describe('The layout height shell', () => {
 		await page.goto(LAYOUT_SHELL_ROUTE);
 		expect(
 			await page.locator('[data-app-shell-floating]').count(),
-			`${LAYOUT_SHELL_ROUTE} has floating chrome: name a page with the ordinary chrome as LAYOUT_SHELL_ROUTE in e2e/routes.ts`,
+			`${LAYOUT_SHELL_ROUTE} has floating chrome: name a page with the ordinary chrome as LAYOUT_SHELL_ROUTE in the module #app-specific/e2e names (e2e/routes.ts by default)`,
 		).toBe(0);
 	}
 
