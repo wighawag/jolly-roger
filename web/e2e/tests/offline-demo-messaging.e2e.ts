@@ -1,5 +1,6 @@
 import {test, expect, describe} from '../fixtures/test';
 import {getConversationID} from '@missiv/common';
+import {MESSAGING_NAMESPACE} from '#app-specific/e2e';
 
 // `with/services`' OWN, where `with/embedded-chain` and `with/messaging` meet
 // (demo-fixes DF4). On `/offline-demo/` the greetings list runs in the world's
@@ -60,7 +61,7 @@ describe('Offline demo - one notice per notification click', () => {
 		const handoff = {
 			missiv: {
 				type: 'message',
-				namespace: 'greetings',
+				namespace: MESSAGING_NAMESPACE,
 				// missiv 0.10 (ADR-0008): `<greater>,<lesser>`, the members lowercased
 				conversationID: getConversationID(recipient, sender),
 				recipient,

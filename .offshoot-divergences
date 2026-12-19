@@ -149,7 +149,7 @@ web/test/lib/core/transaction/in-flight-store.test.ts  a record left for the pas
 # offline with the app's own deploy scripts.
 
 pnpm-lock.yaml                                         webevm, comlink and @rocketh/web, the chain in the tab
-web/package.json                                       webevm, comlink (its node in a Worker) and @rocketh/web; the wallet connector's packages
+web/package.json                                       webevm, comlink (its node in a Worker) and @rocketh/web; the wallet connector's packages; the `#app-specific/test-world` subpath import, the unit tests' world a game points at its own contracts
 web/src/lib/context/core.ts                            the offline world's wallet needs no UI to ask its questions, and one tab holds two worlds under one leader
 web/src/lib/core/connection/remote.ts                  a connection to a chain in this tab, one wallet with one account surviving a reload; it reports the node url it used, and may describe records other than the build's
 web/src/lib/core/connection/types.ts                   the world connection's types, with the node url a connection reports
@@ -251,6 +251,7 @@ web/.env                                               PUBLIC_MISSIV, empty: mes
 web/.env.localhost                                     the dev stack's missiv, same-host
 scripts/run-e2e-tests.sh                               missiv started with the notifier for the run (its own port, its pushes to the recording push server), the app built against it
 web/e2e/accounts.json                                  a pool of 8: an eighth account (7), the messaging suite's (its two browsers each get their own burner account at that index)
+web/e2e/routes.ts                                      the app's messaging namespace among the suites' names (MESSAGING_NAMESPACE), the one the push hand-off suites send, held equal to the app's by test/messaging-namespace.test.ts
 
 [with/services]
 # AND BELOW THIS LINE, WHAT `with/services` MODIFIES FROM ITS STEMS,
