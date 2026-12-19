@@ -1,6 +1,6 @@
 import {readFileSync} from 'node:fs';
 import {test, expect, describe} from '../fixtures/test';
-import {MAIN_PAGE} from '../routes';
+import {MAIN_PAGE} from '#app-specific/e2e';
 
 /**
  * THE APP'S NAME COMES FROM THE APP, not from a literal here.

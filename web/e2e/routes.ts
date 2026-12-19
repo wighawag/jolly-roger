@@ -1,4 +1,20 @@
 /**
+ * THE SUITES' NAMES FOR THIS APP'S PAGES: its main page, the page the layout
+ * shell is measured on and the routes a smoke pass walks. The suites read them
+ * through `#app-specific/e2e` (the `imports` of web/package.json), never by
+ * path, as the framework reads the app through `#app-specific`.
+ *
+ * WHAT A DESCENDANT DOES. A template below changes the values here, in this
+ * file. An app that keeps its own files apart from the stem's (a game whose
+ * divergence budget counts every stem file it edits) writes its own module
+ * with the same three exports, typed with `MainPageWrite` imported from here,
+ * and points `#app-specific/e2e` at it: no suite and no stem file is edited.
+ * The target is written as the `.ts` file it is (`./e2e/routes.ts`), because
+ * Playwright resolves a subpath import as written, where TypeScript and Vite
+ * would also map a `.js` to its `.ts`.
+ */
+
+/**
  * What the contracts page's suites send, as the main page's contract takes it.
  *
  * `fixtures/contracts-page.ts` drives the page with this and nothing else, so a
@@ -30,7 +46,7 @@ export type MainPageWrite = {
  * contract (as /contracts lists it), one of that contract's view functions and
  * the write the contracts page's suites send. The values are a node's own: here
  * the greetings demo and its GreetingsRegistry. The app names the same page in
- * `MAIN_PAGE` of its `#app-specific` module; a node changes both.
+ * `MAIN_PAGE` of its `#app-specific` module; a node sets both.
  */
 export const MAIN_PAGE = {
 	route: '/demo/',
@@ -44,6 +60,20 @@ export const MAIN_PAGE = {
 		shownOnMainPage: true,
 	} satisfies MainPageWrite,
 } as const;
+
+/**
+ * THE PAGE THE LAYOUT SHELL IS MEASURED ON (`tests/layout-shell.e2e.ts`): one
+ * whose chrome is the shell's ordinary one, the navbar above the content
+ * region with its space reserved. The home page here, and wherever the home
+ * page has that chrome.
+ *
+ * WHAT A DESCENDANT DOES: an app whose home page is full-bleed (its chrome
+ * floats over the page, `floating` on `SurfaceChrome`) names another of its
+ * pages here, one with the ordinary chrome, and keeps the suite. Measured on a
+ * floating page each test of the suite fails as it opens it and says so; the
+ * floating contract itself is checked by the suite's walk of `SMOKE_ROUTES`.
+ */
+export const LAYOUT_SHELL_ROUTE: string = '/';
 
 /**
  * The routes a smoke test walks, in ONE place so a descendant overrides a list

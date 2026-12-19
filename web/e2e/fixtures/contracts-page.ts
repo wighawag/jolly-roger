@@ -1,12 +1,12 @@
 import {expect, type Page} from '@playwright/test';
-import {MAIN_PAGE} from '../routes';
+import {MAIN_PAGE} from '#app-specific/e2e';
 
 /**
  * The contracts page, as a place several suites have to drive.
  *
- * WHICH CONTRACT, WHICH WRITE AND WITH WHAT are `MAIN_PAGE` of `../routes.ts`,
- * the seam a node sets: everything here is about the PAGE, which every app on
- * this template ships unchanged, so a node whose contract is not the greetings
+ * WHICH CONTRACT, WHICH WRITE AND WITH WHAT are `MAIN_PAGE` of
+ * `#app-specific/e2e` (`../routes.ts` here), the seam a node sets: everything
+ * here is about the PAGE, which every app on this template ships unchanged, so a node whose contract is not the greetings
  * demo's edits neither this file nor the suites that read it. Two descendants
  * used to carry a copy each (template-commit-reveal's `selectContract`,
  * template-zk-game's `sendHarmlessWrite`), each modifying the four files that
