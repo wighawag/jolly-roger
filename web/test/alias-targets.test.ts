@@ -5,9 +5,11 @@ import {resolve} from 'node:path';
 /**
  * Every subpath import in `package.json`'s `imports` names a path that exists.
  *
- * Two of them are where a descendant plugs in: `#ui/*` (which kit paints
- * `core/`) and `#app-specific` (which app the framework is composed with). A
- * descendant points each at its own module, and a merge from upstream can
+ * Some of them are where a descendant plugs in: `#ui/*` (which kit paints
+ * `core/`), `#app-specific` (which app the framework is composed with) and
+ * `#app-specific/e2e` (where the e2e suites read the app's pages from); a
+ * template below may add its own beside them. A descendant points each at its
+ * own module, and a merge from upstream can
  * point it back at a path the descendant deleted long ago, in a hunk that
  * merges CLEANLY. That happened in the first trial cascade of the app slot
  * into reveal-or-die: the alias (then in `svelte.config.js`) arrived aimed at
@@ -54,6 +56,7 @@ describe("package.json's subpath imports", () => {
 		expect(names).toContain('#lib/*');
 		expect(names).toContain('#ui/*');
 		expect(names).toContain('#app-specific');
+		expect(names).toContain('#app-specific/e2e');
 	});
 
 	it('points every import at a path that exists', () => {

@@ -8,6 +8,7 @@
 		"#lib": "./src/lib/index.js",
 		"#lib/*": "./src/lib/*",
 		"#app-specific": "./src/lib/context/app.js",
+		"#app-specific/e2e": "./e2e/routes.ts",
 		"#ui/*": "./src/lib/shadcn/ui/*"
 	},
 	"devDependencies": {
