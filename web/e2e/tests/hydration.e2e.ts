@@ -1,5 +1,5 @@
 import {test, expect, describe} from '../fixtures/test';
-import {MAIN_PAGE} from '../routes';
+import {MAIN_PAGE} from '#app-specific/e2e';
 
 // The app server-renders its chrome in the disconnected state and the browser's
 // first render is that same state, which is what makes prerendering safe

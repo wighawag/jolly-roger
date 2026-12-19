@@ -1,5 +1,5 @@
 import {test, expect, describe} from '../fixtures/test';
-import {MAIN_PAGE} from '../routes';
+import {MAIN_PAGE} from '#app-specific/e2e';
 import {
 	executeButton,
 	fillWrite,
