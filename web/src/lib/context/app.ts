@@ -62,7 +62,8 @@ export const SIGNER_GRANT: SignerGrant = {action: 'post greetings'};
  * file is edited. What the alias must provide is what this module exports:
  * `createAppContext`, `AppMembers`, `SIGNER_GRANT`, `operationScope`,
  * `delegationRegistry`, `MAIN_PAGE`, `APP_OVERLAYS` and
- * `CONNECTION_FLOW_VIEWS`.
+ * `CONNECTION_FLOW_VIEWS`. Beside it, `#app-specific/e2e` names the module
+ * the e2e suites read this app's pages from (`web/e2e/routes.ts` here).
  */
 export function createAppContext(core: CoreServices): AppMembers {
 	const {
@@ -128,8 +129,8 @@ export function createAppContext(core: CoreServices): AppMembers {
  * the navbar's link (`name`) and the home page's button (`homeLink`), both to
  * `route`. Here it is the greetings demo. A descendant renames or moves its
  * main page HERE, in its own `#app-specific` module, and edits no shared file.
- * The e2e suites name the same page in `MAIN_PAGE` of `web/e2e/routes.ts`; a
- * descendant changes both.
+ * The e2e suites name the same page in `MAIN_PAGE` of the module
+ * `#app-specific/e2e` names (`web/e2e/routes.ts` here); a descendant sets both.
  */
 export const MAIN_PAGE = {
 	name: 'Demo',
