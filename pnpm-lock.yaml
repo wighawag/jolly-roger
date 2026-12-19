@@ -118,7 +118,7 @@ importers:
         version: 0.1.0
       faucet-server:
         specifier: ^0.4.1
-        version: 0.4.1(@libsql/core@0.17.4)(hono@4.13.3)(typescript@6.0.3)(zod@3.25.76)
+        version: 0.4.1(@libsql/core@0.17.4)(hono@4.13.27)(typescript@6.0.3)(zod@3.25.76)
       forge-std:
         specifier: github:foundry-rs/forge-std#v1.9.4
         version: https://codeload.github.com/foundry-rs/forge-std/tar.gz/1eea5bae12ae557d589f9f0f0edae2faa47cb262
@@ -2163,8 +2163,8 @@ packages:
     resolution: {integrity: sha512-T2UbfbBEF32wiepXIsMlTW9+dDYC6wMh/t/vYA4tuOMKqWz/n3vr1NFSxQiyP+zk2mXsoMA/i/7qV6LKut1t1A==}
     engines: {node: '>= 0.4'}
 
-  hono@4.13.3:
-    resolution: {integrity: sha512-r8AO2mYHoLxSHkgafNeC/BXyb2vWRxD3jem4Ts+ptav8oTG5FIRifAjuJEmZI4bSvvc2ns0GxmIYiZnHqN3mMw==}
+  hono@4.13.27:
+    resolution: {integrity: sha512-5C6wX4P3eIpQpE7bLNu5ED904q9OrKPP4DkXBlu/PAW20332ttTi/bbZF9j5PC60g7jkSxe6BOzkB6XLciq2mQ==}
     engines: {node: '>=16.9.0'}
 
   https-proxy-agent@5.0.1:
@@ -3055,6 +3055,7 @@ packages:
 
   tw-animate-css@1.4.0:
     resolution: {integrity: sha512-7bziOlRqH0hJx80h/3mbicLW7o8qLsH5+RaLR2t+OHM3D0JlWGODQKQ4cxbK7WlvmUxpcj6Kgu6EKqjrGFe3QQ==}
+    deprecated: Versions prior to 1.5.0 are no longer maintained. Please update to version 1.5.0+
 
   typescript@6.0.3:
     resolution: {integrity: sha512-y2TvuxSZPDyQakkFRPZHKFm+KKVqIisdg9/CZwm9ftvKXLP8NRWj38/ODjNbr43SsoXqNuAisEf1GdCxqWcdBw==}
@@ -3623,9 +3624,9 @@ snapshots:
     dependencies:
       '@hapi/hoek': 11.0.7
 
-  '@hono/node-server@2.1.1(hono@4.13.3)':
+  '@hono/node-server@2.1.1(hono@4.13.27)':
     dependencies:
-      hono: 4.13.3
+      hono: 4.13.27
 
   '@img/colour@1.1.0': {}
 
@@ -4978,7 +4979,7 @@ snapshots:
 
   faucet-server-app@0.3.0(typescript@6.0.3)(zod@3.25.76):
     dependencies:
-      hono: 4.13.3
+      hono: 4.13.27
       named-logs: 0.4.1
       remote-sql: 0.0.7
       viem: 2.55.19(typescript@6.0.3)(zod@3.25.76)
@@ -4988,9 +4989,9 @@ snapshots:
       - utf-8-validate
       - zod
 
-  faucet-server@0.4.1(@libsql/core@0.17.4)(hono@4.13.3)(typescript@6.0.3)(zod@3.25.76):
+  faucet-server@0.4.1(@libsql/core@0.17.4)(hono@4.13.27)(typescript@6.0.3)(zod@3.25.76):
     dependencies:
-      '@hono/node-server': 2.1.1(hono@4.13.3)
+      '@hono/node-server': 2.1.1(hono@4.13.27)
       '@libsql/client': 0.17.4
       commander: 14.0.3
       faucet-server-app: 0.3.0(typescript@6.0.3)(zod@3.25.76)
@@ -5151,7 +5152,7 @@ snapshots:
     dependencies:
       function-bind: 1.1.2
 
-  hono@4.13.3: {}
+  hono@4.13.27: {}
 
   https-proxy-agent@5.0.1(supports-color@7.2.0):
     dependencies:
@@ -5166,8 +5167,8 @@ snapshots:
 
   ipfs-gateway-emulator@5.1.0:
     dependencies:
-      '@hono/node-server': 2.1.1(hono@4.13.3)
-      hono: 4.13.3
+      '@hono/node-server': 2.1.1(hono@4.13.27)
+      hono: 4.13.27
 
   is-extglob@2.1.1: {}
 
