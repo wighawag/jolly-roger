@@ -77,6 +77,9 @@ describe('The layout height shell', () => {
 				// different one: the page gets the whole viewport, the chrome is
 				// drawn over it. Read off the shell, which is what decides.
 				floating: !!document.querySelector('[data-app-shell-floating]'),
+				// A surface can declare NO navbar at all (`NO_CHROME`), and then
+				// its slot holds this handle instead: the absence is declared.
+				noNavbar: !!document.querySelector('[data-app-no-navbar]'),
 				viewportHeight: window.innerHeight,
 				documentScrolls: doc.scrollHeight > doc.clientHeight,
 			};
@@ -480,7 +483,8 @@ describe('The layout height shell', () => {
 
 		for (const path of SMOKE_ROUTES) {
 			await page.goto(path);
-			const {content, nav, viewportHeight, floating} = await geometry(page);
+			const {content, nav, viewportHeight, floating, noNavbar} =
+				await geometry(page);
 
 			expect(content, `${path} renders into the region`).toBeTruthy();
 			if (floating) {
@@ -489,7 +493,14 @@ describe('The layout height shell', () => {
 				// screen: floating moves who pays for the space, not whether the
 				// chrome is there.
 				expect(Math.round(content!.top), `${path} starts at the top`).toBe(0);
-				expect(nav, `${path} still has its navbar`).toBeTruthy();
+				if (noNavbar) {
+					// UNLESS IT DECLARED NONE (`NO_CHROME`): a surface that is its own
+					// frame, with nothing in the navbar's slot but the handle that
+					// says so. None drawn, then, and the page still the whole viewport.
+					expect(nav, `${path} declared no navbar`).toBeUndefined();
+				} else {
+					expect(nav, `${path} still has its navbar`).toBeTruthy();
+				}
 			} else {
 				// `>=` rather than `===`: a route may raise a bar of its own (the RPC
 				// one is gated to non-home routes), which pushes the region further
