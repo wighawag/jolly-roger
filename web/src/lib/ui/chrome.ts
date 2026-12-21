@@ -128,8 +128,18 @@ export type SurfaceChrome = {
 	/**
 	 * The bar at the top, or `undefined` for the app's own. Absent is the answer
 	 * for a surface that only wants a bar of its own.
+	 *
+	 * `null` is NO NAVBAR AT ALL: a surface that frames itself (a game whose
+	 * own furniture at the edges holds the way out and the account), so any
+	 * bar up there would be a second frame. It is floating by implication
+	 * (`chromeFor` says so), since there is nothing to reserve a band for, and
+	 * the obligation to carry `data-app-navbar` falls with the navbar: what
+	 * stands in its slot is `data-app-no-navbar`, the handle that tells the
+	 * shell's suites the absence was declared rather than lost. The surface
+	 * then owns the way back home, which no chrome offers it any more. See
+	 * {@link NO_CHROME}.
 	 */
-	readonly navbar?: Component;
+	readonly navbar?: Component | null;
 	/** The condition bars, top to bottom. `[]` for none. */
 	readonly bars: readonly ChromeBar[];
 	/**
@@ -161,6 +171,23 @@ export type SurfaceChrome = {
 export const APP_CHROME: SurfaceChrome = {bars: CHROME};
 
 /**
+ * NO CHROME AT ALL: no navbar, no bar, and the page gets the whole viewport.
+ *
+ * For a surface that is its own frame, such as a game screen whose corners
+ * hold its menu, its account and its settings. The test is still the one
+ * above, applied once more: every claim the chrome would make is one the
+ * surface makes itself, in its own place, so the chrome would only say it
+ * twice. What the surface takes on is everything the chrome used to give it:
+ * the way back home, and any condition (no network, a failing RPC) worth
+ * telling the player about.
+ */
+export const NO_CHROME: SurfaceChrome = {
+	navbar: null,
+	bars: [],
+	floating: true,
+};
+
+/**
  * THE SELECTION, and the whole of it. `routes/+layout.svelte` renders what this
  * returns and decides nothing itself, so "which chrome is this" is one function
  * with a test on both of its directions rather than a condition in markup.
@@ -171,5 +198,10 @@ export const APP_CHROME: SurfaceChrome = {bars: CHROME};
 export function chromeFor(data: {
 	readonly surfaceChrome?: SurfaceChrome;
 }): SurfaceChrome {
-	return data.surfaceChrome ?? APP_CHROME;
+	const declared = data.surfaceChrome ?? APP_CHROME;
+	// NO NAVBAR IS FLOATING, whatever the declaration says: with nothing in the
+	// slot, a band reserved for it would be a blank strip above the page.
+	return declared.navbar === null && !declared.floating
+		? {...declared, floating: true}
+		: declared;
 }

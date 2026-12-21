@@ -1,6 +1,6 @@
 import {describe, it, expect} from 'vitest';
 import {chromeBar} from '#lib/core/ui/chrome.js';
-import {APP_CHROME, CHROME, chromeFor} from '#lib/ui/chrome.js';
+import {APP_CHROME, CHROME, NO_CHROME, chromeFor} from '#lib/ui/chrome.js';
 import ASurfacesOwnNavbar from './ASurfacesOwnNavbar.svelte';
 
 /**
@@ -74,5 +74,27 @@ describe('which chrome a surface gets', () => {
 
 		expect(resolved.navbar).toBeUndefined();
 		expect(resolved.bars).toEqual([aBarOfItsOwn]);
+	});
+
+	it('gives a surface that declares no chrome no navbar, no bar and the whole viewport', () => {
+		const resolved = chromeFor({surfaceChrome: NO_CHROME});
+
+		expect(resolved.navbar).toBeNull();
+		expect(resolved.bars).toEqual([]);
+		expect(resolved.floating).toBe(true);
+	});
+
+	it('floats a surface that declares no navbar, even one that did not say floating', () => {
+		// NOTHING IN THE SLOT, SO NOTHING TO RESERVE: a band kept for a navbar that
+		// is not there would be a blank strip above the page.
+		const declared = {navbar: null, bars: [aBarOfItsOwn]};
+
+		const resolved = chromeFor({surfaceChrome: declared});
+
+		expect(resolved.navbar).toBeNull();
+		expect(resolved.bars).toEqual([aBarOfItsOwn]);
+		expect(resolved.floating).toBe(true);
+		// And the declaration itself is left as it was written.
+		expect(declared).not.toHaveProperty('floating');
 	});
 });
