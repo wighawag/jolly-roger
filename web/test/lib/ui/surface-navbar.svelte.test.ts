@@ -40,6 +40,18 @@ describe('the navbar a surface gets', () => {
 			.not.toBeInTheDocument();
 	});
 
+	it('is none at all when the surface declared no navbar, and says so', async () => {
+		const screen = await render(Harness, {navbar: null});
+
+		await expect
+			.element(screen.getByTestId('the-apps-own-navbar'))
+			.not.toBeInTheDocument();
+		expect(document.querySelectorAll('[data-app-navbar]')).toHaveLength(0);
+		// THE ABSENCE IS DECLARED, which is what the shell's suites read to tell
+		// it from a navbar that went missing.
+		expect(document.querySelectorAll('[data-app-no-navbar]')).toHaveLength(1);
+	});
+
 	it('leaves exactly one `data-app-navbar` either way, because the shell measures it', async () => {
 		// THE GEOMETRY CONTRACT SURVIVES THE SWAP. The shell reserves
 		// `var(--navbar-height)` for whatever sits in this slot, and
@@ -52,5 +64,6 @@ describe('the navbar a surface gets', () => {
 
 		await screen.rerender({navbar: ASurfacesOwnNavbar});
 		expect(document.querySelectorAll('[data-app-navbar]')).toHaveLength(1);
+		expect(document.querySelectorAll('[data-app-no-navbar]')).toHaveLength(0);
 	});
 });
