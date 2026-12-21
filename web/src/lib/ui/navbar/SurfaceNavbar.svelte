@@ -1,15 +1,15 @@
 <script lang="ts">
 	/**
-	 * THE NAVBAR THIS SURFACE GETS: its own if it declared one, the app's
-	 * otherwise.
+	 * THE NAVBAR THIS SURFACE GETS: its own if it declared one, none if it
+	 * declared none (`null`, `NO_CHROME`), the app's otherwise.
 	 *
 	 * A COMPONENT RATHER THAN AN `{#if}` IN THE LAYOUT, for two reasons that are
 	 * both about the file it is keeping out of. `routes/+layout.svelte` is the
 	 * most-edited file in this template, so a condition written there is a
 	 * condition every descendant re-merges; and a condition written there cannot
 	 * be tested, because rendering that layout means standing up the whole app.
-	 * Here it is three lines with a test on both branches
-	 * (`test/lib/ui/surface-chrome.svelte.test.ts`), and breaking the choice
+	 * Here it is a few lines with a test on each branch
+	 * (`test/lib/ui/surface-navbar.svelte.test.ts`), and breaking the choice
 	 * fails exactly that test.
 	 *
 	 * THE APP'S OWN ARRIVES AS A SNIPPET, not as a component, and that is what
@@ -36,17 +36,22 @@
 	}: {
 		/**
 		 * The surface's own navbar, from its `surfaceChrome` declaration, or
-		 * `undefined` when it declared none. Zero-prop and self-gating: it is
-		 * rendered OUTSIDE every route subtree, so it reads app-scoped modules
-		 * rather than a context the page provides. See `#lib/ui/chrome.js`.
+		 * `undefined` when it declared none, or `null` when it declared NO
+		 * navbar at all. Zero-prop and self-gating: it is rendered OUTSIDE every
+		 * route subtree, so it reads app-scoped modules rather than a context the
+		 * page provides. See `#lib/ui/chrome.js`.
 		 */
-		navbar?: Component;
+		navbar?: Component | null;
 		/** This app's own navbar, wired by whoever composes the app. */
 		appNavbar: Snippet;
 	} = $props();
 </script>
 
-{#if navbar}
+<!-- NO NAVBAR, DECLARED: nothing on screen, and a handle in the slot so the
+     shell's suites can tell a declared absence from a lost navbar. -->
+{#if navbar === null}
+	<span data-app-no-navbar hidden></span>
+{:else if navbar}
 	{@const SurfaceOwnNavbar = navbar}
 	<SurfaceOwnNavbar />
 {:else}
