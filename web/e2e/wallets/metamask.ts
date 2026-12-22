@@ -7,6 +7,7 @@ import {
 import {bootstrap, type Dappwright} from '@tenkeylabs/dappwright';
 import {bytesToHex} from 'viem';
 import {mnemonicToAccount} from 'viem/accounts';
+import {LAYOUT_SHELL_ROUTE} from '#app-specific/e2e';
 
 /**
  * REAL-WALLET FIXTURES: MetaMask, driven by dappwright, headless.
@@ -110,7 +111,9 @@ export const test = base.extend<Fixtures>({
 		page.on('console', (m) => {
 			if (m.type() === 'error') console.log(`[app] ${m.text().slice(0, 500)}`);
 		});
-		await page.goto(`${baseURL}/`);
+		// A page with the navbar, which `connectMetaMask` connects from: a home
+		// page may have none.
+		await page.goto(`${baseURL}${LAYOUT_SHELL_ROUTE}`);
 		await use(page);
 	},
 });
