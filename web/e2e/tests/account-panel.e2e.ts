@@ -6,6 +6,7 @@ import {
 	STALLING_WALLET_ACCOUNTS,
 	STALLING_WALLET_NAME,
 } from '../fixtures/stalling-wallet';
+import {LAYOUT_SHELL_ROUTE} from '#app-specific/e2e';
 
 /**
  * The account row of the navbar panel: copying the address, and switching
@@ -20,6 +21,9 @@ import {
  * which is exactly the configuration that hid the bug, so this suite drives the
  * stalling wallet instead: a real EIP-6963 wallet that lists one account unless
  * told otherwise.
+ *
+ * ON `LAYOUT_SHELL_ROUTE`, a page that carries the navbar: a home page may have
+ * none.
  *
  * NOTHING IS SENT. The suite claims stalling account 2 anyway (checked by
  * test/e2e-account-claims.test.ts), so the address the panel shows is its own,
@@ -118,7 +122,7 @@ describe('Navbar account panel', () => {
 			stallingAccountIndex: 2,
 			alsoLists,
 		});
-		await page.goto('/');
+		await page.goto(LAYOUT_SHELL_ROUTE);
 		await waitForAppReady(page);
 		// Retried for the same hydration reason as the drawer below, until the
 		// flow has started: a dialog is up, or the enabled Connect button is gone
