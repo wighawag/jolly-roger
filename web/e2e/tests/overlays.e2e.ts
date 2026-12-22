@@ -1,6 +1,6 @@
 import type {Page} from '@playwright/test';
 import {test, expect, describe} from '../fixtures/test';
-import {MAIN_PAGE} from '#app-specific/e2e';
+import {LAYOUT_SHELL_ROUTE} from '#app-specific/e2e';
 
 /**
  * The behaviour ADR-0004 (`work` branch) exists to guarantee, driven
@@ -11,6 +11,10 @@ import {MAIN_PAGE} from '#app-specific/e2e';
  * because it needs no wallet, no node state and no in-flight transaction, so a
  * failure here means the mechanism broke rather than that a fixture drifted.
  * The inspector has its own suite in pending-operation.e2e.ts.
+ *
+ * OPENED ON `LAYOUT_SHELL_ROUTE` (`#app-specific/e2e`), a page the app says
+ * carries the navbar, never on a literal `/` or the main page: either may
+ * declare no navbar (`NO_CHROME`), and has then no drawer to open.
  */
 describe('View overlays and navigation', () => {
 	// Scoped to the layer containers `+layout.svelte` declares, which is also an
@@ -44,7 +48,7 @@ describe('View overlays and navigation', () => {
 	}
 
 	test('closes when a link inside it navigates the page', async ({page}) => {
-		await page.goto('/');
+		await page.goto(LAYOUT_SHELL_ROUTE);
 		await openDrawer(page);
 
 		await drawerOf(page).getByRole('link', {name: 'Explorer'}).click();
@@ -69,14 +73,22 @@ describe('View overlays and navigation', () => {
 		await expect(page).not.toHaveURL(/explorer/);
 		await expect(drawerOf(page)).toHaveCount(0);
 
-		await openDrawer(page);
+		// A home page that declares no navbar has no drawer, so nothing there to
+		// offer home. Asked for as the home page settles: the URL changes before
+		// the page left behind is gone, and its navbar with it.
+		const noNavbar = page.locator('[data-app-no-navbar]');
+		await expect(async () => {
+			if ((await noNavbar.count()) > 0) return;
+			await page.getByLabel('Open menu').click({timeout: 2000});
+			await expect(drawerOf(page)).toBeVisible({timeout: 2000});
+		}).toPass({timeout: 30000});
 		await expect(drawerOf(page).getByTestId('drawer-home')).toHaveCount(0);
 	});
 
 	test('the back gesture closes it instead of leaving the page', async ({
 		page,
 	}) => {
-		await page.goto(MAIN_PAGE.route);
+		await page.goto(LAYOUT_SHELL_ROUTE);
 		await openDrawer(page);
 		const urlWithOverlayOpen = page.url();
 
@@ -157,7 +169,7 @@ describe('View overlays and navigation', () => {
 	test('a system modal raised from inside the drawer sits on top of it', async ({
 		page,
 	}) => {
-		await page.goto('/');
+		await page.goto(LAYOUT_SHELL_ROUTE);
 		await openDrawer(page);
 
 		await drawerOf(page)
