@@ -205,6 +205,14 @@ export function createToastConnector(params: {
 			version,
 		};
 
+		// A failure its sender declared benign means somebody else did it, and is
+		// nothing to tell the user: what was showing goes, and nothing replaces it.
+		// Whatever the call is, and only for one declared so (`OperationDeclaration`).
+		if (statusType === 'error' && operation.metadata.failureIsBenign) {
+			operationToastStates.set(key, toastState);
+			return;
+		}
+
 		if (statusType === 'pending') {
 			toast.loading(operationName, {
 				description: message,
