@@ -25,7 +25,7 @@ The node for an app whose users talk to each other: a chat room for the whole ap
 | what it is fed       | missiv's origin from `PUBLIC_MISSIV`, the page's host as missiv's domain and its origin as the app's; the account from connect (lower case)                                                                                 | `#lib/messaging/sources.js`                                        |
 | the wallet signature | connect's `getSignatureForPublicKeyPublication`, the notifications' own adapter                                                                                                                                             | `#lib/push/sources.js` (`publicationSigner`)                       |
 | the panel's state    | which view is open, the inbox (the other member of each conversation, the unread and request counts), the conversation shown in its reading mode, a message box's sending state                                             | `#lib/messaging/panel.js`                                          |
-| the panel            | a launcher on every page and a side panel (the drawer layer): the room, the inbox, one conversation; logic-less                                                                                                             | `#lib/ui/messaging/`, mounted in `#lib/context/AcrossPages.svelte` |
+| the panel            | a launcher on every page and a side panel (the drawer layer): the room, the inbox, one conversation; logic-less; an app says whether the launcher shows, and in which corner (below)                                        | `#lib/ui/messaging/`, mounted in `#lib/context/AcrossPages.svelte` |
 | the service          | missiv's Node.js platform (`missiv`), its rooms and live inbox on the same port, its pushes through the dev push server, its sessions signed with `NOTIFIER_MISSIV_SESSION_SECRET` (a secret made at each start when unset) | `web/notifier/serve.ts` (`missiv`)                                 |
 
 ## What the node adds
@@ -33,6 +33,18 @@ The node for an app whose users talk to each other: a chat room for the whole ap
 - `web/src/lib/messaging/`: `messaging.ts`, `sources.ts`, `panel.ts` (above).
 - `web/src/lib/ui/messaging/`: `MessagingPanel.svelte`, `RoomView.svelte`, `InboxView.svelte`, `ConversationView.svelte`, `Join.svelte`, `Composer.svelte`.
 - Tests: `web/test/lib/messaging/` (the store against missiv's Node.js server in process, with no port: registration on first use with the wallet asked once, a refused or declined registration, a direct message sent encrypted, received as a request, read without being answered, accepted and read, and pushed through push-notification-server with both tokens to the recipient's device with no content; a block; the panel's views and inbox; the sources), `web/e2e/tests/messaging.e2e.ts` (two browsers: a room message seen by the other, a direct message accepted and read, its push recorded once (the recipient's direct-message switch on), the greetings stopped and a second one still pushed, then clicked in the recipient's worker: the conversation opens, the tab not reloaded; a page loaded on the push's navigate, the hand-off, opens it too and drops the fragment; the sender's browser loading it says it is for another account and offers the switch).
+
+## The launcher, as the app wants it
+
+The launcher sits bottom-left on every page. An app says otherwise from its `#app-specific` module, with no framework file edited (`web/src/lib/context/messaging-launcher.ts` reads it):
+
+```ts
+import type {MessagingLauncher} from '#lib/context/messaging-launcher.js';
+
+export const MESSAGING_LAUNCHER = {shown: false} satisfies MessagingLauncher; // or {corner: 'bottom-right'}
+```
+
+With `shown: false` only the launcher goes. The panel stays mounted, since a clicked direct-message notification opens it, and an app may open it from a control of its own (`messaging.panel.toggle()` of the app context). The e2e suites open the panel through `openMessages` (`web/e2e/fixtures/messaging.ts`), which works with the launcher or without it.
 
 ## What it changes from its stem
 

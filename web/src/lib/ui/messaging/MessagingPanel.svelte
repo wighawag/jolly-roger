@@ -14,11 +14,13 @@
 	import DirectNotifications from './DirectNotifications.svelte';
 	import type {Messaging} from '#lib/messaging/messaging.js';
 	import type {NotificationSwitch} from '#lib/push/switch.js';
+	import type {MessagingLauncherCorner} from '#lib/context/messaging-launcher.js';
 
 	let {
 		messaging,
 		notifications,
 		corner = 'bottom-left',
+		launcher = true,
 	}: {
 		messaging: Messaging;
 		/** direct messages notified here: missiv's switch (DF19c) */
@@ -27,7 +29,12 @@
 		 * where the launcher sits, the panel opening from that side: an app
 		 * whose own controls hold the bottom-left corner (a game's HUD) moves it
 		 */
-		corner?: 'bottom-left' | 'bottom-right';
+		corner?: MessagingLauncherCorner;
+		/**
+		 * whether the launcher shows; without it the panel still opens, from a
+		 * notification or from the app's own control
+		 */
+		launcher?: boolean;
 	} = $props();
 
 	// svelte-ignore state_referenced_locally
@@ -36,22 +43,28 @@
 	const view = panel.conversationView;
 </script>
 
-<button
-	class={[
-		'fixed bottom-4 flex items-center gap-2 rounded-full border bg-background px-4 py-2 text-sm shadow-md hover:bg-accent',
-		corner === 'bottom-right' ? 'right-4' : 'left-4',
-	]}
-	data-corner={corner}
-	data-testid="messaging-launcher"
-	aria-label="Messages"
-	onclick={() => panel.toggle()}
->
-	<MessagesSquareIcon class="h-4 w-4" />
-	<span class="hidden sm:inline">Messages</span>
-	{#if inbox && $inbox?.step === 'Fetched' && $inbox.count > 0}
-		<Badge data-testid="messaging-count">{$inbox.count}</Badge>
-	{/if}
-</button>
+<!-- NO LAUNCHER, DECLARED: nothing on screen, and a handle in its place so the
+     suites can tell a declared absence from a lost launcher. -->
+{#if launcher}
+	<button
+		class={[
+			'fixed bottom-4 flex items-center gap-2 rounded-full border bg-background px-4 py-2 text-sm shadow-md hover:bg-accent',
+			corner === 'bottom-right' ? 'right-4' : 'left-4',
+		]}
+		data-corner={corner}
+		data-testid="messaging-launcher"
+		aria-label="Messages"
+		onclick={() => panel.toggle()}
+	>
+		<MessagesSquareIcon class="h-4 w-4" />
+		<span class="hidden sm:inline">Messages</span>
+		{#if inbox && $inbox?.step === 'Fetched' && $inbox.count > 0}
+			<Badge data-testid="messaging-count">{$inbox.count}</Badge>
+		{/if}
+	</button>
+{:else}
+	<span data-app-no-messaging-launcher hidden></span>
+{/if}
 
 <Drawer.Root
 	open={$panel.open}
