@@ -31,6 +31,7 @@ The node for an app whose users talk to each other: a chat room for the whole ap
 ## What the node adds
 
 - `web/src/lib/messaging/`: `messaging.ts`, `sources.ts`, `panel.ts` (above).
+- `web/src/lib/context/messaging-launcher.ts` (its test `web/test/lib/context/messaging-launcher.test.ts`): what the app says of the launcher (below); `web/e2e/fixtures/messaging.ts`: `openMessages`.
 - `web/src/lib/ui/messaging/`: `MessagingPanel.svelte`, `RoomView.svelte`, `InboxView.svelte`, `ConversationView.svelte`, `Join.svelte`, `Composer.svelte`.
 - Tests: `web/test/lib/messaging/` (the store against missiv's Node.js server in process, with no port: registration on first use with the wallet asked once, a refused or declined registration, a direct message sent encrypted, received as a request, read without being answered, accepted and read, and pushed through push-notification-server with both tokens to the recipient's device with no content; a block; the panel's views and inbox; the sources), `web/e2e/tests/messaging.e2e.ts` (two browsers: a room message seen by the other, a direct message accepted and read, its push recorded once (the recipient's direct-message switch on), the greetings stopped and a second one still pushed, then clicked in the recipient's worker: the conversation opens, the tab not reloaded; a page loaded on the push's navigate, the hand-off, opens it too and drops the fragment; the sender's browser loading it says it is for another account and offers the switch).
 
@@ -44,7 +45,7 @@ import type {MessagingLauncher} from '#lib/context/messaging-launcher.js';
 export const MESSAGING_LAUNCHER = {shown: false} satisfies MessagingLauncher; // or {corner: 'bottom-right'}
 ```
 
-With `shown: false` only the launcher goes. The panel stays mounted, since a clicked direct-message notification opens it, and an app may open it from a control of its own (`messaging.panel.toggle()` of the app context). The e2e suites open the panel through `openMessages` (`web/e2e/fixtures/messaging.ts`), which works with the launcher or without it.
+With `shown: false` only the launcher goes. The panel stays mounted, since a clicked direct-message notification opens it, and an app may open it from a control of its own (`messaging.panel.toggle()` of the app context). An app that hides the launcher and still wants messaging used gives it such a control: joining the chat and turning on direct-message notifications are both done in the panel. The e2e suites open the panel through `openMessages` (`web/e2e/fixtures/messaging.ts`), which works with the launcher or without it.
 
 ## What it changes from its stem
 
