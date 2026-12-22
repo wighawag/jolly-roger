@@ -80,7 +80,10 @@ export const SIGNER_GRANT: SignerGrant = {action: 'post greetings'};
  * file is edited. What the alias must provide is what this module exports:
  * `createAppContext`, `AppMembers`, `SIGNER_GRANT`, `operationScope`,
  * `delegationRegistry`, `MAIN_PAGE`, `APP_OVERLAYS`, `CONNECTION_FLOW_VIEWS`
- * and (`with/messaging`) `MESSAGING_NAMESPACE`. Beside it, `#app-specific/e2e`
+ * and (`with/messaging`) `MESSAGING_NAMESPACE`. It may also export
+ * `MESSAGING_LAUNCHER` (`with/messaging`): whether the messaging launcher shows,
+ * and in which corner (`./messaging-launcher.ts`), as it is when absent, as
+ * here. Beside it, `#app-specific/e2e`
  * names the module the e2e suites read this app's pages from
  * (`web/e2e/routes.ts` here).
  */
