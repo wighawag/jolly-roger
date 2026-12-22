@@ -182,6 +182,10 @@ html {
 	right: 0 !important;
 }
 
+[data-sonner-toaster][data-x-position='left'] {
+	left: 0 !important;
+}
+
 [data-sonner-toast] {
 	--width: 280px;
 	font-size: 0.75rem !important;
@@ -189,6 +193,16 @@ html {
 	border-radius: 0 !important;
 	border-top-left-radius: var(--radius) !important;
 	border-bottom-left-radius: var(--radius) !important;
+}
+
+/* Flush with the right edge above; elsewhere (`TOASTS` of `#app-specific`,
+   lib/context/toasts.ts) the corners that are off the edge are the round ones. */
+[data-sonner-toast][data-x-position='left'] {
+	border-radius: 0 var(--radius) var(--radius) 0 !important;
+}
+
+[data-sonner-toast][data-x-position='center'] {
+	border-radius: var(--radius) !important;
 }
 
 [data-sonner-toast] [data-title] {
