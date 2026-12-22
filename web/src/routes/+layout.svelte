@@ -33,6 +33,7 @@
 	import {PUBLIC_ENS_NODE_URL} from '#lib/kit/env.js';
 	import {Toaster} from '#lib/shadcn/ui/sonner/index.js';
 	import AcrossPages from '#lib/context/AcrossPages.svelte';
+	import {toasts} from '#lib/context/toasts.js';
 	import AppShell from '#lib/core/ui/AppShell.svelte';
 	import {chromeFor} from '#lib/ui/chrome.js';
 	import {theme} from '#lib/theme.js';
@@ -171,7 +172,7 @@
 {/snippet}
 
 {#snippet toastLayer()}
-	<Toaster position="bottom-right" richColors closeButton />
+	<Toaster position={toasts().position} richColors closeButton />
 	<Notifications {notifications} />
 {/snippet}
 
