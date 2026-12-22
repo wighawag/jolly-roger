@@ -9,6 +9,7 @@ import {
 	stallingChainIdAsksHeld,
 	STALLING_WALLET_ACCOUNTS,
 } from '../fixtures/stalling-wallet';
+import {LAYOUT_SHELL_ROUTE} from '#app-specific/e2e';
 
 /**
  * A wallet that does not answer in time (QA F24).
@@ -23,7 +24,8 @@ import {
  *
  * The stalling wallet stands in for the slow one: it holds `eth_chainId` until
  * told otherwise. NOTHING IS SENT; the suite claims stalling account 3 anyway
- * (test/e2e-account-claims.test.ts), so the connected address is its own.
+ * (test/e2e-account-claims.test.ts), so the connected address is its own. It
+ * connects from the navbar, on a page that carries it (`LAYOUT_SHELL_ROUTE`).
  */
 describe('A wallet that does not answer in time', () => {
 	const nodeUrl =
@@ -86,7 +88,7 @@ describe('A wallet that does not answer in time', () => {
 		page,
 	}) => {
 		await installStallingWallet(page, {nodeUrl, stallingAccountIndex: 3});
-		await page.goto('/');
+		await page.goto(LAYOUT_SHELL_ROUTE);
 		await waitForAppReady(page);
 		await holdStallingChainId(page);
 
