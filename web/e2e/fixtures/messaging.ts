@@ -10,6 +10,9 @@ import {expect, type Locator, type Page} from '@playwright/test';
  * launcher calls, so a suite about messaging holds in that app, with nothing
  * for the app to declare a second time. A launcher that is merely missing has
  * no handle, and fails here.
+ *
+ * For the app's own pages: a world in the tab takes `globalThis.context` over
+ * once it is up, and its messaging is not the panel's.
  */
 export async function openMessages(page: Page): Promise<Locator> {
 	const launcher = page.getByTestId('messaging-launcher');
