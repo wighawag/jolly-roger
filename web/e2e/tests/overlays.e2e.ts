@@ -82,6 +82,11 @@ describe('View overlays and navigation', () => {
 			await page.getByLabel('Open menu').click({timeout: 2000});
 			await expect(drawerOf(page)).toBeVisible({timeout: 2000});
 		}).toPass({timeout: 30000});
+		if ((await noNavbar.count()) > 0) return;
+		// The drawer's content is there, so what is missing from it is missing.
+		await expect(
+			drawerOf(page).getByRole('button', {name: 'Cancel', exact: true}),
+		).toBeVisible();
 		await expect(drawerOf(page).getByTestId('drawer-home')).toHaveCount(0);
 	});
 
