@@ -182,10 +182,6 @@ html {
 	right: 0 !important;
 }
 
-[data-sonner-toaster][data-x-position='left'] {
-	left: 0 !important;
-}
-
 [data-sonner-toast] {
 	--width: 280px;
 	font-size: 0.75rem !important;
@@ -195,13 +191,9 @@ html {
 	border-bottom-left-radius: var(--radius) !important;
 }
 
-/* Flush with the right edge above; elsewhere (`TOASTS` of `#app-specific`,
-   lib/context/toasts.ts) the corners that are off the edge are the round ones. */
-[data-sonner-toast][data-x-position='left'] {
-	border-radius: 0 var(--radius) var(--radius) 0 !important;
-}
-
-[data-sonner-toast][data-x-position='center'] {
+/* That shape is for the right edge. Anywhere else (`TOASTS` of `#app-specific`,
+   lib/context/toasts.ts) a toast stands off the edge, round all over. */
+[data-sonner-toast]:not([data-x-position='right']) {
 	border-radius: var(--radius) !important;
 }
 
