@@ -1,5 +1,6 @@
 import type {Page} from '@playwright/test';
 import {test, expect, describe, waitForAppReady} from '../fixtures/test';
+import {LAYOUT_SHELL_ROUTE} from '#app-specific/e2e';
 
 /**
  * The menu offers to install the app (demo-fixes DF9, the human's idea).
@@ -9,7 +10,8 @@ import {test, expect, describe, waitForAppReady} from '../fixtures/test';
  * the browser's own prompt. A headless browser never fires it, so the test does,
  * with a prompt that records being shown. iPhone and iPad have no such event:
  * the menu gives the Add to Home Screen steps there (also the only way an iOS
- * web app gets push). Unit cases, the app's switches included, are in
+ * web app gets push). The menu is the navbar's, so the page is one that carries
+ * it, `LAYOUT_SHELL_ROUTE`: a home page may have no navbar. Unit cases, the app's switches included, are in
  * `test/lib/core/install/`.
  */
 const drawerOf = (page: Page) =>
@@ -27,7 +29,7 @@ describe('Installing the app from the menu', () => {
 	test('offers nothing while the browser has not said it is installable', async ({
 		page,
 	}) => {
-		await page.goto('/');
+		await page.goto(LAYOUT_SHELL_ROUTE);
 		await waitForAppReady(page);
 		await openDrawer(page);
 		await expect(drawerOf(page).getByText('Gas Price')).toBeVisible();
@@ -35,7 +37,7 @@ describe('Installing the app from the menu', () => {
 	});
 
 	test("shows the browser's install prompt", async ({page}) => {
-		await page.goto('/');
+		await page.goto(LAYOUT_SHELL_ROUTE);
 		await waitForAppReady(page);
 		const defaultPrevented = await page.evaluate(() => {
 			const event = new Event('beforeinstallprompt', {cancelable: true});
@@ -72,7 +74,7 @@ describe('Installing the app from the menu', () => {
 		});
 
 		test('gives the Add to Home Screen steps', async ({page}) => {
-			await page.goto('/');
+			await page.goto(LAYOUT_SHELL_ROUTE);
 			await waitForAppReady(page);
 			await openDrawer(page);
 			const row = drawerOf(page).getByTestId('install-app');
