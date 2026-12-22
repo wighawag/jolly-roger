@@ -11,8 +11,8 @@ import {LAYOUT_SHELL_ROUTE} from '#app-specific/e2e';
  * with a prompt that records being shown. iPhone and iPad have no such event:
  * the menu gives the Add to Home Screen steps there (also the only way an iOS
  * web app gets push). The menu is the navbar's, so the page is one that carries
- * it, `LAYOUT_SHELL_ROUTE`: a home page may have no navbar. Unit cases, the app's switches included, are in
- * `test/lib/core/install/`.
+ * it, `LAYOUT_SHELL_ROUTE`: a home page may have no navbar. Unit cases, the
+ * app's switches included, are in `test/lib/core/install/`.
  */
 const drawerOf = (page: Page) =>
 	page.locator('#--layer-drawer [role="dialog"]');
