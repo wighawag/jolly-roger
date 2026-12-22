@@ -1,5 +1,6 @@
 import type {Page} from '@playwright/test';
 import {test, expect, describe, waitForAppReady} from '../fixtures/test';
+import {LAYOUT_SHELL_ROUTE} from '#app-specific/e2e';
 
 /**
  * The navbar panel on a screen shorter than its content (demo-fixes DF2).
@@ -11,7 +12,8 @@ import {test, expect, describe, waitForAppReady} from '../fixtures/test';
  * footer stays on screen.
  *
  * Measured disconnected, on a screen short enough that even this node's panel
- * overflows, so every descendant runs the same case whatever it adds.
+ * overflows, so every descendant runs the same case whatever it adds, and on
+ * `LAYOUT_SHELL_ROUTE`, since a home page may have no navbar.
  */
 describe('Navbar panel on a short screen', () => {
 	// The HEIGHT is the case. 480 wide leaves room for every descendant's bar
@@ -42,7 +44,7 @@ describe('Navbar panel on a short screen', () => {
 	test('keeps Cancel on screen and scrolls the rest into reach', async ({
 		page,
 	}) => {
-		await page.goto('/');
+		await page.goto(LAYOUT_SHELL_ROUTE);
 		await waitForAppReady(page);
 		await openDrawer(page);
 		const drawer = drawerOf(page);
