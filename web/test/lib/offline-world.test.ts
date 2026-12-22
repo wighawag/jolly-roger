@@ -122,6 +122,11 @@ async function close(world: EmbeddedWorld) {
 	await world.dispose();
 }
 
+// These tests build whole chains and deploy the app on each: 2 to 3 s for the
+// longest here, and 4 to 5.5 s in a game with more to deploy, on a CI runner,
+// where vitest's 5 s failed a test that was only slow.
+vi.setConfig({testTimeout: 30_000});
+
 describe('openOfflineWorld', () => {
 	it('mints a chain id, remembers it under the given key, and deploys there', async () => {
 		const storage = memoryStorage();
