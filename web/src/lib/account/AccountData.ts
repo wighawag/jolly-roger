@@ -75,7 +75,24 @@ function getOperationRetentionMs(): number {
 	return validDays * 24 * 60 * 60 * 1000;
 }
 
-export type TransactionMetadata = PopulatedMetadata;
+/**
+ * WHAT A SENDER MAY SAY OF ITS OPERATION, beside the call the tracker records.
+ *
+ * Passed as `metadata` to `writeContract`, stored with the operation, so it
+ * holds after a reload and in another browser reading the same data.
+ */
+export type OperationDeclaration = {
+	/**
+	 * A FAILURE OF THIS MEANS ONLY THAT SOMEBODY ELSE DID IT, so no error toast
+	 * is raised for one (`./toastConnector.ts`). For a transaction the APP sends
+	 * on its own account, which anybody may send and one is enough (a game
+	 * moving its cycle on). Never for one the user asked for: its failure is
+	 * then said nowhere but in the list of operations, which still has it.
+	 */
+	failureIsBenign?: true;
+};
+
+export type TransactionMetadata = PopulatedMetadata & OperationDeclaration;
 
 /**
  * WHAT WAS ASKED, once. Identical across attempts by construction: a
