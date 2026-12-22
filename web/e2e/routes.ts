@@ -75,9 +75,12 @@ export const MAIN_PAGE = {
  *
  * AND THE PAGE THE NAVBAR'S SUITES ARE DRIVEN ON, for the same reason: they
  * connect from the app's navbar or open its drawer (`overlays`, `app-install`,
- * `account-panel`, `account-panel-scroll`, `wallet-unresponsive`), and a home
- * page or a main page may declare no navbar at all (`NO_CHROME`). Not the
- * explorer: `overlays` leaves this page through the drawer's link to it.
+ * `account-panel`, `account-panel-scroll`, `wallet-unresponsive`, and the real
+ * wallets' `../wallets/`), and a home page may declare no navbar at all
+ * (`NO_CHROME`). Not the explorer: `overlays` leaves this page through the
+ * drawer's link to it. The suites that start connected are not among them:
+ * their fixture connects on `MAIN_PAGE.route`, so a main page with no navbar
+ * carries `wallet-status` and its "Connect" button itself.
  */
 export const LAYOUT_SHELL_ROUTE: string = '/';
 
