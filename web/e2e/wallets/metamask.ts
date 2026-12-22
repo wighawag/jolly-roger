@@ -399,7 +399,7 @@ export async function sendThroughApp(
 				value: 1n,
 				// What every send of the app says of itself: its transaction list
 				// reads it, and may be the page this runs on.
-				metadata: {type: 'unknown', name: 'e2e transfer'},
+				metadata: {type: 'unknown', name: 'e2e transfer', data: []},
 			});
 			return {hash};
 		} catch (e) {
