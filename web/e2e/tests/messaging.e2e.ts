@@ -1,5 +1,6 @@
 import {test, expect, describe} from '../fixtures/test';
 import {keptSignInOrigins} from '../fixtures/account-data';
+import {openMessages} from '../fixtures/messaging';
 import type {BrowserContext, Page} from '@playwright/test';
 import {getConversationID} from '@missiv/common';
 import {MESSAGING_NAMESPACE} from '#app-specific/e2e';
@@ -76,9 +77,7 @@ async function accountOf(page: Page): Promise<string> {
 
 /** Open the panel and register with missiv (one wallet signature, on first use). */
 async function joinChat(page: Page) {
-	await page.getByTestId('messaging-launcher').click();
-	const panel = page.getByTestId('messaging-panel');
-	await expect(panel).toBeVisible();
+	const panel = await openMessages(page);
 	await panel.getByTestId('messaging-tab-room').click();
 	const register = panel.getByTestId('messaging-register');
 	await expect(register.or(panel.getByTestId('room-composer'))).toBeVisible({
@@ -316,8 +315,7 @@ describe('Messaging - a chat room and direct messages, two browsers', () => {
 					{timeout: 60_000, intervals: [500]},
 				)
 				.toBe(2);
-			await recipient.getByTestId('messaging-launcher').click();
-			await expect(recipientPanel).toBeVisible();
+			await openMessages(recipient);
 
 			// QA F19: clicking it opens that conversation in the open tab, without
 			// reloading it. A headless Chromium cannot show nor click a system
@@ -453,9 +451,7 @@ describe('Messaging - before an account', () => {
 		await expect(page.getByPlaceholder('Enter your greeting...')).toBeVisible({
 			timeout: 30_000,
 		});
-		await page.getByTestId('messaging-launcher').click();
-		const panel = page.getByTestId('messaging-panel');
-		await expect(panel).toBeVisible();
+		const panel = await openMessages(page);
 		await panel.getByTestId('messaging-tab-room').click();
 		await panel.getByTestId('messaging-sign-in').click();
 		// the connection flow opens OVER the panel, and takes the click (a trial
@@ -472,7 +468,7 @@ describe('Messaging - before an account', () => {
 			(globalThis as any).context.messaging.panel.close(),
 		);
 		await connectWallet(page, {fund: false});
-		await page.getByTestId('messaging-launcher').click();
+		await openMessages(page);
 		await panel.getByTestId('messaging-tab-room').click();
 		await expect(panel.getByTestId('messaging-register')).toBeVisible({
 			timeout: 30_000,
@@ -589,8 +585,7 @@ describe("Messaging - joining keeps the room's lines", () => {
 			await connectWallet(other, {fund: false});
 			const otherPanel = await joinChat(other);
 			const page = connectedPage;
-			await page.getByTestId('messaging-launcher').click();
-			const panel = page.getByTestId('messaging-panel');
+			const panel = await openMessages(page);
 			await panel.getByTestId('messaging-tab-room').click();
 			// the room is rate limited by IP, which every browser of the run
 			// shares: a refused line is said again

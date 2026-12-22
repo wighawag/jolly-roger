@@ -74,4 +74,26 @@ describe('the messaging launcher, in its corner', () => {
 		await expect.element(launcher).toHaveClass('right-4');
 		await expect.element(launcher).not.toHaveClass('left-4');
 	});
+
+	// The launcher is not the panel's only way in: a clicked direct-message
+	// notification calls `openConversation`, which must still show something.
+	it('is not there when the app declares none, and the panel still opens', async () => {
+		const store = messaging();
+		const screen = await render(MessagingPanel, {
+			messaging: store,
+			launcher: false,
+		});
+		await expect
+			.element(screen.getByTestId('messaging-launcher'))
+			.not.toBeInTheDocument();
+		// what the e2e suites tell a declared absence by
+		expect(
+			screen.container.querySelector('[data-app-no-messaging-launcher]'),
+		).not.toBeNull();
+
+		store.panel.openConversation('0x00000000000000000000000000000000000d0d0d');
+		await expect
+			.element(screen.getByTestId('messaging-panel'))
+			.toBeInTheDocument();
+	});
 });

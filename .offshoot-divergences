@@ -186,7 +186,7 @@ pnpm-lock.yaml                                         the missiv client, its pr
 web/package.json                                       @missiv/client and @missiv/common for the app, missiv (its Node.js server) for the dev stack and the tests, and the notifier:missiv script
 web/src/lib/context/services.ts                        the messaging store composed beside the push registration, on the same identity, and missiv's sender on that registration with its switch for the messages pane (DF19c)
 web/src/lib/context/app.ts                             the app names its conversations within missiv's domain (MESSAGING_NAMESPACE), which ./services.ts reads
-web/src/lib/context/AcrossPages.svelte                 the messaging panel's launcher and side panel, on every page, given its direct-message switch: AcrossPages holds what is fixed or portalled across pages
+web/src/lib/context/AcrossPages.svelte                 the messaging panel's launcher and side panel, on every page, given its direct-message switch and what the app says of the launcher (MESSAGING_LAUNCHER, ./messaging-launcher.ts): AcrossPages holds what is fixed or portalled across pages
 web/src/routes/demo/+page.svelte                       a greeting's author opens a direct conversation with them, in the messaging panel (not on one's own greeting)
 web/notifier/serve.ts                                  a fourth service, missiv, its direct messages pushed through the push server, which accepts missiv's token for this app as the sender missiv
 web/notifier/keys.mjs                                  the dev stack's missiv token at the push server
