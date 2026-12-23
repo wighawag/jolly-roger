@@ -7,6 +7,7 @@ import {fillPrecache} from '../../src/service-worker/fill-precache';
 function harness(
 	answers: Record<string, number | Error>,
 	existing: string[] = [],
+	deleteFails = false,
 ) {
 	const stored: string[] = [];
 	const fetch = vi.fn(async (url: string) => {
@@ -32,7 +33,10 @@ function harness(
 			names.add(name);
 			return cache;
 		},
-		delete: async (name: string) => names.delete(name),
+		delete: async (name: string) => {
+			if (deleteFails) throw new Error('storage gone');
+			return names.delete(name);
+		},
 	};
 	const leftOut = vi.fn();
 	const fill = () =>
@@ -84,10 +88,15 @@ describe('fillPrecache', () => {
 		expect([...names]).toEqual(['cache-1']);
 	});
 
-	it("keeps a cache that was there before: it is the active worker's", async () => {
+	it("keeps a cache that was there before: it may be the active worker's", async () => {
 		const {fill, names} = harness({'/icon.png': 503}, ['cache-2']);
 		await expect(fill()).rejects.toThrow();
 		expect([...names]).toEqual(['cache-2']);
+	});
+
+	it('reports why it failed, whatever becomes of the cache', async () => {
+		const {fill} = harness({'/icon.png': 503}, [], true);
+		await expect(fill()).rejects.toThrow('/icon.png: HTTP 503');
 	});
 
 	it('fails on any file the app is made of, missing or not', async () => {
