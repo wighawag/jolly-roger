@@ -1,9 +1,8 @@
-import {createServer, type Server} from 'node:http';
-import {readdir, readFile, stat} from 'node:fs/promises';
-import type {AddressInfo} from 'node:net';
-import {extname, join, normalize} from 'node:path';
+import {readdir} from 'node:fs/promises';
+import {join} from 'node:path';
 import {test, expect, type Page} from '@playwright/test';
 import {splitPrecache} from '../../src/service-worker/precache';
+import {BUILD, serveBuild, type BuildHost} from '../build-host';
 
 /**
  * THE WORKER INSTALLS ON A HOST THAT DOES NOT SERVE EVERY FILE OF THE BUILD.
@@ -14,60 +13,16 @@ import {splitPrecache} from '../../src/service-worker/precache';
  * use and no notifications on every site published there, while each host these
  * suites run on serves the file and saw nothing.
  *
- * The host is a small server of this file's own, over the same `build`, on a
- * port the system picks: no port to declare, and each test says what it refuses.
+ * The host here is `../build-host.ts`: each test says what it refuses.
  */
-const BUILD = 'build';
-const TYPES: Record<string, string> = {
-	'.html': 'text/html',
-	'.js': 'text/javascript',
-	'.css': 'text/css',
-	'.json': 'application/json',
-	'.webmanifest': 'application/manifest+json',
-	'.svg': 'image/svg+xml',
-	'.png': 'image/png',
+let host: BuildHost | undefined;
+const hostRefusing = async (
+	refuse: (path: string, byWorker: boolean) => boolean,
+) => {
+	host = await serveBuild({refuse});
+	return host.url;
 };
-
-let server: Server | undefined;
-const requested: string[] = [];
-
-/** `byWorker`: asked for by the worker's install, not by the page. */
-async function hostRefusing(
-	refused: (path: string, byWorker: boolean) => boolean,
-) {
-	requested.length = 0;
-	server = createServer(async (request, response) => {
-		const path = decodeURIComponent(
-			new URL(request.url ?? '/', 'http://host').pathname,
-		);
-		const byWorker = !!request.headers.referer?.endsWith('/service-worker.js');
-		requested.push(path);
-		try {
-			if (refused(path, byWorker)) throw new Error('refused');
-			let file = join(BUILD, normalize(path));
-			if ((await stat(file)).isDirectory()) file = join(file, 'index.html');
-			const body = await readFile(file);
-			response.writeHead(200, {
-				'Content-Type': TYPES[extname(file)] ?? 'application/octet-stream',
-			});
-			response.end(body);
-		} catch {
-			response.writeHead(404, {'Content-Type': 'text/plain'});
-			response.end('Not found');
-		}
-	});
-	await new Promise<void>((resolve) =>
-		server!.listen(0, '127.0.0.1', () => resolve()),
-	);
-	return `http://127.0.0.1:${(server.address() as AddressInfo).port}/`;
-}
-
-async function stopHost() {
-	server?.closeAllConnections();
-	await new Promise((resolve) => (server ? server.close(resolve) : resolve(0)));
-	server = undefined;
-}
-test.afterEach(stopHost);
+test.afterEach(() => host?.stop());
 
 /** The state of the app's worker, `none` when the browser holds no registration. */
 function workerState(page: Page): Promise<string> {
@@ -92,8 +47,8 @@ test('the worker activates where the host keeps `_redirects` and `_headers` to i
 		.poll(() => workerState(page), {timeout: 20_000})
 		.toBe('activated');
 	// not tolerated: never asked for
-	expect(requested).not.toContain('/_redirects');
-	expect(requested).not.toContain('/_headers');
+	expect(host!.requested).not.toContain('/_redirects');
+	expect(host!.requested).not.toContain('/_headers');
 	expect(errors).toEqual([]);
 });
 
@@ -147,9 +102,7 @@ test('the worker holds every file of the app, so it opens with the host gone', a
 	}, emitted);
 	expect(missing).toEqual([]);
 
-	// THE HOST IS STOPPED, not the browser put offline: Playwright's
-	// `setOffline` is the page's, and the worker goes on reaching the host.
-	await stopHost();
+	await host!.stop();
 	const failed: string[] = [];
 	page.on('response', (response) => {
 		if (response.url().startsWith(url) && response.status() >= 400) {
