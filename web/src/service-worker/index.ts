@@ -5,7 +5,7 @@ import {cachedResponse} from './cached';
 import {createFetchAndUpdateCache} from './fetch-and-update-cache';
 import {fillPrecache} from './fill-precache';
 import {answeredByWorker} from './intercept';
-import {isPrecached} from './precache';
+import {splitPrecache} from './precache';
 import {
 	askClient,
 	clientForNotification,
@@ -39,7 +39,8 @@ const swFolder = sw.location.pathname.substring(
 const NOTIFICATION_ICON = swFolder + 'pwa/favicon-512.png';
 // ------------------------------------------------------
 
-// what the app is made of, and the files of `static/`: see ./fill-precache.ts
+// what the app does not work without, and its other static files: see
+// ./fill-precache.ts
 let APP: string[] = [];
 let FILES: string[] = [];
 if (OFFLINE_CACHE === 'all') {
@@ -48,13 +49,13 @@ if (OFFLINE_CACHE === 'all') {
 	// URL, so the precache stays under a base unknown at build time (an IPFS
 	// CID). `immutable`'s paths are plain strings, which `resolve()`'s generated
 	// route types refuse, hence the cast.
+	const files = splitPrecache(assets.map(({path}) => path));
 	APP = [
 		...immutable.map(({path}) => resolve(path as any)),
 		...prerendered.map(({path}) => resolve(path)),
+		...files.required.map((path) => asset(path)),
 	];
-	FILES = assets
-		.filter(({path}) => isPrecached(path))
-		.map(({path}) => asset(path));
+	FILES = files.optional.map((path) => asset(path));
 }
 // NOTE: could support more cache option than just 'all;
 
