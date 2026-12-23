@@ -16,22 +16,23 @@ const MODULE = 'virtual:emitted-files';
  * - `immutable` is read off Vite's client manifest, which does not list the WEB
  *   WORKERS (`new Worker(new URL('./x.ts', import.meta.url))`, emitted under
  *   `_app/immutable/workers/`). A game whose offline world is a chain in a worker
- *   opened offline, and never started.
+ *   opened offline, and never started. Nor does it have `_app/manifest.js`, the
+ *   chunk of a page that imports `$app/manifest`.
  * - `assets` is `static/` as it was when the build STARTED. What a plugin writes
  *   there during the build (a sprite pipeline) is published and not listed: on a
- *   fresh checkout, so in every CI build, and never on a machine that has built
- *   before, where the files of the last build are found.
+ *   fresh checkout, so in every CI build, and hidden on a machine that has built
+ *   the same files before.
  *
  * HOW. By reading the client's output directory. SvelteKit builds the service
  * worker last, into that same directory, when everything else is there. Left out:
- * source maps, which only developer tools ask for, and what `<appDir>` holds
- * outside `immutable/` (`version.json`, which has to come from the network).
+ * source maps, which only developer tools ask for, and `<appDir>/version.json`,
+ * which says whether there is a newer build and has to come from the network.
  *
  * A build that finds no app file FAILS: Kit no longer builds in that order or
  * writes there, and an empty list would be the bug again with no sign of it. (An
- * app with `bundleStrategy: 'inline'` and nothing imported has none either, and
- * would need this to say so.) In `vite dev` there is no output, and both lists
- * are empty.
+ * app with `bundleStrategy: 'inline'` or no client code at all, `csr = false`
+ * everywhere, may have none either, and would need this to say so.) In `vite dev`
+ * there is no output, and both lists are empty.
  */
 export function emittedFiles(options: {appDir?: string} = {}): Plugin {
 	const appDir = options.appDir ?? '_app';
@@ -50,7 +51,7 @@ export function emittedFiles(options: {appDir?: string} = {}): Plugin {
 					: {app: [], files: []};
 			if (command === 'build' && app.length === 0) {
 				throw new Error(
-					`emitted-files: no file under ${appDir}/immutable in ${build.outDir} while the service worker is built (see vite.emitted-files.ts)`,
+					`emitted-files: no file under ${appDir}/ in ${build.outDir} while the service worker is built (see vite.emitted-files.ts)`,
 				);
 			}
 			return [
@@ -82,7 +83,7 @@ export function listEmitted(
 		if (path.startsWith(`${appDir}/`)) {
 			// a map of the build's, not a file an app calls `level.map`
 			const isSourceMap = /\.(js|css)\.map$/.test(path);
-			if (path.startsWith(`${appDir}/immutable/`) && !isSourceMap) {
+			if (path !== `${appDir}/version.json` && !isSourceMap) {
 				app.push(path);
 			}
 		} else if (
