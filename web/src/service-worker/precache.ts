@@ -21,8 +21,9 @@
 export const PRECACHE_EXCLUDED_PREFIXES: readonly string[] = ['pwa/'];
 
 /**
- * Path prefixes (or whole paths), relative to the base, of the static files the
- * app does not work without: a game's fonts, its atlas. They are precached even
+ * Path prefixes, relative to the base, of the static files the app does not work
+ * without: a game's fonts, its atlas. A whole path is a prefix too, and also
+ * takes any longer path that starts with it. They are precached even
  * under an excluded prefix, and count as the app's own code: if one fails,
  * whatever the reason, the install fails (`./fill-precache.ts`). So name only
  * files every host of the app serves. None here: this app works without its
