@@ -28,12 +28,16 @@ describe('listEmitted', () => {
 			'_app/immutable/assets/level-1.map',
 			'_app/immutable/workers/chain-b.js',
 			'_app/immutable/workers/assets/evm-c.wasm',
+			// the chunk of a page that imports `$app/manifest`
+			'_app/manifest.js',
+			'_app/version.json',
 		);
 		expect(listEmitted(dir, '_app').app).toEqual([
 			'_app/immutable/assets/level-1.map',
 			'_app/immutable/entry/start.a.js',
 			'_app/immutable/workers/assets/evm-c.wasm',
 			'_app/immutable/workers/chain-b.js',
+			'_app/manifest.js',
 		]);
 	});
 
@@ -75,7 +79,7 @@ describe('the module the service worker imports', () => {
 
 	it('fails a build that finds no app, rather than precache nothing', () => {
 		emit('icon.png');
-		expect(() => load('build')).toThrow(/no file under _app\/immutable/);
+		expect(() => load('build')).toThrow(/no file under _app\//);
 	});
 
 	it('is empty in dev, where nothing is put out', () => {
