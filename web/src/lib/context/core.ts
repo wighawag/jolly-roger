@@ -17,6 +17,7 @@ import {
 	createOnchainStateRefreshConnector,
 } from '#lib/account/connectors.js';
 import {createToastConnector} from '#lib/account/toastConnector.js';
+import {toasts} from './toasts.js';
 import {initBurnerWallet} from '@etherkit/burner-wallet';
 import {
 	PUBLIC_NODE_URL,
@@ -623,6 +624,8 @@ function buildNavigation(params: {
 	const toastConnector = createToastConnector({
 		accountData,
 		overlays,
+		// what the app says, if it says anything: see ./toasts.ts
+		operations: toasts().operations,
 	});
 
 	return {navigation, overlays, toastConnector};
