@@ -81,12 +81,16 @@ function getStatusMessage(state: TransactionIntentState | undefined): string {
 	return 'Unknown status';
 }
 
+/** Which operations raise a toast: every one, or only those that fail. */
+export type OperationToasts = 'all' | 'failures';
+
 /**
  * Creates a connector that shows toast notifications for operations
  * being added and updated in the account data store.
  */
 interface OperationToastState {
-	toastId: string | number;
+	/** The toast it shows, or undefined where this state raises none. */
+	toastId: string | undefined;
 	status: 'pending' | 'success' | 'error';
 	inclusion: string;
 	final: boolean;
@@ -96,8 +100,10 @@ interface OperationToastState {
 export function createToastConnector(params: {
 	accountData: MultiAccountDataStore;
 	overlays: OverlayRegistry;
+	/** `'all'` when omitted. The app's to say: `#lib/context/toasts.js`. */
+	operations?: OperationToasts;
 }) {
-	const {accountData, overlays} = params;
+	const {accountData, overlays, operations: raising = 'all'} = params;
 
 	const inspector = overlays.use(pendingOperationOverlay);
 
@@ -109,6 +115,25 @@ export function createToastConnector(params: {
 	function getNextVersion(key: string): number {
 		const state = operationToastStates.get(key);
 		return (state?.version ?? 0) + 1;
+	}
+
+	/** Close the toast a state showed, if any: `dismiss` with no id closes them all. */
+	function dismiss(state: OperationToastState | undefined) {
+		if (state?.toastId !== undefined) toast.dismiss(state.toastId);
+	}
+
+	/**
+	 * Whether an operation in this state raises a toast. A failure does, unless
+	 * its sender declared it benign: that means somebody else did it, and is
+	 * nothing to tell the user (`OperationDeclaration`, whatever the call is).
+	 */
+	function raises(
+		operation: OnchainOperation,
+		status: OperationToastState['status'],
+	): boolean {
+		return status === 'error'
+			? !operation.metadata.failureIsBenign
+			: raising === 'all';
 	}
 
 	function deleteOperation(key: string) {
@@ -192,18 +217,22 @@ export function createToastConnector(params: {
 				: `${key}-v${version}-${statusType}`;
 
 		// Dismiss previous toast if ID changed
-		const previousToastId = existing?.toastId;
-		if (previousToastId && previousToastId !== toastId) {
-			toast.dismiss(previousToastId);
-		}
+		if (existing?.toastId !== toastId) dismiss(existing);
 
+		const raised = raises(operation, statusType);
 		const toastState: OperationToastState = {
-			toastId,
+			toastId: raised ? toastId : undefined,
 			status: statusType,
 			inclusion: currentInclusion,
 			final: currentFinal,
 			version,
 		};
+
+		// NOT MADE, rather than made and hidden: making one lays the page out.
+		if (!raised) {
+			operationToastStates.set(key, toastState);
+			return;
+		}
 
 		if (statusType === 'pending') {
 			toast.loading(operationName, {
@@ -230,16 +259,13 @@ export function createToastConnector(params: {
 	}
 
 	function handleOperationRemoved(key: string) {
-		const state = operationToastStates.get(key);
-		if (state) {
-			toast.dismiss(state.toastId);
-		}
+		dismiss(operationToastStates.get(key));
 		operationToastStates.delete(key);
 	}
 
 	function clearAllToasts() {
 		for (const state of operationToastStates.values()) {
-			toast.dismiss(state.toastId);
+			dismiss(state);
 		}
 		operationToastStates.clear();
 	}
@@ -264,7 +290,7 @@ export function createToastConnector(params: {
 				onInitialData: (operations) => {
 					for (const [key, operation] of Object.entries(operations)) {
 						const statusType = getStatusType(operation.state);
-						// Only show toasts for pending operations on initial load
+						// One that already succeeded is not announced again on load
 						if (statusType !== 'success' && !operationToastStates.has(key)) {
 							showToast(key, operation);
 						}
