@@ -15,7 +15,7 @@ function cachesWith(response: Response) {
 describe('cachedResponse', () => {
 	/**
 	 * THE APP'S OWN FILES ARE KEYED BY URL, so their lookup must not honour
-	 * `Vary`. The precache is filled by `cache.addAll`, whose requests carry no
+	 * `Vary`. The precache is filled by `cache.addAll` and `fetch`, whose requests carry no
 	 * `Origin`, while a module script's request does; a host that answers
 	 * `Vary: Origin` (SvelteKit 3's preview server does) then made every lazily
 	 * imported chunk miss the cache, and the app failed offline though every

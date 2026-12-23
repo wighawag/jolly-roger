@@ -88,26 +88,21 @@ log(`Origin: ${sw.location.origin}`);
 sw.addEventListener('install', (event) => {
 	log('Install');
 	event.waitUntil(
-		caches
-			.open(CACHE_NAME)
-			.then((cache) => {
-				log(`Creating cache: ${CACHE_NAME}`);
-				return fillPrecache({
-					cache,
-					fetch: (url) => fetch(url),
-					required: APP,
-					files: FILES,
-					// not `log`, which is off: whoever deployed it wants to know
-					leftOut: (url, status) =>
-						console.warn(
-							`[Service Worker #${ID}] not cached, the host answered ${status}: ${url}`,
-						),
-				});
-			})
-			.then(() => {
-				// sw.skipWaiting();
-				log(`cache fully fetched!`);
-			}),
+		fillPrecache({
+			caches,
+			name: CACHE_NAME,
+			fetch: (url) => fetch(url),
+			required: APP,
+			files: FILES,
+			// not `log`, which is off: whoever deployed it wants to know
+			leftOut: (url, status) =>
+				console.warn(
+					`[Service Worker #${ID}] not cached, the host answered ${status}: ${url}`,
+				),
+		}).then(() => {
+			// sw.skipWaiting();
+			log(`cache fully fetched!`);
+		}),
 	);
 });
 
