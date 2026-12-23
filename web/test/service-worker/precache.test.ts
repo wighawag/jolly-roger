@@ -1,6 +1,6 @@
 // What the worker precaches of the app's static files (src/service-worker/precache.ts):
-// SvelteKit 3 lists every file of `static/` in `$app/manifest`, so the worker
-// leaves some out itself, by path prefix relative to the base.
+// it is given every one the build put out, and leaves some out itself, by path
+// prefix relative to the base.
 import {readdirSync} from 'node:fs';
 import {describe, expect, it} from 'vitest';
 import {
