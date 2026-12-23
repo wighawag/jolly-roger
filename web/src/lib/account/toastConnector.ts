@@ -290,7 +290,7 @@ export function createToastConnector(params: {
 				onInitialData: (operations) => {
 					for (const [key, operation] of Object.entries(operations)) {
 						const statusType = getStatusType(operation.state);
-						// Only show toasts for pending operations on initial load
+						// One that already succeeded is not announced again on load
 						if (statusType !== 'success' && !operationToastStates.has(key)) {
 							showToast(key, operation);
 						}
