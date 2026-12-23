@@ -1,7 +1,7 @@
 import {readdir} from 'node:fs/promises';
 import {join} from 'node:path';
 import {test, expect, type Page} from '@playwright/test';
-import {splitPrecache} from '../../src/service-worker/precache';
+import {isPrecached, splitPrecache} from '../../src/service-worker/precache';
 import {BUILD, serveBuild, type BuildHost} from '../build-host';
 
 /**
@@ -82,15 +82,16 @@ test('the worker holds every file of the app, so it opens with the host gone', a
 		.poll(() => workerState(page), {timeout: 20_000})
 		.toBe('activated');
 
-	// Read off the build, not off any list: a web worker is in none of
-	// SvelteKit's, and was missing here.
+	// Read off the build, not off any list: SvelteKit's have no web worker (an
+	// app that runs one failed offline), so a project that has some is where
+	// this one catches it.
 	const emitted = (
 		await readdir(join(BUILD, '_app/immutable'), {
 			recursive: true,
 			withFileTypes: true,
 		})
 	)
-		.filter((entry) => entry.isFile() && !entry.name.endsWith('.map'))
+		.filter((entry) => entry.isFile() && !/\.(js|css)\.map$/.test(entry.name))
 		.map((entry) => {
 			const file = join(entry.parentPath, entry.name).replaceAll('\\', '/');
 			return new URL(file.slice(BUILD.length + 1), url).href;
@@ -103,10 +104,17 @@ test('the worker holds every file of the app, so it opens with the host gone', a
 	expect(missing).toEqual([]);
 
 	await host!.stop();
+	// what the page asks for and does not get, but for the static files the app
+	// chose to leave out (`precache.ts`)
 	const failed: string[] = [];
 	page.on('response', (response) => {
-		if (response.url().startsWith(url) && response.status() >= 400) {
-			failed.push(response.url());
+		const path = response.url().slice(url.length);
+		if (
+			response.url().startsWith(url) &&
+			response.status() >= 400 &&
+			isPrecached(path)
+		) {
+			failed.push(path);
 		}
 	});
 	await page.reload();
@@ -114,6 +122,8 @@ test('the worker holds every file of the app, so it opens with the host gone', a
 	await expect
 		.poll(() => page.evaluate(() => !!(globalThis as any).serviceWorker))
 		.toBe(true);
+	// and has asked for what it draws
+	await page.waitForTimeout(1_000);
 	expect(failed).toEqual([]);
 });
 
