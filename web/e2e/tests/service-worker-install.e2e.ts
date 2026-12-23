@@ -109,13 +109,15 @@ test('the worker holds every file of the app, so it opens with the host gone', a
 
 	await host!.stop();
 	// what the page asks for and does not get, but for the static files the app
-	// chose to leave out (`precache.ts`)
+	// chose to leave out (`precache.ts`) and the version SvelteKit asks the
+	// network for when the window gets the focus
 	const failed: string[] = [];
 	page.on('response', (response) => {
 		const path = decodeURI(new URL(response.url()).pathname);
 		if (
 			response.url().startsWith(url) &&
 			response.status() >= 400 &&
+			!path.endsWith('/_app/version.json') &&
 			isPrecached(path)
 		) {
 			failed.push(path);
