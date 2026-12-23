@@ -87,8 +87,8 @@ export const SIGNER_GRANT: SignerGrant = {action: 'post greetings'};
  * names the module the e2e suites read this app's pages from
  * (`web/e2e/routes.ts` here).
  *
- * IT MAY ALSO EXPORT `TOASTS`, where the toasts go (`./toasts.ts`): the bottom
- * right when absent, as here.
+ * IT MAY ALSO EXPORT `TOASTS`, where the toasts go and which operations raise
+ * one (`./toasts.ts`): the bottom right, and all of them, when absent, as here.
  */
 export function createAppContext(
 	core: CoreServices,
