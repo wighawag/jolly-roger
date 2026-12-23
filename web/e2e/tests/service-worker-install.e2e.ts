@@ -2,7 +2,7 @@ import {readdir} from 'node:fs/promises';
 import {join} from 'node:path';
 import {test, expect, type Page} from '@playwright/test';
 import {isPrecached, splitPrecache} from '../../src/service-worker/precache';
-import {BUILD, serveBuild, type BuildHost} from '../build-host';
+import {serveBuild, type BuildHost} from '../build-host';
 
 /**
  * THE WORKER INSTALLS ON A HOST THAT DOES NOT SERVE EVERY FILE OF THE BUILD.
@@ -15,6 +15,9 @@ import {BUILD, serveBuild, type BuildHost} from '../build-host';
  *
  * The host here is `../build-host.ts`: each test says what it refuses.
  */
+/** The client's output, as it was when the worker was built. */
+const CLIENT = '.svelte-kit/output/client';
+
 let host: BuildHost | undefined;
 const hostRefusing = async (
 	refuse: (path: string, byWorker: boolean) => boolean,
@@ -82,43 +85,48 @@ test('the worker holds every file of the app, so it opens with the host gone', a
 		.poll(() => workerState(page), {timeout: 20_000})
 		.toBe('activated');
 
-	// Read off the build, not off any list: SvelteKit's have no web worker, and
-	// no static file written during the build, so a project that has some is
-	// where this one catches it. Not the pages, which are held by their paths,
-	// nor what the worker leaves out on purpose.
-	const emitted = (await readdir(BUILD, {recursive: true, withFileTypes: true}))
+	// Read off the build's output, not off any list: SvelteKit's have no web
+	// worker, and no static file written during the build, so a project that has
+	// some is where this one catches it. `CLIENT` rather than `build/`, which a
+	// step after the build may add to (a search index), when the worker is made.
+	const emitted = (
+		await readdir(CLIENT, {recursive: true, withFileTypes: true})
+	)
 		.filter((entry) => entry.isFile())
 		.map((entry) =>
 			join(entry.parentPath, entry.name)
 				.replaceAll('\\', '/')
-				.slice(BUILD.length + 1),
+				.slice(CLIENT.length + 1),
 		)
 		.filter(
 			(path) =>
+				// not what the worker leaves out on purpose, nor the build's own
 				isPrecached(path) &&
-				!/\.html$|\.(js|css)\.map$/.test(path) &&
+				!path.startsWith('.vite/') &&
+				!/\.(js|css)\.map$/.test(path) &&
 				!['service-worker.js', '_app/version.json'].includes(path),
-		)
-		.map((path) => new URL(path, url).href);
+		);
 	expect(emitted.length).toBeGreaterThan(0);
-	const missing = await page.evaluate(async (files) => {
-		const held = await Promise.all(files.map((file) => caches.match(file)));
-		return files.filter((_, i) => !held[i]);
-	}, emitted);
+	const missing = await page.evaluate(
+		async ({files, base}) => {
+			const held = await Promise.all(
+				files.map((file) => caches.match(new URL(file, base).href)),
+			);
+			return files.filter((_, i) => !held[i]);
+		},
+		{files: emitted, base: url},
+	);
 	expect(missing).toEqual([]);
 
 	await host!.stop();
-	// what the page asks for and does not get, but for the static files the app
-	// chose to leave out (`precache.ts`) and the version SvelteKit asks the
-	// network for when the window gets the focus
+	// what the page asks for and does not get, though the worker holds it
 	const failed: string[] = [];
 	page.on('response', (response) => {
-		const path = decodeURI(new URL(response.url()).pathname);
+		const path = decodeURI(new URL(response.url()).pathname).slice(1);
 		if (
 			response.url().startsWith(url) &&
 			response.status() >= 400 &&
-			!path.endsWith('/_app/version.json') &&
-			isPrecached(path)
+			emitted.includes(path)
 		) {
 			failed.push(path);
 		}
