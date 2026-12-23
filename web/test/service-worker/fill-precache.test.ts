@@ -4,7 +4,10 @@
 import {describe, expect, it, vi} from 'vitest';
 import {fillPrecache} from '../../src/service-worker/fill-precache';
 
-function harness(answers: Record<string, number | Error>) {
+function harness(
+	answers: Record<string, number | Error>,
+	existing: string[] = [],
+) {
 	const stored: string[] = [];
 	const fetch = vi.fn(async (url: string) => {
 		const answer = answers[url] ?? 200;
@@ -22,16 +25,26 @@ function harness(answers: Record<string, number | Error>) {
 		},
 		put: async (url: string) => void stored.push(url),
 	};
+	const names = new Set(existing);
+	const caches = {
+		has: async (name: string) => names.has(name),
+		open: async (name: string) => {
+			names.add(name);
+			return cache;
+		},
+		delete: async (name: string) => names.delete(name),
+	};
 	const leftOut = vi.fn();
 	const fill = () =>
 		fillPrecache({
-			cache,
+			caches,
+			name: 'cache-2',
 			fetch,
 			required: ['/', '/app.js'],
 			files: ['/icon.png', '/art.webp'],
 			leftOut,
 		});
-	return {fill, stored, leftOut};
+	return {fill, stored, leftOut, names};
 }
 
 describe('fillPrecache', () => {
@@ -53,7 +66,7 @@ describe('fillPrecache', () => {
 	);
 
 	it.each([429, 500, 503])(
-		'fails on a static file answered %i: that passes, and the browser tries again',
+		'fails on a static file answered %i: that is likely to pass',
 		async (status) => {
 			const {fill} = harness({'/icon.png': status});
 			await expect(fill()).rejects.toThrow(`/icon.png: HTTP ${status}`);
@@ -63,6 +76,18 @@ describe('fillPrecache', () => {
 	it('fails on a static file the network lost', async () => {
 		const {fill} = harness({'/icon.png': new TypeError('Failed to fetch')});
 		await expect(fill()).rejects.toThrow('Failed to fetch');
+	});
+
+	it('leaves no cache behind when it fails, and touches no other', async () => {
+		const {fill, names} = harness({'/icon.png': 503}, ['cache-1']);
+		await expect(fill()).rejects.toThrow();
+		expect([...names]).toEqual(['cache-1']);
+	});
+
+	it("keeps a cache that was there before: it is the active worker's", async () => {
+		const {fill, names} = harness({'/icon.png': 503}, ['cache-2']);
+		await expect(fill()).rejects.toThrow();
+		expect([...names]).toEqual(['cache-2']);
 	});
 
 	it('fails on any file the app is made of, missing or not', async () => {
