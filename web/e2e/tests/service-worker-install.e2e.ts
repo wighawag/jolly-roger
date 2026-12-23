@@ -1,5 +1,5 @@
 import {createServer, type Server} from 'node:http';
-import {readFile, stat} from 'node:fs/promises';
+import {readdir, readFile, stat} from 'node:fs/promises';
 import type {AddressInfo} from 'node:net';
 import {extname, join, normalize} from 'node:path';
 import {test, expect, type Page} from '@playwright/test';
@@ -62,11 +62,12 @@ async function hostRefusing(
 	return `http://127.0.0.1:${(server.address() as AddressInfo).port}/`;
 }
 
-test.afterEach(async () => {
+async function stopHost() {
 	server?.closeAllConnections();
 	await new Promise((resolve) => (server ? server.close(resolve) : resolve(0)));
 	server = undefined;
-});
+}
+test.afterEach(stopHost);
 
 /** The state of the app's worker, `none` when the browser holds no registration. */
 function workerState(page: Page): Promise<string> {
@@ -115,6 +116,52 @@ test('the worker activates without a static file the host refuses', async ({
 		.poll(() => workerState(page), {timeout: 20_000})
 		.toBe('activated');
 	expect(refused, 'the worker should have asked for it').toBeGreaterThan(0);
+});
+
+test('the worker holds every file of the app, so it opens with the host gone', async ({
+	page,
+}) => {
+	const url = await hostRefusing(() => false);
+	await page.goto(url);
+	await expect
+		.poll(() => workerState(page), {timeout: 20_000})
+		.toBe('activated');
+
+	// Read off the build, not off any list: a web worker is in none of
+	// SvelteKit's, and was missing here.
+	const emitted = (
+		await readdir(join(BUILD, '_app/immutable'), {
+			recursive: true,
+			withFileTypes: true,
+		})
+	)
+		.filter((entry) => entry.isFile() && !entry.name.endsWith('.map'))
+		.map((entry) => {
+			const file = join(entry.parentPath, entry.name).replaceAll('\\', '/');
+			return new URL(file.slice(BUILD.length + 1), url).href;
+		});
+	expect(emitted.length).toBeGreaterThan(0);
+	const missing = await page.evaluate(async (files) => {
+		const held = await Promise.all(files.map((file) => caches.match(file)));
+		return files.filter((_, i) => !held[i]);
+	}, emitted);
+	expect(missing).toEqual([]);
+
+	// THE HOST IS STOPPED, not the browser put offline: Playwright's
+	// `setOffline` is the page's, and the worker goes on reaching the host.
+	await stopHost();
+	const failed: string[] = [];
+	page.on('response', (response) => {
+		if (response.url().startsWith(url) && response.status() >= 400) {
+			failed.push(response.url());
+		}
+	});
+	await page.reload();
+	// the app runs, not only its page: `+layout.ts` leaves this handle
+	await expect
+		.poll(() => page.evaluate(() => !!(globalThis as any).serviceWorker))
+		.toBe(true);
+	expect(failed).toEqual([]);
 });
 
 test('a dropped registration raises no error in the page', async ({page}) => {
