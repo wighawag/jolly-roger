@@ -82,20 +82,24 @@ test('the worker holds every file of the app, so it opens with the host gone', a
 		.poll(() => workerState(page), {timeout: 20_000})
 		.toBe('activated');
 
-	// Read off the build, not off any list: SvelteKit's have no web worker (an
-	// app that runs one failed offline), so a project that has some is where
-	// this one catches it.
-	const emitted = (
-		await readdir(join(BUILD, '_app/immutable'), {
-			recursive: true,
-			withFileTypes: true,
-		})
-	)
-		.filter((entry) => entry.isFile() && !/\.(js|css)\.map$/.test(entry.name))
-		.map((entry) => {
-			const file = join(entry.parentPath, entry.name).replaceAll('\\', '/');
-			return new URL(file.slice(BUILD.length + 1), url).href;
-		});
+	// Read off the build, not off any list: SvelteKit's have no web worker, and
+	// no static file written during the build, so a project that has some is
+	// where this one catches it. Not the pages, which are held by their paths,
+	// nor what the worker leaves out on purpose.
+	const emitted = (await readdir(BUILD, {recursive: true, withFileTypes: true}))
+		.filter((entry) => entry.isFile())
+		.map((entry) =>
+			join(entry.parentPath, entry.name)
+				.replaceAll('\\', '/')
+				.slice(BUILD.length + 1),
+		)
+		.filter(
+			(path) =>
+				isPrecached(path) &&
+				!/\.html$|\.(js|css)\.map$/.test(path) &&
+				!['service-worker.js', '_app/version.json'].includes(path),
+		)
+		.map((path) => new URL(path, url).href);
 	expect(emitted.length).toBeGreaterThan(0);
 	const missing = await page.evaluate(async (files) => {
 		const held = await Promise.all(files.map((file) => caches.match(file)));
@@ -108,7 +112,7 @@ test('the worker holds every file of the app, so it opens with the host gone', a
 	// chose to leave out (`precache.ts`)
 	const failed: string[] = [];
 	page.on('response', (response) => {
-		const path = response.url().slice(url.length);
+		const path = decodeURI(new URL(response.url()).pathname);
 		if (
 			response.url().startsWith(url) &&
 			response.status() >= 400 &&
