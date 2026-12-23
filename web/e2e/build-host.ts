@@ -4,7 +4,7 @@ import type {AddressInfo} from 'node:net';
 import {extname, join, normalize} from 'node:path';
 
 /** Where the build is, from the web package, which Playwright runs in. */
-export const BUILD = 'build';
+const BUILD = 'build';
 
 const TYPES: Record<string, string> = {
 	'.html': 'text/html',
