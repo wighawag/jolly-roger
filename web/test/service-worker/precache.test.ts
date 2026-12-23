@@ -15,7 +15,15 @@ describe('isPrecached', () => {
 		expect(PRECACHE_EXCLUDED_PREFIXES).toContain('pwa/');
 		expect(isPrecached('pwa/favicon-512.png')).toBe(false);
 		expect(isPrecached('icon.png')).toBe(true);
-		expect(isPrecached('_redirects')).toBe(true);
+	});
+
+	it('leaves out the files a host reads itself and answers 404 for', () => {
+		expect(isPrecached('_redirects')).toBe(false);
+		expect(isPrecached('/_headers')).toBe(false);
+		// whatever list a descendant passes, and only at the root, by that name
+		expect(isPrecached('_redirects', [])).toBe(false);
+		expect(isPrecached('docs/_redirects')).toBe(true);
+		expect(isPrecached('_headers.png')).toBe(true);
 	});
 
 	it('matches a prefix of the path, not a directory of that name further down', () => {
