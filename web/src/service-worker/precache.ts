@@ -2,8 +2,9 @@
 // those the app cannot do without.
 //
 // SvelteKit 2 let `svelte.config.js` filter the worker's file list
-// (`serviceWorker.files`); SvelteKit 3 removed that option, and `$app/manifest`
-// lists every file of `static/`. So the worker filters them itself, here.
+// (`serviceWorker.files`); SvelteKit 3 removed that option. The worker is given
+// every static file the build put out (web/vite.emitted-files.ts), and filters
+// them itself, here.
 //
 // TWO SEAMS FOR DESCENDANTS, a line each. A project with static files it does not
 // want downloaded on every install and every new version (large art, media) adds
@@ -12,8 +13,8 @@
 // offline without some static files adds those to `PRECACHE_REQUIRED_PREFIXES`.
 
 /**
- * Path prefixes, relative to the base (`$app/manifest`'s `assets` paths), of
- * the static files left out of the precache.
+ * Path prefixes, relative to the base, of the static files left out of the
+ * precache.
  *
  * `pwa/` holds the icons and splash screens pwag generates: the browser fetches
  * the few it needs itself, and the rest are never requested.
