@@ -191,6 +191,12 @@ html {
 	border-bottom-left-radius: var(--radius) !important;
 }
 
+/* That shape is for the right edge. Anywhere else (`TOASTS` of `#app-specific`,
+   lib/context/toasts.ts) a toast stands off the edge, round all over. */
+[data-sonner-toast]:not([data-x-position='right']) {
+	border-radius: var(--radius) !important;
+}
+
 [data-sonner-toast] [data-title] {
 	font-size: 0.75rem !important;
 	font-weight: 500;
