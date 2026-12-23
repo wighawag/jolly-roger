@@ -58,7 +58,7 @@ afterEach(() => {
 /** The connector over the real store, connected, with one operation sent. */
 async function sent(
 	declared: Record<string, unknown>,
-	options?: {before?: State},
+	options?: {before?: State; operations?: 'all' | 'failures'},
 ) {
 	const accountData = createAccountData({
 		accountStore: accountStore(ALICE),
@@ -84,7 +84,11 @@ async function sent(
 			.writer()!
 			.patchItem('operations', key, (op) => ({...op, state: state as never}));
 
-	const connector = createToastConnector({accountData, overlays});
+	const connector = createToastConnector({
+		accountData,
+		overlays,
+		operations: options?.operations,
+	});
 	let key: string;
 	if (options?.before) {
 		key = add();
@@ -98,7 +102,10 @@ async function sent(
 		connector.disconnect();
 		release();
 	};
-	return {observed: (state: State) => patch(key, state)};
+	return {
+		observed: (state: State) => patch(key, state),
+		remove: () => accountData.writer()!.removeItem('operations', key),
+	};
 }
 
 const shown = () => toast.loading.mock.calls.at(-1)?.[1].id;
@@ -154,5 +161,72 @@ describe('the error toast', () => {
 	it('still shows any other that had failed, after a reload', async () => {
 		await sent({}, {before: REVERTED});
 		expect(toast.error).toHaveBeenCalledOnce();
+	});
+});
+
+describe('where only failures raise a toast', () => {
+	const failures = {operations: 'failures'} as const;
+
+	/** Nothing drawn: a toast lays the page out when it is made, hidden or not. */
+	const nothingMade = () => {
+		for (const make of ['loading', 'success', 'error', 'warning'] as const) {
+			expect(toast[make], make).not.toHaveBeenCalled();
+		}
+	};
+
+	it('makes none for an operation that is sent, included and gone', async () => {
+		const operation = await sent({}, failures);
+		operation.observed(PENDING);
+		operation.observed(CONFIRMED);
+		operation.observed({...CONFIRMED, final: true});
+		operation.remove();
+		nothingMade();
+		// `dismiss()` with no id closes every toast in the app
+		expect(toast.dismiss).not.toHaveBeenCalled();
+	});
+
+	it('shows one that fails after being pending, with what to do about it', async () => {
+		const operation = await sent({}, failures);
+		operation.observed(PENDING);
+		operation.observed(REVERTED);
+		expect(toast.error).toHaveBeenCalledOnce();
+		expect(toast.error.mock.calls[0][1]).toMatchObject({
+			description: 'Transaction failed',
+			duration: Infinity,
+			action: {label: 'Inspect'},
+		});
+	});
+
+	it('closes the failure of one that was only not found yet', async () => {
+		const operation = await sent({}, failures);
+		operation.observed({inclusion: 'NotFound'});
+		const {id} = toast.error.mock.calls[0][1];
+		operation.observed(PENDING);
+		expect(toast.dismiss).toHaveBeenCalledExactlyOnceWith(id);
+		operation.observed(CONFIRMED);
+		expect(toast.loading).not.toHaveBeenCalled();
+		expect(toast.success).not.toHaveBeenCalled();
+	});
+
+	it('raises none for a failure declared benign', async () => {
+		const operation = await sent({failureIsBenign: true}, failures);
+		operation.observed(PENDING);
+		operation.observed(REVERTED);
+		nothingMade();
+	});
+
+	it('follows the same rule on what a page finds when it loads', async () => {
+		await sent({}, {...failures, before: PENDING});
+		nothingMade();
+		stop?.();
+		await sent({}, {...failures, before: REVERTED});
+		expect(toast.error).toHaveBeenCalledOnce();
+	});
+
+	it('is asked for: every operation raises one otherwise', async () => {
+		const operation = await sent({}, {operations: 'all'});
+		operation.observed(CONFIRMED);
+		expect(toast.loading).toHaveBeenCalledOnce();
+		expect(toast.success).toHaveBeenCalledOnce();
 	});
 });
