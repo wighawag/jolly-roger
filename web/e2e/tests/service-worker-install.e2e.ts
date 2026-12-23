@@ -3,6 +3,7 @@ import {readFile, stat} from 'node:fs/promises';
 import type {AddressInfo} from 'node:net';
 import {extname, join, normalize} from 'node:path';
 import {test, expect, type Page} from '@playwright/test';
+import {splitPrecache} from '../../src/service-worker/precache';
 
 /**
  * THE WORKER INSTALLS ON A HOST THAT DOES NOT SERVE EVERY FILE OF THE BUILD.
@@ -98,6 +99,10 @@ test('the worker activates where the host keeps `_redirects` and `_headers` to i
 test('the worker activates without a static file the host refuses', async ({
 	page,
 }) => {
+	test.skip(
+		splitPrecache(['icon.png', 'icon.svg']).required.length > 0,
+		'this app says it does not work without its icon',
+	);
 	// the app's icon, a png or an svg down the tree
 	let refused = 0;
 	const url = await hostRefusing((path, byWorker) => {
