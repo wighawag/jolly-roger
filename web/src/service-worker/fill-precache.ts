@@ -50,7 +50,9 @@ const NOT_SERVED: readonly number[] = [403, 404, 410];
  * left out, it would be missing offline until a page had used it online.
  *
  * A FAILED INSTALL LEAVES NO CACHE BEHIND, unless it was there before: two
- * builds may share a version's name, and that cache is then the active worker's.
+ * builds may share a version's name, and that cache may be the active or the
+ * waiting worker's. One left by an install the browser cut short is kept too,
+ * since the two cannot be told apart here.
  */
 export async function fillPrecache(params: FillPrecacheParams): Promise<void> {
 	const {caches, name, fetch, required, files, leftOut} = params;
