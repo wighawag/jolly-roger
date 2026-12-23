@@ -17,9 +17,12 @@ export type FillPrecacheParams = {
 	/** The cache to fill, named by the version. */
 	name: string;
 	fetch: (url: string) => Promise<Response>;
-	/** What the app is made of: its code and its pages. */
+	/**
+	 * What the app does not work without: its code, its pages, and the static
+	 * files it says it needs (`PRECACHE_REQUIRED_PREFIXES`).
+	 */
 	required: string[];
-	/** The files of `static/` it precaches (`./precache.ts`). */
+	/** The other files of `static/` it precaches (`./precache.ts`). */
 	files: string[];
 	/** Told of each static file the host will not serve. */
 	leftOut: (url: string, status: number) => void;
@@ -34,19 +37,20 @@ const NOT_SERVED: readonly number[] = [403, 404, 410];
 /**
  * Fill the cache, or reject, which fails the install.
  *
- * THE APP ITSELF IS ALL OR NOTHING. A worker with some of its chunks or pages
- * answers offline with an app that breaks partway, and replaces a worker that
- * had them all. When an update's install fails, the version before it goes on
- * serving and a later update check tries again; when the first one does, the page
- * works as it does with no worker, and its next load registers again.
+ * THE APP ITSELF IS ALL OR NOTHING, the static files it says it needs included.
+ * A worker with some of them answers offline with an app that breaks partway, and
+ * replaces a worker that had them all. When an update's install fails, the
+ * version before it goes on serving and a later update check tries again; when
+ * the first one does, the page works as it does with no worker, and its next load
+ * registers again.
  *
- * A STATIC FILE THE HOST WILL NOT SERVE IS LEFT OUT. The app is whole without
- * it, and to fail would be to fail at every visit: a site with no worker at all,
- * no offline use and no notifications, for one file (Cloudflare Pages and its
- * `_redirects`). If it is served after all, the worker's cache-first rule stores
- * it on first use, as any file left out of the precache.
+ * ANY OTHER STATIC FILE THE HOST WILL NOT SERVE IS LEFT OUT. The app works
+ * without it, and to fail would be to fail at every visit: a site with no worker
+ * at all, no offline use and no notifications, for one file (Cloudflare Pages and
+ * its `_redirects`). If it is served after all, the worker's cache-first rule
+ * stores it on first use, as any file left out of the precache.
  *
- * A static file that failed for a reason likely to pass still fails the install:
+ * One of those that failed for a reason likely to pass still fails the install:
  * left out, it would be missing offline until a page had used it online.
  *
  * A FAILED INSTALL LEAVES NO CACHE BEHIND, unless it was there before: two
