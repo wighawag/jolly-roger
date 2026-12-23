@@ -185,6 +185,14 @@ describe('where only failures raise a toast', () => {
 		expect(toast.dismiss).not.toHaveBeenCalled();
 	});
 
+	it('closes nothing of anybody else when the account goes with one pending', async () => {
+		const operation = await sent({}, failures);
+		operation.observed(PENDING);
+		stop?.();
+		stop = undefined;
+		expect(toast.dismiss).not.toHaveBeenCalled();
+	});
+
 	it('shows one that fails after being pending, with what to do about it', async () => {
 		const operation = await sent({}, failures);
 		operation.observed(PENDING);
