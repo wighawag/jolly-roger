@@ -6,7 +6,8 @@ const logger = logs('service-worker');
  * Ask the browser whether there is a newer worker, and take its refusal: with no
  * network, or once the browser dropped the registration (a first install that
  * failed), `update()` rejects. Nobody awaits a check, so an answer not taken here
- * is an uncaught error in the page; the next check asks again.
+ * is an uncaught error in the page. With the network back the next check asks
+ * again; a dropped registration is made again by the page's next load.
  */
 async function checkForUpdate(registration: ServiceWorkerRegistration) {
 	try {
