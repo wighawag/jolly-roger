@@ -18,11 +18,22 @@
  */
 export const PRECACHE_EXCLUDED_PREFIXES: readonly string[] = ['pwa/'];
 
+/**
+ * Files a host reads itself: redirect and header rules (Netlify, Cloudflare
+ * Pages, IPFS gateways). No page asks for them, and Cloudflare Pages answers
+ * 404 for their URLs. Apart from the list above so that a descendant's own list
+ * cannot lose them.
+ */
+const HOST_FILES: readonly string[] = ['_redirects', '_headers'];
+
 /** Whether the static file at `path` (relative to the base) is precached. */
 export function isPrecached(
 	path: string,
 	excluded: readonly string[] = PRECACHE_EXCLUDED_PREFIXES,
 ): boolean {
 	const relative = path.replace(/^\/+/, '');
-	return !excluded.some((prefix) => relative.startsWith(prefix));
+	return (
+		!HOST_FILES.includes(relative) &&
+		!excluded.some((prefix) => relative.startsWith(prefix))
+	);
 }

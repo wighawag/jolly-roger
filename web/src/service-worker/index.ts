@@ -3,6 +3,7 @@ import {assets, immutable, prerendered} from '$app/manifest';
 import {asset, resolve} from '$app/paths';
 import {cachedResponse} from './cached';
 import {createFetchAndUpdateCache} from './fetch-and-update-cache';
+import {fillPrecache} from './fill-precache';
 import {answeredByWorker} from './intercept';
 import {isPrecached} from './precache';
 import {
@@ -38,20 +39,22 @@ const swFolder = sw.location.pathname.substring(
 const NOTIFICATION_ICON = swFolder + 'pwa/favicon-512.png';
 // ------------------------------------------------------
 
-let ASSETS: string[] = [];
+// what the app is made of, and the files of `static/`: see ./fill-precache.ts
+let APP: string[] = [];
+let FILES: string[] = [];
 if (OFFLINE_CACHE === 'all') {
 	// `$app/manifest`'s paths are relative to the base; `resolve()` and
 	// `asset()` prefix it, which in the worker is derived from the worker's own
 	// URL, so the precache stays under a base unknown at build time (an IPFS
 	// CID). `immutable`'s paths are plain strings, which `resolve()`'s generated
 	// route types refuse, hence the cast.
-	ASSETS = [
+	APP = [
 		...immutable.map(({path}) => resolve(path as any)),
 		...prerendered.map(({path}) => resolve(path)),
-		...assets
-			.filter(({path}) => isPrecached(path))
-			.map(({path}) => asset(path)),
 	];
+	FILES = assets
+		.filter(({path}) => isPrecached(path))
+		.map(({path}) => asset(path));
 }
 // NOTE: could support more cache option than just 'all;
 
@@ -89,7 +92,17 @@ sw.addEventListener('install', (event) => {
 			.open(CACHE_NAME)
 			.then((cache) => {
 				log(`Creating cache: ${CACHE_NAME}`);
-				return cache.addAll(ASSETS);
+				return fillPrecache({
+					cache,
+					fetch: (url) => fetch(url),
+					required: APP,
+					files: FILES,
+					// not `log`, which is off: whoever deployed it wants to know
+					leftOut: (url, status) =>
+						console.warn(
+							`[Service Worker #${ID}] not cached, the host answered ${status}: ${url}`,
+						),
+				});
 			})
 			.then(() => {
 				// sw.skipWaiting();

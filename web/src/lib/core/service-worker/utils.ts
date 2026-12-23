@@ -1,3 +1,21 @@
+import {logs} from 'named-logs';
+
+const logger = logs('service-worker');
+
+/**
+ * Ask the browser whether there is a newer worker, and take its refusal: with no
+ * network, or once the browser dropped the registration (a first install that
+ * failed), `update()` rejects. Nobody awaits a check, so an answer not taken here
+ * is an uncaught error in the page; the next check asks again.
+ */
+async function checkForUpdate(registration: ServiceWorkerRegistration) {
+	try {
+		await registration.update();
+	} catch (error) {
+		logger.debug(`could not check for an update`, error);
+	}
+}
+
 export function handleAutomaticUpdate(
 	registration: ServiceWorkerRegistration,
 	intervals: {idle: number; checks: number},
@@ -6,7 +24,7 @@ export function handleAutomaticUpdate(
 	function wakeup(evt?: Event) {
 		const timePassed = performance.now();
 		if (timePassed - lastFocusTime > intervals.idle) {
-			registration.update();
+			checkForUpdate(registration);
 		}
 		// we reset the time each time we wake up
 		// the idea here is that we do not want to bother users while they are actively using the app
@@ -27,15 +45,15 @@ export function handleAutomaticUpdate(
 	// popup can actually be shown.
 	document.addEventListener('visibilitychange', () => {
 		if (document.visibilityState === 'visible') {
-			registration.update();
+			checkForUpdate(registration);
 		}
 	});
 	// also check immediately on registration
-	registration.update();
+	checkForUpdate(registration);
 
 	// We still trigger an update check every so often.
 	// TODO: use a smarter interval/backoff for service-worker update checks.
-	return setInterval(() => registration.update(), intervals.checks);
+	return setInterval(() => checkForUpdate(registration), intervals.checks);
 }
 
 // taken from: https://stackoverflow.com/a/50535316
