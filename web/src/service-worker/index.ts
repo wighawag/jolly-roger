@@ -1,6 +1,7 @@
 import {version} from '$app/env';
-import {assets, immutable, prerendered} from '$app/manifest';
+import {assets, prerendered} from '$app/manifest';
 import {asset, resolve} from '$app/paths';
+import {emitted} from 'virtual:emitted-app-files';
 import {cachedResponse} from './cached';
 import {createFetchAndUpdateCache} from './fetch-and-update-cache';
 import {fillPrecache} from './fill-precache';
@@ -47,11 +48,12 @@ if (OFFLINE_CACHE === 'all') {
 	// `$app/manifest`'s paths are relative to the base; `resolve()` and
 	// `asset()` prefix it, which in the worker is derived from the worker's own
 	// URL, so the precache stays under a base unknown at build time (an IPFS
-	// CID). `immutable`'s paths are plain strings, which `resolve()`'s generated
-	// route types refuse, hence the cast.
+	// CID). `emitted`, not the manifest's `immutable`, which has no web workers
+	// (vite.emitted-app-files.ts); its paths are plain strings, which
+	// `resolve()`'s generated route types refuse, hence the cast.
 	const files = splitPrecache(assets.map(({path}) => path));
 	APP = [
-		...immutable.map(({path}) => resolve(path as any)),
+		...emitted.map((path) => resolve(path as any)),
 		...prerendered.map(({path}) => resolve(path)),
 		...files.required.map((path) => asset(path)),
 	];
