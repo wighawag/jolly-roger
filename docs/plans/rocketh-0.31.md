@@ -2,32 +2,40 @@
 
 Written 2026-12-24 by the session jolly-roger/rocketh-0.31, on the human's "well no I meant wait for removing hardhat, but update to 0.31, yes let's do that". The policy is `docs/plans/README.md`. Preview prefix `tf-RK*`. Not a relay: every push is asked with `human_ask`, exact refs `old..new`.
 
-**What travels**: rocketh 0.29.2 to 0.31.0, with hardhat-deploy 2.8.1, `@rocketh/node` 0.28.0, export 0.24.2, doc 0.19.40, verifier 0.20.5, deploy 0.22.10, proxy 0.22.5, read-execute 0.23.6, viem 0.20.10, router 0.21.5, and `@rocketh/web` 0.20.5 from `with/embedded-chain` down. `@rocketh/signer` and `signerProtocols: {privateKey}` go, since rocketh signs for a private key itself. Hardhat stays the compiler, the test runner and the local node.
+**What travels**: rocketh 0.29.2 to 0.31.0, with hardhat-deploy 2.8.1, `@rocketh/node` 0.28.0, export 0.24.2, doc 0.19.40, verifier 0.20.5, deploy 0.22.10, proxy 0.22.5, read-execute 0.23.6, viem 0.20.10, router 0.21.5, and `@rocketh/web` 0.20.5 from `with/embedded-chain` down. With it, on the human's word, webevm 0.11 to 0.13 wherever the chain in the tab is. `@rocketh/signer` and `signerProtocols: {privateKey}` go, since rocketh signs for a private key itself. Hardhat stays the compiler, the test runner and the local node.
 
 ## Measured (2026-12-24, previews of `main` and `with/embedded-chain`, nothing pushed)
 
 - `main`: web check, unit tests, contracts types and the 25 contract tests are green with only the versions and the signer changed. No source needed anything else.
-- `with/embedded-chain`: `offline-demo.e2e.ts` 4 of 4, so the in-tab deploy signs its `privateKey:` accounts without `@rocketh/signer`. Its web build grows by 12 KB gzipped of JavaScript (1,199 to 1,211 KB over all chunks); the offline worker does not change. Its only red unit test is the tree check, for want of `main`'s preview merged into it.
+- `with/embedded-chain`: `offline-demo.e2e.ts` 4 of 4, so the in-tab deploy signs its `privateKey:` accounts without `@rocketh/signer`. Its web build grows by 12 KB gzipped of JavaScript (1,199 to 1,211 KB over all chunks); the offline worker does not change.
 - **Bytecode**: the artifacts shipped by `@rocketh/proxy` and `@rocketh/router` are byte-identical between the versions. A contract that imports a `.sol` of `@rocketh/proxy` (GreetingsRegistry does) compiles to the same code but another metadata hash, because Hardhat writes the package version in the source path (`npm/@rocketh/proxy@0.22.5/`). Every bump of that package does this.
   - On existing records nothing is redeployed: deployed on a local node with the old versions, then deployed again with the new ones, the run says `reusing` and the records do not change (rocketh compares without the metadata).
   - A NEW deterministic deployment gets another address for such an implementation and for its proxy. It concerns the repositories whose contracts import it: jolly-roger, template-zk-game, reveal-or-die, bomber-world, duel-in-the-dark, so a LAN box that takes the new build of bomber-world or duel-in-the-dark starts on new contracts.
 - **Forks**: `fork:deploy` works as before against anvil posing as Sepolia, and leaves the live nonce as it was. Hardhat's in-process fork confirms itself, so the new refusal does not fire. (`fork:deploy localhost` against a Hardhat node fails the same before and after.)
 
-## Decisions (asked)
+## Decisions
 
-1. **Scope**. Recommended: the templates, that is jolly-roger's nine nodes that publish nothing, template-commit-reveal's ten and template-zk-game. Left for the next cascade that reaches them: `demo` and `website` (their push publishes, and visitors would see no change) and the games and sites (four LAN hashes, two production sites). conquest takes it by itself.
-2. **Live accounts stay `MNEMONIC_<network>`**, no `localAccounts`. Measured with `sepolia` declared as in template-ethereum-contracts: `MNEMONIC_sepolia=SECRET`, which README.md documents, is then read as the phrase itself and refused, and the `MNEMONIC` fallback no longer applies to that network. The encrypted keystore is already reachable through `SECRET`. Look again when Hardhat goes.
-3. **The in-process chain is not taken**. It would need: `webevm` 0.13, `@webevm/devnode` and `evm2-wasm` in `contracts/` (the web app is on webevm 0.11, so either two versions or a webevm cascade first, which touches the offline world); `contracts/utils/in-process-chain.ts` and `contracts/scripts/deploy-ephemeral.ts` rewritten on `createInProcessChain`; a `gas` on the calls whose revert a test names, since a call without one is refused at estimation with an undecoded message. The contract tests still use Hardhat's network helpers, so it removes no dependency by itself. It belongs with the removal of Hardhat.
+By the human's answers (h_21gBs8j0, h_EJYBszly, 2026-12-24): "1c", "3 I agree but we should move to 0.13 anyway, we just keep the hardhat-deploy helpers", "Ok I see yes keep".
+
+1. **Scope: everything**, `demo`, `website`, the games, bleeps, mandalas and voxlings included. conquest takes it by itself; rocketh-playground is not built on jolly-roger and has its own update.
+2. **Live accounts stay `MNEMONIC_<network>`**, no `localAccounts`. Measured with `sepolia` declared as in template-ethereum-contracts: `MNEMONIC_sepolia=SECRET`, which README.md documents, is then read as the phrase itself and refused, and the `MNEMONIC` fallback no longer applies to that network. The encrypted keystore is already reachable through `SECRET`. The human wonders whether rocketh should support `SECRET`: passed to the rocketh session.
+3. **webevm 0.13 is taken, rocketh's in-process chain is not.** `createInProcessChain` would need `webevm`, `@webevm/devnode` and `evm2-wasm` in `contracts/`, `contracts/utils/in-process-chain.ts` and `contracts/scripts/deploy-ephemeral.ts` rewritten, and a `gas` on the calls whose revert a test names (without one the call is refused at estimation, undecoded). The contract tests would still use Hardhat's network helpers. It belongs with the removal of Hardhat.
+
+## webevm 0.13
+
+- A state dumped by 0.11 loads in 0.13 with the same head, block hash and balance (checked in Node, with an empty chain of three blocks).
+- The default engine is faster (a call of 65,535 loops five times: 280 ms to 158 ms) and heavier: the offline worker goes from 149 to 167 KB gzipped, all JavaScript of `with/embedded-chain` from 1,199 to 1,247 KB, 12 KB of it from rocketh.
+- 0.12.1 and later pin `@ethereumjs` (`~`), so a fresh resolve no longer takes a version webevm does not run on, as 0.11's range did.
 
 ## Steps
 
 | step | nodes | what |
 |---|---|---|
-| RK1 | jolly-roger `main`, then its nodes top down | the change, `@rocketh/web` and the comment on the signer in `web/src/lib/embedded/deploy.ts` at `with/embedded-chain` |
-| RK2 | template-commit-reveal's ten nodes, template-zk-game | merge, their own `rocketh/config.ts` by intent |
-
-Each node: its `verify` with `OFFSHOOT_STEM_REFS` on the stems' preview heads, its contract tests, and the offline e2e where it has an offline world. Lockfiles are regenerated, watching that `@ethereumjs/*` stays at 10.1: webevm 0.11 breaks on 10.2, and its range admits it.
+| RK1 | jolly-roger's eleven nodes (`tf-RK1/*`) | the change at `main`; webevm, `@rocketh/web` and the comment on the signer in `web/src/lib/embedded/deploy.ts` at `with/embedded-chain`; merged down |
+| RK2 | template-commit-reveal's ten nodes, template-zk-game, bleeps, mandalas, reveal-or-die, bomber-world, stratagems, infinite-gambit, duel-in-the-dark, voxlings (`tf-RK2/*`) | merges; the signer dropped from each `rocketh/config.ts`; the LAN hash at the four LAN leaves |
 
 ## Progress log
 
-- 2026-12-24: measured and written; the decisions asked.
+- 2026-12-24: measured, written, decided. Built on previews: 30 nodes, each carrying only the versions, the signer's removal, the lockfile, that comment, and the LAN hash. No list changed. Each node's `verify`, contract tests and tree check green (template-commit-reveal `with/nft-identity` timed out once on `world.test.ts` with other suites running, green alone).
+- e2e: jolly-roger `with/services` whole suite, 117 of 117 on its third run and on `origin`'s one run; the first two runs lost one test each, a different one (`hosted-signin`, then a connect button that moved in `messaging`), and each passed in the other runs. Offline suites green at jolly-roger `with/embedded-chain`, `integration`, `with/services`, `demo`, template-commit-reveal `main` and `with/all-services`, reveal-or-die, bomber-world, stratagems, infinite-gambit, voxlings.
+- `nix build .#lan` green at the four LAN leaves, so the guard recording works with rocketh 0.31. stratagems' own `fork:deploy sepolia`, against anvil posing as Sepolia, gives the same transactions as before.
