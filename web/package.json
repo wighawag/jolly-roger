@@ -31,7 +31,7 @@
 		"@missiv/common": "^0.11.0",
 		"@observator/svelte": "^0.3.1",
 		"@playwright/test": "^1.62.1",
-		"@rocketh/web": "^0.20.3",
+		"@rocketh/web": "^0.20.5",
 		"@push-notification/cli": "^0.4.4",
 		"@push-notification/client": "^0.4.0",
 		"@push-notification/server": "^0.5.0",
@@ -86,7 +86,7 @@
 		"vitest": "^4.1.11",
 		"vitest-browser-svelte": "^3.0.0",
 		"waxdb": "^0.3.0",
-		"webevm": "^0.11.0"
+		"webevm": "^0.13.0"
 	},
 	"scripts": {
 		"prepare": "pnpm generate-pwa-icons && svelte-kit sync",
