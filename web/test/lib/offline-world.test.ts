@@ -285,9 +285,10 @@ describe('openOfflineWorld across webevm versions', () => {
 	});
 
 	it('builds a chain that never mined a block again, from today\u2019s genesis', async () => {
-		// A first boot whose deploy failed left only a genesis behind (since 0.11
-		// webevm writes block 0 at once), here one funding nobody: the world must
-		// not restore it, or a fix to the balances would never take effect.
+		// A first boot whose deploy failed left only a genesis behind under webevm
+		// 0.11.0, which wrote block 0 at once, here one funding nobody: the world
+		// must not restore it, or a fix to the balances would never take effect.
+		// webevm writes it no more, so the test saves it itself.
 		const storage = memoryStorage();
 		const key = 'offline-world-test:never-mined';
 		const remembered = mintChainId();
@@ -296,9 +297,11 @@ describe('openOfflineWorld across webevm versions', () => {
 			chainId: remembered,
 			hardfork: EMBEDDED_HARDFORK,
 			stateHistory: {blocks: STATE_HISTORY_BLOCKS},
-			persistence: createIndexedDBPersistence({db: chainDb(remembered)}),
 		});
+		const adapter = createIndexedDBPersistence({db: chainDb(remembered)});
+		await adapter.save(await stale.dumpState());
 		await stale.dispose();
+		expect((await adapter.loadLog())?.base).toBeTruthy();
 
 		const steps: string[] = [];
 		const world = await open({storage, key, steps});

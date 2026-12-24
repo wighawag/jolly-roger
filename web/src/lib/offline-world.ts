@@ -167,19 +167,19 @@ async function openAt(
 	// loading the dump does not stall the page either, and it is GONE before
 	// the real node opens the same database: disposed, every request it was
 	// sent settled, and its Worker terminated (`released`). It sends nothing,
-	// and webevm writes only while constructing it (block 0 on an empty store, a
-	// pre-0.11 dump rewritten as a log's base, both the chain it found), so
-	// nothing of it can be saved over the real node's chain; waiting is what
-	// makes that a fact rather than an argument. See `#lib/offline-node.js`.
+	// and webevm writes nothing before a node's first block or state cheat
+	// (since 0.11.1; 0.11.0 wrote at construction), so nothing of it can be
+	// saved over the real node's chain; waiting is what makes that a fact rather
+	// than an argument. See `#lib/offline-node.js`.
 	//
-	// THE PROBE IS GIVEN THE WORLD'S GENESIS, though it deploys nothing. On an
-	// empty store webevm (since 0.11) writes block 0 at construction, and a
+	// THE PROBE IS GIVEN THE WORLD'S GENESIS, though it deploys nothing. A
 	// reload restores exactly the saved state: genesis options apply to a new
-	// chain only. Opened without the balances, the probe wrote an unfunded block
-	// 0 that the world's node restored, and every first boot's deploy failed for
-	// want of gas. A chain that never mined is now forgotten below anyway, so
-	// this is the second guard: a probe opened with the world's own options
-	// never writes a genesis the world would not.
+	// chain only. webevm 0.11.0 wrote block 0 at construction, so a probe opened
+	// without the balances left an unfunded one that the world's node restored,
+	// and every first boot's deploy failed for want of gas. webevm no longer
+	// writes it, and a chain that never mined is forgotten below anyway, so this
+	// is a second guard: a probe opened with the world's own options can never
+	// write a genesis the world would not.
 	//
 	// A SAVED CHAIN WEBEVM WILL NOT LOAD is a world that cannot be restored, and
 	// the PLAYER is told, rather than handed a fresh world in its place: the boot
@@ -192,8 +192,9 @@ async function openAt(
 	// so the old database is kept, never deleted.
 	//
 	// A CHAIN THAT NEVER MINED A BLOCK IS FORGOTTEN before the world's node opens
-	// it. It holds a genesis and nothing else (a first boot whose deploy failed),
-	// and since webevm 0.11 that genesis would be restored as saved, so a
+	// it. It holds a genesis and nothing else (webevm 0.11.0 left one when a
+	// first boot's deploy failed, and browsers still hold those stores), and
+	// webevm restores a saved genesis as it is, so a
 	// developer who fixes the failure by funding another account would reload
 	// into the old genesis again. Forgotten, block 0 is built from today's
 	// options, as it was before 0.11. Nothing is lost: no block, no record.
