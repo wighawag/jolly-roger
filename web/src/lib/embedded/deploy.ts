@@ -26,8 +26,8 @@ import type {DeployScript, EIP1193ProviderLike, RockethSetup} from './types.js';
  *   block by the time the send returns.
  * - The named accounts cannot be INDEXES. `{deployer: {default: 0}}` means
  *   "the provider's account 0", and an execution-only node has no accounts at
- *   all. They come in as private keys through the `privateKey` signer protocol,
- *   which the app's rocketh config already registers.
+ *   all. They come in as private keys (`privateKey:0x...`), which rocketh signs
+ *   with itself.
  */
 export type DeployWorldParams = {
 	provider: EIP1193ProviderLike;
