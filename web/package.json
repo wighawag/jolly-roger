@@ -27,7 +27,7 @@
 		"@lucide/svelte": "^1.33.0",
 		"@observator/svelte": "^0.3.1",
 		"@playwright/test": "^1.62.1",
-		"@rocketh/web": "^0.20.3",
+		"@rocketh/web": "^0.20.5",
 		"@sveltejs/adapter-static": "^4.0.1",
 		"@sveltejs/kit": "^3.4.1",
 		"@sveltejs/vite-plugin-svelte": "^7.3.0",
@@ -75,7 +75,7 @@
 		"vitest": "^4.1.11",
 		"vitest-browser-svelte": "^3.0.0",
 		"waxdb": "^0.3.0",
-		"webevm": "^0.11.0"
+		"webevm": "^0.13.0"
 	},
 	"scripts": {
 		"prepare": "pnpm generate-pwa-icons && svelte-kit sync",
