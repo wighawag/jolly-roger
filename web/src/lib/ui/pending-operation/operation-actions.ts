@@ -1,13 +1,18 @@
 import {get} from 'svelte/store';
+import {BaseError} from 'viem';
 import type {GasPrice} from '#lib/core/connection/gasFee.js';
+import {
+	bumpForReplacement,
+	type GasReplacementPolicy,
+} from '#lib/core/connection/gas-replacement.js';
 import type {
 	OnchainOperation,
 	TransactionMetadata,
 } from '#lib/account/AccountData.js';
-import type {IntendedGasParameters} from '@etherkit/viem-tx-tracker';
 import {
 	InsufficientFundsError,
 	isStoppedWaitingError,
+	txErrorSummary,
 } from '#lib/core/transaction/index.js';
 import type {Context} from '#lib/context/types.js';
 import type {ExecutorState} from '#lib/core/connection/executor.js';
@@ -106,20 +111,46 @@ function replacementNonce(operation: OnchainOperation): number | undefined {
 	return latest?.nonce;
 }
 
+const NO_FEE: GasPrice = {maxFeePerGas: 0n, maxPriorityFeePerGas: 0n};
+
 /**
- * The gas price to use when cancelling: the higher of the original fee + 1 wei
- * and the current network "fast" fee, so the cancel strictly replaces the
- * pending tx.
+ * The gas price to use when cancelling: the network's "fast" price, with each
+ * field raised to what a replacement of `floor` needs.
+ *
+ * THE SAME POLICY AS THE RESUBMIT, because it is the same question to the node:
+ * it keeps the waiting transaction unless the new one raises BOTH fields by a
+ * real margin (10% on hardhat and geth). "Higher" is not enough, whether by 1
+ * wei or because "fast" happens to sit just above the original.
+ *
+ * `floor` is `deriveMinGasPrice`'s answer: `undefined` when no attempt stated a
+ * fee, and the price is then the network's.
  */
 export function deriveCancelGasPrice(
-	originalGasParameters: IntendedGasParameters | undefined,
-	fastPrice: bigint,
-): bigint {
-	const originalGasPrice =
-		originalGasParameters?.maxFeePerGas ??
-		originalGasParameters?.gasPrice ??
-		0n;
-	return originalGasPrice >= fastPrice ? originalGasPrice + 1n : fastPrice;
+	floor: GasPrice | undefined,
+	fast: GasPrice | undefined,
+	policy?: GasReplacementPolicy,
+): GasPrice {
+	return bumpForReplacement(fast ?? NO_FEE, floor ?? NO_FEE, policy);
+}
+
+/**
+ * What went wrong, without viem's dump of the request.
+ *
+ * A viem error's `message` lists the request's arguments, and a replacement
+ * always sends a `nonce`, so looking for that word in `message` finds it in
+ * every failure there is.
+ */
+function failureText(err: unknown): string {
+	if (!(err instanceof BaseError)) {
+		return (err as {message?: string} | undefined)?.message ?? '';
+	}
+	const parts: string[] = [];
+	err.walk((e) => {
+		if (e instanceof BaseError) parts.push(e.shortMessage, e.details);
+		else if (e instanceof Error) parts.push(e.message);
+		return false;
+	});
+	return parts.filter(Boolean).join('\n');
 }
 
 /**
@@ -140,14 +171,23 @@ export function toReplacementErrorMessage(
 		// and the in-flight ledger is what reports on it. See StoppedWaitingError.
 		return null;
 	}
-	const error = err as {code?: number; message?: string};
-	if (error.code === 4001) {
+	if (isUserRejectionError(err)) {
 		return 'Transaction rejected by user';
 	}
-	if (error.message?.includes('nonce')) {
+	const text = failureText(err);
+	// BEFORE THE NONCE, because hardhat's wording of this one mentions it ("...to
+	// replace the existing transaction with nonce 0"), and the two mean opposite
+	// things: here the original is still waiting, there it has probably been mined.
+	if (/replacement transaction underpriced/i.test(text)) {
+		return (
+			'The network refused this replacement: its fee is not far enough above ' +
+			'the fee of the transaction already waiting, which has not been replaced.'
+		);
+	}
+	if (/nonce/i.test(text)) {
 		return 'Nonce conflict - transaction may have already been processed';
 	}
-	return error.message || fallback;
+	return err instanceof BaseError ? txErrorSummary(err) : text || fallback;
 }
 
 export type ReplacementResult =
@@ -394,14 +434,18 @@ type CancelDeps = Pick<
 
 /**
  * Cancel a stuck operation by sending a 0-value self-transaction that reuses the
- * original nonce at a strictly higher gas price.
+ * original nonce at a gas price high enough to replace it.
  */
 export async function cancelOperation(
 	deps: CancelDeps,
-	params: {operation: OnchainOperation},
+	params: {
+		operation: OnchainOperation;
+		/** How far the fee must exceed the original's (default 12.5% / +1 wei). */
+		replacementPolicy?: GasReplacementPolicy;
+	},
 ): Promise<ReplacementResult> {
 	const {senders, deployments, balanceCheck, gasFee} = deps;
-	const {operation} = params;
+	const {operation, replacementPolicy} = params;
 	const $deployments = get(deployments);
 	const call = operation.call;
 	const nonce = replacementNonce(operation);
@@ -414,18 +458,6 @@ export async function cancelOperation(
 	const $executor = guarded.executor;
 
 	try {
-		const gasFeeValue = get(gasFee);
-		const fastPrice =
-			gasFeeValue.step === 'Loaded' ? gasFeeValue.fast.maxFeePerGas : 0n;
-		// Against the HIGHEST fee any attempt paid, for the same reason the
-		// resubmit floor is: the cancel has to outbid every transaction already
-		// sitting at this nonce, not merely the one that happens to be listed last.
-		const floor = deriveMinGasPrice(operation);
-		const cancelGasPrice = deriveCancelGasPrice(
-			floor && {maxFeePerGas: floor.maxFeePerGas},
-			fastPrice,
-		);
-
 		const txRequest = await balanceCheck.ensureCanAfford(
 			{
 				transaction: {
@@ -435,6 +467,19 @@ export async function cancelOperation(
 				},
 			},
 			{balance: guarded.balance, sender: $executor.address},
+		);
+
+		// READ AFTER `ensureCanAfford`, which loads the network's price, or renews
+		// one that has gone old: read before it, a cancel could be priced for a
+		// base fee that has since passed it.
+		const gasFeeValue = get(gasFee);
+		// Against the HIGHEST fee any attempt paid, for the same reason the
+		// resubmit floor is: the cancel has to outbid every transaction already
+		// sitting at this nonce, not merely the one that happens to be listed last.
+		const cancelGasPrice = deriveCancelGasPrice(
+			deriveMinGasPrice(operation),
+			gasFeeValue.step === 'Loaded' ? gasFeeValue.fast : undefined,
+			replacementPolicy,
 		);
 
 		if (call.chainId && call.chainId !== $deployments.chain.id) {
@@ -453,8 +498,8 @@ export async function cancelOperation(
 			...txRequest,
 			chain: $deployments.chain,
 			nonce,
-			maxFeePerGas: cancelGasPrice,
-			maxPriorityFeePerGas: cancelGasPrice,
+			maxFeePerGas: cancelGasPrice.maxFeePerGas,
+			maxPriorityFeePerGas: cancelGasPrice.maxPriorityFeePerGas,
 			metadata: {
 				type: 'unknown',
 				name: 'Cancel Transaction',
