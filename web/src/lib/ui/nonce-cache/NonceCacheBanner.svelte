@@ -24,8 +24,8 @@
 			<AlertTriangleIcon class="h-4 w-4 shrink-0 text-red-400" />
 			<span class="text-sm text-red-400">
 				{#if $nonceCache.status === 'cache'}
-					Your wallet has a cached nonce for this network{#if $nonceCache.walletNonce !== undefined && $nonceCache.nodeNonce !== undefined}
-						(wallet {$nonceCache.walletNonce} &gt; node {$nonceCache.nodeNonce}){/if}.
+					Your wallet has a cached nonce for this network{#if $nonceCache.walletNonce !== undefined && $nonceCache.nodeNonce !== undefined}{' '}(wallet
+						{$nonceCache.walletNonce} &gt; node {$nonceCache.nodeNonce}){/if}.
 					Transactions will stay pending and never mine. Reset / clear this
 					account's activity data in your wallet (MetaMask: Settings, Advanced,
 					Clear activity tab data). The node was likely restarted.
