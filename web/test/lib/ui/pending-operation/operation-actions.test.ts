@@ -1,5 +1,11 @@
 import {describe, it, expect} from 'vitest';
 import {
+	InvalidInputRpcError,
+	RpcRequestError,
+	UserRejectedRequestError,
+} from 'viem';
+import {getTransactionError} from 'viem/utils';
+import {
 	deriveMinGasPrice,
 	deriveCancelGasPrice,
 	toReplacementErrorMessage,
@@ -104,21 +110,59 @@ describe('deriveMinGasPrice', () => {
 });
 
 describe('deriveCancelGasPrice', () => {
-	it('uses fast price when it exceeds the original', () => {
-		expect(deriveCancelGasPrice({maxFeePerGas: 10n}, 100n)).toBe(100n);
+	const price = (maxFeePerGas: bigint, maxPriorityFeePerGas: bigint) => ({
+		maxFeePerGas,
+		maxPriorityFeePerGas,
 	});
 
-	it('bumps the original by 1 wei when it is at least the fast price', () => {
-		expect(deriveCancelGasPrice({maxFeePerGas: 200n}, 100n)).toBe(201n);
+	it('uses the fast price when it is far enough above the original', () => {
+		expect(
+			deriveCancelGasPrice(price(1000n, 100n), price(3000n, 300n)),
+		).toEqual(price(3000n, 300n));
 	});
 
-	it('handles missing gas parameters (treats original as 0)', () => {
-		expect(deriveCancelGasPrice(undefined, 100n)).toBe(100n);
-		expect(deriveCancelGasPrice(undefined, 0n)).toBe(1n);
+	it('raises the original by the replacement minimum when it is at least the fast price', () => {
+		// 1 wei more was the bug: hardhat and geth both want 10%.
+		expect(
+			deriveCancelGasPrice(price(1000n, 100n), price(1000n, 100n)),
+		).toEqual(price(1125n, 113n));
+		expect(
+			deriveCancelGasPrice(price(2000n, 200n), price(1000n, 100n)),
+		).toEqual(price(2250n, 225n));
 	});
 
-	it('falls back to legacy gasPrice', () => {
-		expect(deriveCancelGasPrice({gasPrice: 300n}, 100n)).toBe(301n);
+	it('holds a fast price just above the original to the same minimum', () => {
+		expect(
+			deriveCancelGasPrice(price(1000n, 100n), price(1050n, 101n)),
+		).toEqual(price(1125n, 113n));
+	});
+
+	it('raises each field on its own', () => {
+		// A node checks the priority fee too, however high the cap is.
+		expect(
+			deriveCancelGasPrice(price(1000n, 100n), price(3000n, 100n)),
+		).toEqual(price(3000n, 113n));
+		expect(
+			deriveCancelGasPrice(price(1000n, 100n), price(1000n, 300n)),
+		).toEqual(price(1125n, 300n));
+	});
+
+	it('follows the replacement policy it is given', () => {
+		expect(
+			deriveCancelGasPrice(price(1000n, 100n), price(1000n, 100n), {
+				percent: 100,
+			}),
+		).toEqual(price(2000n, 200n));
+	});
+
+	it('copes without an original fee, and without a network price', () => {
+		expect(deriveCancelGasPrice(undefined, price(1000n, 100n))).toEqual(
+			price(1000n, 100n),
+		);
+		expect(deriveCancelGasPrice(price(1000n, 100n), undefined)).toEqual(
+			price(1125n, 113n),
+		);
+		expect(deriveCancelGasPrice(undefined, undefined)).toEqual(price(1n, 1n));
 	});
 });
 
@@ -139,6 +183,64 @@ describe('toReplacementErrorMessage', () => {
 		expect(
 			toReplacementErrorMessage({message: 'nonce too low'}, 'fallback'),
 		).toBe('Nonce conflict - transaction may have already been processed');
+	});
+
+	/**
+	 * What a send really rejects with: the node's answer, wrapped by viem in an
+	 * error whose `message` also lists the request, `nonce` included.
+	 */
+	const sendFailure = (code: number, message: string) => {
+		const request = new RpcRequestError({
+			body: {method: 'eth_sendTransaction'},
+			error: {code, message},
+			url: 'http://localhost',
+		});
+		const err = getTransactionError(
+			code === 4001
+				? new UserRejectedRequestError(request)
+				: new InvalidInputRpcError(request),
+			{account: null, nonce: 7, to: `0x${'11'.repeat(20)}`} as never,
+		);
+		expect(err.message).toContain('nonce');
+		return err;
+	};
+
+	it.each([
+		// hardhat, whose wording names the nonce
+		'Replacement transaction underpriced. A gasPrice/maxFeePerGas of at least 15011282425 is necessary to replace the existing transaction with nonce 0.',
+		// geth
+		'replacement transaction underpriced',
+	])('says a refused replacement was refused for its fee: %s', (message) => {
+		for (const err of [{message}, sendFailure(-32000, message)]) {
+			const shown = toReplacementErrorMessage(err, 'fallback');
+			expect(shown).toMatch(/fee is not far enough above/);
+			expect(shown).not.toMatch(/nonce/i);
+		}
+	});
+
+	it('still recognises a nonce already used, through viem', () => {
+		expect(
+			toReplacementErrorMessage(
+				sendFailure(-32000, 'nonce too low: next nonce 8, tx nonce 7'),
+				'fallback',
+			),
+		).toBe('Nonce conflict - transaction may have already been processed');
+	});
+
+	it('does not take the nonce of the request for a nonce conflict', () => {
+		expect(
+			toReplacementErrorMessage(
+				sendFailure(4001, 'User rejected the request.'),
+				'fallback',
+			),
+		).toBe('Transaction rejected by user');
+		const other = toReplacementErrorMessage(
+			sendFailure(-32000, 'the pool is full'),
+			'fallback',
+		);
+		expect(other).not.toMatch(/nonce/i);
+		// One sentence, not the request dump.
+		expect(other).not.toContain('Request Arguments');
 	});
 
 	it('uses the error message, then the fallback', () => {

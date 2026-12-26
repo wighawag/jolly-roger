@@ -19,12 +19,29 @@ The panes run their scripts with `grun` ([ghostrun](https://github.com/wighawag/
 
 ## A local chain restarts empty, and browser wallets do not notice
 
-Every `pnpm start` (and every restart of the `local node` pane) is a NEW chain under the same chain id, 31337. MetaMask and Rabby cache nonces per chain id, so after a restart they sign with a nonce the new chain has not reached and the transaction never mines. The burner wallet (the default) asks the node for every nonce and is not affected.
+Every `pnpm start` (and every restart of the `local node` pane) is a NEW chain under the same chain id, 31337. MetaMask and Rabby cache nonces per chain id, so after a restart they sign with a nonce the new chain has not reached and the transaction never mines. The burner wallet (the default) asks the node for every nonce and is not affected. With a browser wallet it depends on whether the app has a node of its own:
+
+- **With one (`PUBLIC_NODE_URL`, the dev stack's default)**, the app gives each of its sends the node's nonce on a local dev chain id, and MetaMask uses it, so they mine. A wallet that ignores that nonce still strands them, and a banner says so after the send. What you send from the wallet itself is not covered.
+- **Without one (wallet-only, below)**, the wallet's nonce is used, as on a live network, and a banner says it is stale, before the send when the wallet reports its own count (MetaMask does).
+
+What else helps:
 
 - **The default**: when a browser wallet is connected and the chain was reset since you last saw it, the app says so before you send ("This dev chain was reset"), with the remedy: in MetaMask, Settings, Advanced, "Clear activity tab data"; in another wallet, its option to reset or clear the account's pending transactions. "Got it" hides it until the next reset.
 - **A fresh chain id on every start** (opt-in): put `DEV_CHAIN_ID=fresh` in `contracts/.env.local`. Each start of the node then picks a new id in rocketh's local dev range (`31337` followed by the seconds since 2026-01-01 UTC), so the wallet meets a chain it has no history for. Everything else follows the node: the deploy (the previous records are moved to `contracts/deployments/localhost/.previous/`), the export, the app (a full reload), the faucet. The cost, per restart: the wallet asks to add the network and to connect the site again, and keeps every old network in its list. Each one is named after the project (the root `package.json`'s `name`) and its start time (`<name> (dev) 12-02 09:41`) and has its own RPC URL (`...:8545/?chainId=<id>`). Remove old ones in MetaMask from the network picker (the network's menu, "Delete"), in Rabby from its list of custom networks.
 - `DEV_CHAIN_ID` also takes `31337`, `1337` or an id in that range; anything else is refused, so a typo cannot give the dev node a real network's id. The e2e suite pins it empty (31337); `pnpm --filter ./web test:e2e:dev-chain-id` runs a smoke test on `313370000000001`.
 - **MetaMask 13.55 and later** give a site no account on a network it added while connected, so every send there was refused ("The requested method and/or account has not been authorized by the user", no prompt; [MetaMask/metamask-extension#47773](https://github.com/MetaMask/metamask-extension/issues/47773), open). A fresh chain id is such a network every time. Since `@etherplay/connect` 0.22 the app handles it: right after MetaMask adds the network, MetaMask asks you to connect the site again ("Connect this website", the app's network window says why); accept and sends work. If you refuse it, sends on that network keep failing until you disconnect the site in MetaMask (the site's menu, "Disconnect") and connect again. Once MetaMask fixes the bug, nothing more is asked.
+
+## The app as its users run it: wallet-only
+
+A deployed app may have no node of its own and read the chain only through the user's wallet. To run the dev stack that way, empty the app's node in `web/.env.localhost.local` (`web/.env.local` is not enough: `.env.localhost` ranks above it):
+
+```bash
+PUBLIC_NODE_URL=
+```
+
+The burner wallet goes with it (it needs that node), so use a browser wallet. The app then reads nothing until the wallet is connected, and everything through the wallet after that. While the wallet is on another network, before you accept the switch, reads still go to the URL the wallet is given for the chain (`PUBLIC_CHAIN_INFO_NODE_URL`).
+
+One thing still asks the dev node directly, at `PUBLIC_DEV_NODE_URL`: the check for a stale wallet nonce (above). It compares and warns, the app gets no data and no nonce from it. Empty it as well (`PUBLIC_DEV_NODE_URL=`) to switch that check off.
 
 ## Ports, and several checkouts at once
 

@@ -448,6 +448,7 @@ Every one is inlined at build time, so a change needs a rebuild, and every one i
 | ------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
 | `PUBLIC_NODE_URL`                     | The app's own RPC. Empty means the app reads the chain only through the connected wallet, and the UI says so instead of reporting a fault. |
 | `PUBLIC_CHAIN_INFO_NODE_URL`          | The RPC handed to the WALLET, so it can add/switch to an unknown chain. Deliberately separate from the above, which may be private.        |
+| `PUBLIC_DEV_NODE_URL`                 | Dev only: the node a stale wallet nonce is checked against when `PUBLIC_NODE_URL` is empty. Never read for anything else, never a nonce.   |
 | `PUBLIC_WALLET_HOST`                  | Hosted sign-in service. Empty means wallet-only sign-in, which is a supported configuration and not an error.                              |
 | `PUBLIC_USE_BURNER_WALLET`            | Node URL to run a dev burner wallet against (`$PUBLIC_NODE_URL` locally). Empty disables it.                                               |
 | `PUBLIC_IMPERSONATE_ADDRESSES`        | Comma-separated addresses the burner offers to impersonate. Dev only; e2e runs set it empty.                                               |
