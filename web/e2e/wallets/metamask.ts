@@ -277,17 +277,7 @@ export async function waitForWalletNonce(
 	await expect
 		.poll(
 			() =>
-				page
-					.evaluate(
-						async (a) =>
-							Number(
-								await (window as any).ethereum.request({
-									method: 'eth_getTransactionCount',
-									params: [a, 'pending'],
-								}),
-							),
-						address,
-					)
+				walletNonce(page, address)
 					// MetaMask refuses requests while the node is still coming back:
 					// keep polling rather than fail on the first refusal.
 					.catch(() => -1),
@@ -299,21 +289,32 @@ export async function waitForWalletNonce(
 		.toBe(expected);
 }
 
+/** What MetaMask answers for `address`'s next nonce: its own count. */
+export function walletNonce(page: Page, address: string): Promise<number> {
+	return page.evaluate(
+		async (a) =>
+			Number(
+				await (window as any).ethereum.request({
+					method: 'eth_getTransactionCount',
+					params: [a, 'pending'],
+				}),
+			),
+		address,
+	);
+}
+
 /**
  * Wait until MetaMask follows a node that replaced the one it knew at the same
- * chain id: its latest block no higher than the node's, then its nonce for
- * `address` the node's (waitForWalletNonce). MetaMask's block tracker keeps the
- * old chain's height for a moment, and a request it pins to that block fails on
- * the new, shorter chain (measured after a swap: anvil answering "block height
+ * chain id: its latest block no higher than the node's. Its block tracker keeps
+ * the old chain's height for a moment, and a request it pins to that block fails
+ * on the new, shorter chain (measured after a swap: anvil answering "block height
  * is 1 but requested was 77"). A send made at once after the swap failed with
  * "Internal JSON-RPC error" in 2 of 4 full runs (LD18, beside other suites),
  * most likely for that reason; with a wait first, 8 of 8 passed.
+ *
+ * The block only, NOT the nonce: MetaMask keeps the old chain's for good.
  */
-export async function waitForWalletOnNode(
-	page: Page,
-	address: string,
-	node: string,
-) {
+export async function waitForWalletOnNode(page: Page, node: string) {
 	await expect
 		.poll(
 			async () => {
@@ -337,7 +338,6 @@ export async function waitForWalletOnNode(
 			},
 		)
 		.toBe(true);
-	await waitForWalletNonce(page, address, node);
 }
 
 /** The chain id MetaMask reports to the page. */
