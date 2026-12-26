@@ -187,6 +187,7 @@ const NONCE_READ_TIMEOUT_MS = 10_000;
 export function nodeNonceReader(
 	rpcUrl: string,
 	address: `0x${string}`,
+	timeoutMs: number = NONCE_READ_TIMEOUT_MS,
 ): () => Promise<number | undefined> {
 	return async () => {
 		try {
@@ -203,7 +204,7 @@ export function nodeNonceReader(
 				//
 				// Seen for real with eight browsers against one node: a call that
 				// normally answers in ~10ms had not returned after twenty seconds.
-				signal: AbortSignal.timeout(NONCE_READ_TIMEOUT_MS),
+				signal: AbortSignal.timeout(timeoutMs),
 				body: JSON.stringify({
 					id: Date.now(),
 					jsonrpc: '2.0',
@@ -218,5 +219,58 @@ export function nodeNonceReader(
 		} catch {
 			return undefined;
 		}
+	};
+}
+
+/**
+ * How long a send waits for the node's nonce before it goes on without it.
+ * Shorter than a check may take: here a user is waiting for their wallet.
+ */
+const SEND_NONCE_TIMEOUT_MS = 2_000;
+
+/** The one thing the tx tracker asks its public client before a send. */
+type NonceSource = {
+	getTransactionCount(args: {
+		address: `0x${string}`;
+		blockTag?: string;
+	}): Promise<number>;
+};
+
+/**
+ * `client`, answering the `pending` nonce from the NODE instead of the wallet.
+ *
+ * THE CORRECTION THAT GOES WITH THE DETECTION ABOVE. The app gives every send a
+ * nonce, asked of its public client, and once a wallet is connected that client
+ * asks the wallet: after a node restart it repeats the wallet's stale count, and
+ * the transaction never mines. A wallet that honours the nonce it is given
+ * (MetaMask does) needs nothing else than the right one. One that ignores it
+ * still strands its transactions, and the detector still says so.
+ *
+ * WITH THE APP'S OWN RPC ON A LOCAL DEV CHAIN, AND NOWHERE ELSE, which is the
+ * caller's to check (`resolveNonceNodes`). Without an app RPC the wallet is the only way to the chain. On a live
+ * network the wallet's count is the better one: it knows what it has sent, and a
+ * node that lags behind would name the nonce of a transaction still waiting, and
+ * so replace it.
+ *
+ * Only `pending` is redirected, and only a send that names no nonce asks for it:
+ * a resubmit and a cancel bring their own. A node that does not answer changes
+ * nothing, the client is asked as before.
+ */
+export function withNodeNonce<TClient extends object>(
+	client: TClient,
+	rpcUrl: string,
+): TClient {
+	const source = client as unknown as NonceSource;
+	return {
+		...client,
+		getTransactionCount: async (
+			args: Parameters<NonceSource['getTransactionCount']>[0],
+		) => {
+			const nodeNonce =
+				args.blockTag === 'pending'
+					? await nodeNonceReader(rpcUrl, args.address, SEND_NONCE_TIMEOUT_MS)()
+					: undefined;
+			return nodeNonce ?? source.getTransactionCount(args);
+		},
 	};
 }

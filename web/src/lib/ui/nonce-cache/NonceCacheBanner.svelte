@@ -7,7 +7,7 @@
 
 	// Only the two actionable states surface a banner. `undefined` (unknown) and
 	// `false` (healthy) render nothing. The store is a no-op off a local dev
-	// chain or without an app RPC (`nonceCacheApplies`), so this component is
+	// chain or without a node to compare with (`resolveNonceNodes`), so this component is
 	// inert on a public network.
 	let show = $derived(
 		$nonceCache.status === 'cache' ||
@@ -27,12 +27,12 @@
 					Your wallet has a cached nonce for this network{#if $nonceCache.walletNonce !== undefined && $nonceCache.nodeNonce !== undefined}
 						(wallet {$nonceCache.walletNonce} &gt; node {$nonceCache.nodeNonce}){/if}.
 					Transactions will stay pending and never mine. Reset / clear this
-					account's activity data in your wallet (the node was likely
-					restarted).
+					account's activity data in your wallet (MetaMask: Settings, Advanced,
+					Clear activity tab data). The node was likely restarted.
 				{:else}
 					Your wallet cached a block height beyond this node (the node was
 					likely restarted). Reset / clear this account's activity data in your
-					wallet.
+					wallet (MetaMask: Settings, Advanced, Clear activity tab data).
 				{/if}
 			</span>
 		</div>
