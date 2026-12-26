@@ -22,6 +22,7 @@ import {initBurnerWallet} from '@etherkit/burner-wallet';
 import {
 	PUBLIC_NODE_URL,
 	PUBLIC_CHAIN_INFO_NODE_URL,
+	PUBLIC_DEV_NODE_URL,
 	PUBLIC_USE_BURNER_WALLET,
 	PUBLIC_WALLET_HOST,
 	PUBLIC_IMPERSONATE_ADDRESSES,
@@ -39,7 +40,7 @@ import {
 import {
 	createNonceCacheStore,
 	inactiveNonceCacheStore,
-	nonceCacheApplies,
+	resolveNonceNodes,
 } from '#lib/core/connection/nonce-cache-store.js';
 import {
 	createChainResetStore,
@@ -52,7 +53,10 @@ import {
 } from '#lib/core/connection/tx-source.js';
 import type {SenderRegistry} from '#lib/core/connection/senders.js';
 import {ensureCanSignAs} from '#lib/core/connection/ensure-can-sign.js';
-import {nodeNonceReader} from '#lib/core/connection/nonce-cache.js';
+import {
+	nodeNonceReader,
+	withNodeNonce,
+} from '#lib/core/connection/nonce-cache.js';
 import {
 	createInFlightLedger,
 	ephemeralStorage,
@@ -314,8 +318,10 @@ function buildChainConfig(params: {
 	account: ReturnType<typeof buildConnection>['account'];
 	/** Already resolved against the page. See core/env/same-host. */
 	nodeURL: string | undefined;
+	/** The same, for the node a nonce may be CHECKED against and no more. */
+	devNodeURL: string | undefined;
 }) {
-	const {deployments, connection, account, nodeURL} = params;
+	const {deployments, connection, account, nodeURL, devNodeURL} = params;
 
 	// ----------------------------------------------------------------------------
 	// CHAIN CONFIGURATION
@@ -331,9 +337,18 @@ function buildChainConfig(params: {
 	const appConfig = resolveAppConfig(chain);
 	const {finality, txObserverProcessInterval} = appConfig;
 
-	// The app's own RPC url, when it has one. Only the nonce-cache check below
-	// needs it, to compare the wallet's idea of the nonce against a trusted node.
+	// The app's own RPC url, when it has one, for what has to ask the node rather
+	// than the wallet: nonces, here and in the in-flight ledger.
 	const appRpcUrl = resolveAppRpcUrl(nodeURL, chain.rpcUrls?.default?.http);
+
+	// Which node, if any, sends take their nonce from and the stale-nonce check
+	// compares the wallet with. Both undefined off a local dev chain.
+	const nonceNodes = resolveNonceNodes({
+		browser: typeof window !== 'undefined',
+		appRpcUrl,
+		devNodeUrl: devNodeURL,
+		chainId: chain.id,
+	});
 
 	// Whether the app has an RPC of its own (PUBLIC_NODE_URL or a chain rpcUrl).
 	// When it does not, the app can only reach the chain via the connected wallet,
@@ -376,6 +391,7 @@ function buildChainConfig(params: {
 		finality,
 		txObserverProcessInterval,
 		appRpcUrl,
+		nonceNodes,
 		hasAppRpc,
 		canReadChain,
 		chainFetchGate,
@@ -462,8 +478,16 @@ function buildWalletClient(params: {
 	rawWalletClient: ReturnType<typeof buildConnection>['rawWalletClient'];
 	publicClient: ReturnType<typeof buildConnection>['publicClient'];
 	inFlight: ReturnType<typeof buildInFlight>['inFlight'];
+	nonceNodeUrl: ReturnType<typeof buildChainConfig>['nonceNodes']['sendUrl'];
 }) {
-	const {clock, connection, rawWalletClient, publicClient, inFlight} = params;
+	const {
+		clock,
+		connection,
+		rawWalletClient,
+		publicClient,
+		inFlight,
+		nonceNodeUrl,
+	} = params;
 
 	// ----------------------------------------------------------------------------
 	// TRACKED WALLET CLIENT
@@ -499,8 +523,16 @@ function buildWalletClient(params: {
 	//
 	// This one prompts, which is the default, so it says nothing: sends here go to
 	// a wallet the user has to answer.
+	//
+	// THE NONCE COMES FROM THE NODE on a local dev chain, where the wallet's own
+	// count may predate a restart (see `withNodeNonce`). This client only: a local
+	// signer has no wallet to remember anything, and a payer's count is its own
+	// wallet's to give.
 	const walletClient = guardDispatch(
-		trackerBuilder.using(rawWalletClient, publicClient),
+		trackerBuilder.using(
+			rawWalletClient,
+			nonceNodeUrl ? withNodeNonce(publicClient, nonceNodeUrl) : publicClient,
+		),
 		inFlight,
 	);
 
@@ -801,12 +833,19 @@ export function createCoreContext<App extends AppContext>(params: {
 		finality,
 		txObserverProcessInterval,
 		appRpcUrl,
+		nonceNodes,
 		hasAppRpc,
 		canReadChain,
 		chainFetchGate,
 		clock,
 		accountData,
-	} = buildChainConfig({deployments, connection, account, nodeURL});
+	} = buildChainConfig({
+		deployments,
+		connection,
+		account,
+		nodeURL,
+		devNodeURL: resolveURLForThisPage(PUBLIC_DEV_NODE_URL),
+	});
 
 	const {inFlight} = buildInFlight({
 		chain,
@@ -824,6 +863,7 @@ export function createCoreContext<App extends AppContext>(params: {
 		rawWalletClient,
 		publicClient,
 		inFlight,
+		nonceNodeUrl: nonceNodes.sendUrl,
 	});
 
 	const {
@@ -951,28 +991,20 @@ export function createCoreContext<App extends AppContext>(params: {
 		inputs: [accountBalance, gasFee, onchainState],
 	});
 
-	// Wallet nonce-cache detection. Only meaningful when the app has its OWN
-	// trusted node RPC to compare the wallet against, and only on a local dev
-	// chain id (where restarting the node desyncs the wallet's cached nonce and
-	// silently strands transactions), whatever the build: see
-	// `nonceCacheApplies`. Otherwise the no-op store, so nothing runs.
-	// `appRpcUrl` is the same resolved app RPC (PUBLIC_NODE_URL or chain rpcUrl)
-	// that hasAppRpc reflects; when hasAppRpc is true it is defined.
-	const nonceCache =
-		hasAppRpc &&
-		appRpcUrl &&
-		nonceCacheApplies({
-			browser: typeof window !== 'undefined',
-			appRpcUrl,
-			chainId: chain.id,
-		})
-			? createNonceCacheStore({
-					connection,
-					account,
-					txObserver,
-					nodeRpcUrl: appRpcUrl,
-				})
-			: inactiveNonceCacheStore;
+	// Wallet nonce-cache detection. Only meaningful with a trusted node to compare
+	// the wallet against, and only on a local dev chain id (where restarting the
+	// node desyncs the wallet's cached nonce and silently strands transactions),
+	// whatever the build: see `resolveNonceNodes`. Otherwise the no-op store, so
+	// nothing runs.
+	const nonceCache = nonceNodes.checkUrl
+		? createNonceCacheStore({
+				connection,
+				account,
+				txObserver,
+				nodeRpcUrl: nonceNodes.checkUrl,
+				sendsUseNodeNonce: nonceNodes.sendUrl !== undefined,
+			})
+		: inactiveNonceCacheStore;
 
 	// A local dev chain reset under the same id (its genesis changed since the
 	// last visit), said BEFORE a browser wallet signs with its stale cached
