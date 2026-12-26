@@ -20,7 +20,7 @@
 				This dev chain was reset (new genesis on chain {$chainReset.chainId}).
 				If your wallet sent transactions here before, clear its activity data
 				first (MetaMask: Settings, Advanced, Clear activity tab data), or they
-				will not mine.
+				may not mine.
 			</span>
 		</div>
 		<Button

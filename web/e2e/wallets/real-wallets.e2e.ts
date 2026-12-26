@@ -12,6 +12,7 @@ import {
 	rpc,
 	sendThroughApp,
 	walletChainId,
+	walletNonce,
 	waitForWalletNonce,
 	waitForWalletOnNode,
 } from './metamask';
@@ -184,22 +185,33 @@ describe('real wallets: MetaMask', () => {
 			expect((await receiptOf(first.hash!))?.status).toBe('0x1');
 			const genesisBefore = await genesisHash();
 
+			// UNTIL METAMASK HAS RECORDED THE FIRST TRANSACTION AS MINED, which is
+			// what it then remembers across the swap. It asks for the receipt some
+			// 3 s after its own send, later than the test sees it, and a swap
+			// before that leaves it nothing stale: this passed or failed by the
+			// timing. MetaMask's state cannot be read from outside, so this waits
+			// long enough and the check after the swap says whether it was.
+			await appPage.waitForTimeout(12_000);
+
 			// ONLY the node, same id, fresh state, behind the running purgatory,
 			// and at once: the shape that strands MetaMask's cached nonce (F32).
 			// MetaMask itself still strands a nonce it chooses (13.56 and 13.60,
 			// upstream MetaMask #12211); this passes because the app's sends pass
-			// their own nonce, read from the node's pending count, which MetaMask
-			// honours. So it guards that the app's own nonce keeps a swap costing
-			// a MetaMask user nothing, and that the stale-nonce detector, which
-			// runs on every local dev chain, raises no false alarm. Should the
-			// app stop passing its nonce, this fails at the send or the receipt,
-			// and the banner is what the user sees.
+			// their own nonce, read from the NODE's pending count (`withNodeNonce`;
+			// the wallet's own answer is the stale one), which MetaMask honours.
+			// So it guards that a swap costs a MetaMask user of the app nothing,
+			// and that the stale-nonce detector, which runs on every local dev
+			// chain, raises no false alarm. Should the app send the wallet's count
+			// again, this fails at the receipt, and the banner is what the user
+			// sees.
 			await swapForFreshAnvil(CHAIN_ID);
 			expect(await genesisHash()).not.toBe(genesisBefore);
-			// MetaMask keeps the old chain's height and nonce for a moment after
-			// the node changes under it (see waitForWalletOnNode). A MetaMask that
-			// stays on the old chain fails here, after 30 s.
-			await waitForWalletOnNode(appPage, metamask.address, NODE_URL);
+			// A MetaMask that stays on the old chain fails here, after 30 s.
+			await waitForWalletOnNode(appPage, NODE_URL);
+			expect(
+				await walletNonce(appPage, metamask.address),
+				'MetaMask should still remember the nonce of the old chain, or this test shows nothing',
+			).toBe(1);
 
 			const second = await sendThroughApp(appPage, metamask);
 			expect(second.error).toBeUndefined();
