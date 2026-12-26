@@ -70,6 +70,7 @@ async function devContext(env: {
 	vi.stubGlobal('window', {
 		addEventListener: () => {},
 		removeEventListener: () => {},
+		dispatchEvent: () => true,
 	});
 	const chain = {
 		...deployments.get().chain,
