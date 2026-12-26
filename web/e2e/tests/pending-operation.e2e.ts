@@ -353,6 +353,11 @@ describe('Transaction inspector', () => {
 	 *
 	 * It takes a node reached over the page's network, one call per request, as
 	 * the e2e run's is. `heldNonce` is checked, so a node that is not fails there.
+	 *
+	 * And a node that mines on a timer. One that mines each transaction as it
+	 * arrives (hardhat's automine, which an app may choose) keeps no pool: it
+	 * refuses a nonce ahead of the next, and has nothing to replace. These two are
+	 * skipped there.
 	 */
 	type Rpc = <T>(method: string, params: unknown[]) => Promise<T>;
 	const rpcOf =
@@ -411,8 +416,16 @@ describe('Transaction inspector', () => {
 		};
 	}
 
+	/** Hardhat's and anvil's own question; a node that has no answer has a pool. */
+	const minesAtOnce = (page: Page) =>
+		rpcOf(page)<boolean>('hardhat_getAutomine', []).catch(() => false);
+
 	/** Send a write that stays in the pool, and open the inspector on it. */
 	async function inspectHeldOperation(page: Page, message: string) {
+		test.skip(
+			await minesAtOnce(page),
+			'this node mines each transaction at once, so none ever waits',
+		);
 		const {heldNonce, release} = await holdAccount(page);
 		await submitAndOpenTransactions(page, message);
 		await page
