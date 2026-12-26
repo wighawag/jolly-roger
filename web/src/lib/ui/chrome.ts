@@ -48,8 +48,8 @@ export const CHROME = [
 	chromeBar(
 		'nonce-cache',
 		NonceCacheBanner,
-		'The cached nonce disagrees with the chain, so the next send would be ' +
-			'rejected. A user action is needed, unlike the two around it.',
+		"The wallet's cached nonce is ahead of the chain, so what it sends " +
+			'will not mine. A user action is needed, unlike the two around it.',
 	),
 	chromeBar(
 		'rpc-health',
