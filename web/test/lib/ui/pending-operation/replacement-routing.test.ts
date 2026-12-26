@@ -488,6 +488,42 @@ describe('what a cancel pays', () => {
 	});
 });
 
+describe('which network price a cancel uses', () => {
+	it('uses the one ensureCanAfford has just fetched', async () => {
+		// Not loaded, and no fee recorded: read too early, this sent 1 wei.
+		const operation = purchase({route: 'rail'});
+		operation.attempts = [
+			{hash: '0xdead', nonce: 4, broadcastTimestampMs: 1, gasParameters: {}},
+		] as never;
+		const payerExecutor = ready(PAYER);
+		const gasFee = writable<unknown>({step: 'Unloaded'});
+		const all = {
+			...deps([sender('rail', payerExecutor)]),
+			gasFee: gasFee as never,
+			balanceCheck: {
+				ensureCanAfford: async ({transaction}: {transaction: unknown}) => {
+					gasFee.set({
+						step: 'Loaded',
+						fast: {maxFeePerGas: 5000n, maxPriorityFeePerGas: 500n},
+					});
+					return transaction;
+				},
+			} as never,
+		};
+
+		await cancelOperation(all, {operation});
+
+		expect(
+			payerExecutor.status === 'ready' && payerExecutor.client.sendTransaction,
+		).toHaveBeenCalledWith(
+			expect.objectContaining({
+				maxFeePerGas: 5000n,
+				maxPriorityFeePerGas: 500n,
+			}),
+		);
+	});
+});
+
 describe('an operation with nothing recorded to replace', () => {
 	/**
 	 * Reachable, if narrowly: a record whose attempts list is empty. What must

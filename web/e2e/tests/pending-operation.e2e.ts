@@ -350,6 +350,9 @@ describe('Transaction inspector', () => {
 	 * the node judges a replacement there by the same rule. `release` sends the
 	 * missing transaction, and both go through. Only this account waits: the
 	 * chain, which every suite shares, keeps its blocks.
+	 *
+	 * It takes a node reached over the page's network, one call per request, as
+	 * the e2e run's is. `heldNonce` is checked, so a node that is not fails there.
 	 */
 	type Rpc = <T>(method: string, params: unknown[]) => Promise<T>;
 	const rpcOf =

@@ -122,7 +122,7 @@ describe('deriveCancelGasPrice', () => {
 	});
 
 	it('raises the original by the replacement minimum when it is at least the fast price', () => {
-		// 1 wei more was the bug: every node refuses it.
+		// 1 wei more was the bug: hardhat and geth both want 10%.
 		expect(
 			deriveCancelGasPrice(price(1000n, 100n), price(1000n, 100n)),
 		).toEqual(price(1125n, 113n));

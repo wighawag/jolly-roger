@@ -122,8 +122,8 @@ const NO_FEE: GasPrice = {maxFeePerGas: 0n, maxPriorityFeePerGas: 0n};
  * real margin (10% on hardhat and geth). "Higher" is not enough, whether by 1
  * wei or because "fast" happens to sit just above the original.
  *
- * `floor` is `deriveMinGasPrice`'s answer. Without one, and without a network
- * price, the policy's minimum over nothing is all there is to go on.
+ * `floor` is `deriveMinGasPrice`'s answer: `undefined` when no attempt stated a
+ * fee, and the price is then the network's.
  */
 export function deriveCancelGasPrice(
 	floor: GasPrice | undefined,
@@ -177,7 +177,7 @@ export function toReplacementErrorMessage(
 	const text = failureText(err);
 	// BEFORE THE NONCE, because hardhat's wording of this one mentions it ("...to
 	// replace the existing transaction with nonce 0"), and the two mean opposite
-	// things: here the original is still waiting, there it is already mined.
+	// things: here the original is still waiting, there it has probably been mined.
 	if (/replacement transaction underpriced/i.test(text)) {
 		return (
 			'The network refused this replacement: its fee is not far enough above ' +
@@ -458,16 +458,6 @@ export async function cancelOperation(
 	const $executor = guarded.executor;
 
 	try {
-		const gasFeeValue = get(gasFee);
-		// Against the HIGHEST fee any attempt paid, for the same reason the
-		// resubmit floor is: the cancel has to outbid every transaction already
-		// sitting at this nonce, not merely the one that happens to be listed last.
-		const cancelGasPrice = deriveCancelGasPrice(
-			deriveMinGasPrice(operation),
-			gasFeeValue.step === 'Loaded' ? gasFeeValue.fast : undefined,
-			replacementPolicy,
-		);
-
 		const txRequest = await balanceCheck.ensureCanAfford(
 			{
 				transaction: {
@@ -477,6 +467,19 @@ export async function cancelOperation(
 				},
 			},
 			{balance: guarded.balance, sender: $executor.address},
+		);
+
+		// READ AFTER `ensureCanAfford`, which loads the network's price, or renews
+		// one that has gone old: read before it, a cancel could be priced for a
+		// base fee that has since passed it.
+		const gasFeeValue = get(gasFee);
+		// Against the HIGHEST fee any attempt paid, for the same reason the
+		// resubmit floor is: the cancel has to outbid every transaction already
+		// sitting at this nonce, not merely the one that happens to be listed last.
+		const cancelGasPrice = deriveCancelGasPrice(
+			deriveMinGasPrice(operation),
+			gasFeeValue.step === 'Loaded' ? gasFeeValue.fast : undefined,
+			replacementPolicy,
 		);
 
 		if (call.chainId && call.chainId !== $deployments.chain.id) {
