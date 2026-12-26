@@ -1,4 +1,4 @@
-import type {Page} from '@playwright/test';
+import type {Page, Route} from '@playwright/test';
 import {test, expect, describe} from '../fixtures/test';
 import {sendWrite} from '../fixtures/contracts-page';
 import {storedAccountData} from '../fixtures/account-data';
@@ -314,5 +314,179 @@ describe('Transaction inspector', () => {
 		await expect(
 			page.getByRole('dialog').getByText('Pending Transaction'),
 		).toBeVisible({timeout: 30000});
+	});
+
+	/**
+	 * RESUBMIT AND CANCEL, AGAINST A NODE THAT STILL HOLDS THE ORIGINAL.
+	 *
+	 * That is the only time these buttons do anything, and the only time a node
+	 * judges the new fee: it keeps the waiting transaction unless the replacement
+	 * raises both fee fields by a real margin (10% on hardhat). Cancel used to
+	 * raise by 1 wei and was refused, which no unit test could see.
+	 *
+	 * HELD BY A GAP, NOT BY A RACE WITH THE NEXT BLOCK. The page is told the
+	 * account's next nonce is one higher than it is, so what the app sends waits
+	 * in the node's pool for the missing one, for as long as the test needs, and
+	 * the node judges a replacement there by the same rule. `release` sends the
+	 * missing transaction, and both go through. Only this account waits: the
+	 * chain, which every suite shares, keeps its blocks.
+	 *
+	 * It takes a node reached over the page's network, one call per request, as
+	 * the e2e run's is. `heldNonce` is checked, so a node that is not fails there.
+	 */
+	type Rpc = <T>(method: string, params: unknown[]) => Promise<T>;
+	const rpcOf =
+		(page: Page): Rpc =>
+		(method, params) =>
+			page.evaluate(
+				([method, params]) =>
+					(globalThis as any).context.connection.provider.request({
+						method,
+						params,
+					}),
+				[method, params] as const,
+			);
+
+	async function holdAccount(
+		page: Page,
+	): Promise<{heldNonce: number; release: () => Promise<void>}> {
+		// The account the app sends from, which is not the wallet's first one.
+		const from = await page.evaluate(() => {
+			let state: {address?: string} | undefined;
+			(globalThis as any).context.accountExecutor.subscribe(
+				(value: {address?: string}) => (state = value),
+			)();
+			return state?.address;
+		});
+		const nonce = await rpcOf(page)<string>('eth_getTransactionCount', [
+			from,
+			'latest',
+		]);
+
+		const countRequests = (route: Route) => {
+			const request = route.request();
+			if (!request.postData()?.includes('"eth_getTransactionCount"')) {
+				return route.fallback();
+			}
+			const body = request.postDataJSON();
+			return route.fulfill({
+				json: {
+					jsonrpc: '2.0',
+					id: body.id,
+					result: `0x${(BigInt(nonce) + 1n).toString(16)}`,
+				},
+				headers: {'access-control-allow-origin': '*'},
+			});
+		};
+		await page.route('**/*', countRequests);
+
+		return {
+			heldNonce: Number(nonce) + 1,
+			release: async () => {
+				await page.unroute('**/*', countRequests);
+				await rpcOf(page)('eth_sendTransaction', [
+					{from, to: from, value: '0x0', nonce},
+				]);
+			},
+		};
+	}
+
+	/** Send a write that stays in the pool, and open the inspector on it. */
+	async function inspectHeldOperation(page: Page, message: string) {
+		const {heldNonce, release} = await holdAccount(page);
+		await submitAndOpenTransactions(page, message);
+		await page
+			.getByRole('button', {name: /inspect/i})
+			.first()
+			.click();
+		await expect(
+			page.getByRole('dialog').getByText('Pending Transaction'),
+		).toBeVisible({timeout: 10000});
+		await expect
+			.poll(() => storedOperations(page), {timeout: 30_000})
+			.toHaveLength(1);
+		const attempt = (await storedOperations(page))[0].attempts[0];
+		expect(attempt.nonce, 'the operation should wait behind the gap').toBe(
+			heldNonce,
+		);
+		return {release, original: attempt.hash as string};
+	}
+
+	const receiptStatus = async (page: Page, hash: string) =>
+		(
+			await rpcOf(page)<{status: string} | null>('eth_getTransactionReceipt', [
+				hash,
+			])
+		)?.status ?? 'none';
+
+	test('Cancel replaces a waiting transaction, as its own operation', async ({
+		connectedPage,
+	}) => {
+		const page = connectedPage;
+		const {release, original} = await inspectHeldOperation(
+			page,
+			`Cancel test ${Date.now()}`,
+		);
+
+		await page.getByRole('button', {name: 'Cancel Transaction'}).click();
+		await page
+			.getByRole('dialog')
+			.filter({hasText: 'with the same nonce'})
+			.getByRole('button', {name: 'Cancel Transaction'})
+			.click();
+
+		// The dialogs close on a send the node accepted, and stay, with the reason,
+		// on one it refused.
+		await expect(page.getByRole('dialog')).toHaveCount(0);
+		await expect
+			.poll(() => storedOperations(page), {timeout: 30_000})
+			.toHaveLength(2);
+		const cancel = (await storedOperations(page)).find(
+			(operation) => operation.attempts[0].hash !== original,
+		)!;
+		expect(cancel.metadata.name).toBe('Cancel Transaction');
+
+		await release();
+		await expect
+			.poll(() => receiptStatus(page, cancel.attempts[0].hash), {
+				timeout: 30_000,
+			})
+			.toBe('0x1');
+		expect(await receiptStatus(page, original)).toBe('none');
+	});
+
+	test('Resubmit replaces a waiting transaction, within its operation', async ({
+		connectedPage,
+	}) => {
+		const page = connectedPage;
+		const {release, original} = await inspectHeldOperation(
+			page,
+			`Resubmit test ${Date.now()}`,
+		);
+
+		await page.getByRole('button', {name: 'Resubmit'}).click();
+		await page
+			.getByRole('dialog')
+			.filter({hasText: 'Select gas price'})
+			.getByRole('button', {name: 'Resubmit'})
+			.click();
+
+		await expect(page.getByRole('dialog')).toHaveCount(0);
+		await expect
+			.poll(
+				async () =>
+					(await storedOperations(page)).map((o) => o.attempts.length),
+				{timeout: 30_000},
+			)
+			.toEqual([2]);
+		const replacement = (await storedOperations(page))[0].attempts.find(
+			(attempt: {hash: string}) => attempt.hash !== original,
+		).hash as string;
+
+		await release();
+		await expect
+			.poll(() => receiptStatus(page, replacement), {timeout: 30_000})
+			.toBe('0x1');
+		expect(await receiptStatus(page, original)).toBe('none');
 	});
 });
