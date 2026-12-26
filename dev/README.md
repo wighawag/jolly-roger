@@ -39,7 +39,7 @@ A deployed app may have no node of its own and read the chain only through the u
 PUBLIC_NODE_URL=
 ```
 
-The burner wallet goes with it (it needs that node), so use a browser wallet. The app then reads nothing until the wallet is connected, and everything through the wallet after that. While the wallet is on another network, before you accept the switch, reads still go to the URL the wallet is given for the chain (`PUBLIC_CHAIN_INFO_NODE_URL`).
+Where `web/.env` sets `PUBLIC_WALLET_HOST` (hosted sign-in, by email or a social account), empty it there too: such an account has no wallet to send through, so the app refuses to start without a node of its own. The burner wallet goes with it (it needs that node), so use a browser wallet. The app then reads nothing until the wallet is connected, and everything through the wallet after that. While the wallet is on another network, before you accept the switch, reads still go to the URL the wallet is given for the chain (`PUBLIC_CHAIN_INFO_NODE_URL`).
 
 One thing still asks the dev node directly, at `PUBLIC_DEV_NODE_URL`: the check for a stale wallet nonce (above). It compares and warns, the app gets no data and no nonce from it. Empty it as well (`PUBLIC_DEV_NODE_URL=`) to switch that check off.
 
