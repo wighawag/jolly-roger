@@ -10,6 +10,7 @@
 	import ConfirmDismissDialog from './ConfirmDismissDialog.svelte';
 	import ConfirmCancelDialog from './ConfirmCancelDialog.svelte';
 	import type {GasPrice} from '#lib/core/connection/gasFee.js';
+	import type {GasReplacementPolicy} from '#lib/core/connection/gas-replacement.js';
 	import {
 		cancelConfirmPrompt,
 		dismissConfirmPrompt,
@@ -24,6 +25,17 @@
 		dismissOperation,
 		wrongAccountMessage,
 	} from './operation-actions';
+
+	interface Props {
+		/**
+		 * How far a replacement's fee must exceed the original's (default 12.5% /
+		 * +1 wei). One setting for the resubmit AND the cancel: both ask the node to
+		 * replace the same transaction.
+		 */
+		replacementPolicy?: GasReplacementPolicy;
+	}
+
+	let {replacementPolicy}: Props = $props();
 
 	const context = getAppContext();
 	const {overlays, accountData} = context;
@@ -133,7 +145,10 @@
 			isSubmitting = true;
 			cancelError = null;
 
-			const result = await cancelOperation(context, {operation});
+			const result = await cancelOperation(context, {
+				operation,
+				replacementPolicy,
+			});
 			if (result.status === 'submitted') {
 				inspector.close();
 			} else if (result.status === 'wrong-account') {
@@ -265,6 +280,7 @@
 	onCancel={() => resubmitForm.close()}
 	{isSubmitting}
 	{minGasPrice}
+	{replacementPolicy}
 	errorMessage={resubmitError}
 />
 

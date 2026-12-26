@@ -90,7 +90,10 @@ const deps = (senders: Sender[]) => ({
 			async ({transaction}: {transaction: unknown}) => transaction,
 		),
 	} as never,
-	gasFee: readable({step: 'Loaded', fast: {maxFeePerGas: 20n}}) as never,
+	gasFee: readable({
+		step: 'Loaded',
+		fast: {maxFeePerGas: 20n, maxPriorityFeePerGas: 2n},
+	}) as never,
 });
 
 const gasPrice = {maxFeePerGas: 30n, maxPriorityFeePerGas: 2n};
@@ -442,6 +445,82 @@ describe('which nonce slot a replacement is for', () => {
 		expect(
 			payerExecutor.status === 'ready' && payerExecutor.client.sendTransaction,
 		).toHaveBeenCalledWith(expect.objectContaining({nonce: 5}));
+	});
+});
+
+describe('what a cancel pays', () => {
+	it('raises both fees over the highest earlier attempt, as the policy says', async () => {
+		const operation = purchase({route: 'rail'});
+		operation.attempts = [
+			{
+				hash: '0xdead',
+				nonce: 4,
+				broadcastTimestampMs: 1,
+				gasParameters: {maxFeePerGas: 2000n, maxPriorityFeePerGas: 200n},
+			},
+			{
+				hash: '0xbeef',
+				nonce: 4,
+				broadcastTimestampMs: 2,
+				gasParameters: {maxFeePerGas: 1000n, maxPriorityFeePerGas: 100n},
+			},
+		] as never;
+		const payerExecutor = ready(PAYER);
+		const send =
+			payerExecutor.status === 'ready' && payerExecutor.client.sendTransaction;
+		const all = deps([sender('rail', payerExecutor)]);
+
+		await cancelOperation(all, {operation});
+		expect(send).toHaveBeenLastCalledWith(
+			expect.objectContaining({
+				maxFeePerGas: 2250n,
+				maxPriorityFeePerGas: 225n,
+			}),
+		);
+
+		await cancelOperation(all, {operation, replacementPolicy: {percent: 50}});
+		expect(send).toHaveBeenLastCalledWith(
+			expect.objectContaining({
+				maxFeePerGas: 3000n,
+				maxPriorityFeePerGas: 300n,
+			}),
+		);
+	});
+});
+
+describe('which network price a cancel uses', () => {
+	it('uses the one ensureCanAfford has just fetched', async () => {
+		// Not loaded, and no fee recorded: read too early, this sent 1 wei.
+		const operation = purchase({route: 'rail'});
+		operation.attempts = [
+			{hash: '0xdead', nonce: 4, broadcastTimestampMs: 1, gasParameters: {}},
+		] as never;
+		const payerExecutor = ready(PAYER);
+		const gasFee = writable<unknown>({step: 'Unloaded'});
+		const all = {
+			...deps([sender('rail', payerExecutor)]),
+			gasFee: gasFee as never,
+			balanceCheck: {
+				ensureCanAfford: async ({transaction}: {transaction: unknown}) => {
+					gasFee.set({
+						step: 'Loaded',
+						fast: {maxFeePerGas: 5000n, maxPriorityFeePerGas: 500n},
+					});
+					return transaction;
+				},
+			} as never,
+		};
+
+		await cancelOperation(all, {operation});
+
+		expect(
+			payerExecutor.status === 'ready' && payerExecutor.client.sendTransaction,
+		).toHaveBeenCalledWith(
+			expect.objectContaining({
+				maxFeePerGas: 5000n,
+				maxPriorityFeePerGas: 500n,
+			}),
+		);
 	});
 });
 
