@@ -20,8 +20,10 @@ const NODE_NONCE = 0;
 const IMPORT_TIMEOUT = 120_000;
 
 afterEach(() => {
+	// The stubbed globals stay, for the file's own worker: a connection an app
+	// builds beside its main one looks for wallets on a timer, which may fire
+	// after the test that built it.
 	vi.resetModules();
-	vi.unstubAllGlobals();
 	vi.restoreAllMocks();
 	vi.doUnmock('#lib/kit/env.js');
 });
@@ -40,6 +42,12 @@ async function devContext(env: {
 		PUBLIC_INDEXER_ENABLED: '',
 		...env,
 	}));
+	vi.stubGlobal('window', {
+		location: new URL('http://localhost/'),
+		addEventListener: () => {},
+		removeEventListener: () => {},
+		dispatchEvent: () => true,
+	});
 	vi.spyOn(console, 'warn').mockImplementation(() => {});
 
 	const nodeRequests: {url: string; method: string}[] = [];
@@ -66,12 +74,6 @@ async function devContext(env: {
 
 	const {deployments} = await import('#lib/deployments-store.js');
 	const {createContext} = await import('#lib/context/index.js');
-	// After the imports: some modules read the page's URL when there is a window.
-	vi.stubGlobal('window', {
-		addEventListener: () => {},
-		removeEventListener: () => {},
-		dispatchEvent: () => true,
-	});
 	const chain = {
 		...deployments.get().chain,
 		id: 31337,
@@ -105,6 +107,9 @@ async function devContext(env: {
 					get: () => ({...deployments.get(), chain}),
 				},
 				forceRpcFailure: writable(false),
+				// Where a connection says which node it reads through, as one of
+				// several worlds does.
+				nodeURL,
 			} as never;
 		},
 	});
