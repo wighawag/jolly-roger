@@ -14,7 +14,7 @@
     "jolly-roger-contracts": "workspace:*",
     "ldenv": "^0.10.1",
     "localup": "^0.1.1",
-    "localup-ethereum": "^0.1.0",
+    "localup-ethereum": "^0.3.0",
     "offshoot": "^0.4.1",
     "set-defaults": "^0.0.5",
     "syncpack": "^15.3.3",
