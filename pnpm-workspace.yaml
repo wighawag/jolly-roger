@@ -43,6 +43,7 @@ minimumReleaseAgeExclude:
   - eip-1193-accounts-wrapper
   - ethereum-contracts-test-suite
   - etherfold
+  - evm-wasm-loader
   - expand-vars
   - faucet-client
   - faucet-server
