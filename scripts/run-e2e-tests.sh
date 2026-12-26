@@ -39,6 +39,9 @@ export PUBLIC_NODE_URL="$RPC_URL"
 # E2E_RPC_PORT. Symptom when it goes wrong: reads return "0x" for contracts
 # that were definitely just deployed.
 export PUBLIC_CHAIN_INFO_NODE_URL="$RPC_URL"
+# And the node a stale wallet nonce is checked against when the app has no RPC of
+# its own: unused here, but never another project's node.
+export PUBLIC_DEV_NODE_URL="$RPC_URL"
 
 # Get the directory where this script is located
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"

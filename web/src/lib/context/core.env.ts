@@ -17,6 +17,12 @@ export const variables = defineEnvVars({
 		description:
 			"The RPC URL handed to the user's wallet (wallet_addEthereumChain); never defaulted from PUBLIC_NODE_URL.",
 	},
+	PUBLIC_DEV_NODE_URL: {
+		public: true,
+		static: true,
+		description:
+			"The local dev node, asked only whether the wallet's nonce is stale when the app has no RPC of its own (dev only).",
+	},
 	PUBLIC_USE_BURNER_WALLET: {
 		public: true,
 		static: true,
