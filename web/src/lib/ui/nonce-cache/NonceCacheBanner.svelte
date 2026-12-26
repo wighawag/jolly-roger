@@ -7,8 +7,8 @@
 
 	// Only the two actionable states surface a banner. `undefined` (unknown) and
 	// `false` (healthy) render nothing. The store is a no-op off a local dev
-	// chain or without a node to compare with (`resolveNonceNodes`), so this component is
-	// inert on a public network.
+	// chain or without a node to compare with (`resolveNonceNodes`), so this
+	// component is inert on a public network.
 	let show = $derived(
 		$nonceCache.status === 'cache' ||
 			$nonceCache.status === 'block-out-of-range',

@@ -205,7 +205,7 @@ export type InFlightLedger = Readable<InFlightState> & {
 	 *
 	 * Worth knowing that the two reads can disagree: this one prefers the app's
 	 * own RPC (see `readNodeNonce`), while the tracker's goes through the wallet's
-	 * client. That is deliberate, since `nonce-cache.ts` documents at length that
+	 * client (except on a local dev chain, see `withNodeNonce`). That is deliberate, since `nonce-cache.ts` documents at length that
 	 * a wallet's nonce is exactly what cannot be trusted here, but it does mean a
 	 * wallet with a stale cached nonce can broadcast at a different nonce than the
 	 * baseline recorded. Reconciliation then reports `nonce-free` ("may still be

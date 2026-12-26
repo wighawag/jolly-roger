@@ -41,8 +41,9 @@ import {isLocalDevChainId} from './dev-chain-id';
  */
 
 /**
- * Whether the detector runs: in a browser, with the app's OWN trusted node RPC
- * to compare the wallet against, and on a LOCAL DEV CHAIN ID (31337, 1337 or
+ * Whether the detector runs: in a browser, with a trusted node RPC to compare the
+ * wallet against (the app's own, or the dev node an app without one checks
+ * against, see {@link resolveNonceNodes}), and on a LOCAL DEV CHAIN ID (31337, 1337 or
  * rocketh's fresh-id range, see `dev-chain-id.ts`), the only chains a node
  * restart can reset under the wallet.
  *
@@ -114,7 +115,9 @@ export const inactiveNonceCacheStore: NonceCacheStore = {
 /** How often the pre-send poll repeats, where it does. */
 const POLL_INTERVAL_MS = 5_000;
 /** And at most, while the node does not answer: it may not be running at all. */
-const MAX_POLL_INTERVAL_MS = 60_000;
+const MAX_POLL_INTERVAL_MS = 15_000;
+/** A wallet has no deadline of its own, and one it never answers must not end it. */
+const POLL_TIMEOUT_MS = 20_000;
 
 /** A pending (still-in-flight) broadcast tx has no final inclusion yet. */
 function isPending(tx: BroadcastedTransaction): boolean {
@@ -284,7 +287,13 @@ export function createNonceCacheStore(params: {
 		repeatTimer = setTimeout(async () => {
 			const current = repeatTimer;
 			const answered =
-				!currentAccount || (await pollWalletVsNode(currentAccount));
+				!currentAccount ||
+				(await Promise.race([
+					pollWalletVsNode(currentAccount),
+					new Promise<false>((resolve) =>
+						setTimeout(() => resolve(false), POLL_TIMEOUT_MS),
+					),
+				]));
 			if (repeatTimer !== current) return; // stopped meanwhile
 			repeatPoll(
 				answered ? POLL_INTERVAL_MS : Math.min(delay * 2, MAX_POLL_INTERVAL_MS),

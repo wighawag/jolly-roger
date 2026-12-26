@@ -125,6 +125,27 @@ describe('withNodeNonce, under the tracker every send goes through', () => {
 		expect(sent).toEqual([7]);
 	});
 
+	it('does not wait long for a node that never answers', async () => {
+		vi.useFakeTimers();
+		vi.spyOn(AbortSignal, 'timeout').mockImplementation((ms) => {
+			const controller = new AbortController();
+			setTimeout(() => controller.abort(), ms);
+			return controller.signal;
+		});
+		vi.stubGlobal(
+			'fetch',
+			(_url: string, {signal}: {signal: AbortSignal}) =>
+				new Promise((_, reject) =>
+					signal.addEventListener('abort', () => reject(signal.reason)),
+				),
+		);
+		const {sent, send} = setup(7);
+		const sending = send();
+		await vi.advanceTimersByTimeAsync(2_000);
+		await sending;
+		expect(sent).toEqual([7]);
+	});
+
 	it('leaves a replacement the nonce it names', async () => {
 		const {sent, send} = setup(7);
 		await send(3);
@@ -138,12 +159,13 @@ describe('the check before a send', () => {
 		const wallet = {count: 0};
 		const account = writable<`0x${string}` | undefined>(ACCOUNT);
 		const listeners = new Map<string, (data: unknown) => void>();
+		const connection = {
+			provider: {
+				request: async (): Promise<string> => `0x${wallet.count.toString(16)}`,
+			},
+		};
 		const store = createNonceCacheStore({
-			connection: {
-				provider: {
-					request: async () => `0x${wallet.count.toString(16)}`,
-				},
-			} as never,
+			connection: connection as never,
 			account: account as never,
 			txObserver: {
 				on: (event: string, listener: (data: unknown) => void) => {
@@ -158,7 +180,7 @@ describe('the check before a send', () => {
 		const stop = store.subscribe((v) => (value = v));
 		return {
 			wallet,
-			account,
+			connection,
 			store,
 			stop,
 			current: () => value,
@@ -215,7 +237,19 @@ describe('the check before a send', () => {
 		wallet.count = 3;
 		await vi.advanceTimersByTimeAsync(5 * 60_000);
 		expect(current().status).toBeUndefined();
-		expect(asked.length).toBeLessThan(12);
+		expect(asked.length).toBeLessThan(25); // 60 at the usual pace
+		stop();
+	});
+
+	it('goes on after a request the wallet never answered', async () => {
+		const {wallet, connection, stop, current} = setup(false);
+		const {request} = connection.provider;
+		connection.provider.request = () => new Promise(() => {});
+		await vi.advanceTimersByTimeAsync(5_000);
+		connection.provider.request = request;
+		wallet.count = 3;
+		await vi.advanceTimersByTimeAsync(40_000);
+		expect(current().status).toBe('cache');
 		stop();
 	});
 

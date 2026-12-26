@@ -337,8 +337,8 @@ function buildChainConfig(params: {
 	const appConfig = resolveAppConfig(chain);
 	const {finality, txObserverProcessInterval} = appConfig;
 
-	// The app's own RPC url, when it has one. Only the nonce-cache check below
-	// needs it, to compare the wallet's idea of the nonce against a trusted node.
+	// The app's own RPC url, when it has one, for what has to ask the node rather
+	// than the wallet: nonces, here and in the in-flight ledger.
 	const appRpcUrl = resolveAppRpcUrl(nodeURL, chain.rpcUrls?.default?.http);
 
 	// Which node, if any, sends take their nonce from and the stale-nonce check

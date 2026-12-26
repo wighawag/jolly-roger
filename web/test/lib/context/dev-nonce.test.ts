@@ -87,9 +87,12 @@ async function devContext(env: {
 		targetStep: 'WalletConnected',
 		isTargetStepReached: () => true,
 	};
+	// What the connection is told to read through.
+	let connectionNodes: unknown[] = [];
 	const {context} = createContext({
-		establishConnection: () =>
-			({
+		establishConnection: ({nodeURL, chainInfoNodeURL}) => {
+			connectionNodes = [nodeURL, chainInfoNodeURL];
+			return {
 				connection,
 				chainInfo: chain,
 				walletClient: createWalletClient({chain, transport: custom(provider)}),
@@ -101,9 +104,10 @@ async function devContext(env: {
 					get: () => ({...deployments.get(), chain}),
 				},
 				forceRpcFailure: writable(false),
-			}) as never,
+			} as never;
+		},
 	});
-	return {context, nodeRequests, sentNonces};
+	return {context, nodeRequests, sentNonces, connectionNodes};
 }
 
 async function send(
@@ -140,11 +144,13 @@ describe('a wallet whose nonce predates a restart of the dev node', () => {
 	it(
 		'wallet-only, the app sends the nonce of the wallet, warns before, and asks the dev node only for the nonce to compare',
 		async () => {
-			const {context, nodeRequests, sentNonces} = await devContext({
-				PUBLIC_NODE_URL: '',
-				PUBLIC_DEV_NODE_URL: 'http://dev-node',
-			});
+			const {context, nodeRequests, sentNonces, connectionNodes} =
+				await devContext({
+					PUBLIC_NODE_URL: '',
+					PUBLIC_DEV_NODE_URL: 'http://dev-node',
+				});
 			expect(context.hasAppRpc).toBe(false);
+			expect(connectionNodes).toEqual([undefined, undefined]);
 			const stop = context.nonceCache.subscribe(() => {});
 			await vi.waitFor(() =>
 				expect(get(context.nonceCache)).toEqual({
@@ -157,7 +163,9 @@ describe('a wallet whose nonce predates a restart of the dev node', () => {
 			await send(context);
 
 			expect(sentNonces).toEqual([WALLET_NONCE]);
+			// The check asked, before the send, and the send asked nothing.
 			expect(checks).toBeGreaterThan(0);
+			expect(nodeRequests).toHaveLength(checks);
 			for (const request of nodeRequests) {
 				expect(request).toEqual({
 					url: 'http://dev-node',

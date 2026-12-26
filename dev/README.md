@@ -41,7 +41,7 @@ PUBLIC_NODE_URL=
 
 The burner wallet goes with it (it needs that node), so use a browser wallet. The app then reads nothing until the wallet is connected, and everything through the wallet after that. While the wallet is on another network, before you accept the switch, reads still go to the URL the wallet is given for the chain (`PUBLIC_CHAIN_INFO_NODE_URL`).
 
-One thing still asks the dev node directly, at `PUBLIC_DEV_NODE_URL`: the check for a stale wallet nonce (above). It compares and warns, the app gets no data and no nonce from it. Empty it as well (`PUBLIC_DEV_NODE_URL=`) for no request to a node at all.
+One thing still asks the dev node directly, at `PUBLIC_DEV_NODE_URL`: the check for a stale wallet nonce (above). It compares and warns, the app gets no data and no nonce from it. Empty it as well (`PUBLIC_DEV_NODE_URL=`) to switch that check off.
 
 ## Ports, and several checkouts at once
 
