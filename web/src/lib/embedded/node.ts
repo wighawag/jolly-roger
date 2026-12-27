@@ -86,15 +86,16 @@ export type StartEmbeddedNodeParams = {
  * chain's clock underneath an app that has deliberately been given no clock.
  *
  * THE ONE THING TO KNOW BEFORE DEPLOYING A *TIMED* GAME IN THE TAB, measured
- * 2026-09-19: `eth_call` and `eth_estimateGas` run against the LAST MINED
- * BLOCK, with that block's timestamp, and under automine a block exists only
- * where a transaction happened. So between transactions the chain's view of
- * time is frozen at the last one. A timed game therefore cannot even ESTIMATE
- * a reveal after its commit phase closes - the estimate runs at the commit's
- * timestamp and reverts with `InCommitmentPhase` - until something mines. That
- * is not a bug to route around here; it is what makes `Manual` the policy an
- * embedded world runs, and a timed embedded world would need blocks mined for
- * the sole purpose of advancing a clock.
+ * 2026-09-19: `eth_call` runs against the LAST MINED BLOCK, with that block's
+ * timestamp, and under automine a block exists only where a transaction
+ * happened. So between transactions everything the app READS is frozen at the
+ * last one: a timed game still reads its commit phase after that phase closed,
+ * until something mines. (An estimate, `eth_estimateGas` with no block, was
+ * frozen with it, and refused the reveal; since webevm 0.17 it runs in the next
+ * block, at the time that block would have.) That is not a bug to route around
+ * here; it is what makes `Manual` the policy an embedded world runs, and a timed
+ * embedded world would need blocks mined for the sole purpose of advancing a
+ * clock.
  */
 const MINING = {type: 'auto'} as const;
 

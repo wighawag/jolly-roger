@@ -21,9 +21,10 @@ import type {DeployScript, EIP1193ProviderLike, RockethSetup} from './types.js';
  * documented anywhere:
  *
  * - `autoMine` MUST be false. It is rocketh's "mine after sending" for a node
- *   that needs telling, and it calls `evm_mine`, which webevm answers with a
- *   real `-32601`. There is nothing to ask for: automine has already mined the
- *   block by the time the send returns.
+ *   that needs telling, and it calls `evm_mine`, which here would only add
+ *   empty blocks (webevm answers it; it once refused with `-32601`). There is
+ *   nothing to ask for: automine has already mined the block by the time the
+ *   send returns.
  * - The named accounts cannot be INDEXES. `{deployer: {default: 0}}` means
  *   "the provider's account 0", and an execution-only node has no accounts at
  *   all. They come in as private keys (`privateKey:0x...`), which rocketh signs
