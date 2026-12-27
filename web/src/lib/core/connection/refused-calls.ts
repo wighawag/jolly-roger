@@ -62,13 +62,14 @@ const asCalled = (written: string) =>
 /** Whether an error names the arguments of a call, written as viem writes them. */
 function hasArguments(text: string, item: AbiFunction, call: Call): boolean {
 	const {args = []} = decodeFunctionData({abi: [item], data: dataOf(call)});
-	const said = /^\s*args:\s+/m.exec(text);
-	if (!said || args.length === 0) return !said && args.length === 0;
 	const written = formatAbiItemWithArgs({
 		abiItem: item,
 		args,
 		includeFunctionName: false,
 	});
+	const said = /^\s*args:\s+/m.exec(text);
+	// viem leaves out what would be `()`: no argument, or an empty string alone
+	if (!said) return written === '()';
 	const rest = text.slice(said.index + said[0].length);
 	return `${asCalled(rest)}\n`.startsWith(`${asCalled(`${written}`)}\n`);
 }

@@ -4,6 +4,7 @@ import {
 	getContractError,
 	parseAbi,
 	toFunctionSelector,
+	type Abi,
 	type BaseError,
 } from 'viem';
 import {describe, expect, it, vi} from 'vitest';
@@ -158,17 +159,21 @@ describe('what an error of viem says was called', () => {
 		expect(calls.find(calledIn(message)!, world)).toBeUndefined();
 	});
 
-	it('is the call of a function without arguments', async () => {
+	it.each([
+		['function go()', []],
+		['function go(string text)', ['']],
+	])('is the call viem writes no arguments of: %s', async (signature, args) => {
 		const calls = keeping();
-		const abi = parseAbi(['function go()']);
-		const data = encodeFunctionData({abi, functionName: 'go'});
+		const abi = parseAbi([signature] as readonly string[]) as Abi;
+		const data = encodeFunctionData({abi, functionName: 'go', args});
 		await refuse(calls, 'eth_call', A, data);
 		const {message} = getContractError(new Error('no') as BaseError, {
 			abi,
 			address: A,
-			args: [],
+			args,
 			functionName: 'go',
 		});
+		expect(message).not.toContain('args:');
 		expect(calls.find(calledIn(message)!, world)?.call.data).toBe(data);
 	});
 
