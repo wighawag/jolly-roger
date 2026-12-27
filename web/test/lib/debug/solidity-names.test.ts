@@ -11,12 +11,15 @@ describe('what the debugger calls the contracts of the app', () => {
 			['Registry_Router', {address: at('B')}],
 			['Registry_Implementation', {address: at('C')}],
 			['Token', {address: at('D')}],
+			['Other_Implementation', {address: at('E')}],
+			['Other_Implementation_Router', {address: at('E')}],
 		] as const;
 		const expected = {
 			[at('a')]: 'Registry (proxy)',
 			[at('b')]: 'Registry (router)',
 			[at('c')]: 'Registry (implementation)',
 			[at('d')]: 'Token',
+			[at('e')]: 'Other_Implementation (router)',
 		};
 		expect(namesOf(Object.fromEntries(records))).toEqual(expected);
 		expect(namesOf(Object.fromEntries([...records].reverse()))).toEqual(

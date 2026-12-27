@@ -10,6 +10,7 @@
 		formatOutputJSON,
 	} from '../lib/utils';
 	import {readContractValue, executeContractWrite} from '../lib/contractCall';
+	import {toFunctionSelector} from 'viem';
 	import DebugButton from '#lib/debug/solidity/DebugButton.svelte';
 	import {txErrorSummary} from '#lib/core/transaction/tx-error-summary.js';
 	import {Spinner} from '#lib/shadcn/ui/spinner/index.js';
@@ -58,6 +59,8 @@
 	let result = $state<any>(null);
 	let transactionHash = $state<`0x${string}` | null>(null);
 	let error = $state<string | null>(null);
+	// When this function was last called from here: an error before that is of the form.
+	let askedAt = $state<number | null>(null);
 
 	let isView = $derived(isViewFunction(abiItem.stateMutability));
 	// The address and the full signature (overloads share a name), so no two
@@ -68,6 +71,7 @@
 
 	async function handleFetch() {
 		loading = true;
+		askedAt = Date.now();
 		error = null;
 		result = null;
 		transactionHash = null;
@@ -94,10 +98,12 @@
 		);
 		if (hasErrors) {
 			error = 'Please fix input errors before executing';
+			askedAt = null;
 			return;
 		}
 
 		loading = true;
+		askedAt = Date.now();
 		error = null;
 		result = null;
 		transactionHash = null;
@@ -189,7 +195,17 @@
 					class="overflow-wrap-break-word max-h-32 min-w-0 overflow-y-auto text-sm wrap-break-word"
 					>{error}</Alert.Description
 				>
-				<div class="mt-2"><DebugButton refusedIn={contractAddress} /></div>
+				{#if askedAt}
+					<div class="mt-2">
+						<DebugButton
+							refused={{
+								to: contractAddress,
+								data: toFunctionSelector(abiItem),
+							}}
+							since={askedAt}
+						/>
+					</div>
+				{/if}
 			</Alert.Root>
 		{/if}
 

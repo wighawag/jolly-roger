@@ -31,7 +31,7 @@
 		<pre
 			class="mt-2 max-h-[50vh] overflow-auto rounded-md border border-input bg-muted/50 p-3 text-left text-xs break-words whitespace-pre-wrap">{$errorDetails.details}</pre>
 		<Modal.Footer>
-			<DebugButton refusedIn={$errorDetails.details} />
+			<DebugButton refused={$errorDetails.details} />
 			<Button variant="outline" onclick={() => copy($errorDetails.details)}>
 				{#if copied}
 					<CheckIcon class="mr-2 h-4 w-4" /> Copied

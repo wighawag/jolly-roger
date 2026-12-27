@@ -1,3 +1,4 @@
+import {readFileSync} from 'node:fs';
 import {fileURLToPath} from 'node:url';
 import {afterEach, describe, expect, it} from 'vitest';
 import {build} from 'vite';
@@ -16,11 +17,16 @@ afterEach(() => {
 	process.env.NODE_ENV = saved;
 });
 
-async function filesOf(mode: 'development' | 'production') {
+/** `hot` is what the dev server has and no build does. */
+async function filesOf(
+	mode: 'development' | 'production',
+	define: Record<string, string> = {},
+) {
 	// Vite takes DEV from it, and vitest sets it to `test`
 	process.env.NODE_ENV = mode;
 	const built = await build({
 		mode,
+		define,
 		configFile: false,
 		logLevel: 'silent',
 		build: {
@@ -43,15 +49,34 @@ async function filesOf(mode: 'development' | 'production') {
 }
 
 describe('the Solidity debugger in a build', () => {
-	it('is in a development one, which is what the next test looks for', async () => {
-		const {names, text} = await filesOf('development');
+	it('would be found by the next test, where it is', async () => {
+		const {names, text} = await filesOf('development', {
+			'import.meta.hot': '({dispose() {}})',
+		});
 		expect(names.join()).toMatch(/\.wasm/);
 		expect(text).toContain('webevm-debugger');
 	});
 
-	it('is in no production one: no page, no style, no WebAssembly', async () => {
-		const {names, text} = await filesOf('production');
-		expect(names).toHaveLength(1);
-		expect(text).not.toMatch(/webevm-debugger|solidity_debug|solidity-sources/);
+	it.each(['production', 'development'] as const)(
+		'is in no build, with NODE_ENV=%s: no page, no style, no WebAssembly',
+		async (mode) => {
+			const {names, text} = await filesOf(mode);
+			expect(names.join()).not.toMatch(/\.wasm|\.css/);
+			expect(text).not.toMatch(
+				/webevm-debugger|solidity_debug|solidity-sources/,
+			);
+		},
+	);
+
+	it('has its sources written by a build only where the page is', async () => {
+		const route = readFileSync(
+			new URL(
+				'../../../src/routes/debug/solidity-sources/+server.ts',
+				import.meta.url,
+			),
+			'utf8',
+		);
+		expect(route).toMatch(/^export const prerender = ENABLED;$/m);
+		expect(route).toMatch(/if \(!ENABLED\) error\(404/);
 	});
 });

@@ -1,59 +1,145 @@
-import {describe, expect, it} from 'vitest';
-import {createRefusedCalls} from '#lib/core/connection/refused-calls.js';
+import {writable} from 'svelte/store';
+import {
+	encodeFunctionData,
+	getContractError,
+	parseAbi,
+	toFunctionSelector,
+	type BaseError,
+} from 'viem';
+import {describe, expect, it, vi} from 'vitest';
+import {
+	calledIn,
+	createRefusedCalls,
+	refusedCalls,
+} from '#lib/core/connection/refused-calls.js';
+import {wrapProviderWithFault} from '#lib/core/connection/rpc-fault.js';
+
+// as on the dev server: nothing is kept in another build, this one's included
+vi.mock('#lib/debug/solidity/enabled.js', () => ({ENABLED: true}));
 
 const A = `0x${'aB'.repeat(20)}` as const;
 const B = `0x${'cd'.repeat(20)}` as const;
-const request = async () => undefined;
+const world = {};
 
 async function refuse(
 	calls: ReturnType<typeof createRefusedCalls>,
 	method: string,
 	to: `0x${string}`,
-	data: `0x${string}` = '0x',
-	code = 3,
+	data: `0x${string}`,
+	failure: object = {code: 3},
+	provider: object = world,
 ) {
-	const failure = Object.assign(new Error('refused'), {code});
-	const answer = Promise.reject(failure);
+	const refusal = Object.assign(new Error('refused'), failure);
 	await expect(
-		calls.watch(answer, {method, params: [{to, data}]}, request),
-	).rejects.toBe(failure);
+		calls.watch(
+			Promise.reject(refusal),
+			{method, params: [{to, data}]},
+			provider,
+		),
+	).rejects.toBe(refusal);
 }
+const keeping = () => createRefusedCalls({isKept: true});
 
 describe('the calls that were refused', () => {
-	it('gives the one a text names the contract of, however it is written', async () => {
-		const calls = createRefusedCalls();
-		await refuse(calls, 'eth_estimateGas', A, '0x01');
-		await refuse(calls, 'eth_estimateGas', B, '0x02');
-		const found = calls.in(`it reverted\n address: ${A.toLowerCase()}`);
-		expect(found?.call.data).toBe('0x01');
-		expect(found?.request).toBe(request);
-		expect(calls.in('it reverted')).toBeUndefined();
+	it('gives the last one of a function of a contract, a send or a read', async () => {
+		const calls = keeping();
+		await refuse(calls, 'eth_sendTransaction', A, '0x11111111aa');
+		await refuse(calls, 'eth_call', A, '0x11111111bb');
+		await refuse(calls, 'eth_call', A, '0x22222222');
+		await refuse(calls, 'eth_estimateGas', B, '0x11111111cc');
+		const found = calls.find({to: A.toLowerCase(), data: '0x11111111'}, world);
+		expect(found?.call.data).toBe('0x11111111bb');
+		expect(calls.find({to: A, data: '0x33333333'}, world)).toBeUndefined();
 	});
 
-	it('gives the last send, before a read that failed since', async () => {
-		const calls = createRefusedCalls();
-		await refuse(calls, 'eth_estimateGas', A, '0x01');
-		await refuse(calls, 'eth_sendTransaction', A, '0x02');
-		await refuse(calls, 'eth_call', A, '0x03');
-		expect(calls.in(A)?.call.data).toBe('0x02');
+	it('gives none of another world, whose contracts have the same addresses', async () => {
+		const calls = keeping();
+		await refuse(calls, 'eth_estimateGas', A, '0x11111111', {}, {other: 1});
+		expect(calls.find({to: A, data: '0x11111111'}, world)).toBeUndefined();
 	});
 
-	it('keeps no call its user refused, none that worked, and nothing else', async () => {
-		const calls = createRefusedCalls();
-		await refuse(calls, 'eth_sendTransaction', A, '0x', 4001);
-		await refuse(calls, 'eth_getBalance', A);
-		await calls.watch(
-			Promise.resolve('0x'),
-			{method: 'eth_call', params: [{to: A}]},
-			request,
-		);
-		expect(calls.in(A)).toBeUndefined();
+	it('gives none from before the attempt that failed', async () => {
+		const calls = keeping();
+		await refuse(calls, 'eth_estimateGas', A, '0x11111111');
+		const called = {to: A, data: '0x11111111'};
+		expect(calls.find(called, world, Date.now() + 1)).toBeUndefined();
+		expect(calls.find(called, world, Date.now() - 1000)).toBeDefined();
 	});
 
-	it('keeps a few', async () => {
-		const calls = createRefusedCalls();
-		await refuse(calls, 'eth_estimateGas', B);
-		for (let i = 0; i < 20; i++) await refuse(calls, 'eth_estimateGas', A);
-		expect(calls.in(B)).toBeUndefined();
+	it('keeps none its user refused, none that worked, and nothing else', async () => {
+		const calls = keeping();
+		await refuse(calls, 'eth_sendTransaction', A, '0x', {code: 4001});
+		await refuse(calls, 'eth_sendTransaction', A, '0x', {
+			code: -32603,
+			data: {originalError: {code: 4001}},
+		});
+		await refuse(calls, 'eth_getBalance', A, '0x');
+		const args = {method: 'eth_call', params: [{to: A}]};
+		await calls.watch(Promise.resolve('0x'), args, world);
+		// a provider that gives no promise is left as it is
+		expect(calls.watch('0x', args, world)).toBe('0x');
+		expect(calls.find({to: A, data: '0x'}, world)).toBeUndefined();
+	});
+
+	it('keeps a few, and none in a build without the debugger', async () => {
+		const calls = keeping();
+		await refuse(calls, 'eth_estimateGas', B, '0x');
+		for (let i = 0; i < 20; i++)
+			await refuse(calls, 'eth_estimateGas', A, '0x');
+		expect(calls.find({to: B, data: '0x'}, world)).toBeUndefined();
+		const none = createRefusedCalls({isKept: false});
+		await refuse(none, 'eth_estimateGas', A, '0x');
+		expect(none.find({to: A, data: '0x'}, world)).toBeUndefined();
+	});
+
+	it('hears of them from the provider every client goes through', async () => {
+		const provider = {
+			request: async (_: {method: string; params?: unknown}) => {
+				throw new Error('refused');
+			},
+		};
+		const wrapped = wrapProviderWithFault(provider, writable(false));
+		const params = [{to: A, data: '0x12345678'}];
+		await expect(
+			wrapped.request({method: 'eth_estimateGas', params}),
+		).rejects.toThrow('refused');
+		expect(
+			refusedCalls.find({to: A, data: '0x12345678'}, provider)?.call,
+		).toEqual(params[0]);
+	});
+});
+
+describe('what an error of viem says was called', () => {
+	const abi = parseAbi([
+		'struct Move {uint64 from; uint64 to;}',
+		'function reveal(address player, Move[] moves, bytes32 secret)',
+	]);
+	const args = [B, [{from: 1n, to: 2n}], `0x${'11'.repeat(32)}`] as const;
+	const error = getContractError(new Error('no') as BaseError, {
+		abi,
+		address: A,
+		args,
+		functionName: 'reveal',
+	});
+
+	it('is the contract and the function, and no address among the arguments', () => {
+		const called = calledIn(error.message);
+		expect(called?.to).toBe(A.toLowerCase());
+		const data = encodeFunctionData({abi, functionName: 'reveal', args});
+		expect(called?.data).toBe(data.slice(0, 10));
+		expect(called?.data).toBe(toFunctionSelector(abi[0]));
+	});
+
+	it('is the calldata where that is what it has', () => {
+		expect(
+			calledIn(
+				`It failed.\n\nRequest Arguments:\n  to:    ${A}\n  data:  0xabcd\n`,
+			),
+		).toEqual({to: A.toLowerCase(), data: '0xabcd'});
+	});
+
+	it('is nothing in an error about something else', () => {
+		expect(calledIn('Address "0x123" is invalid.')).toBeUndefined();
+		expect(calledIn(`it failed at ${A}`)).toBeUndefined();
 	});
 });

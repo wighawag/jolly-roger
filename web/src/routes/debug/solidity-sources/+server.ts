@@ -1,3 +1,4 @@
+import {existsSync} from 'node:fs';
 import {join} from 'node:path';
 import {error, json} from '@sveltejs/kit';
 import {readProject} from 'solidity-debug-wasm/files';
@@ -15,9 +16,18 @@ export const prerender = ENABLED;
 
 export const GET: RequestHandler = () => {
 	if (!ENABLED) error(404, 'this build has no debugger');
+	const root = join(process.cwd(), '..', 'contracts');
+	if (!existsSync(root))
+		error(
+			404,
+			'there is no `contracts` folder beside `web`, which is where the sources are read from',
+		);
 	try {
-		return json(readProject({root: join(process.cwd(), '..', 'contracts')}));
-	} catch (cause) {
-		error(500, `${(cause as Error).message}. Compile the contracts first`);
+		return json(readProject({root}));
+	} catch {
+		error(
+			500,
+			'the contracts are not compiled yet: run `pnpm contracts:compile`',
+		);
 	}
 };

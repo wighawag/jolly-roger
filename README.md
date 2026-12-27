@@ -283,8 +283,10 @@ In development, a **Debug** button stands beside a transaction that failed (in i
 
 - The sources are what `contracts` compiled last, read each time it opens. When the contract that ran is another version, it says so: deploy it again (`pnpm start` does, on every edit).
 - **Variables need a build whose optimizer leaves them in place**, as the `default` profile of `contracts/hardhat.config.ts` does by not using it. A contract that is too large for that can turn off three passes of the optimizer instead: `details: {cse: false, deduplicate: false, inliner: false, yul: true, constantOptimizer: true}`.
-- The node has to serve `debug_traceTransaction`: Hardhat's does, and anvil when it is started with `--steps-tracing`.
-- **A production build has none of it**, since it shows the whole source of the contracts. `web/src/lib/debug/solidity/enabled.ts` is where an app says otherwise.
+- The node has to serve `debug_traceTransaction`: Hardhat's does, and anvil when it is started with `--steps-tracing`. It is asked by its URL, so an app that has no node of its own (`PUBLIC_NODE_URL` and `PUBLIC_DEV_NODE_URL` empty) has no button.
+- Contracts compiled by forge work too, with `extra_output = ["storageLayout"]` and `use_literal_content = true` in `foundry.toml`.
+- The dev server gives the sources to whoever can reach it, as `--host` lets a phone do.
+- **A build has none of it**, since it shows the whole source of the contracts. `web/src/lib/debug/solidity/enabled.ts` is where an app says otherwise.
 
 ## Configuration
 
@@ -455,7 +457,7 @@ Every one is inlined at build time, so a change needs a rebuild, and every one i
 | ------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
 | `PUBLIC_NODE_URL`                     | The app's own RPC. Empty means the app reads the chain only through the connected wallet, and the UI says so instead of reporting a fault. |
 | `PUBLIC_CHAIN_INFO_NODE_URL`          | The RPC handed to the WALLET, so it can add/switch to an unknown chain. Deliberately separate from the above, which may be private.        |
-| `PUBLIC_DEV_NODE_URL`                 | Dev only: the node a stale wallet nonce is checked against when `PUBLIC_NODE_URL` is empty. Never read for anything else, never a nonce.   |
+| `PUBLIC_DEV_NODE_URL`                 | Dev only: the node a stale wallet nonce is checked against when `PUBLIC_NODE_URL` is empty, and the one the Solidity debugger asks for traces then. The app reads nothing else from it, and no nonce.   |
 | `PUBLIC_WALLET_HOST`                  | Hosted sign-in service. Empty means wallet-only sign-in, which is a supported configuration and not an error.                              |
 | `PUBLIC_USE_BURNER_WALLET`            | Node URL to run a dev burner wallet against (`$PUBLIC_NODE_URL` locally). Empty disables it.                                               |
 | `PUBLIC_IMPERSONATE_ADDRESSES`        | Comma-separated addresses the burner offers to impersonate. Dev only; e2e runs set it empty.                                               |
