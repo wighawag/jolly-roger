@@ -1,0 +1,27 @@
+# Plan: rocketh 0.37 and webevm 0.18, to every node (RL)
+
+Written 2026-12-26 by the session templates-without-hardhat/jolly-roger-deps, on the human's "Yes merge it and do the other branches and yes do the doc too. But still ze stay on hardhat". The policy is `docs/plans/README.md`. Preview prefix `tf-RL*`. Not a relay: the pushes are asked.
+
+**What travels**: jolly-roger pull request 42 (`main` fba481a7): rocketh 0.31.0 to 0.37.0, `@rocketh/node` 0.32.0, read-execute 0.25.0, deploy 0.22.13, doc 0.19.44, export 0.25.3, proxy 0.22.8, router 0.21.8, verifier 0.20.9, viem 0.20.13, hardhat-deploy 2.9.4, localup-ethereum 0.3.0; from `with/embedded-chain` down, webevm 0.13.0 to 0.18.0 and `@rocketh/web` 0.21.3. Hardhat stays the compiler, the test runner and the local node: nothing here moves a node towards forge or webevm-node. Left out: conquest, which merges by itself (it is on rocketh 0.29 and webevm 0.11).
+
+## Measured
+
+- **Addresses**: a NEW deterministic deployment of a contract that imports a `.sol` of `@rocketh/proxy` gets another address, as with every bump of that package (`rocketh-0.31.md`). GreetingsRegistry, production build: implementation 0xe14761f1 to 0x75437cC3, proxy 0x7039957c to 0xD70aDc5f. The code is the same without its metadata. On existing records a deploy says `reusing` and the records do not change. It concerns jolly-roger, template-zk-game, reveal-or-die, bomber-world and duel-in-the-dark, so a LAN box that takes a new build of the last two starts on new contracts.
+- **A saved world loads**: a chain saved in a browser by webevm 0.13 opens in the 0.18 build in the same profile, with the same block hashes; nothing is deployed again, a new send mines, and a reload keeps it. The chunks that hold webevm keep their size (158 and 167 KB gzipped).
+- **`MNEMONIC`** now also chooses the accounts of the persistent anvil (localup-ethereum 0.3), so `MNEMONIC_localhost` and the faucet's key have to match it: `dev/README.md` says so. A row for it in `README.md` was tried and left out: it conflicts in the six repositories that have a README of their own.
+- **pnpm's release age**: webevm 0.18 needs evm-wasm-loader 0.2.0, published the same day. When a young package is missing from `minimumReleaseAgeExclude`, pnpm 11 does not refuse it but writes the exemption into `pnpm-workspace.yaml` itself, at each node. `evm-wasm-loader` is therefore in `main`'s list.
+
+## Steps
+
+| step | nodes | what |
+|---|---|---|
+| RL1 | jolly-roger's ten nodes below `main`, template-commit-reveal's ten, template-zk-game, bleeps, mandalas, reveal-or-die, stratagems, infinite-gambit, voxlings, gojiras-riposte, bomber-world, duel-in-the-dark (`tf-RL1/*`) | merges; webevm and `@rocketh/web` at `with/embedded-chain`; the LAN hash at the four LAN leaves |
+
+## Progress log
+
+- 2026-12-26: pull request 42 merged on the human's word. Every node was level with its stem, so each merge carries only this. Conflicts were version lines and lockfiles: package.json at jolly-roger `integration` and `with/services`, template-commit-reveal `main`, `with/services` and `with/all-services`, bleeps, mandalas, reveal-or-die, stratagems. No unrelated package moved in any lockfile.
+- **What the review found, corrected on the previews**: comments that gave "an estimate runs at the last mined block" as a reason, which webevm 0.17 changed (an estimate with no block now runs in the next one, `eth_call` still at the last; measured on 0.18), at `with/embedded-chain` (`embedded/node.ts`, `embedded/deploy.ts`), template-commit-reveal `main`, reveal-or-die, infinite-gambit, voxlings and stratagems. No gas limit, policy or configuration changed. stratagems' hardhat dev node does not read `MNEMONIC` and its stack runs no faucet, so its `dev/README.md` says so, listed in its divergences. The merges of that text met one modify/delete conflict, `placement/offline.ts`, at the four games that omit it.
+- Each node's `verify` and contract tests, tree check and format green (but voxlings' format, six files of its own, the same on `origin`). The circuits tests of template-zk-game and duel-in-the-dark green. `nix build .#lan` green at the four LAN leaves, their hashes recomputed.
+- The whole e2e suite: jolly-roger `with/embedded-chain` 90, `integration` 99, `with/services` 119, `demo` 119; template-commit-reveal `main` 91, `with/pixi-js` 91, `with/nft-identity` 91, `with/fuzd` 98, `with/all` 91, `with/nft-identity-fuzd` 98, `with/fuzd-pixi` 98, `upstream/with/services` 119, `with/services` 104, `with/all-services` 106; template-zk-game 76, bleeps 69, mandalas 48, reveal-or-die 87, bomber-world 90, duel-in-the-dark 76, infinite-gambit 102, voxlings 87, all green. They ran before the text corrections above, which change comments only.
+- Red and not ours: stratagems' `stratagems-board.e2e.ts:58` (4 of 5 repeats fail on `origin/main` and on the preview alike; the other 89 pass); gojiras-riposte, 98 of 98 on its `main` of 2026-12-26 (baa9a180e), 11 failing since its own commits of that night, the same 11 with and without this update, told to its session. Seen under load, each green alone: `tab-navigation.test.ts` (template-commit-reveal `with/fuzd`), a 5 s timeout at bomber-world. stratagems' `Stratagems.table.test.ts` follows the wall clock and can meet a phase boundary (`InRevealPhase` for `NotInGame`).
+- Not run: e2e at jolly-roger `website`, `with/local-signer`, `with/hosted-account`, `with/sync`, `with/push-notifications` and `with/messaging`; the MetaMask suite below `main`; a live deploy.
