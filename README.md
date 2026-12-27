@@ -277,6 +277,15 @@ Develop against a remote network (testnet/mainnet):
 - Watches and deploys to the remote network
 - Runs web development server locally
 
+## Debugging a Failed Transaction
+
+In development, a **Debug** button stands beside a transaction that failed (in its details, in the transactions page and in the explorer) and beside a call that was refused before it was sent (in the error's details and in the contracts page). It opens the transaction in its Solidity source, at the line that failed: the variables, the calls, the state, and one line at a time in both directions. It is [`@webevm/debugger`](https://github.com/wighawag/webevm/tree/main/packages/debugger#readme), over the app.
+
+- The sources are what `contracts` compiled last, read each time it opens. When the contract that ran is another version, it says so: deploy it again (`pnpm start` does, on every edit).
+- **Variables need a build whose optimizer leaves them in place**, as the `default` profile of `contracts/hardhat.config.ts` does by not using it. A contract that is too large for that can turn off three passes of the optimizer instead: `details: {cse: false, deduplicate: false, inliner: false, yul: true, constantOptimizer: true}`.
+- The node has to serve `debug_traceTransaction`: Hardhat's does, and anvil when it is started with `--steps-tracing`.
+- **A production build has none of it**, since it shows the whole source of the contracts. `web/src/lib/debug/solidity/enabled.ts` is where an app says otherwise.
+
 ## Configuration
 
 ### Named Accounts

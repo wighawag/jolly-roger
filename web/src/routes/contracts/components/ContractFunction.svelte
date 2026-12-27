@@ -10,6 +10,7 @@
 		formatOutputJSON,
 	} from '../lib/utils';
 	import {readContractValue, executeContractWrite} from '../lib/contractCall';
+	import DebugButton from '#lib/debug/solidity/DebugButton.svelte';
 	import {txErrorSummary} from '#lib/core/transaction/tx-error-summary.js';
 	import {Spinner} from '#lib/shadcn/ui/spinner/index.js';
 	import * as Alert from '#lib/shadcn/ui/alert/index.js';
@@ -188,6 +189,7 @@
 					class="overflow-wrap-break-word max-h-32 min-w-0 overflow-y-auto text-sm wrap-break-word"
 					>{error}</Alert.Description
 				>
+				<div class="mt-2"><DebugButton refusedIn={contractAddress} /></div>
 			</Alert.Root>
 		{/if}
 
