@@ -1,4 +1,4 @@
-import {readFileSync} from 'node:fs';
+import {globSync, readFileSync} from 'node:fs';
 import {fileURLToPath} from 'node:url';
 import {afterEach, describe, expect, it} from 'vitest';
 import {build} from 'vite';
@@ -78,5 +78,23 @@ describe('the Solidity debugger in a build', () => {
 		);
 		expect(route).toMatch(/^export const prerender = ENABLED;$/m);
 		expect(route).toMatch(/if \(!ENABLED\) error\(404/);
+	});
+
+	// The builds above start from one file. These are the only other ways in.
+	it('is imported by nothing but what these tests look at', () => {
+		const src = fileURLToPath(new URL('../../../src/', import.meta.url));
+		const importing = (what: RegExp) =>
+			globSync('**/*.{ts,js,svelte}', {cwd: src})
+				.filter((file) => what.test(readFileSync(`${src}${file}`, 'utf8')))
+				.sort();
+		expect(
+			importing(/['"](@webevm\/debugger|solidity-debug-wasm)[/'"]/),
+		).toEqual([
+			'lib/debug/solidity/open.ts',
+			'routes/debug/solidity-sources/+server.ts',
+		]);
+		expect(
+			importing(/['"](\.|.*debug\/solidity)\/open(\.js|\.ts)?['"]/),
+		).toEqual(['lib/debug/solidity/enabled.ts']);
 	});
 });

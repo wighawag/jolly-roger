@@ -130,6 +130,63 @@ describe('what an error of viem says was called', () => {
 		expect(called?.data).toBe(toFunctionSelector(abi[0]));
 	});
 
+	it('is the call with those arguments, and not a later one with others', async () => {
+		const calls = keeping();
+		const abi = parseAbi(['function say(string text, uint256 n)']);
+		const sayOf = (text: string) => ({
+			abi,
+			functionName: 'say' as const,
+			args: [text, 1n] as const,
+		});
+		const texts = ['a', 'b', 'a, 1)\nb'];
+		for (const text of texts)
+			await refuse(calls, 'eth_call', A, encodeFunctionData(sayOf(text)));
+		for (const text of texts) {
+			const {message} = getContractError(new Error('no') as BaseError, {
+				...sayOf(text),
+				address: A,
+			});
+			expect(calls.find(calledIn(message)!, world)?.call.data).toBe(
+				encodeFunctionData(sayOf(text)),
+			);
+		}
+		// one that never reached the node was not kept, and an older one is not it
+		const {message} = getContractError(new Error('no') as BaseError, {
+			...sayOf('c'),
+			address: A,
+		});
+		expect(calls.find(calledIn(message)!, world)).toBeUndefined();
+	});
+
+	it('is the call of a function without arguments', async () => {
+		const calls = keeping();
+		const abi = parseAbi(['function go()']);
+		const data = encodeFunctionData({abi, functionName: 'go'});
+		await refuse(calls, 'eth_call', A, data);
+		const {message} = getContractError(new Error('no') as BaseError, {
+			abi,
+			address: A,
+			args: [],
+			functionName: 'go',
+		});
+		expect(calls.find(calledIn(message)!, world)?.call.data).toBe(data);
+	});
+
+	it('is the call with a struct', async () => {
+		const calls = keeping();
+		const data = encodeFunctionData({abi, functionName: 'reveal', args});
+		await refuse(calls, 'eth_call', A, data);
+		expect(calls.find(calledIn(error.message)!, world)?.call.data).toBe(data);
+		// written as an app may give it: an address in small letters, a number as one
+		const {message} = getContractError(new Error('no') as BaseError, {
+			abi,
+			address: A,
+			args: [B.toLowerCase(), [{from: 1, to: 2}], args[2]],
+			functionName: 'reveal',
+		});
+		expect(calls.find(calledIn(message)!, world)?.call.data).toBe(data);
+	});
+
 	it('is the calldata where that is what it has', () => {
 		expect(
 			calledIn(

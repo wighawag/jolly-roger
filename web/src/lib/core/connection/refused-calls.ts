@@ -1,4 +1,6 @@
-import {toFunctionSelector} from 'viem';
+import {decodeFunctionData, parseAbiItem, toFunctionSelector} from 'viem';
+import type {AbiFunction} from 'viem';
+import {formatAbiItemWithArgs} from 'viem/utils';
 import {isUserRejectionError} from '#lib/core/transaction/user-rejection.js';
 import {ENABLED} from '#lib/debug/solidity/enabled.js';
 
@@ -21,8 +23,6 @@ export type Call = {
 
 export type RefusedCall = {
 	call: Call;
-	/** The provider that refused it, which says which world it was asked in. */
-	provider: object;
 	/** When, in milliseconds. */
 	at: number;
 };
@@ -32,7 +32,11 @@ export type Called = {
 	to: string;
 	/** Of the function, with its `0x`, or the whole calldata. */
 	data: string;
+	/** Whether a call of that function is this one, for one who knows its arguments. */
+	isIt?: (call: Call) => boolean;
 };
+
+const dataOf = (call: Call) => call.data ?? call.input ?? '0x';
 
 const METHODS = ['eth_estimateGas', 'eth_sendTransaction', 'eth_call'];
 const KEPT = 20;
@@ -47,8 +51,32 @@ function isRefusedByAPerson(error: unknown): boolean {
 }
 
 /**
- * What an error of viem says was called: the contract and the function it names, or the
- * calldata. Not the addresses among the arguments, which are other contracts.
+ * Arguments as their call has them: an app may give an address in any case, and a number
+ * in a struct as a number or as a bigint, which viem writes in quotes.
+ */
+const asCalled = (written: string) =>
+	written
+		.replace(/\b0x[0-9a-f]+/gi, (hex) => hex.toLowerCase())
+		.replace(/"(-?\d+)"/g, '$1');
+
+/** Whether an error names the arguments of a call, written as viem writes them. */
+function hasArguments(text: string, item: AbiFunction, call: Call): boolean {
+	const {args = []} = decodeFunctionData({abi: [item], data: dataOf(call)});
+	const said = /^\s*args:\s+/m.exec(text);
+	if (!said || args.length === 0) return !said && args.length === 0;
+	const written = formatAbiItemWithArgs({
+		abiItem: item,
+		args,
+		includeFunctionName: false,
+	});
+	const rest = text.slice(said.index + said[0].length);
+	return `${asCalled(rest)}\n`.startsWith(`${asCalled(`${written}`)}\n`);
+}
+
+/**
+ * What an error of viem says was called: the contract, the function and its arguments,
+ * or the calldata. Not the addresses among the arguments, which are other contracts. An
+ * error may be read long after it was made, with other calls of the function since.
  */
 export function calledIn(text: string): Called | undefined {
 	const line = (name: string) =>
@@ -58,17 +86,22 @@ export function calledIn(text: string): Called | undefined {
 	const data = line('data');
 	if (data) return {to, data};
 	const signature = line('function');
+	if (!signature) return undefined;
 	try {
-		return signature
-			? {to, data: toFunctionSelector(`function ${signature}`)}
-			: undefined;
+		const item = parseAbiItem(`function ${signature}`) as AbiFunction;
+		return {
+			to,
+			data: toFunctionSelector(item),
+			isIt: (call) => hasArguments(text, item, call),
+		};
 	} catch {
 		return undefined;
 	}
 }
 
 export function createRefusedCalls(options: {isKept: boolean}) {
-	let refused: RefusedCall[] = [];
+	// by the provider that refused them, which says in which world, and with which they go
+	const refused = new WeakMap<object, RefusedCall[]>();
 	return {
 		/** Hands `answer` back, and keeps what was asked of `provider` if it is refused. */
 		watch<T>(
@@ -80,9 +113,10 @@ export function createRefusedCalls(options: {isKept: boolean}) {
 				Promise.resolve(answer).catch((error) => {
 					const call = args.params?.[0];
 					if (!call || isRefusedByAPerson(error)) return;
-					refused = [{call, provider, at: Date.now()}, ...refused].slice(
-						0,
-						KEPT,
+					const before = refused.get(provider) ?? [];
+					refused.set(
+						provider,
+						[{call, at: Date.now()}, ...before].slice(0, KEPT),
 					);
 				});
 			}
@@ -90,19 +124,19 @@ export function createRefusedCalls(options: {isKept: boolean}) {
 		},
 		/** The last one of this function of this contract, in this world. */
 		find(
-			{to, data}: Called,
+			{to, data, isIt}: Called,
 			provider: object,
 			since = 0,
 		): RefusedCall | undefined {
-			return refused.find(
-				(one) =>
-					one.provider === provider &&
-					one.at >= since &&
-					one.call.to?.toLowerCase() === to.toLowerCase() &&
-					(one.call.data ?? one.call.input ?? '0x')
-						.toLowerCase()
-						.startsWith(data.toLowerCase()),
-			);
+			return refused
+				.get(provider)
+				?.find(
+					(one) =>
+						one.at >= since &&
+						one.call.to?.toLowerCase() === to.toLowerCase() &&
+						dataOf(one.call).toLowerCase().startsWith(data.toLowerCase()) &&
+						(!isIt || isIt(one.call)),
+				);
 		},
 	};
 }

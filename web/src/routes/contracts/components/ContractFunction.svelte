@@ -8,9 +8,9 @@
 		getFunctionSignature,
 		isViewFunction,
 		formatOutputJSON,
+		calledBy,
 	} from '../lib/utils';
 	import {readContractValue, executeContractWrite} from '../lib/contractCall';
-	import {toFunctionSelector} from 'viem';
 	import DebugButton from '#lib/debug/solidity/DebugButton.svelte';
 	import {txErrorSummary} from '#lib/core/transaction/tx-error-summary.js';
 	import {Spinner} from '#lib/shadcn/ui/spinner/index.js';
@@ -198,10 +198,7 @@
 				{#if askedAt}
 					<div class="mt-2">
 						<DebugButton
-							refused={{
-								to: contractAddress,
-								data: toFunctionSelector(abiItem),
-							}}
+							refused={calledBy(contractAddress, abiItem)}
 							since={askedAt}
 						/>
 					</div>

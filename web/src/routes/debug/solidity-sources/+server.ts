@@ -24,10 +24,12 @@ export const GET: RequestHandler = () => {
 		);
 	try {
 		return json(readProject({root}));
-	} catch {
+	} catch (cause) {
+		// not said to the page: it names folders of this machine
+		console.error('[solidity debugger]', cause);
 		error(
 			500,
-			'the contracts are not compiled yet: run `pnpm contracts:compile`',
+			'the build of the contracts could not be read. If they are not compiled yet, run `pnpm contracts:compile`. The dev server says why',
 		);
 	}
 };
