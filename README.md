@@ -277,6 +277,19 @@ Develop against a remote network (testnet/mainnet):
 - Watches and deploys to the remote network
 - Runs web development server locally
 
+## Debugging a Failed Transaction
+
+In development, a **Debug** button stands beside a transaction that failed (in its details, in the transactions page and in the explorer) and beside a call that was refused before it was sent (in the error's details and in the contracts page). It opens the transaction in its Solidity source, at the line that failed: the variables, the calls, the state, and one line at a time in both directions. It is [`@webevm/debugger`](https://github.com/wighawag/webevm/tree/main/packages/debugger#readme), over the app.
+
+- On the dev server the sources are also what `contracts` compiled last, read each time it opens. When the contract that ran is another version, it says so: deploy it again (`pnpm start` does, on every edit).
+- **Variables need a build whose optimizer leaves them in place**, as the `default` profile of `contracts/hardhat.config.ts` does by not using it. A contract that is too large for that can turn off three passes of the optimizer instead: `details: {cse: false, deduplicate: false, inliner: false, yul: true, constantOptimizer: true}`.
+- The node has to serve `debug_traceTransaction`: Hardhat's does, and anvil when it is started with `--steps-tracing`. It is asked by its URL, so an app that has no node of its own (`PUBLIC_NODE_URL` and `PUBLIC_DEV_NODE_URL` empty) has no button.
+- Contracts compiled by forge work too, with `extra_output = ["storageLayout"]` and `use_literal_content = true` in `foundry.toml`.
+- The dev server gives the sources to whoever can reach it, as `--host` lets a phone do.
+- The contracts of the network the app is of are shown as they were deployed, from the records in `contracts/deployments/<network>`, whatever the project has become since. Each is compiled again from its record with the version of solc it names, downloaded the first time, and proxies are among them.
+- **A build has none of it**, since it shows the whole source of the contracts, unless it is made with `SOLIDITY_DEBUGGER=true`. Every visitor then has the button. It needs a `PUBLIC_NODE_URL` that serves traces, as Reth and Geth do where they are told to.
+- **Variables on a live network** need contracts deployed without the optimizer: `pnpm contracts:deploy:debug <network>`, for a testnet or a demo, in place of `pnpm contracts:deploy <network>`. They cost more gas.
+
 ## Configuration
 
 ### Named Accounts
@@ -370,9 +383,7 @@ export default deployScript(
       },
       {
         owner: admin,
-        linkedData: {
-          /* metadata stored with deployment */
-        },
+        linkedData: {/* metadata stored with deployment */},
         deterministic: true,
       },
     );
@@ -418,18 +429,29 @@ const address = deployments.contracts.GreetingsRegistry.address;
 const abi = deployments.contracts.GreetingsRegistry.abi;
 ```
 
+## Packaging as an Android or Linux App
+
+```bash
+pnpm build <mode> && pnpm app build android    # dist/<name>-<version>.apk
+pnpm build <mode> && pnpm app build linux      # dist/<name>-linux-x64/
+```
+
+[pagurus](https://github.com/wighawag/pagurus) wraps the last build in a native window, with the name, icon and colour of `web/src/web-config.json`. It needs [Flutter](https://docs.flutter.dev/get-started/install) (and the Android SDK for Android), or gets them by itself where there is `nix-shell`. Before you release an app, choose its id for good: `"appId": "com.example.game"`, with a domain of yours, in `web-config.json`.
+
+**There is no wallet extension in an app.** This branch stops at a connected wallet, so on its own it makes an app that only reads, and only with `PUBLIC_NODE_URL` set at build time (without a wallet it has no other way to the chain). Players of an app sign in by email or a social account, which the `with/hosted-account` branch adds (it sets `PUBLIC_WALLET_HOST`): the sign-in opens in their own browser, and the app uses the accounts of the website named by `canonicalURL` in `web-config.json`, which has to be the root of a public https site. On Android that needs the website to serve `web/static/_etherplay_accounts.html` (it does, being part of the build) and the `dist/assetlinks.json` the packaging wrote, as `/.well-known/assetlinks.json`: put it in `web/static/.well-known/`. On Linux the wallet host has to allow the app's own origin for the website, which any program on the machine could then use too, with only the approval screen in its way: weigh that first.
+
 ## Environment Variables
 
 Each package loads its own environment with [ldenv](https://github.com/wighawag/ldenv) (0.10): in the package's folder, from lowest to highest priority, `.env`, the files its `.env` lists in `LDENV_EXTRA_FILES` (`dev/ports.env`, then `.localup/env`), `.env.local`, `.env.<mode>` and `.env.<mode>.local` (the `*.local` files are not committed); a variable set in your shell beats every file. The root has no `.env` and only forwards: its scripts (and the `remote-chain` layout) run the packages' scripts through `ldrun`, which takes the same command line as ldenv (the mode after a final `@@`, `-d localhost`, `~~`) but loads no file, so a command gets the same values from the root (`pnpm contracts:deploy sepolia`) as inside its package (`cd contracts && pnpm run deploy sepolia`). A script passes a value as an argument with `@@NAME` (`@@{NAME:-default}` for one with a default).
 
 ### Contracts (`contracts/`)
 
-| Variable                 | Description                                                                                                                                                             |
-| ------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `ETH_NODE_URI_<network>` | RPC endpoint for the network                                                                                                                                            |
-| `MNEMONIC_<network>`     | Mnemonic for account derivation                                                                                                                                         |
-| `MNEMONIC`               | Fallback mnemonic if network-specific not set                                                                                                                           |
-| `ETHERSCAN_API_KEY`      | API key for contract verification                                                                                                                                       |
+| Variable                 | Description                                                                                                                                                                              |
+| ------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `ETH_NODE_URI_<network>` | RPC endpoint for the network                                                                                                                                                             |
+| `MNEMONIC_<network>`     | Mnemonic for account derivation                                                                                                                                                          |
+| `MNEMONIC`               | Fallback mnemonic if network-specific not set                                                                                                                                            |
+| `ETHERSCAN_API_KEY`      | API key for contract verification                                                                                                                                                        |
 | `DEV_CHAIN_ID`           | The local dev node's chain id: unset (31337), `31337`, `1337`, an id in rocketh's local dev range, or `fresh` (a new one per start; see `dev/README.md`, "A local chain restarts empty") |
 
 Set `SECRET` as the value to use Hardhat's secret store:
@@ -442,23 +464,23 @@ ETH_NODE_URI_mainnet=SECRET  # Uses configVariable('SECRET_ETH_NODE_URI_mainnet'
 
 Every one is inlined at build time, so a change needs a rebuild, and every one is PUBLIC: it ships to the browser. Never put a secret or a key-bearing URL in `PUBLIC_CHAIN_INFO_NODE_URL`, which is handed to the user's wallet.
 
-| Variable                              | Description                                                                                                                                |
-| ------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
-| `PUBLIC_NODE_URL`                     | The app's own RPC. Empty means the app reads the chain only through the connected wallet, and the UI says so instead of reporting a fault. |
-| `PUBLIC_CHAIN_INFO_NODE_URL`          | The RPC handed to the WALLET, so it can add/switch to an unknown chain. Deliberately separate from the above, which may be private.        |
-| `PUBLIC_DEV_NODE_URL`                 | Dev only: the node a stale wallet nonce is checked against when `PUBLIC_NODE_URL` is empty. Never read for anything else, never a nonce.   |
-| `PUBLIC_WALLET_HOST`                  | Hosted sign-in service. Empty means wallet-only sign-in, which is a supported configuration and not an error.                              |
-| `PUBLIC_USE_BURNER_WALLET`            | Node URL to run a dev burner wallet against (`$PUBLIC_NODE_URL` locally). Empty disables it.                                               |
-| `PUBLIC_IMPERSONATE_ADDRESSES`        | Comma-separated addresses the burner offers to impersonate. Dev only; e2e runs set it empty.                                               |
-| `PUBLIC_USE_INTERNAL_EXPLORER`        | `true` to link addresses and transactions to the built-in `/explorer` instead of an external block explorer.                               |
-| `PUBLIC_EXPLORER_BLOCK_INDEX_ENABLED` | `true` to enable the explorer's block-index listing.                                                                                       |
-| `PUBLIC_INDEXER_ENABLED`              | `true` to run the in-browser indexer ([Indexed State](#indexed-state)); else every read is by eth_call, with no worker. On in `web/.env`.  |
-| `PUBLIC_ENS_NODE_URL`                 | Mainnet RPC used for ENS name and avatar lookups. Empty disables ENS resolution, which is a pure enhancement.                              |
-| `PUBLIC_FAUCET_LINK`                  | Faucet URL opened in a popup for the user to claim from.                                                                                   |
-| `PUBLIC_FAUCET_API`                   | Faucet HTTP API, claimed from directly when set. Takes precedence over the link.                                                           |
-| `PUBLIC_OPERATION_RETENTION_DAYS`     | How long finalized operations stay in local account data.                                                                                  |
-| `PUBLIC_ENABLE_SW_IN_DEV`             | `true` to register the service worker during development, which is off by default because it caches aggressively.                          |
-| `PUBLIC_ERUDA_PLUGINS`                | Mobile console. Substituted into `src/app.html` at build time rather than read as a module. Empty disables it (fail-closed).               |
+| Variable                              | Description                                                                                                                                                                                           |
+| ------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `PUBLIC_NODE_URL`                     | The app's own RPC. Empty means the app reads the chain only through the connected wallet, and the UI says so instead of reporting a fault.                                                            |
+| `PUBLIC_CHAIN_INFO_NODE_URL`          | The RPC handed to the WALLET, so it can add/switch to an unknown chain. Deliberately separate from the above, which may be private.                                                                   |
+| `PUBLIC_DEV_NODE_URL`                 | Dev only: the node a stale wallet nonce is checked against when `PUBLIC_NODE_URL` is empty, and the one the Solidity debugger asks for traces then. The app reads nothing else from it, and no nonce. |
+| `PUBLIC_WALLET_HOST`                  | Hosted sign-in service. Empty means wallet-only sign-in, which is a supported configuration and not an error.                                                                                         |
+| `PUBLIC_USE_BURNER_WALLET`            | Node URL to run a dev burner wallet against (`$PUBLIC_NODE_URL` locally). Empty disables it.                                                                                                          |
+| `PUBLIC_IMPERSONATE_ADDRESSES`        | Comma-separated addresses the burner offers to impersonate. Dev only; e2e runs set it empty.                                                                                                          |
+| `PUBLIC_USE_INTERNAL_EXPLORER`        | `true` to link addresses and transactions to the built-in `/explorer` instead of an external block explorer.                                                                                          |
+| `PUBLIC_EXPLORER_BLOCK_INDEX_ENABLED` | `true` to enable the explorer's block-index listing.                                                                                                                                                  |
+| `PUBLIC_INDEXER_ENABLED`              | `true` to run the in-browser indexer ([Indexed State](#indexed-state)); else every read is by eth_call, with no worker. On in `web/.env`.                                                             |
+| `PUBLIC_ENS_NODE_URL`                 | Mainnet RPC used for ENS name and avatar lookups. Empty disables ENS resolution, which is a pure enhancement.                                                                                         |
+| `PUBLIC_FAUCET_LINK`                  | Faucet URL opened in a popup for the user to claim from.                                                                                                                                              |
+| `PUBLIC_FAUCET_API`                   | Faucet HTTP API, claimed from directly when set. Takes precedence over the link.                                                                                                                      |
+| `PUBLIC_OPERATION_RETENTION_DAYS`     | How long finalized operations stay in local account data.                                                                                                                                             |
+| `PUBLIC_ENABLE_SW_IN_DEV`             | `true` to register the service worker during development, which is off by default because it caches aggressively.                                                                                     |
+| `PUBLIC_ERUDA_PLUGINS`                | Mobile console. Substituted into `src/app.html` at build time rather than read as a module. Empty disables it (fail-closed).                                                                          |
 
 ## Publishing Contracts as Package
 

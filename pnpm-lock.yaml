@@ -11,6 +11,9 @@ importers:
 
   .:
     devDependencies:
+      '@pagurus/cli':
+        specifier: ^0.1.0
+        version: 0.1.0
       expand-vars:
         specifier: ^0.1.0
         version: 0.1.0
@@ -76,13 +79,13 @@ importers:
         version: 0.22.13(typescript@6.0.3)(zod@3.25.76)
       '@rocketh/doc':
         specifier: ^0.19.44
-        version: 0.19.44(@rocketh/node@0.32.0(rocketh@0.37.0(typescript@6.0.3)(zod@3.25.76))(typescript@6.0.3)(webevm@0.18.0(comlink@4.4.2)(supports-color@7.2.0))(zod@3.25.76))(typescript@6.0.3)(zod@3.25.76)
+        version: 0.19.44(@rocketh/node@0.32.0(evm2-wasm@0.3.0)(rocketh@0.37.0(typescript@6.0.3)(zod@3.25.76))(typescript@6.0.3)(webevm@0.21.0(comlink@4.4.2)(supports-color@7.2.0))(zod@3.25.76))(typescript@6.0.3)(zod@3.25.76)
       '@rocketh/export':
         specifier: ^0.25.3
-        version: 0.25.3(@rocketh/node@0.32.0(rocketh@0.37.0(typescript@6.0.3)(zod@3.25.76))(typescript@6.0.3)(webevm@0.18.0(comlink@4.4.2)(supports-color@7.2.0))(zod@3.25.76))(rocketh@0.37.0(typescript@6.0.3)(zod@3.25.76))(typescript@6.0.3)(zod@3.25.76)
+        version: 0.25.3(@rocketh/node@0.32.0(evm2-wasm@0.3.0)(rocketh@0.37.0(typescript@6.0.3)(zod@3.25.76))(typescript@6.0.3)(webevm@0.21.0(comlink@4.4.2)(supports-color@7.2.0))(zod@3.25.76))(rocketh@0.37.0(typescript@6.0.3)(zod@3.25.76))(typescript@6.0.3)(zod@3.25.76)
       '@rocketh/node':
         specifier: ^0.32.0
-        version: 0.32.0(rocketh@0.37.0(typescript@6.0.3)(zod@3.25.76))(typescript@6.0.3)(webevm@0.18.0(comlink@4.4.2)(supports-color@7.2.0))(zod@3.25.76)
+        version: 0.32.0(evm2-wasm@0.3.0)(rocketh@0.37.0(typescript@6.0.3)(zod@3.25.76))(typescript@6.0.3)(webevm@0.21.0(comlink@4.4.2)(supports-color@7.2.0))(zod@3.25.76)
       '@rocketh/proxy':
         specifier: ^0.22.8
         version: 0.22.8(typescript@6.0.3)(zod@3.25.76)
@@ -94,7 +97,7 @@ importers:
         version: 0.21.8(typescript@6.0.3)(zod@3.25.76)
       '@rocketh/verifier':
         specifier: ^0.20.9
-        version: 0.20.9(@rocketh/node@0.32.0(rocketh@0.37.0(typescript@6.0.3)(zod@3.25.76))(typescript@6.0.3)(webevm@0.18.0(comlink@4.4.2)(supports-color@7.2.0))(zod@3.25.76))(typescript@6.0.3)(zod@3.25.76)
+        version: 0.20.9(@rocketh/node@0.32.0(evm2-wasm@0.3.0)(rocketh@0.37.0(typescript@6.0.3)(zod@3.25.76))(typescript@6.0.3)(webevm@0.21.0(comlink@4.4.2)(supports-color@7.2.0))(zod@3.25.76))(typescript@6.0.3)(zod@3.25.76)
       '@rocketh/viem':
         specifier: ^0.20.13
         version: 0.20.13(typescript@6.0.3)(viem@2.55.19(typescript@6.0.3)(zod@3.25.76))(zod@3.25.76)
@@ -127,7 +130,7 @@ importers:
         version: 3.21.0
       hardhat-deploy:
         specifier: ^2.9.4
-        version: 2.9.4(@rocketh/node@0.32.0(rocketh@0.37.0(typescript@6.0.3)(zod@3.25.76))(typescript@6.0.3)(webevm@0.18.0(comlink@4.4.2)(supports-color@7.2.0))(zod@3.25.76))(hardhat@3.21.0)(rocketh@0.37.0(typescript@6.0.3)(zod@3.25.76))
+        version: 2.9.4(@rocketh/node@0.32.0(evm2-wasm@0.3.0)(rocketh@0.37.0(typescript@6.0.3)(zod@3.25.76))(typescript@6.0.3)(webevm@0.21.0(comlink@4.4.2)(supports-color@7.2.0))(zod@3.25.76))(hardhat@3.21.0)(rocketh@0.37.0(typescript@6.0.3)(zod@3.25.76))
       hardhat-external-artifacts:
         specifier: ^0.0.6
         version: 0.0.6(hardhat@3.21.0)(typescript@6.0.3)(zod@3.25.76)
@@ -195,8 +198,8 @@ importers:
         specifier: 0.2.1
         version: 0.2.1(viem@2.55.19(typescript@6.0.3)(zod@4.4.3))
       '@etherplay/connect':
-        specifier: ^0.25.0
-        version: 0.25.0
+        specifier: ^0.26.0
+        version: 0.26.0
       '@etherplay/wallet-connector':
         specifier: ^0.3.0
         version: 0.3.0
@@ -212,6 +215,9 @@ importers:
       '@observator/svelte':
         specifier: ^0.3.1
         version: 0.3.1(svelte@5.59.2)
+      '@pagurus/client':
+        specifier: ^0.2.0
+        version: 0.2.1
       '@playwright/test':
         specifier: ^1.62.1
         version: 1.62.1
@@ -245,6 +251,9 @@ importers:
       '@vitest/browser-playwright':
         specifier: ^4.1.11
         version: 4.1.11(playwright@1.62.1)(vite@8.2.4(@types/node@26.2.0)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.12))(vitest@4.1.11)
+      '@webevm/debugger':
+        specifier: ^0.1.1
+        version: 0.1.1
       bits-ui:
         specifier: ^2.18.2
         version: 2.18.2(@internationalized/date@3.12.3)(@sveltejs/kit@3.4.1(@sveltejs/vite-plugin-svelte@7.3.0(svelte@5.59.2)(vite@8.2.4(@types/node@26.2.0)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.12)))(svelte@5.59.2)(typescript@6.0.3)(vite@8.2.4(@types/node@26.2.0)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.12)))(svelte@5.59.2)
@@ -257,6 +266,9 @@ importers:
       eip-1193:
         specifier: ^0.7.4
         version: 0.7.4
+      evm2-wasm:
+        specifier: ^0.3.0
+        version: 0.3.0
       fake-indexeddb:
         specifier: ^6.2.8
         version: 6.2.8
@@ -308,6 +320,9 @@ importers:
       shadcn-svelte:
         specifier: ^1.8.2
         version: 1.8.2(svelte@5.59.2)
+      solidity-debug-wasm:
+        specifier: ^0.2.0
+        version: 0.2.0
       svelte:
         specifier: ^5.59.2
         version: 5.59.2
@@ -354,8 +369,8 @@ importers:
         specifier: ^3.0.0
         version: 3.0.0(svelte@5.59.2)(vitest@4.1.11)
       webevm:
-        specifier: ^0.18.0
-        version: 0.18.0(comlink@4.4.2)(supports-color@7.2.0)
+        specifier: ^0.21.0
+        version: 0.21.0(comlink@4.4.2)(supports-color@7.2.0)
 
 packages:
 
@@ -636,11 +651,11 @@ packages:
     peerDependencies:
       viem: ^2.46.3
 
-  '@etherplay/connect-core@0.10.0':
-    resolution: {integrity: sha512-dnCp0XBbAMQXQozKNn4iesy54HLwzy4rwYgs4vkDEL0CU6iWkcRlhvB8tm75szfuinGDGOXjeVjbrD51Uq1Bzw==}
+  '@etherplay/connect-core@0.12.0':
+    resolution: {integrity: sha512-4I3JFWs0eddCiWlW6UH8WVmE7zvsbNsdSlbFm9/3dHNKo3ClGm9e/IpRS7g5lxTPCHTIQfA2nI28OV91it5hHQ==}
 
-  '@etherplay/connect@0.25.0':
-    resolution: {integrity: sha512-VwYfuKcRwHxfA7Qq+Ttl/9saPhpqEUhnKuVHrmvhHix4uXx+BG4r5avPLheuDO9nm6Wp8UkO4bihOcsGoq1P6A==}
+  '@etherplay/connect@0.26.0':
+    resolution: {integrity: sha512-9bnIRx+6XF+BqiKb6fxNE2g5HediSjFqRto5tLsOSWlviVdf4AtnNCufbrnaLvIzSjnNrP4XheC1oRRYs3HTjw==}
 
   '@etherplay/delegation@0.2.0':
     resolution: {integrity: sha512-q7HXzj9IytIrlDqyDEDj2JhcsIOL9nZHQdyx344oAtShjbQLuaq3J7aJ3/eyd0ov6fYEgRwWJ46F32ufi4jRtA==}
@@ -1211,6 +1226,15 @@ packages:
   '@oxc-project/types@0.146.0':
     resolution: {integrity: sha512-XC0QsnnhVe7sLIWmYmdPw7x5P0h4W8vUU3Nv1ySgWXtvCz8NizoAEpGXA0sOYoJQV2Rl13LgURAHQ5cI5ILCSA==}
 
+  '@pagurus/cli@0.1.0':
+    resolution: {integrity: sha512-VDIbPJ6L3bKJti4A6Tt7e/anjyABm0gyF/SP+IJrnsiHVuDOoreKCAlkdgGqpK05S1TYvtBUw25GmTFkhmv7kg==}
+    engines: {node: '>=22'}
+    os: [linux, darwin]
+    hasBin: true
+
+  '@pagurus/client@0.2.1':
+    resolution: {integrity: sha512-2z5r6dOA4jvZ6kItVSgTODr2T34jRkDzWYOe2OCFrphY0qGD7qUPwVK52XtPBfXqUVLm+JqAiO/MtGH0+pevHw==}
+
   '@parcel/watcher-android-arm64@2.6.0':
     resolution: {integrity: sha512-trgpLSCKRC/huFjXX/Smh+0sWe4+YtKfktIToiMl59ghz7z+qkH6kMvNnUbLyRs9N11t8l4svSCs1+5B3rOAhA==}
     engines: {node: '>= 10.0.0'}
@@ -1734,6 +1758,9 @@ packages:
   '@vitest/utils@4.1.11':
     resolution: {integrity: sha512-zTCVGpyFsGWBhllOyKlTw/vnr6D9qxsfSDyfbyZmTyjHw5N/VuvzHpHoQjm2ZJzn4RJgx5w4r7V0er69CmLgPQ==}
 
+  '@webevm/debugger@0.1.1':
+    resolution: {integrity: sha512-pWY0c67k4TFYUDUYb3/3z88+7PPL9U0HdXjUnKs9SqT9FWc2q2aQgSvLsjDjDamqo35qVVLZ7N0L7y0GqRFqtg==}
+
   abitype@1.2.3:
     resolution: {integrity: sha512-Ofer5QUnuUdTFsBRwARMoWKOH1ND5ehwYhJ3OJ/BQO+StkwQjHw0XyVh4vDttzHB7QOFhPHa/o413PJ82gU/Tg==}
     peerDependencies:
@@ -2082,8 +2109,11 @@ packages:
   eventemitter3@5.0.4:
     resolution: {integrity: sha512-mlsTRyGaPBjPedk6Bvw+aqbsXDtoAyAzm5MO7JgU+yVRyMQ5O8bD4Kcci7BS85f93veegeCPkL8R4GLClnjLFw==}
 
-  evm-wasm-loader@0.2.0:
-    resolution: {integrity: sha512-wroFtyOZiPaMwWr1LsaqiXrz4bvzSH6OcH+Pm9aVNUL6EHDknxDOKbYJNzNBw+BvbHN7MYxo1wX+MC6qWhjzQA==}
+  evm-wasm-loader@0.3.0:
+    resolution: {integrity: sha512-OHizFZk8MeWmivjY0djhzhZHt5IWYLCjV4H+HRVR4geOtUIerbGyK/1jSeoRH39qqcmM563hIyiw1bc1YMWsyA==}
+
+  evm2-wasm@0.3.0:
+    resolution: {integrity: sha512-JofW9vz72ehdp9ecYy5bm7CeJGt2V3s/TABpvT+ybhKOhekg+9dz10imfvPbdt1n34xrKzKbVCz1xh8cHWRsvA==}
 
   expand-vars@0.1.0:
     resolution: {integrity: sha512-bAtah13rDo+QT79NMuWzKveZxxoUBXhupK5pIQIq5MMm86Ea/rXWVAwD2sCCpox7Xj5LxnF+NXBI9c5jf7WTTw==}
@@ -2859,8 +2889,8 @@ packages:
     resolution: {integrity: sha512-g6QUff04oZpHs0eG5p83rFLhHeV00ug/Yf9nZM6fLeUrPguBTkTQOdpAWWspMh55TZfVQDPaN3NQJfbVRAxdIw==}
     engines: {iojs: '>=1.0.0', node: '>=0.10.0'}
 
-  revm-wasm@0.8.0:
-    resolution: {integrity: sha512-nlrSxmJ3v4mbBB8Nzn/guQI6ZMVAIoODybga/NGn6Fcs8CkSOKbgm0JuX2VhwpvMw6NbVlpR1SzGTz6c793CNg==}
+  revm-wasm@0.8.1:
+    resolution: {integrity: sha512-m1J2ZQTYvI51/ZHJ+h6/clraUs1XHceuV2CbMgZeAx/b4wtexs5EzC4xZP8xduk+l8dO6fSzW5NJaHw9sGi1fg==}
 
   rfdc@1.4.1:
     resolution: {integrity: sha512-q1b3N5QkRUWUl7iyylaaj3kOpIT0N2i9MqIEQXP73GVsN9cw3fdx8X63cEmWhJGi2PPCF23Ijp7ktmd39rawIA==}
@@ -2960,6 +2990,10 @@ packages:
 
   slippy@0.3.1:
     resolution: {integrity: sha512-b8TkBhNmWbiDpcMw7vJCd5RxhCNCmWQKL1IOkHd1b6W5cWoI8PtkPhEirm//qZ/5dgdlJQ7ci3p1ksjq1luDqQ==}
+    hasBin: true
+
+  solidity-debug-wasm@0.2.0:
+    resolution: {integrity: sha512-/1Ciueh/mMKWr5Dr3R6GCdzy73gIT7VJB2AVBU4oNhAqZZT+wa/RBvpSFaEQi1gm0e1Ee5BcTnrFSWzWcGCFbQ==}
     hasBin: true
 
   solidity-proxy@0.6.0:
@@ -3302,8 +3336,8 @@ packages:
     engines: {node: '>=20.0.0'}
     hasBin: true
 
-  webevm@0.18.0:
-    resolution: {integrity: sha512-NkXyHBbOwGUQxlTauwwxbRC40EnoaXQ46z9uNVoUgWe+CdsLQ6QQ//iJSVF2u+OGfh9r9jm7sFFBb0cnoZLkTw==}
+  webevm@0.21.0:
+    resolution: {integrity: sha512-IjC2kmfQO0e38oXPIkbbPPKCmkSQ33g03MxvqkXXs2roGsJFHy+diVLJFkf4BJFvEcbRcxKcd6zA9dnE4BNFZQ==}
     peerDependencies:
       comlink: ^4.4.2
     peerDependenciesMeta:
@@ -3727,7 +3761,7 @@ snapshots:
       radiate: 0.3.2
       viem: 2.55.19(typescript@6.0.3)(zod@4.4.3)
 
-  '@etherplay/connect-core@0.10.0':
+  '@etherplay/connect-core@0.12.0':
     dependencies:
       '@etherplay/delegation': 0.2.0
       '@etherplay/wallet-connector': 0.3.0
@@ -3738,9 +3772,9 @@ snapshots:
       '@scure/bip39': 1.6.0
       delegated-identity: 0.2.0
 
-  '@etherplay/connect@0.25.0':
+  '@etherplay/connect@0.26.0':
     dependencies:
-      '@etherplay/connect-core': 0.10.0
+      '@etherplay/connect-core': 0.12.0
       '@etherplay/wallet-connector': 0.3.0
       '@etherplay/wallet-connector-ethereum': 0.5.0
       delegated-identity: 0.2.0
@@ -4235,6 +4269,10 @@ snapshots:
 
   '@oxc-project/types@0.146.0': {}
 
+  '@pagurus/cli@0.1.0': {}
+
+  '@pagurus/client@0.2.1': {}
+
   '@parcel/watcher-android-arm64@2.6.0':
     optional: true
 
@@ -4338,10 +4376,10 @@ snapshots:
       - utf-8-validate
       - zod
 
-  '@rocketh/doc@0.19.44(@rocketh/node@0.32.0(rocketh@0.37.0(typescript@6.0.3)(zod@3.25.76))(typescript@6.0.3)(webevm@0.18.0(comlink@4.4.2)(supports-color@7.2.0))(zod@3.25.76))(typescript@6.0.3)(zod@3.25.76)':
+  '@rocketh/doc@0.19.44(@rocketh/node@0.32.0(evm2-wasm@0.3.0)(rocketh@0.37.0(typescript@6.0.3)(zod@3.25.76))(typescript@6.0.3)(webevm@0.21.0(comlink@4.4.2)(supports-color@7.2.0))(zod@3.25.76))(typescript@6.0.3)(zod@3.25.76)':
     dependencies:
       '@rocketh/core': 0.34.0(typescript@6.0.3)(zod@3.25.76)
-      '@rocketh/node': 0.32.0(rocketh@0.37.0(typescript@6.0.3)(zod@3.25.76))(typescript@6.0.3)(webevm@0.18.0(comlink@4.4.2)(supports-color@7.2.0))(zod@3.25.76)
+      '@rocketh/node': 0.32.0(evm2-wasm@0.3.0)(rocketh@0.37.0(typescript@6.0.3)(zod@3.25.76))(typescript@6.0.3)(webevm@0.21.0(comlink@4.4.2)(supports-color@7.2.0))(zod@3.25.76)
       '@types/fs-extra': 11.0.4
       abitype: 1.3.0(typescript@6.0.3)(zod@3.25.76)
       commander: 15.0.0
@@ -4354,11 +4392,11 @@ snapshots:
       - utf-8-validate
       - zod
 
-  '@rocketh/export@0.25.3(@rocketh/node@0.32.0(rocketh@0.37.0(typescript@6.0.3)(zod@3.25.76))(typescript@6.0.3)(webevm@0.18.0(comlink@4.4.2)(supports-color@7.2.0))(zod@3.25.76))(rocketh@0.37.0(typescript@6.0.3)(zod@3.25.76))(typescript@6.0.3)(zod@3.25.76)':
+  '@rocketh/export@0.25.3(@rocketh/node@0.32.0(evm2-wasm@0.3.0)(rocketh@0.37.0(typescript@6.0.3)(zod@3.25.76))(typescript@6.0.3)(webevm@0.21.0(comlink@4.4.2)(supports-color@7.2.0))(zod@3.25.76))(rocketh@0.37.0(typescript@6.0.3)(zod@3.25.76))(typescript@6.0.3)(zod@3.25.76)':
     dependencies:
       '@eip-1193/jsonrpc-provider': 0.6.0
       '@rocketh/core': 0.34.0(typescript@6.0.3)(zod@3.25.76)
-      '@rocketh/node': 0.32.0(rocketh@0.37.0(typescript@6.0.3)(zod@3.25.76))(typescript@6.0.3)(webevm@0.18.0(comlink@4.4.2)(supports-color@7.2.0))(zod@3.25.76)
+      '@rocketh/node': 0.32.0(evm2-wasm@0.3.0)(rocketh@0.37.0(typescript@6.0.3)(zod@3.25.76))(typescript@6.0.3)(webevm@0.21.0(comlink@4.4.2)(supports-color@7.2.0))(zod@3.25.76)
       '@types/fs-extra': 11.0.4
       abitype: 1.3.0(typescript@6.0.3)(zod@3.25.76)
       chalk: 6.0.0
@@ -4373,7 +4411,7 @@ snapshots:
       - utf-8-validate
       - zod
 
-  '@rocketh/node@0.32.0(rocketh@0.37.0(typescript@6.0.3)(zod@3.25.76))(typescript@6.0.3)(webevm@0.18.0(comlink@4.4.2)(supports-color@7.2.0))(zod@3.25.76)':
+  '@rocketh/node@0.32.0(evm2-wasm@0.3.0)(rocketh@0.37.0(typescript@6.0.3)(zod@3.25.76))(typescript@6.0.3)(webevm@0.21.0(comlink@4.4.2)(supports-color@7.2.0))(zod@3.25.76)':
     dependencies:
       '@noble/ciphers': 1.3.0
       '@rocketh/core': 0.34.0(typescript@6.0.3)(zod@3.25.76)
@@ -4389,7 +4427,8 @@ snapshots:
       tsx: 4.23.12
       viem: 2.55.19(typescript@6.0.3)(zod@3.25.76)
     optionalDependencies:
-      webevm: 0.18.0(comlink@4.4.2)(supports-color@7.2.0)
+      evm2-wasm: 0.3.0
+      webevm: 0.21.0(comlink@4.4.2)(supports-color@7.2.0)
     transitivePeerDependencies:
       - bufferutil
       - typescript
@@ -4439,10 +4478,10 @@ snapshots:
       - utf-8-validate
       - zod
 
-  '@rocketh/verifier@0.20.9(@rocketh/node@0.32.0(rocketh@0.37.0(typescript@6.0.3)(zod@3.25.76))(typescript@6.0.3)(webevm@0.18.0(comlink@4.4.2)(supports-color@7.2.0))(zod@3.25.76))(typescript@6.0.3)(zod@3.25.76)':
+  '@rocketh/verifier@0.20.9(@rocketh/node@0.32.0(evm2-wasm@0.3.0)(rocketh@0.37.0(typescript@6.0.3)(zod@3.25.76))(typescript@6.0.3)(webevm@0.21.0(comlink@4.4.2)(supports-color@7.2.0))(zod@3.25.76))(typescript@6.0.3)(zod@3.25.76)':
     dependencies:
       '@rocketh/core': 0.34.0(typescript@6.0.3)(zod@3.25.76)
-      '@rocketh/node': 0.32.0(rocketh@0.37.0(typescript@6.0.3)(zod@3.25.76))(typescript@6.0.3)(webevm@0.18.0(comlink@4.4.2)(supports-color@7.2.0))(zod@3.25.76)
+      '@rocketh/node': 0.32.0(evm2-wasm@0.3.0)(rocketh@0.37.0(typescript@6.0.3)(zod@3.25.76))(typescript@6.0.3)(webevm@0.21.0(comlink@4.4.2)(supports-color@7.2.0))(zod@3.25.76)
       '@types/fs-extra': 11.0.4
       '@types/qs': 6.15.1
       chalk: 6.0.0
@@ -4805,6 +4844,10 @@ snapshots:
       convert-source-map: 2.0.0
       tinyrainbow: 3.1.1
 
+  '@webevm/debugger@0.1.1':
+    dependencies:
+      solidity-debug-wasm: 0.2.0
+
   abitype@1.2.3(typescript@6.0.3)(zod@3.25.76):
     optionalDependencies:
       typescript: 6.0.3
@@ -5158,7 +5201,11 @@ snapshots:
 
   eventemitter3@5.0.4: {}
 
-  evm-wasm-loader@0.2.0: {}
+  evm-wasm-loader@0.3.0: {}
+
+  evm2-wasm@0.3.0:
+    dependencies:
+      evm-wasm-loader: 0.3.0
 
   expand-vars@0.1.0:
     dependencies:
@@ -5298,10 +5345,10 @@ snapshots:
     optionalDependencies:
       uglify-js: 3.19.3
 
-  hardhat-deploy@2.9.4(@rocketh/node@0.32.0(rocketh@0.37.0(typescript@6.0.3)(zod@3.25.76))(typescript@6.0.3)(webevm@0.18.0(comlink@4.4.2)(supports-color@7.2.0))(zod@3.25.76))(hardhat@3.21.0)(rocketh@0.37.0(typescript@6.0.3)(zod@3.25.76)):
+  hardhat-deploy@2.9.4(@rocketh/node@0.32.0(evm2-wasm@0.3.0)(rocketh@0.37.0(typescript@6.0.3)(zod@3.25.76))(typescript@6.0.3)(webevm@0.21.0(comlink@4.4.2)(supports-color@7.2.0))(zod@3.25.76))(hardhat@3.21.0)(rocketh@0.37.0(typescript@6.0.3)(zod@3.25.76)):
     dependencies:
       '@nomicfoundation/hardhat-zod-utils': 3.0.6(zod@3.25.76)
-      '@rocketh/node': 0.32.0(rocketh@0.37.0(typescript@6.0.3)(zod@3.25.76))(typescript@6.0.3)(webevm@0.18.0(comlink@4.4.2)(supports-color@7.2.0))(zod@3.25.76)
+      '@rocketh/node': 0.32.0(evm2-wasm@0.3.0)(rocketh@0.37.0(typescript@6.0.3)(zod@3.25.76))(typescript@6.0.3)(webevm@0.21.0(comlink@4.4.2)(supports-color@7.2.0))(zod@3.25.76)
       commander: 15.0.0
       hardhat: 3.21.0
       named-logs: 0.4.1
@@ -5847,9 +5894,9 @@ snapshots:
 
   reusify@1.1.0: {}
 
-  revm-wasm@0.8.0:
+  revm-wasm@0.8.1:
     dependencies:
-      evm-wasm-loader: 0.2.0
+      evm-wasm-loader: 0.3.0
 
   rfdc@1.4.1: {}
 
@@ -6027,6 +6074,8 @@ snapshots:
       zod: 4.4.3
     transitivePeerDependencies:
       - supports-color
+
+  solidity-debug-wasm@0.2.0: {}
 
   solidity-proxy@0.6.0: {}
 
@@ -6332,7 +6381,7 @@ snapshots:
       - debug
       - supports-color
 
-  webevm@0.18.0(comlink@4.4.2)(supports-color@7.2.0):
+  webevm@0.21.0(comlink@4.4.2)(supports-color@7.2.0):
     dependencies:
       '@eip-1193/over-port': 0.2.1
       '@ethereumjs/block': 10.2.0(supports-color@7.2.0)
@@ -6345,8 +6394,8 @@ snapshots:
       '@ethereumjs/util': 10.2.0
       '@ethereumjs/vm': 10.2.0(supports-color@7.2.0)
       '@noble/hashes': 2.5.1
-      evm-wasm-loader: 0.2.0
-      revm-wasm: 0.8.0
+      evm-wasm-loader: 0.3.0
+      revm-wasm: 0.8.1
     optionalDependencies:
       comlink: 4.4.2
     transitivePeerDependencies:

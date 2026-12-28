@@ -5,6 +5,7 @@ import {
 	getMainTxHash,
 	isIncludedAttempt,
 	getTransactionResult,
+	getFailedTransaction,
 	getEarliestBroadcastMs,
 	getInclusionBadgeVariant,
 	getBlockTimestamp,
@@ -152,6 +153,26 @@ describe('isIncludedAttempt', () => {
 		const noVia = state({inclusion: 'Included', outcome: 'Success'});
 		expect(() => isIncludedAttempt(noVia, 0)).not.toThrow();
 		expect(isIncludedAttempt(noVia, 0)).toBe(false);
+	});
+});
+
+describe('getFailedTransaction', () => {
+	const attempts = [{hash: '0x1'}, {hash: '0x2'}];
+	const via = {kind: 'attempt', attemptIndex: 1};
+	const failed = (more: object) =>
+		getFailedTransaction(
+			operation({
+				attempts,
+				state: state({inclusion: 'Included', outcome: 'Failure', via, ...more}),
+			}),
+		);
+	it('is the attempt that was mined, not the one it replaced', () => {
+		expect(failed({})).toBe('0x2');
+	});
+	it('is none when it worked, or when no attempt of ours was mined', () => {
+		expect(failed({outcome: 'Success'})).toBeUndefined();
+		expect(failed({inclusion: 'Dropped'})).toBeUndefined();
+		expect(failed({via: {kind: 'expectedUpdate'}})).toBeUndefined();
 	});
 });
 
