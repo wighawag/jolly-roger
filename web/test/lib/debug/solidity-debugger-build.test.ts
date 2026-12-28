@@ -2,6 +2,7 @@ import {globSync, readFileSync} from 'node:fs';
 import {fileURLToPath} from 'node:url';
 import {afterEach, describe, expect, it} from 'vitest';
 import {build} from 'vite';
+import {solidityDebuggerDefine} from '../../../vite.solidity-debugger.js';
 
 /**
  * The debugger shows the source of the contracts, so what a production build publishes
@@ -57,10 +58,25 @@ describe('the Solidity debugger in a build', () => {
 		expect(text).toContain('webevm-debugger');
 	});
 
+	it('is in one that asks for it', async () => {
+		const {names, text} = await filesOf(
+			'production',
+			solidityDebuggerDefine({SOLIDITY_DEBUGGER: 'true'}),
+		);
+		expect(names.join()).toMatch(/\.wasm/);
+		expect(text).toContain('webevm-debugger');
+	});
+
+	it.each([undefined, '', 'false', '1'])('is not asked for by %j', (value) => {
+		expect(
+			Object.values(solidityDebuggerDefine({SOLIDITY_DEBUGGER: value})),
+		).toEqual(['false']);
+	});
+
 	it.each(['production', 'development'] as const)(
-		'is in no build, with NODE_ENV=%s: no page, no style, no WebAssembly',
+		'is in no other build, with NODE_ENV=%s: no page, no style, no WebAssembly',
 		async (mode) => {
-			const {names, text} = await filesOf(mode);
+			const {names, text} = await filesOf(mode, solidityDebuggerDefine({}));
 			expect(names.join()).not.toMatch(/\.wasm|\.css/);
 			expect(text).not.toMatch(
 				/webevm-debugger|solidity_debug|solidity-sources/,
@@ -91,10 +107,13 @@ describe('the Solidity debugger in a build', () => {
 			importing(/['"](@webevm\/debugger|solidity-debug-wasm)[/'"]/),
 		).toEqual([
 			'lib/debug/solidity/open.ts',
-			'routes/debug/solidity-sources/+server.ts',
+			'routes/debug/solidity-sources/sources.ts',
 		]);
 		expect(
 			importing(/['"](\.|.*debug\/solidity)\/open(\.js|\.ts)?['"]/),
 		).toEqual(['lib/debug/solidity/enabled.ts']);
+		expect(importing(/['"]\.\/sources(\.js|\.ts)?['"]/)).toEqual([
+			'routes/debug/solidity-sources/+server.ts',
+		]);
 	});
 });
