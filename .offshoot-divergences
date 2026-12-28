@@ -42,7 +42,7 @@ pnpm-workspace.yaml                                    the contracts package in 
 web/package.json                                       the web app's dependencies (viem, @etherplay/connect, the account-data stack, etherfold's browser packages for the indexer; fake-indexeddb and the contracts package for its tests), its scripts, and the `#app-specific` and `#app-specific/e2e` subpath imports, the slots an app on this template is composed and named to its e2e suites through
 web/.env                                               the chain's public variables: the node URL, the URL handed to wallets, ENS, the explorer's block index, the indexer's switch
 web/.gitignore                                         the generated deployments module, yalc, and the e2e outputs as this app's playwright writes them
-web/.prettierignore                                    the vendored shadcn components are not reformatted
+web/.prettierignore                                    the vendored shadcn components and the sign-in bridge page are not reformatted
 web/vite.config.ts                                     the two vitest projects (server and browser) run one after the other, workers capped, the dev host
 web/playwright.config.ts                               the e2e runs a local chain, deploys the contracts and drives a wallet, so its config starts them
 web/src/web-config.json                                the brand: Jolly Roger's name, description, URLs and identity links

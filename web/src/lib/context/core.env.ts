@@ -21,7 +21,7 @@ export const variables = defineEnvVars({
 		public: true,
 		static: true,
 		description:
-			"The local dev node, asked only whether the wallet's nonce is stale when the app has no RPC of its own (dev only).",
+			"The local dev node, asked only whether the wallet's nonce is stale when the app has no RPC of its own, and for the Solidity debugger's traces (dev only).",
 	},
 	PUBLIC_USE_BURNER_WALLET: {
 		public: true,

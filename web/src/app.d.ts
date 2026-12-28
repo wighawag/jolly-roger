@@ -3,6 +3,10 @@
 import type {SurfaceChrome} from '#lib/ui/chrome.js';
 
 declare global {
+	interface ImportMetaEnv {
+		/** Written by `vite.solidity-debugger.ts`. */
+		readonly SOLIDITY_DEBUGGER?: boolean;
+	}
 	namespace App {
 		// interface Error {}
 		// interface Locals {}
