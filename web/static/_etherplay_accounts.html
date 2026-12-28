@@ -1,0 +1,259 @@
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="UTF-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<title>Completing Sign-In...</title>
+		<style>
+			body {
+				font-family: system-ui, sans-serif;
+				padding: 16px;
+			}
+			.open-app {
+				display: block;
+				margin-top: 24px;
+				padding: 16px;
+				border-radius: 12px;
+				background: #2563eb;
+				color: white;
+				text-align: center;
+				text-decoration: none;
+				font-weight: 600;
+			}
+			#close-button {
+				display: none;
+				margin-top: 12px;
+				padding: 8px 16px;
+				font-size: 1rem;
+				cursor: pointer;
+			}
+			#debug-log {
+				display: none;
+				margin-top: 12px;
+				white-space: pre-wrap;
+				font-family: monospace;
+				font-size: 0.8rem;
+				background: #f4f4f4;
+				padding: 8px;
+				border-radius: 4px;
+			}
+		</style>
+		<script>
+			(function () {
+				var LOG = '[etherplay-bridge]';
+				var hashParams = new URLSearchParams(window.location.hash.slice(1));
+				var queryParams = new URLSearchParams(window.location.search);
+				var data = hashParams.get('data');
+				var iv = hashParams.get('iv');
+				var pubKey = hashParams.get('pubKey');
+				var id = hashParams.get('id');
+
+				// Testing aid: `?forceBroadcastChannel=true` skips the direct opener path
+				// so the BroadcastChannel fallback can be exercised even when the opener
+				// relationship survived.
+				var forceBroadcastChannel = queryParams.get('forceBroadcastChannel') === 'true';
+
+				// Debug mode: keep this window open (do NOT auto-close on ack or timeout)
+				// so the popup can be inspected, mirroring the :50000 login app behavior.
+				// A "close" button is shown instead. Activated by `?debug` (any value, even empty).
+				var debug = queryParams.has('debug');
+
+				var debugLogEl = null;
+				function log() {
+					var args = Array.prototype.slice.call(arguments);
+					console.log.apply(console, [LOG].concat(args));
+					if (debug && debugLogEl) {
+						try {
+							debugLogEl.textContent +=
+								args
+									.map(function (a) {
+										return typeof a === 'string' ? a : JSON.stringify(a);
+									})
+									.join(' ') + '\n';
+						} catch (e) {}
+					}
+				}
+
+				function closeWindow() {
+					window.close();
+				}
+
+				function onReady() {
+					if (debug) {
+						debugLogEl = document.getElementById('debug-log');
+						debugLogEl.style.display = 'block';
+						var btn = document.getElementById('close-button');
+						btn.style.display = 'inline-block';
+						btn.addEventListener('click', closeWindow);
+						document.getElementById('status').textContent =
+							'Debug mode: result delivered. Inspect the console, then click "close".';
+					}
+					start();
+				}
+
+				// This page is the app's own address on its website. The system normally opens the app instead
+				// of loading it; when the browser loaded it anyway, only a tap may open an app. The button
+				// names the app the website itself vouches for, so no other app can be handed the answer.
+				function offerTheApp() {
+					var status = document.getElementById('status');
+					// Rebuilt from its parts: whoever made the link wrote the fragment, and an `intent:` URL has its
+					// own syntax there.
+					var answer = new URLSearchParams({data: data, iv: iv, pubKey: pubKey, id: id}).toString();
+					var offered = [];
+					history.replaceState(null, '', window.location.pathname);
+					status.textContent = 'Go back to the app to finish signing in.';
+					fetch('/.well-known/assetlinks.json')
+						.then(function (response) {
+							return response.json();
+						})
+						.then(function (statements) {
+							statements.forEach(function (statement) {
+								var name = statement.target && statement.target.package_name;
+								var opensLinks =
+									(statement.relation || []).indexOf('delegate_permission/common.handle_all_urls') !== -1;
+								if (!opensLinks || !/^[A-Za-z0-9_.]+$/.test(name || '') || offered.indexOf(name) !== -1) {
+									return;
+								}
+								offered.push(name);
+								var link = document.createElement('a');
+								link.className = 'open-app';
+								link.textContent = 'Open the app';
+								link.href =
+									'intent://' +
+									window.location.host +
+									window.location.pathname +
+									'?' +
+									answer +
+									'#Intent;scheme=https;package=' +
+									name +
+									';end';
+								status.insertAdjacentElement('afterend', link);
+							});
+						})
+						.catch(function (err) {
+							console.error(LOG, 'this site names no app', err);
+						});
+				}
+
+				function deliverToShell(payload) {
+					var status = document.getElementById('status');
+					// Out of the address bar and the history: it is encrypted, and still not to be kept.
+					history.replaceState(null, '', window.location.pathname);
+					fetch('/__pagurus/return', {
+						method: 'POST',
+						credentials: 'omit',
+						headers: {'content-type': 'application/json'},
+						body: JSON.stringify(payload),
+					})
+						.then(function (response) {
+							if (!response.ok) {
+								throw new Error('HTTP ' + response.status);
+							}
+							status.textContent = 'Done. You can close this tab and go back to the app.';
+						})
+						.catch(function (err) {
+							console.error(LOG, 'could not reach the app', err);
+							status.textContent = 'The app did not take the answer. Go back to it and try again.';
+						});
+				}
+
+				function start() {
+					log('loaded', {id: id, forceBroadcastChannel: forceBroadcastChannel, debug: debug, origin: window.origin});
+
+					if (!(data && iv && pubKey && id)) {
+						console.error(LOG, 'missing redirect parameters');
+						document.getElementById('status').textContent =
+							'Error: missing redirect parameters. You can close this window.';
+						return;
+					}
+
+					var payload = {
+						type: 'domain-redirect-result',
+						encryptedResult: data,
+						iv: iv,
+						ephemeralPublicKey: pubKey,
+						id: id,
+					};
+
+					// A packaged app: this page is in the user's own browser and the app is another program,
+					// so neither path below reaches it. The app's shell serves this origin and takes the
+					// (still encrypted) answer.
+					var systemBrowser = queryParams.get('system-browser');
+					if (systemBrowser === 'app-link') {
+						offerTheApp();
+						return;
+					}
+					if (systemBrowser === 'loopback') {
+						deliverToShell(payload);
+						return;
+					}
+
+					// This page is SAME-ORIGIN with the parent. Two delivery paths are available;
+					// try the direct opener first (often re-established once same-origin),
+					// then fall back to BroadcastChannel. Parent accepts BOTH.
+					var channel = new BroadcastChannel('etherplay-connect');
+
+					// Close only after the parent acknowledges receipt (avoids dropping the message).
+					channel.onmessage = function (event) {
+						if (event && event.data && event.data.type === 'ack' && event.data.id === id) {
+							if (debug) {
+								log('received ack (debug mode: not auto-closing, use the close button)');
+								try {
+									channel.close();
+								} catch (e) {}
+								return;
+							}
+							log('received ack, closing');
+							try {
+								channel.close();
+							} catch (e) {}
+							closeWindow();
+						}
+					};
+
+					// Path 1: direct opener (same-origin here, so our own origin is fine).
+					if (forceBroadcastChannel) {
+						log('forceBroadcastChannel=true -> skipping window.opener.postMessage path');
+					} else {
+						try {
+							if (window.opener && !window.opener.closed) {
+								log('delivering via window.opener.postMessage');
+								window.opener.postMessage(payload, window.origin);
+							} else {
+								log('window.opener not available, relying on BroadcastChannel');
+							}
+						} catch (e) {
+							console.warn(LOG, 'window.opener.postMessage failed', e);
+						}
+					}
+
+					// Path 2: BroadcastChannel (works even if opener is null).
+					log('delivering via BroadcastChannel');
+					channel.postMessage(payload);
+
+					// Safety fallback: close even if no ack arrives. Skipped in debug mode.
+					if (!debug) {
+						setTimeout(function () {
+							log('no ack within timeout, closing anyway');
+							try {
+								channel.close();
+							} catch (e) {}
+							closeWindow();
+						}, 3000);
+					}
+				}
+
+				if (document.readyState === 'loading') {
+					document.addEventListener('DOMContentLoaded', onReady);
+				} else {
+					onReady();
+				}
+			})();
+		</script>
+	</head>
+	<body>
+		<p id="status">Completing sign-in, redirecting back to application...</p>
+		<button id="close-button" type="button">close</button>
+		<pre id="debug-log"></pre>
+	</body>
+</html>

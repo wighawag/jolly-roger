@@ -1,4 +1,11 @@
-import type {Abi, AbiFunction, AbiParameter, AbiStateMutability} from 'viem';
+import {
+	toFunctionSelector,
+	type Abi,
+	type AbiFunction,
+	type AbiParameter,
+	type AbiStateMutability,
+} from 'viem';
+import type {Called} from '#lib/core/connection/refused-calls.js';
 import {bigIntReplacer} from '#lib/core/utils/format/index.js';
 
 export type {AbiFunction};
@@ -33,6 +40,11 @@ export function getContractFunctions(abi: Abi): AbiFunction[] {
 	return abi.filter((item): item is AbiFunction => {
 		return item.type === 'function' && item.name !== undefined;
 	});
+}
+
+/** What a card of a function calls, for the debugger to find it when it is refused. */
+export function calledBy(to: string, abiItem: AbiFunction): Called {
+	return {to, data: toFunctionSelector(abiItem)};
 }
 
 /**

@@ -30,8 +30,11 @@ minimumReleaseAgeExclude:
   - "@ldenv/*"
   - "@missiv/*"
   - "@observator/*"
+  - "@pagurus/*"
   - "@push-notification/*"
   - "@rocketh/*"
+  - "@webevm/*"
+  - evm2-wasm
   - "purgatory*"
   - "named-logs*"
   - ask-env
@@ -70,6 +73,7 @@ minimumReleaseAgeExclude:
   - revm-wasm
   - rocketh
   - set-defaults
+  - solidity-debug-wasm
   - solidity-kit
   - solidity-proxy
   - starknet-core

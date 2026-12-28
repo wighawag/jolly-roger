@@ -18,6 +18,7 @@
 	import HashIcon from '@lucide/svelte/icons/hash';
 	import AlertTriangleIcon from '@lucide/svelte/icons/alert-triangle';
 	import ExternalLinkIcon from '@lucide/svelte/icons/external-link';
+	import DebugButton from '#lib/debug/solidity/DebugButton.svelte';
 	import Address from '#lib/core/ui/ethereum/Address.svelte';
 	import TransactionHash from '#lib/core/ui/ethereum/TransactionHash.svelte';
 	import {formatGwei} from 'viem';
@@ -155,6 +156,7 @@
 									>
 								{/if}
 							</div>
+							<DebugButton transaction={txHash} />
 						{:else}
 							<div class="flex items-center gap-1 text-sm text-yellow-600">
 								<XCircleIcon class="h-4 w-4 animate-spin" />
