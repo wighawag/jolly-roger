@@ -88,7 +88,12 @@
 						class="text-sm text-muted-foreground"
 						data-testid="messaging-not-configured"
 					>
-						Messaging is not configured for this app.
+						{#if $messaging.status === 'not-configured' && $messaging.reason === 'no-website'}
+							This app was packaged without the address of its website, so it
+							has no messages: its maker sets "canonicalURL" in web-config.json.
+						{:else}
+							Messaging is not configured for this app.
+						{/if}
 					</p>
 				{/if}
 			{:else}

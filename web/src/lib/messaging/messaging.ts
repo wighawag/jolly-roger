@@ -77,7 +77,8 @@ export type MessagingConfig = {
 };
 
 export type MessagingState =
-	| {status: 'not-configured'}
+	/** `no-website`: a packaged app that was not told its website, whose chat room it would join */
+	| {status: 'not-configured'; reason?: 'no-website'}
 	/** off the browser (a server render), or the account's registration being fetched */
 	| {status: 'loading'; error?: StoreError}
 	| {status: 'no-account'}
@@ -130,8 +131,12 @@ export type Messaging = Readable<MessagingState> & {
 };
 
 export type MessagingOptions = {
-	/** undefined when missiv is not configured; `'off-browser'` in a server render (shown loading) */
-	config: MessagingConfig | 'off-browser' | undefined;
+	/**
+	 * undefined when missiv is not configured; `'off-browser'` in a server render
+	 * (shown loading); `'no-website'` in a packaged app that has no website to
+	 * share a chat room with (`appOrigin`'s `missing`)
+	 */
+	config: MessagingConfig | 'off-browser' | 'no-website' | undefined;
 	/** missiv's account: the wallet (lower case) and its key set in the app */
 	account: Readable<Account>;
 	/** the wallet's signature over the publication message: connect's, asked at most once */
@@ -195,9 +200,14 @@ function stateOf(registration: MissivRegistration): MessagingState {
 
 export function createMessaging(options: MessagingOptions): Messaging {
 	const config = options.config;
-	if (!config || config === 'off-browser') {
+	if (!config || typeof config === 'string') {
 		const state = readable<MessagingState>(
-			config ? {status: 'loading'} : {status: 'not-configured'},
+			config === 'off-browser'
+				? {status: 'loading'}
+				: {
+						status: 'not-configured',
+						...(config ? {reason: config} : {}),
+					},
 		);
 		return {
 			subscribe: state.subscribe,

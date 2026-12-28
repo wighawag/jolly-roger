@@ -130,11 +130,13 @@ export function createServices(core: CoreServices): ServicesMembers {
 		// (the offline world's generated account) looks up no one at missiv and
 		// leaves a clicked direct message to the app's own context (DF19a).
 		config: core.ownWorld
-			? messagingConfig(
-					{PUBLIC_MISSIV: resolveURLForThisPage(env.PUBLIC_MISSIV)},
-					pageOrigin,
-					MESSAGING_NAMESPACE,
-				)
+			? missing && env.PUBLIC_MISSIV
+				? 'no-website'
+				: messagingConfig(
+						{PUBLIC_MISSIV: resolveURLForThisPage(env.PUBLIC_MISSIV)},
+						origin,
+						MESSAGING_NAMESPACE,
+					)
 			: undefined,
 		account: messagingAccount(connection as Readable<ConnectionLike>),
 		signOwnership: publicationSigner(connection as PublicationSigning),
