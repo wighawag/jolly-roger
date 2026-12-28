@@ -11,6 +11,9 @@ importers:
 
   .:
     devDependencies:
+      '@pagurus/cli':
+        specifier: ^0.1.0
+        version: 0.1.0
       expand-vars:
         specifier: ^0.1.0
         version: 0.1.0
@@ -199,8 +202,8 @@ importers:
         specifier: 0.2.1
         version: 0.2.1(viem@2.55.19(typescript@6.0.3)(zod@4.4.3))
       '@etherplay/connect':
-        specifier: ^0.25.0
-        version: 0.25.0
+        specifier: ^0.26.0
+        version: 0.26.0
       '@internationalized/date':
         specifier: ^3.12.3
         version: 3.12.3
@@ -210,6 +213,9 @@ importers:
       '@observator/svelte':
         specifier: ^0.3.1
         version: 0.3.1(svelte@5.59.2)
+      '@pagurus/client':
+        specifier: ^0.2.0
+        version: 0.2.1
       '@playwright/test':
         specifier: ^1.62.1
         version: 1.62.1
@@ -243,6 +249,9 @@ importers:
       '@vitest/browser-playwright':
         specifier: ^4.1.11
         version: 4.1.11(playwright@1.62.1)(vite@8.2.4(@types/node@26.2.0)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.12))(vitest@4.1.11)
+      '@webevm/debugger':
+        specifier: ^0.1.1
+        version: 0.1.1
       bits-ui:
         specifier: ^2.18.2
         version: 2.18.2(@internationalized/date@3.12.3)(@sveltejs/kit@3.4.1(@sveltejs/vite-plugin-svelte@7.3.0(svelte@5.59.2)(vite@8.2.4(@types/node@26.2.0)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.12)))(svelte@5.59.2)(typescript@6.0.3)(vite@8.2.4(@types/node@26.2.0)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.12)))(svelte@5.59.2)
@@ -303,6 +312,9 @@ importers:
       shadcn-svelte:
         specifier: ^1.8.2
         version: 1.8.2(svelte@5.59.2)
+      solidity-debug-wasm:
+        specifier: ^0.2.0
+        version: 0.2.0
       svelte:
         specifier: ^5.59.2
         version: 5.59.2
@@ -590,11 +602,11 @@ packages:
     peerDependencies:
       viem: ^2.46.3
 
-  '@etherplay/connect-core@0.10.0':
-    resolution: {integrity: sha512-dnCp0XBbAMQXQozKNn4iesy54HLwzy4rwYgs4vkDEL0CU6iWkcRlhvB8tm75szfuinGDGOXjeVjbrD51Uq1Bzw==}
+  '@etherplay/connect-core@0.12.0':
+    resolution: {integrity: sha512-4I3JFWs0eddCiWlW6UH8WVmE7zvsbNsdSlbFm9/3dHNKo3ClGm9e/IpRS7g5lxTPCHTIQfA2nI28OV91it5hHQ==}
 
-  '@etherplay/connect@0.25.0':
-    resolution: {integrity: sha512-VwYfuKcRwHxfA7Qq+Ttl/9saPhpqEUhnKuVHrmvhHix4uXx+BG4r5avPLheuDO9nm6Wp8UkO4bihOcsGoq1P6A==}
+  '@etherplay/connect@0.26.0':
+    resolution: {integrity: sha512-9bnIRx+6XF+BqiKb6fxNE2g5HediSjFqRto5tLsOSWlviVdf4AtnNCufbrnaLvIzSjnNrP4XheC1oRRYs3HTjw==}
 
   '@etherplay/delegation@0.2.0':
     resolution: {integrity: sha512-q7HXzj9IytIrlDqyDEDj2JhcsIOL9nZHQdyx344oAtShjbQLuaq3J7aJ3/eyd0ov6fYEgRwWJ46F32ufi4jRtA==}
@@ -1160,6 +1172,15 @@ packages:
   '@oxc-project/types@0.146.0':
     resolution: {integrity: sha512-XC0QsnnhVe7sLIWmYmdPw7x5P0h4W8vUU3Nv1ySgWXtvCz8NizoAEpGXA0sOYoJQV2Rl13LgURAHQ5cI5ILCSA==}
 
+  '@pagurus/cli@0.1.0':
+    resolution: {integrity: sha512-VDIbPJ6L3bKJti4A6Tt7e/anjyABm0gyF/SP+IJrnsiHVuDOoreKCAlkdgGqpK05S1TYvtBUw25GmTFkhmv7kg==}
+    engines: {node: '>=22'}
+    os: [linux, darwin]
+    hasBin: true
+
+  '@pagurus/client@0.2.1':
+    resolution: {integrity: sha512-2z5r6dOA4jvZ6kItVSgTODr2T34jRkDzWYOe2OCFrphY0qGD7qUPwVK52XtPBfXqUVLm+JqAiO/MtGH0+pevHw==}
+
   '@parcel/watcher-android-arm64@2.6.0':
     resolution: {integrity: sha512-trgpLSCKRC/huFjXX/Smh+0sWe4+YtKfktIToiMl59ghz7z+qkH6kMvNnUbLyRs9N11t8l4svSCs1+5B3rOAhA==}
     engines: {node: '>= 10.0.0'}
@@ -1688,6 +1709,9 @@ packages:
 
   '@waxdb/server@0.2.0':
     resolution: {integrity: sha512-gQd0zIcjuIcgH+KebD7Nw4ASlGq10xeJE3lh2gtC3as7kRojfR10Gth2nnm3DP8fEu3PxM0twY83vzj/S1jRjA==}
+
+  '@webevm/debugger@0.1.1':
+    resolution: {integrity: sha512-pWY0c67k4TFYUDUYb3/3z88+7PPL9U0HdXjUnKs9SqT9FWc2q2aQgSvLsjDjDamqo35qVVLZ7N0L7y0GqRFqtg==}
 
   abitype@1.2.3:
     resolution: {integrity: sha512-Ofer5QUnuUdTFsBRwARMoWKOH1ND5ehwYhJ3OJ/BQO+StkwQjHw0XyVh4vDttzHB7QOFhPHa/o413PJ82gU/Tg==}
@@ -2908,6 +2932,10 @@ packages:
     resolution: {integrity: sha512-b8TkBhNmWbiDpcMw7vJCd5RxhCNCmWQKL1IOkHd1b6W5cWoI8PtkPhEirm//qZ/5dgdlJQ7ci3p1ksjq1luDqQ==}
     hasBin: true
 
+  solidity-debug-wasm@0.2.0:
+    resolution: {integrity: sha512-/1Ciueh/mMKWr5Dr3R6GCdzy73gIT7VJB2AVBU4oNhAqZZT+wa/RBvpSFaEQi1gm0e1Ee5BcTnrFSWzWcGCFbQ==}
+    hasBin: true
+
   solidity-proxy@0.6.0:
     resolution: {integrity: sha512-Xkn1ao4Bq4MMVDSW+DUwcmulZnE+zYk3g0njjBxNd1RQBuyd4iwv7GrOECockuljnLVdR3qzLdiPq8vp457q4g==}
 
@@ -3574,7 +3602,7 @@ snapshots:
       radiate: 0.3.2
       viem: 2.55.19(typescript@6.0.3)(zod@4.4.3)
 
-  '@etherplay/connect-core@0.10.0':
+  '@etherplay/connect-core@0.12.0':
     dependencies:
       '@etherplay/delegation': 0.2.0
       '@etherplay/wallet-connector': 0.3.0
@@ -3585,9 +3613,9 @@ snapshots:
       '@scure/bip39': 1.6.0
       delegated-identity: 0.2.0
 
-  '@etherplay/connect@0.25.0':
+  '@etherplay/connect@0.26.0':
     dependencies:
-      '@etherplay/connect-core': 0.10.0
+      '@etherplay/connect-core': 0.12.0
       '@etherplay/wallet-connector': 0.3.0
       '@etherplay/wallet-connector-ethereum': 0.5.0
       delegated-identity: 0.2.0
@@ -4077,6 +4105,10 @@ snapshots:
       svelte: 5.59.2
 
   '@oxc-project/types@0.146.0': {}
+
+  '@pagurus/cli@0.1.0': {}
+
+  '@pagurus/client@0.2.1': {}
 
   '@parcel/watcher-android-arm64@2.6.0':
     optional: true
@@ -4639,6 +4671,10 @@ snapshots:
       delegated-identity: 0.3.3
       hono: 4.13.3
       named-logs: 0.3.2
+
+  '@webevm/debugger@0.1.1':
+    dependencies:
+      solidity-debug-wasm: 0.2.0
 
   abitype@1.2.3(typescript@6.0.3)(zod@3.25.76):
     optionalDependencies:
@@ -5843,6 +5879,8 @@ snapshots:
       zod: 4.4.3
     transitivePeerDependencies:
       - supports-color
+
+  solidity-debug-wasm@0.2.0: {}
 
   solidity-proxy@0.6.0: {}
 

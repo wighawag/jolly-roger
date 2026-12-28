@@ -1,4 +1,5 @@
 import {writable, type Writable} from 'svelte/store';
+import {refusedCalls} from './refused-calls';
 
 /**
  * Debug-only RPC fault injection.
@@ -24,7 +25,8 @@ export function createRpcFaultFlag(): RpcFaultFlag {
 /**
  * Wrap an EIP-1193 provider so that, while `flag` is true, every `request`
  * rejects before reaching the underlying provider. When false, calls pass
- * through unchanged. Non-`request` members are preserved (proxied through).
+ * through unchanged, and one that is refused is remembered (see `./refused-calls`).
+ * Non-`request` members are preserved (proxied through).
  *
  * Generic over the provider so the exact (strictly-typed) `request` signature of
  * the connection provider is preserved; the Proxy keeps runtime behavior intact.
@@ -48,9 +50,11 @@ export function wrapProviderWithFault<
 							new Error('RPC request failed (forced failure): fetch failed'),
 						);
 					}
-					return (target.request as (...a: never[]) => Promise<unknown>)(
-						...args,
-					);
+					const answer = (
+						target.request as (...a: never[]) => Promise<unknown>
+					)(...args);
+					// here because every world's clients go through this wrapper
+					return refusedCalls.watch(answer, args[0], target);
 				};
 			}
 			return Reflect.get(target, prop, receiver);

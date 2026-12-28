@@ -9,6 +9,7 @@ import {derived} from 'svelte/store';
 import {createPublicClient, createWalletClient, custom} from 'viem';
 import {createRpcFaultFlag, wrapProviderWithFault} from './rpc-fault';
 import {chainRpcUrlForWallet} from './chain-rpc-url';
+import {packagedSignIn} from './packaged-app';
 import type {TargetStep} from './mode';
 import type {
 	Account,
@@ -47,6 +48,11 @@ export type ChainConnectionOptions = {
 	 * door, and nothing minted for a contract the app never touches.
 	 */
 	permissions?: PermissionDeclaration[];
+	/**
+	 * The site's canonical URL. Read only in a packaged app, whose hosted
+	 * accounts are the website's: see ./packaged-app.
+	 */
+	website?: string;
 };
 
 /**
@@ -129,7 +135,8 @@ export function createChainConnection(
 	chainInfo: ChainInfo,
 	options: ChainConnectionOptions,
 ): ChainConnection {
-	const {nodeURL, targetStep, walletHost, walletOnly, permissions} = options;
+	const {nodeURL, targetStep, walletHost, walletOnly, permissions, website} =
+		options;
 
 	// Note: `useCurrentAccount` is intentionally omitted. Setting it would make
 	// the connection auto-pick an account and skip `ChooseWalletAccount`, so a
@@ -175,6 +182,7 @@ export function createChainConnection(
 			nodeURL,
 			chainInfo,
 			permissions,
+			...packagedSignIn(website),
 			prioritizeWalletProvider: true,
 			autoConnect: true,
 			// An account signed in earlier in this tab comes back without a
@@ -302,6 +310,7 @@ export function establishRemoteConnection(options: {
 	walletHost?: string;
 	walletOnly: boolean;
 	permissions?: PermissionDeclaration[];
+	website?: string;
 }): EstablishedConnection {
 	// Use deployments.get() for synchronous access
 	const currentDeployments = deployments.get();
@@ -338,6 +347,7 @@ export function establishRemoteConnection(options: {
 		walletHost: options.walletHost,
 		walletOnly: options.walletOnly,
 		permissions: options.permissions,
+		website: options.website,
 	});
 
 	// Debug-only RPC fault injection: a runtime flag (exposed on the context as
