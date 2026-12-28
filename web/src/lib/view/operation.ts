@@ -117,6 +117,19 @@ export function getTransactionResult(
 }
 
 /**
+ * The transaction of an operation that was mined and failed: the attempt that made it
+ * into a block, which a replaced one did not.
+ */
+export function getFailedTransaction(
+	operation: OnchainOperation,
+): `0x${string}` | undefined {
+	if (getTransactionResult(operation.state) !== 'Failure') return undefined;
+	return operation.attempts.find((_, index) =>
+		isIncludedAttempt(operation.state, index),
+	)?.hash;
+}
+
+/**
  * Earliest broadcast time (ms) across an operation's attempts, or null when
  * none.
  */
