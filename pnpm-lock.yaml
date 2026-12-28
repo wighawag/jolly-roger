@@ -236,6 +236,9 @@ importers:
       '@vitest/browser-playwright':
         specifier: ^4.1.11
         version: 4.1.11(playwright@1.62.1)(vite@8.2.4(@types/node@26.2.0)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.12))(vitest@4.1.11)
+      '@webevm/debugger':
+        specifier: ^0.1.0
+        version: 0.1.0
       bits-ui:
         specifier: ^2.18.2
         version: 2.18.2(@internationalized/date@3.12.3)(@sveltejs/kit@3.4.1(@sveltejs/vite-plugin-svelte@7.3.0(svelte@5.59.2)(vite@8.2.4(@types/node@26.2.0)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.12)))(svelte@5.59.2)(typescript@6.0.3)(vite@8.2.4(@types/node@26.2.0)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.12)))(svelte@5.59.2)
@@ -296,6 +299,9 @@ importers:
       shadcn-svelte:
         specifier: ^1.8.2
         version: 1.8.2(svelte@5.59.2)
+      solidity-debug-wasm:
+        specifier: ^0.1.0
+        version: 0.1.0
       svelte:
         specifier: ^5.59.2
         version: 5.59.2
@@ -1662,6 +1668,9 @@ packages:
   '@vitest/utils@4.1.11':
     resolution: {integrity: sha512-zTCVGpyFsGWBhllOyKlTw/vnr6D9qxsfSDyfbyZmTyjHw5N/VuvzHpHoQjm2ZJzn4RJgx5w4r7V0er69CmLgPQ==}
 
+  '@webevm/debugger@0.1.0':
+    resolution: {integrity: sha512-3W79KKESAZnq0B2sG8j6hFEHhl0pJatRobIvU5kd1+gDSURoawyijZfnmGo0fZ0TuY/Rd13WmdSFhKoxVFqdSw==}
+
   abitype@1.2.3:
     resolution: {integrity: sha512-Ofer5QUnuUdTFsBRwARMoWKOH1ND5ehwYhJ3OJ/BQO+StkwQjHw0XyVh4vDttzHB7QOFhPHa/o413PJ82gU/Tg==}
     peerDependencies:
@@ -2872,6 +2881,10 @@ packages:
 
   slippy@0.3.1:
     resolution: {integrity: sha512-b8TkBhNmWbiDpcMw7vJCd5RxhCNCmWQKL1IOkHd1b6W5cWoI8PtkPhEirm//qZ/5dgdlJQ7ci3p1ksjq1luDqQ==}
+    hasBin: true
+
+  solidity-debug-wasm@0.1.0:
+    resolution: {integrity: sha512-nWUObtQHNneJMA6hezGUY/35RIVXpYbjvF0UfEDgBU9YruLdT33jMBlSbu2XjPY9jtIQmCE8jwuXFl6Uu27SqA==}
     hasBin: true
 
   solidity-proxy@0.6.0:
@@ -4582,6 +4595,10 @@ snapshots:
       convert-source-map: 2.0.0
       tinyrainbow: 3.1.1
 
+  '@webevm/debugger@0.1.0':
+    dependencies:
+      solidity-debug-wasm: 0.1.0
+
   abitype@1.2.3(typescript@6.0.3)(zod@3.25.76):
     optionalDependencies:
       typescript: 6.0.3
@@ -5777,6 +5794,8 @@ snapshots:
       zod: 4.4.3
     transitivePeerDependencies:
       - supports-color
+
+  solidity-debug-wasm@0.1.0: {}
 
   solidity-proxy@0.6.0: {}
 
