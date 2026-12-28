@@ -81,17 +81,26 @@ describe('signing in from a packaged app', () => {
 		});
 	});
 
-	it('has its own accounts when there is no public website', () => {
+	it('has its own accounts when there is no public website, and says so', () => {
+		const said = vi.spyOn(console, 'error').mockImplementation(() => {});
 		for (const website of [
 			undefined,
 			'',
 			'not a url',
 			'http://localhost:8080',
 			'https://localhost',
+			// a placeholder, and somebody else's domain
+			'https://example.com',
+			'https://www.example.com/game',
 		]) {
 			expect(packagedSignIn(website, browser)).toEqual({
 				systemBrowser: browser,
 			});
 		}
+		expect(said).toHaveBeenCalledTimes(7);
+		expect(said).toHaveBeenLastCalledWith(
+			expect.stringContaining('canonicalURL'),
+		);
+		said.mockRestore();
 	});
 });
