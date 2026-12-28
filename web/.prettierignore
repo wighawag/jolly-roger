@@ -19,3 +19,5 @@ pnpm-lock.yaml
 src/lib/shadcn/
 
 # Note .prettierignore is being ignored by vscode prettier plugin, see https://github.com/prettier/prettier-vscode/issues/3465
+# @etherplay/connect's page a sign-in comes back to, byte for byte the wallet host's
+static/_etherplay_accounts.html

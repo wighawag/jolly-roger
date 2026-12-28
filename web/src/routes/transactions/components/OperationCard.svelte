@@ -14,11 +14,13 @@
 	import type {OnchainOperation} from '#lib/account/AccountData.js';
 	import type {Readable} from 'svelte/store';
 	import {pendingOperationOverlay} from '#lib/ui/pending-operation/index.js';
+	import DebugButton from '#lib/debug/solidity/DebugButton.svelte';
 	import TransactionHash from '#lib/core/ui/ethereum/TransactionHash.svelte';
 	import {
 		getOperationName,
 		getOperationStatusInfo,
 		getMainTxHash,
+		getFailedTransaction,
 		isIncludedAttempt,
 		getBlockTimestamp,
 		formatBroadcastTime,
@@ -163,6 +165,10 @@
 		</Card.Content>
 
 		<Card.Footer class="flex justify-end gap-2">
+			<DebugButton
+				transaction={getFailedTransaction($operationStore)}
+				size="sm"
+			/>
 			<Button variant="outline" size="sm" onclick={() => inspector.open(id)}>
 				<SearchIcon class="mr-1 h-4 w-4" />
 				Inspect

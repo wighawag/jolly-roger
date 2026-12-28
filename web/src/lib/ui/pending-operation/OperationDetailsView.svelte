@@ -1,10 +1,12 @@
 <script lang="ts">
 	import type {OnchainOperation} from '#lib/account/AccountData.js';
 	import Address from '#lib/core/ui/ethereum/Address.svelte';
+	import DebugButton from '#lib/debug/solidity/DebugButton.svelte';
 	import {Badge} from '#lib/shadcn/ui/badge/index.js';
 	import {
 		getOperationName,
 		getTransactionResult,
+		getFailedTransaction,
 		getEarliestBroadcastMs,
 		getInclusionBadgeVariant,
 		getBlockTimestamp,
@@ -24,6 +26,8 @@
 	let status = $derived(operation.state?.inclusion || 'Fetching');
 
 	let transactionResult = $derived(getTransactionResult(operation.state));
+
+	let failedTransaction = $derived(getFailedTransaction(operation));
 
 	// Finality is a BOOLEAN. It used to be the inclusion block's timestamp, and
 	// this view printed it as "Block {final}".
@@ -64,6 +68,11 @@
 					{transactionResult}
 				</Badge>
 			</span>
+		{/if}
+
+		{#if failedTransaction}
+			<span></span>
+			<span><DebugButton transaction={failedTransaction} /></span>
 		{/if}
 
 		{#if isFinal}
