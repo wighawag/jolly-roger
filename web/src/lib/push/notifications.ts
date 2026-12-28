@@ -150,6 +150,8 @@ export type NotificationsOptions = {
 	supported?: () => boolean;
 	/** for an own registration: the Home Screen hint (DF9) */
 	homeScreenHint?: boolean;
+	/** for an own registration: a packaged app, which has no push */
+	packagedApp?: 'linked' | 'alone';
 };
 
 export function createNotifications(
@@ -172,6 +174,7 @@ export function createNotifications(
 			permission: options.permission,
 			supported: options.supported,
 			homeScreenHint: options.homeScreenHint,
+			packagedApp: options.packagedApp,
 		});
 	const toggle = createNotificationSwitch(registration, sender);
 

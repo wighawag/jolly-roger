@@ -16,9 +16,11 @@ import {
 	type ConnectionLike,
 	type PublicationSigning,
 } from '#lib/push/sources.js';
+import {appOrigin} from '#lib/core/connection/app-origin.js';
 import {pushNeedsHomeScreen} from '#lib/core/install/index.js';
 import {serviceWorker as appServiceWorker, pushRecipients} from '#lib';
 import type {AppContext, AppFactory, CoreServices} from './core.js';
+import {canonicalURL} from '../../web-config.json';
 
 /**
  * THE SERVICES AN APP KEEPS PER ACCOUNT OUTSIDE THE CHAIN, composed beside the
@@ -47,8 +49,8 @@ export function createServices(core: CoreServices): ServicesMembers {
 	if (typeof window !== 'undefined' && core.ownWorld) {
 		pushRecipients.follow(derived(signedInAccount, ($a) => $a?.address));
 	}
-	const pageOrigin =
-		typeof location !== 'undefined' ? location.origin : undefined;
+	// who this app is to them: the website, in a packaged app too
+	const {origin, packaged, missing} = appOrigin(canonicalURL);
 	// THIS SUBSCRIPTION AT THE PUSH SERVER, shared by every kind of
 	// notification of the app (DF19c): each switch is a sender it accepts or
 	// not, and the menu lists the account's places from it.
@@ -59,7 +61,7 @@ export function createServices(core: CoreServices): ServicesMembers {
 						PUBLIC_PUSH_SERVER: resolveURLForThisPage(env.PUBLIC_PUSH_SERVER),
 						PUBLIC_VAPID_PUBLIC_KEY: env.PUBLIC_VAPID_PUBLIC_KEY,
 					},
-					pageOrigin,
+					origin,
 				)
 			: undefined,
 		// the services pushing to this app, as their tokens at the push server
@@ -88,6 +90,8 @@ export function createServices(core: CoreServices): ServicesMembers {
 		// AN IPHONE OR IPAD TAB gets push only from the app added to the Home
 		// Screen, so the line says how instead of only that it cannot
 		// (demo-fixes DF9). An app that does not want the nudge sets false.
+		// A PACKAGED APP has no push at all: the line says where to have it.
+		packagedApp: packaged ? (missing ? 'alone' : 'linked') : undefined,
 		homeScreenHint: pushNeedsHomeScreen(
 			typeof window !== 'undefined' ? window : undefined,
 		),
