@@ -27,6 +27,7 @@ minimumReleaseAgeExclude:
   - "@ldenv/*"
   - "@missiv/*"
   - "@observator/*"
+  - "@pagurus/*"
   - "@push-notification/*"
   - "@rocketh/*"
   - "purgatory*"

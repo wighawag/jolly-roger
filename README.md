@@ -38,6 +38,7 @@ The app is at <http://localhost:5173> (vite prints the address, and takes the ne
 pnpm verify         # type check, unit tests, production build: what CI runs, with `pnpm format:check`
 pnpm build          # the static site, in web/build
 pnpm serve          # serves web/build on port 8080 as an IPFS gateway would
+pnpm app build android   # after a build: the site as an Android app (or `linux`), see "The build as a native app" in TEMPLATE-TREE.md
 ```
 
 In a fresh clone, run `pnpm exec offshoot tree fetch-stems` once before `pnpm verify`: one of its tests compares this repository with template-svelte, and fails until it has been fetched (see [`TEMPLATE-TREE-NODE.md`](https://github.com/wighawag/template-svelte/blob/main/TEMPLATE-TREE-NODE.md), which also says how this repository takes an update from template-svelte). A project made with `npm create offshoot` has no such comparison.

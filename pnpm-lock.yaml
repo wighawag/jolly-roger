@@ -8,6 +8,9 @@ importers:
 
   .:
     devDependencies:
+      '@pagurus/cli':
+        specifier: ^0.1.0
+        version: 0.1.0
       ghostrun:
         specifier: ^0.4.0
         version: 0.4.0
@@ -353,6 +356,12 @@ packages:
 
   '@oxc-project/types@0.156.0':
     resolution: {integrity: sha512-1Duyg48TdJNdyhEB8Xn1L36bT9Pv6GUtlKjHxOys8xkaF/rQq3XJE+bAurSK/AgIz5mGFsb77cn9Pb20+WCScw==}
+
+  '@pagurus/cli@0.1.0':
+    resolution: {integrity: sha512-VDIbPJ6L3bKJti4A6Tt7e/anjyABm0gyF/SP+IJrnsiHVuDOoreKCAlkdgGqpK05S1TYvtBUw25GmTFkhmv7kg==}
+    engines: {node: '>=22'}
+    os: [linux, darwin]
+    hasBin: true
 
   '@playwright/test@1.62.1':
     resolution: {integrity: sha512-DTcUc8qii+cpHvtOwggMtBRMjKZHXYWdw8syRYu2vtzuq4Wxphqq4NfCs5Zt44L6mA8rfDfj+PHnxFc/FeK6mQ==}
@@ -1616,6 +1625,8 @@ snapshots:
     optional: true
 
   '@oxc-project/types@0.156.0': {}
+
+  '@pagurus/cli@0.1.0': {}
 
   '@playwright/test@1.62.1':
     dependencies:
