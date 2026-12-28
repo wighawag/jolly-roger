@@ -9,6 +9,7 @@
     "node": ">=24"
   },
   "devDependencies": {
+    "@pagurus/cli": "^0.1.0",
     "ghostrun": "^0.4.0",
     "ldenv": "^0.10.1",
     "offshoot": "^0.4.1",
@@ -38,6 +39,8 @@
     "---------------------- DEPLOY ----------------------": "",
     "build": "pnpm web:build",
     "serve": "grun --filter ./web serve",
+    "---------------------- NATIVE APP ----------------------": "",
+    "app": "pagurus",
     "---------------------- RUN FULL LOCAL SETUP ----------------------": "",
     "stop": "zellij kill-session $npm_package_name",
     "start:pnpm": "pnpm -r dev",

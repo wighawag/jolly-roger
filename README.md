@@ -46,6 +46,17 @@ pnpm build          # the static site, in web/build
 pnpm serve          # serves web/build on port 8080 as an IPFS gateway would
 ```
 
+## Package it as an app
+
+```bash
+pnpm build && pnpm app build android    # dist/<name>-<version>.apk, to install by hand
+pnpm build && pnpm app build linux      # dist/<name>-linux-x64/
+```
+
+[pagurus](https://github.com/wighawag/pagurus) wraps the last build of the site in a native window, with the name, icon and colour of `web/src/web-config.json`. It needs [Flutter](https://docs.flutter.dev/get-started/install) (and the Android SDK for Android), or gets them by itself where there is `nix-shell`; `pnpm app doctor` says what is missing. The app has no service worker, install prompt or update notice, and the site's code has nothing to do for that.
+
+Before you release one, choose its id for good: `"appId": "com.example.game"`, with a domain of yours, in `web/src/web-config.json`. Android knows an app by it, so under another one your users would get a second app, without their data.
+
 ## Where things are
 
 | Path | What it is |
