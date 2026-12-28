@@ -12,6 +12,7 @@
 import {derived, type Readable} from 'svelte/store';
 import type {PushStatus} from '@push-notification/client';
 import type {
+	PushElsewhere,
 	PushRegistration,
 	RegistrationState,
 	WorkerAbsence,
@@ -23,8 +24,8 @@ export type SwitchState =
 			status: PushStatus | 'no-worker';
 			/** with `no-worker`: why there is none */
 			worker?: WorkerAbsence;
-			/** with `unsupported`: the Home Screen app gets push (DF9) */
-			hint?: 'home-screen';
+			/** with `unsupported`: where push is to be had (DF9) */
+			hint?: PushElsewhere;
 			/** an action is running */
 			busy: boolean;
 			/** the last failure, until acknowledged */

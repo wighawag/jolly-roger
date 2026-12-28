@@ -36,6 +36,11 @@
 					Direct messages are notified once the app is on your Home Screen: tap
 					Share, then Add to Home Screen.
 				</p>
+			{:else if $notifications.hint === 'website'}
+				<p class="text-muted-foreground">
+					This app cannot receive notifications. Turn them on in your browser,
+					on the website, with the same account.
+				</p>
 			{:else}
 				<p class="text-muted-foreground">
 					This browser cannot receive push notifications.

@@ -87,6 +87,19 @@ describe('createMessaging, not configured', () => {
 		expect(messaging.services).toBeUndefined();
 	});
 
+	it('says what is missing in a packaged app that has no website', () => {
+		const messaging = createMessaging({
+			config: 'no-website',
+			account: writable(undefined),
+			signOwnership: vi.fn(),
+		});
+		expect(get(messaging)).toEqual({
+			status: 'not-configured',
+			reason: 'no-website',
+		});
+		expect(messaging.services).toBeUndefined();
+	});
+
 	it('is loading off the browser, for the page the browser then renders', () => {
 		const messaging = createMessaging({
 			config: 'off-browser',

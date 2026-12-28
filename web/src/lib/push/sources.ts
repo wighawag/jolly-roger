@@ -92,9 +92,9 @@ const trimmed = (url: string) => url.replace(/\/+$/, '');
  * The services, or undefined when any is unset (notifications are then "not
  * configured", R2), or `'off-browser'` when they are set but there is no page
  * yet (a server render or the prerender, where nothing can be subscribed and
- * the page must not say "not configured" only to flip). `domain` is the page's
- * origin: what connect's key set and saved signature are for, and what both
- * services' configuration must name.
+ * the page must not say "not configured" only to flip). `domain` is the app's
+ * origin (`appOrigin`, the page's on a website): what connect's key set and
+ * saved signature are for, and what both services' configuration must name.
  */
 export function notificationsConfig(
 	env: NotificationsEnv,
@@ -197,8 +197,8 @@ export type PublicationSigning = Readable<ConnectionLike> & {
  * `getSignatureForPublicKeyPublication`): a hosted account's saved one, or the
  * wallet asked at most once per account and key set, kept on the account.
  * Connect signs for ITS signing origin and key set, so this refuses a message that
- * is not that one (the app's domain must be connect's signing origin: the
- * page's, unless the app sets `signingOrigin`) or an account that is not the
+ * is not that one (the app's domain must be connect's signing origin:
+ * `appOrigin`) or an account that is not the
  * one signed in, rather than hand a service a signature it will refuse.
  */
 export function publicationSigner(connection: PublicationSigning) {

@@ -14,6 +14,8 @@ import type {EIP1193Provider} from 'viem';
 // the push server and the trigger service a deployment configures
 // (`./app.env.ts`), read through the app's one door to the environment
 import * as env from '#lib/kit/env.js';
+import {appOrigin} from '#lib/core/connection/app-origin.js';
+import {canonicalURL} from '../../web-config.json';
 import {resolveURLForThisPage} from '#lib/core/env/same-host.js';
 import {
 	createNotifications,
@@ -153,8 +155,7 @@ export function createAppContext(
 	// beside this half by `./services.ts`), both proven by the key set connect
 	// derives for this app (`#lib/push`, README.push-notifications.md). With
 	// either service unset it says notifications are not configured.
-	const pageOrigin =
-		typeof location !== 'undefined' ? location.origin : undefined;
+	const {origin} = appOrigin(canonicalURL);
 	const pushServer = {
 		PUBLIC_PUSH_SERVER: resolveURLForThisPage(env.PUBLIC_PUSH_SERVER),
 		PUBLIC_VAPID_PUBLIC_KEY: env.PUBLIC_VAPID_PUBLIC_KEY,
@@ -168,7 +169,7 @@ export function createAppContext(
 						...pushServer,
 						PUBLIC_NOTIFIER: resolveURLForThisPage(env.PUBLIC_NOTIFIER),
 					},
-					pageOrigin,
+					origin,
 				)
 			: undefined,
 		kind: NEW_GREETING,

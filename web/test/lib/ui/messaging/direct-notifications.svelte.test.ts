@@ -70,6 +70,21 @@ describe('Notify me of direct messages', () => {
 			.not.toBeInTheDocument();
 	});
 
+	it('sends a packaged app to the website, and shows no switch', async () => {
+		const {notifications} = fakeSwitch({
+			status: 'unsupported',
+			hint: 'website',
+			busy: false,
+		});
+		const screen = await render(DirectNotifications, {notifications});
+		await expect
+			.element(screen.getByTestId('direct-notifications'))
+			.toHaveTextContent('on the website, with the same account');
+		await expect
+			.element(screen.getByTestId('direct-notifications-switch'))
+			.not.toBeInTheDocument();
+	});
+
 	it('shows the failure, such as the most places reached', async () => {
 		const {notifications} = fakeSwitch({
 			status: 'off',
