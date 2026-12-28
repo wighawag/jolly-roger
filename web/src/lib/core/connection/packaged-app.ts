@@ -16,8 +16,8 @@ export type PackagedSignIn = {
  * otherwise the same player would be somebody else in the app.
  *
  * Empty on a website, where nothing changes. A `website` that is not a public
- * https one (the template's placeholder) has no accounts to ask for: the app
- * then has its own.
+ * https one, or is a placeholder, has no accounts to ask for: the app then has
+ * its own, and the console says so.
  *
  * @param website the site's canonical URL
  * @param browser the shell's, a parameter for the tests
@@ -30,6 +30,12 @@ export function packagedSignIn(
 		return {};
 	}
 	const signingOrigin = publicOrigin(website);
+	if (!signingOrigin) {
+		console.error(
+			`This app was packaged without the address of its website, so its accounts are its own: ` +
+				`set "canonicalURL" in src/web-config.json (it is ${JSON.stringify(website)}).`,
+		);
+	}
 	return {systemBrowser: browser, ...(signingOrigin ? {signingOrigin} : {})};
 }
 
@@ -48,11 +54,14 @@ function shellBrowser(): SystemBrowser | undefined {
 	return systemBrowser();
 }
 
+/** Placeholders: no game is served there, and an account asked for there would be a stranger's. */
+const NOBODYS = /^localhost$|(^|\.)example\.(com|net|org)$/;
+
 function publicOrigin(website: string | undefined): string | undefined {
 	try {
 		// not `URL.parse`: an app runs in the device's WebView, which may be old
 		const url = new URL(website ?? '');
-		return url.protocol === 'https:' && url.hostname !== 'localhost'
+		return url.protocol === 'https:' && !NOBODYS.test(url.hostname)
 			? url.origin
 			: undefined;
 	} catch {
