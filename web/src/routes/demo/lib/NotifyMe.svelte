@@ -44,6 +44,12 @@
 				Screen: tap Share, then Add to Home Screen, and open it from there (iOS
 				16.4 or later).
 			</p>
+		{:else if $notifications.hint === 'website'}
+			<!-- a packaged app: a WebView has no push -->
+			<p data-testid="notify-me-website">
+				This app cannot receive notifications. Turn them on in your browser, on
+				the website, with the same account.
+			</p>
 		{:else}
 			<p>This browser cannot receive push notifications.</p>
 		{/if}

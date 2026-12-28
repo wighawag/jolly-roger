@@ -599,6 +599,35 @@ describe('createNotifications, before notifications can be turned on', () => {
 			}
 		});
 
+		it('has none in a packaged app, whatever the WebView offers, and says where', async () => {
+			for (const [packagedApp, hint] of [
+				['linked', 'website'],
+				['alone', undefined],
+			] as const) {
+				for (const account of [someAccount(), undefined]) {
+					const state = await until(
+						createNotifications({
+							config,
+							kind: NEW_GREETING,
+							account: writable(account),
+							serviceWorker: writable(undefined),
+							signOwnership: async () => {
+								throw new Error('no signature is asked here');
+							},
+							fetch: noNetwork,
+							permission: () => 'granted',
+							supported: () => true,
+							homeScreenHint: true,
+							packagedApp,
+						}),
+						(s) => s.status !== 'loading',
+					);
+					expect(state).toMatchObject({status: 'unsupported'});
+					expect('hint' in state ? state.hint : undefined).toBe(hint);
+				}
+			}
+		});
+
 		it('trusts the browser over the hint: push at hand, no account, it signs in', async () => {
 			const notifications = createNotifications({
 				config,
