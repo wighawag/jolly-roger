@@ -27,6 +27,7 @@ template-zk-game also grows from jolly-roger's `integration`.
 - **The app's building blocks**, in `web/src/lib/core`: they do not know which app they are in, and take what they need as parameters. **The framework's adapters**, in `web/src/lib/kit`: the only place that imports SvelteKit's `$app/*` (its README says why). `web/src/lib/index.ts` composes the two into this app.
 - **The conventions and the tests that hold them**: `AGENTS.md` states them (logic in `.ts` modules, components that only render, the framework boundary), and the boundary tests under `web/test/` fail when one is broken.
 - **The build and the tooling**: the static build that runs under any path, the service worker, the dev layout, the root scripts (`pnpm start`, `pnpm verify`) and the CI that runs them.
+- **The build as a native app**, for Android and Linux: `pnpm app build android`, after a build, packages the site with [pagurus](https://github.com/wighawag/pagurus). The name, icon and colour are those of `web/src/web-config.json`, and so is the app's id (`appId`), which a release needs and which must never change.
 - From jolly-roger down, **the onchain layer**: the contracts package, the deploy scripts, the wallet connection and the local dev stack (`dev/README.md` there).
 
 Inherited code is in most cases byte for byte the template's. Edit it for one project's convenience and every later update conflicts on it; a change that any project made from the same template would want belongs in that template, and comes back as an update.

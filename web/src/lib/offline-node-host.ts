@@ -26,6 +26,17 @@ export type OfflineNodeOptions = Omit<NodeOptions, 'persistence' | 'engine'> & {
 	indexedDB?: string;
 };
 
+/** The traces the Solidity debugger asks for: in development only. */
+const debugTrace = import.meta.env.DEV
+	? async () => {
+			const [{debugTracer}, {default: wasm}] = await Promise.all([
+				import('webevm/debug-trace'),
+				import('evm2-wasm/evm2.wasm?url'),
+			]);
+			return debugTracer({wasm: new URL(wasm, self.location.origin)});
+		}
+	: undefined;
+
 export function offlineNodeApi() {
 	let loading:
 		| Promise<{
@@ -40,7 +51,7 @@ export function offlineNodeApi() {
 			import('webevm/worker-host'),
 			import('webevm'),
 		]).then(([host, webevm]) => ({
-			api: host.createNodeWorkerApi(),
+			api: host.createNodeWorkerApi({debugTrace}),
 			createIndexedDBPersistence: webevm.createIndexedDBPersistence,
 		}));
 		return loading;
