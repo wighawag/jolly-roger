@@ -357,6 +357,22 @@ describe('the connection flow, state by state (parity record)', () => {
 		).toMatchSnapshot();
 	});
 
+	it('waits for the browser of a packaged app, with a way out', async () => {
+		expect(
+			await run([
+				{
+					label: 'the browser is open',
+					state: {
+						step: 'PopupLaunched',
+						popupClosed: false,
+						signInUrl: 'https://wallet.example/login/?id=1',
+					},
+				},
+				{label: 'cancel', click: 'Cancel'},
+			]),
+		).toMatchSnapshot();
+	});
+
 	it('asks to confirm in the wallet, and to unlock it', async () => {
 		expect(
 			await run([
