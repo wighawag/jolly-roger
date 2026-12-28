@@ -156,6 +156,11 @@ export type PushRegistration = Readable<RegistrationState> & {
 	/** whether `accept` from off makes this subscription the account's alone */
 	readonly oneAccountPerDevice: boolean;
 	/**
+	 * This is a packaged app, where the account's places are not managed: ending
+	 * the last one cancels its trigger, at a service that answers the website only.
+	 */
+	readonly packagedApp?: boolean;
+	/**
 	 * Registers this subscription with `sender` among those it accepts,
 	 * subscribing first when needed (may prompt for permission, and once for
 	 * the wallet's signature); with `replaceOtherAccounts` (this call's, else
@@ -249,6 +254,7 @@ export function createPushRegistration(
 			senders,
 			account: options.account,
 			oneAccountPerDevice,
+			packagedApp: !!options.packagedApp,
 			accept: async () => false,
 			refuse: async () => false,
 			list: async () => [],
@@ -400,6 +406,7 @@ export function createPushRegistration(
 		senders,
 		account: options.account,
 		oneAccountPerDevice,
+		packagedApp: !!options.packagedApp,
 		accepts,
 
 		async accept(sender, acceptOptions) {
