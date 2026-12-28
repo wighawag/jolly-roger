@@ -44,6 +44,7 @@
 		"clsx": "^2.1.1",
 		"comlink": "^4.4.2",
 		"eip-1193": "^0.7.4",
+		"evm2-wasm": "^0.3.0",
 		"fake-indexeddb": "^6.2.8",
 		"faucet-client": "^0.1.0",
 		"idb-keyval": "^6.3.0",
@@ -78,7 +79,7 @@
 		"vitest": "^4.1.11",
 		"vitest-browser-svelte": "^3.0.0",
 		"waxdb": "^0.3.0",
-		"webevm": "^0.18.0"
+		"webevm": "^0.21.0"
 	},
 	"scripts": {
 		"prepare": "pnpm generate-pwa-icons && svelte-kit sync",

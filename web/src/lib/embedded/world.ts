@@ -298,6 +298,7 @@ export function embeddedConnectionFactory(params: {
 			targetStep: request.targetStep,
 			walletHost: request.walletHost,
 			walletOnly: request.walletOnly,
+			website: request.website,
 			permissions: request.permissions,
 		});
 }
