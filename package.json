@@ -33,6 +33,7 @@
     "contracts:node:purgatory": "grun --filter ./contracts node:purgatory",
     "contracts:faucet": "grun --filter ./contracts faucet",
     "contracts:deploy": "grun --filter ./contracts deploy",
+    "contracts:deploy:debug": "grun --filter ./contracts deploy:debug",
     "contracts:deploy:watch": "grun --filter ./contracts deploy:watch",
     "contracts:fork:deploy": "grun --filter ./contracts fork:deploy",
     "contracts:test": "grun --filter ./contracts test",
