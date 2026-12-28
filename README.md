@@ -429,6 +429,17 @@ const address = deployments.contracts.GreetingsRegistry.address;
 const abi = deployments.contracts.GreetingsRegistry.abi;
 ```
 
+## Packaging as an Android or Linux App
+
+```bash
+pnpm build <mode> && pnpm app build android    # dist/<name>-<version>.apk
+pnpm build <mode> && pnpm app build linux      # dist/<name>-linux-x64/
+```
+
+[pagurus](https://github.com/wighawag/pagurus) wraps the last build in a native window, with the name, icon and colour of `web/src/web-config.json`. It needs [Flutter](https://docs.flutter.dev/get-started/install) (and the Android SDK for Android), or gets them by itself where there is `nix-shell`. Before you release an app, choose its id for good: `"appId": "com.example.game"`, with a domain of yours, in `web-config.json`.
+
+**There is no wallet extension in an app.** Players sign in by email or a social account, so set `PUBLIC_WALLET_HOST`: the sign-in opens in their own browser, and the app uses the accounts of the website named by `canonicalURL` in `web-config.json`. On Android that needs the website to serve `web/static/_etherplay_accounts.html` (it does, being part of the build) and the `dist/assetlinks.json` the packaging wrote, as `/.well-known/assetlinks.json`: put it in `web/static/.well-known/`. On Linux the wallet host has to allow the app's own origin for the website, which any program on the machine could then use too, with only the approval screen in its way: weigh that first.
+
 ## Environment Variables
 
 Each package loads its own environment with [ldenv](https://github.com/wighawag/ldenv) (0.10): in the package's folder, from lowest to highest priority, `.env`, the files its `.env` lists in `LDENV_EXTRA_FILES` (`dev/ports.env`, then `.localup/env`), `.env.local`, `.env.<mode>` and `.env.<mode>.local` (the `*.local` files are not committed); a variable set in your shell beats every file. The root has no `.env` and only forwards: its scripts (and the `remote-chain` layout) run the packages' scripts through `ldrun`, which takes the same command line as ldenv (the mode after a final `@@`, `-d localhost`, `~~`) but loads no file, so a command gets the same values from the root (`pnpm contracts:deploy sepolia`) as inside its package (`cd contracts && pnpm run deploy sepolia`). A script passes a value as an argument with `@@NAME` (`@@{NAME:-default}` for one with a default).

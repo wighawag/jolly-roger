@@ -9,6 +9,7 @@
     "node": ">=24"
   },
   "devDependencies": {
+    "@pagurus/cli": "^0.1.0",
     "expand-vars": "^0.1.0",
     "ghostrun": "^0.4.0",
     "jolly-roger-contracts": "workspace:*",
@@ -59,6 +60,8 @@
     "---------------------- DEPLOY ----------------------": "",
     "build": "ldrun --git -d localhost pnpm contracts:build @@MODE ~~ pnpm web:build @@MODE @@",
     "serve": "grun --filter ./web serve",
+    "---------------------- NATIVE APP ----------------------": "",
+    "app": "pagurus",
     "---------------------- WEB USING EXISTING DEPLOYMENT ----------------------": "",
     "zellij-attach": "node dev/session.mjs attach --suffix attach || node dev/session.mjs new dev/zellij-attach.kdl --suffix attach",
     "attach": "ldrun -d localhost pnpm contracts:export @@MODE --ts ../web/src/lib/deployments.ts ~~ pnpm run zellij-attach @@",
