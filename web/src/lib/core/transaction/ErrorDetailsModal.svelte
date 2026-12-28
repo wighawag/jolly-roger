@@ -4,6 +4,7 @@
 	import CopyIcon from '@lucide/svelte/icons/copy';
 	import CheckIcon from '@lucide/svelte/icons/check';
 	import {getAppContext} from '#lib';
+	import DebugButton from '#lib/debug/solidity/DebugButton.svelte';
 
 	const {errorDetails} = getAppContext();
 
@@ -30,6 +31,7 @@
 		<pre
 			class="mt-2 max-h-[50vh] overflow-auto rounded-md border border-input bg-muted/50 p-3 text-left text-xs break-words whitespace-pre-wrap">{$errorDetails.details}</pre>
 		<Modal.Footer>
+			<DebugButton refused={$errorDetails.details} />
 			<Button variant="outline" onclick={() => copy($errorDetails.details)}>
 				{#if copied}
 					<CheckIcon class="mr-2 h-4 w-4" /> Copied

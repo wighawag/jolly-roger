@@ -10,6 +10,7 @@ import {derived} from 'svelte/store';
 import {createPublicClient, createWalletClient, custom} from 'viem';
 import {createRpcFaultFlag, wrapProviderWithFault} from './rpc-fault';
 import {chainRpcUrlForWallet} from './chain-rpc-url';
+import {packagedSignIn} from './packaged-app';
 import type {TargetStep} from './mode';
 import type {
 	Account,
@@ -87,6 +88,11 @@ export type ChainConnectionOptions = {
 	 * chain, and it cannot be - the two chains do not have the same accounts.
 	 */
 	storagePrefix?: string;
+	/**
+	 * The site's canonical URL. Read only in a packaged app, whose hosted
+	 * accounts are the website's: see ./packaged-app.
+	 */
+	website?: string;
 };
 
 /**
@@ -193,6 +199,7 @@ export function createChainConnection(
 		walletHost,
 		walletOnly,
 		permissions,
+		website,
 		storagePrefix,
 		wallets,
 		useCurrentAccount,
@@ -255,6 +262,7 @@ export function createChainConnection(
 			nodeURL,
 			chainInfo,
 			permissions,
+			...packagedSignIn(website),
 			prioritizeWalletProvider: true,
 			autoConnect: true,
 			// An account signed in earlier in this tab comes back without a
@@ -390,6 +398,7 @@ export function establishRemoteConnection(options: {
 	 * set of players, `#lib/game/lobby/table`). Defaults to the build's.
 	 */
 	deployments?: DeploymentsStore;
+	website?: string;
 }): EstablishedConnection {
 	const records = options.deployments ?? deployments;
 	// Use .get() for synchronous access
@@ -429,6 +438,7 @@ export function establishRemoteConnection(options: {
 		walletHost: options.walletHost,
 		walletOnly: options.walletOnly,
 		permissions: options.permissions,
+		website: options.website,
 	});
 }
 
@@ -457,6 +467,7 @@ export function establishConnectionOn(options: {
 	storagePrefix?: string;
 	wallets?: WalletHandle<UnderlyingEthereumProvider>[];
 	useCurrentAccount?: 'always' | 'whenSingle' | false;
+	website?: string;
 	/** See `EstablishedConnection.walletPrompts`. Defaults to true. */
 	walletPrompts?: boolean;
 }): EstablishedConnection {
@@ -471,6 +482,7 @@ export function establishConnectionOn(options: {
 		storagePrefix: options.storagePrefix,
 		wallets: options.wallets,
 		useCurrentAccount: options.useCurrentAccount,
+		website: options.website,
 	});
 
 	// Debug-only RPC fault injection: a runtime flag (exposed on the context as
