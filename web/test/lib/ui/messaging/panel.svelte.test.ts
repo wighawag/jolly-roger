@@ -32,6 +32,25 @@ describe('the messaging panel, not configured', () => {
 			.toHaveAttribute('data-status', 'not-configured');
 		layer.remove();
 	});
+
+	it('says what a packaged app with no website is missing', async () => {
+		const layer = document.createElement('div');
+		layer.id = '--layer-drawer';
+		document.body.appendChild(layer);
+
+		const messaging = createMessaging({
+			config: 'no-website',
+			account: writable(undefined),
+			signOwnership: vi.fn(),
+		});
+		const screen = await render(MessagingPanel, {messaging});
+
+		await screen.getByTestId('messaging-launcher').click();
+		await expect
+			.element(screen.getByTestId('messaging-not-configured'))
+			.toHaveTextContent('packaged without the address of its website');
+		layer.remove();
+	});
 });
 
 // An app whose own controls hold the bottom-left corner (a game's HUD, which
