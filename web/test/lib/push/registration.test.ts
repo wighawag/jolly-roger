@@ -622,6 +622,19 @@ describe('one subscription, several senders', () => {
 				}),
 			);
 			expect(get(none)).toMatchObject({available: false, step: 'closed'});
+			// a packaged app shows none: the website manages them
+			const packaged = createNotifiedPlaces(
+				createPushRegistration({
+					config,
+					senders: [OTHER],
+					account: writable(of.account),
+					serviceWorker: writable(undefined),
+					signOwnership: of.signOwnership,
+					fetch: network,
+					packagedApp: 'linked',
+				}),
+			);
+			expect(get(packaged)).toMatchObject({available: false});
 			const unconfigured = createNotifiedPlaces(
 				createPushRegistration({
 					config: undefined,
