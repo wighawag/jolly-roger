@@ -7,6 +7,7 @@ import {extraPlugins} from './vite.plugins.js';
 import {kitConfig} from './kit.config.js';
 import {emittedFiles} from './vite.emitted-files.js';
 import {relativeImportedAssets} from './vite.relative-imported-assets.js';
+import {solidityDebuggerDefine} from './vite.solidity-debugger.js';
 import {publicEnvForBrowserTests} from './test/lib/kit/env-public.js';
 
 let FIRST_COMMIT: string | undefined;
@@ -40,6 +41,7 @@ export default defineConfig(({mode}) => ({
 		// prerendered page is absolute, sveltejs/kit#9569).
 		relativeImportedAssets(),
 	],
+	define: solidityDebuggerDefine(process.env),
 	build: {
 		minify: true, // shrink chunks so large files don't stall on slow /
 		// throttled connections (an unminified single bundle hung under
