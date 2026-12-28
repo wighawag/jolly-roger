@@ -20,9 +20,9 @@ export type MessagingEnv = {PUBLIC_MISSIV?: string};
 /**
  * missiv's configuration, or undefined when `PUBLIC_MISSIV` is unset (messaging
  * is then "not configured", R2), or `'off-browser'` when it is set but there is
- * no page yet (a server render or the prerender). The domain is the page's host
- * and the app origin the page's origin: what connect's key set and its
- * publication signature are for.
+ * no page yet (a server render or the prerender). The app origin is
+ * `appOrigin`'s (the page's, but in a packaged app) and the domain its host:
+ * what connect's key set and its publication signature are for.
  */
 export function messagingConfig(
 	env: MessagingEnv,

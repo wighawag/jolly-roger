@@ -30,7 +30,8 @@
  * for no account (`signIn()` gets one), `no-worker` for an account on a page
  * with no service worker to subscribe (the reason in `worker`), `loading`
  * while it may still come, `unsupported` for a browser with no push, with
- * `hint: 'home-screen'` where the app says the Home Screen app gets it (DF9).
+ * `hint: 'home-screen'` where the app says the Home Screen app gets it (DF9),
+ * or `hint: 'website'` in a packaged app, which has none whatever it runs in.
  * With no `config` the store is `{status: 'not-configured'}` and its actions
  * do nothing; off the browser (`'off-browser'`) it is `loading`.
  *
@@ -116,6 +117,9 @@ function friendly(error: unknown): unknown {
 		: error;
 }
 
+/** Where the account can be notified, when it cannot be here. */
+export type PushElsewhere = 'home-screen' | 'website';
+
 export type RegistrationState =
 	| {status: 'not-configured'}
 	| {
@@ -127,8 +131,8 @@ export type RegistrationState =
 			status: PushStatus | 'no-worker';
 			/** with `no-worker`: why there is none */
 			worker?: WorkerAbsence;
-			/** with `unsupported`: the app says the Home Screen app gets push */
-			hint?: 'home-screen';
+			/** with `unsupported`: where push is to be had, the Home Screen app or the website */
+			hint?: PushElsewhere;
 			/** an action is running */
 			busy: boolean;
 			/** the last failure, until acknowledged */
@@ -217,6 +221,13 @@ export type PushRegistrationOptions = {
 	 * `unsupported`, the state then carries `hint: 'home-screen'` (DF9).
 	 */
 	homeScreenHint?: boolean;
+	/**
+	 * This is a packaged app (`#lib/core/connection/app-origin.js`): a page in a
+	 * WebView has no push, whatever it seems to offer, so the state is
+	 * `unsupported`, with `hint: 'website'` when it has a website (`'linked'`),
+	 * where the same account can have it.
+	 */
+	packagedApp?: 'linked' | 'alone';
 };
 
 const nothing = async () => {};
@@ -251,8 +262,14 @@ export function createPushRegistration(
 	}
 
 	// the one check of push support, the push client's and the store's
+	const elsewhere: PushElsewhere | undefined =
+		options.packagedApp === 'linked'
+			? 'website'
+			: options.homeScreenHint && !options.packagedApp
+				? 'home-screen'
+				: undefined;
 	const pushSupported =
-		options.supported ??
+		(options.packagedApp ? () => false : options.supported) ??
 		(() =>
 			typeof navigator !== 'undefined' &&
 			'serviceWorker' in navigator &&
@@ -289,11 +306,11 @@ export function createPushRegistration(
 				$push.status === 'unsupported' ||
 				// the client checks only once an account comes: with no account, an
 				// iPhone tab gets the steps now, not a "sign in" for push it cannot get
-				(options.homeScreenHint && !$account && !pushSupported())
+				((elsewhere || options.packagedApp) && !$account && !pushSupported())
 			) {
 				set({
 					status: 'unsupported',
-					...(options.homeScreenHint ? {hint: 'home-screen' as const} : {}),
+					...(elsewhere ? {hint: elsewhere} : {}),
 					busy: false,
 				});
 				return;
