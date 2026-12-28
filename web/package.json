@@ -65,7 +65,7 @@
 		"pwag": "^0.8.0",
 		"radiate": "^0.3.2",
 		"shadcn-svelte": "^1.8.2",
-		"solidity-debug-wasm": "^0.2.0",
+		"solidity-debug-wasm": "^0.2.1",
 		"svelte": "^5.59.2",
 		"svelte-check": "^4.7.6",
 		"svelte-sonner": "^1.2.1",
