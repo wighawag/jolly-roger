@@ -63,7 +63,10 @@ export function createNotifiedPlaces(
 		[registration, registration.account, own] as const,
 		([$registration, $account, $own]): PlacesState => {
 			account = $account;
-			const available = $registration.status !== 'not-configured' && !!$account;
+			const available =
+				$registration.status !== 'not-configured' &&
+				!!$account &&
+				!registration.packagedApp;
 			// a list read for another account is not this one's
 			const mine =
 				$own.of === $account
