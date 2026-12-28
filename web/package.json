@@ -34,7 +34,7 @@
 		"@tenkeylabs/dappwright": "^2.13.20",
 		"@types/node": "^26.2.0",
 		"@vitest/browser-playwright": "^4.1.11",
-		"@webevm/debugger": "^0.1.0",
+		"@webevm/debugger": "^0.1.1",
 		"bits-ui": "^2.18.2",
 		"clsx": "^2.1.1",
 		"eip-1193": "^0.7.4",
