@@ -16,7 +16,7 @@ Written 2026-12-28 by the packaged-apps session (etherplay-connect), on the huma
 | step | home | what | done when |
 |---|---|---|---|
 | PK1 | template-svelte `main`, then jolly-roger `main` | the above, cascaded through template-svelte-tailwind, -blog, -shadcn and -docs to jolly-roger `main` | done 2026-12-28 |
-| PK2 | - | jolly-roger's variants, template-commit-reveal, template-zk-game and the repositories below | goes with the cascade planned after the Sepolia demo (orchestrator:templates-without-hardhat); the notes below are for it |
+| PK2 | - | jolly-roger's variants, template-commit-reveal, template-zk-game and the repositories below | done with `debugger-packaging.md` (DP1), which measured the services' origin too |
 
 ## For PK2
 
