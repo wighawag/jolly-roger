@@ -19,3 +19,6 @@ export const loadDebugger =
 		: undefined;
 
 export const ENABLED = loadDebugger !== undefined;
+
+/** The dev server, whose contracts may be ahead of the ones that are deployed. */
+export const IS_DEV_SERVER = import.meta.env.DEV && !!import.meta.hot;
