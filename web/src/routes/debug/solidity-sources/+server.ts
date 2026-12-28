@@ -2,7 +2,7 @@ import {existsSync} from 'node:fs';
 import {join} from 'node:path';
 import {error, json} from '@sveltejs/kit';
 import {deployments} from '#lib/deployments-store.js';
-import {ENABLED} from '#lib/debug/solidity/enabled.js';
+import {ENABLED, IS_DEV_SERVER} from '#lib/debug/solidity/enabled.js';
 import type {RequestHandler} from './$types';
 import {sourcesOf} from './sources';
 
@@ -26,7 +26,7 @@ export const GET: RequestHandler = async () => {
 			await sourcesOf({
 				root,
 				network: deployments.get().name,
-				withProject: import.meta.env.DEV && !!import.meta.hot,
+				withProject: IS_DEV_SERVER,
 			}),
 		);
 	} catch (cause) {
