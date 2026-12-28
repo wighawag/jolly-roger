@@ -26,16 +26,21 @@ export type OfflineNodeOptions = Omit<NodeOptions, 'persistence' | 'engine'> & {
 	indexedDB?: string;
 };
 
-/** The traces the Solidity debugger asks for: in development only. */
-const debugTrace = import.meta.env.DEV
-	? async () => {
-			const [{debugTracer}, {default: wasm}] = await Promise.all([
-				import('webevm/debug-trace'),
-				import('evm2-wasm/evm2.wasm?url'),
-			]);
-			return debugTracer({wasm: new URL(wasm, self.location.origin)});
-		}
-	: undefined;
+/**
+ * The traces the Solidity debugger asks for, where there is one: in development, and in
+ * a build made with `SOLIDITY_DEBUGGER=true` (`#lib/debug/solidity/enabled.js`). The
+ * condition stays on the imports, or a bundler keeps the WebAssembly in every build.
+ */
+const debugTrace =
+	import.meta.env.DEV || import.meta.env.SOLIDITY_DEBUGGER
+		? async () => {
+				const [{debugTracer}, {default: wasm}] = await Promise.all([
+					import('webevm/debug-trace'),
+					import('evm2-wasm/evm2.wasm?url'),
+				]);
+				return debugTracer({wasm: new URL(wasm, self.location.origin)});
+			}
+		: undefined;
 
 export function offlineNodeApi() {
 	let loading:
