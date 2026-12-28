@@ -1,11 +1,14 @@
 import 'fake-indexeddb/auto';
-import {describe, it, expect} from 'vitest';
+import {fileURLToPath} from 'node:url';
+import {afterEach, describe, it, expect, vi} from 'vitest';
+import {build} from 'vite';
 import {createWalletClient, custom, parseEther} from 'viem';
 import {privateKeyToAccount} from 'viem/accounts';
 import {createIndexedDBPersistence} from 'webevm';
 import {startEmbeddedNode} from '#lib/embedded/node.js';
 import {offlineWorldNode, type WorkerLike} from '#lib/offline-node.js';
 import {exposeOfflineNode} from '#lib/offline-node-host.js';
+import {solidityDebuggerDefine} from '../../vite.solidity-debugger.js';
 
 // No `.svelte.` infix: the `server` project, in node, which has no `Worker`.
 //
@@ -224,5 +227,38 @@ describe("the offline world's node", () => {
 				persistence: {load: async () => null, save: async () => {}},
 			}),
 		).rejects.toThrow(/persistence/);
+	});
+});
+
+describe('the traces of the offline world, in a build', () => {
+	afterEach(() => vi.unstubAllEnvs());
+
+	// The Debug button of a build made with it asks this node for a trace, and
+	// any other build must not carry the engine that answers.
+	it.each([
+		['true', true],
+		['', false],
+	])('SOLIDITY_DEBUGGER=%j has them: %j', async (asked, has) => {
+		vi.stubEnv('NODE_ENV', 'production');
+		const built = await build({
+			mode: 'production',
+			define: solidityDebuggerDefine({SOLIDITY_DEBUGGER: asked}),
+			configFile: false,
+			logLevel: 'silent',
+			build: {
+				write: false,
+				rollupOptions: {
+					input: fileURLToPath(
+						new URL('../../src/lib/offline-node-host.ts', import.meta.url),
+					),
+					preserveEntrySignatures: 'strict',
+				},
+			},
+		});
+		const {output} = [built].flat()[0] as {output: {fileName: string}[]};
+		const engine = output.filter(({fileName}) =>
+			/evm2.*\.wasm$/.test(fileName),
+		);
+		expect(engine.length > 0).toBe(has);
 	});
 });
