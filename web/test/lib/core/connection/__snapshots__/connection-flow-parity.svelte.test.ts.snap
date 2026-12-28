@@ -996,6 +996,45 @@ exports[`the connection flow, state by state (parity record) > switches the netw
 ]
 `;
 
+exports[`the connection flow, state by state (parity record) > waits for the browser of a packaged app, with a way out 1`] = `
+[
+  {
+    "calls": [],
+    "dialogs": [
+      {
+        "buttons": [
+          "Copy the link for another browser",
+          "Cancel",
+        ],
+        "inputs": 0,
+        "text": "Please wait... Finish signing in in your browser, then come back here. Copy the link for another browser Cancel",
+        "title": "Please wait...",
+      },
+    ],
+    "step": "the browser is open",
+  },
+  {
+    "calls": [
+      [
+        "cancel",
+      ],
+    ],
+    "dialogs": [
+      {
+        "buttons": [
+          "Copy the link for another browser",
+          "Cancel",
+        ],
+        "inputs": 0,
+        "text": "Please wait... Finish signing in in your browser, then come back here. Copy the link for another browser Cancel",
+        "title": "Please wait...",
+      },
+    ],
+    "step": "cancel",
+  },
+]
+`;
+
 exports[`the connection flow, state by state (parity record) > waits on the wallet, and offers the escape hatch 1`] = `
 [
   {

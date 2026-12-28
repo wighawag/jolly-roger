@@ -198,8 +198,8 @@ importers:
         specifier: 0.2.1
         version: 0.2.1(viem@2.55.19(typescript@6.0.3)(zod@4.4.3))
       '@etherplay/connect':
-        specifier: ^0.25.0
-        version: 0.25.0
+        specifier: ^0.26.0
+        version: 0.26.0
       '@internationalized/date':
         specifier: ^3.12.3
         version: 3.12.3
@@ -209,6 +209,9 @@ importers:
       '@observator/svelte':
         specifier: ^0.3.1
         version: 0.3.1(svelte@5.59.2)
+      '@pagurus/client':
+        specifier: ^0.2.0
+        version: 0.2.0
       '@playwright/test':
         specifier: ^1.62.1
         version: 1.62.1
@@ -589,11 +592,11 @@ packages:
     peerDependencies:
       viem: ^2.46.3
 
-  '@etherplay/connect-core@0.10.0':
-    resolution: {integrity: sha512-dnCp0XBbAMQXQozKNn4iesy54HLwzy4rwYgs4vkDEL0CU6iWkcRlhvB8tm75szfuinGDGOXjeVjbrD51Uq1Bzw==}
+  '@etherplay/connect-core@0.12.0':
+    resolution: {integrity: sha512-4I3JFWs0eddCiWlW6UH8WVmE7zvsbNsdSlbFm9/3dHNKo3ClGm9e/IpRS7g5lxTPCHTIQfA2nI28OV91it5hHQ==}
 
-  '@etherplay/connect@0.25.0':
-    resolution: {integrity: sha512-VwYfuKcRwHxfA7Qq+Ttl/9saPhpqEUhnKuVHrmvhHix4uXx+BG4r5avPLheuDO9nm6Wp8UkO4bihOcsGoq1P6A==}
+  '@etherplay/connect@0.26.0':
+    resolution: {integrity: sha512-9bnIRx+6XF+BqiKb6fxNE2g5HediSjFqRto5tLsOSWlviVdf4AtnNCufbrnaLvIzSjnNrP4XheC1oRRYs3HTjw==}
 
   '@etherplay/delegation@0.2.0':
     resolution: {integrity: sha512-q7HXzj9IytIrlDqyDEDj2JhcsIOL9nZHQdyx344oAtShjbQLuaq3J7aJ3/eyd0ov6fYEgRwWJ46F32ufi4jRtA==}
@@ -1158,6 +1161,9 @@ packages:
     engines: {node: '>=22'}
     os: [linux, darwin]
     hasBin: true
+
+  '@pagurus/client@0.2.0':
+    resolution: {integrity: sha512-MEoWCECbsRmWd7k5mKvDOZqFrNmWNYUIbqkMR8D/dgL8fkz9+NPlrpyNp63Kye6nsSGDrZYAmwWMBiuGz3xftQ==}
 
   '@parcel/watcher-android-arm64@2.6.0':
     resolution: {integrity: sha512-trgpLSCKRC/huFjXX/Smh+0sWe4+YtKfktIToiMl59ghz7z+qkH6kMvNnUbLyRs9N11t8l4svSCs1+5B3rOAhA==}
@@ -3558,7 +3564,7 @@ snapshots:
       radiate: 0.3.2
       viem: 2.55.19(typescript@6.0.3)(zod@4.4.3)
 
-  '@etherplay/connect-core@0.10.0':
+  '@etherplay/connect-core@0.12.0':
     dependencies:
       '@etherplay/delegation': 0.2.0
       '@etherplay/wallet-connector': 0.3.0
@@ -3569,9 +3575,9 @@ snapshots:
       '@scure/bip39': 1.6.0
       delegated-identity: 0.2.0
 
-  '@etherplay/connect@0.25.0':
+  '@etherplay/connect@0.26.0':
     dependencies:
-      '@etherplay/connect-core': 0.10.0
+      '@etherplay/connect-core': 0.12.0
       '@etherplay/wallet-connector': 0.3.0
       '@etherplay/wallet-connector-ethereum': 0.5.0
       delegated-identity: 0.2.0
@@ -4059,6 +4065,8 @@ snapshots:
   '@oxc-project/types@0.146.0': {}
 
   '@pagurus/cli@0.1.0': {}
+
+  '@pagurus/client@0.2.0': {}
 
   '@parcel/watcher-android-arm64@2.6.0':
     optional: true

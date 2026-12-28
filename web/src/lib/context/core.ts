@@ -63,6 +63,7 @@ import {
 } from '#lib/core/transaction/in-flight-store.js';
 import {guardDispatch} from '#lib/core/transaction/dispatch-guard.js';
 import {resolveURLForThisPage} from '#lib/core/env/same-host.js';
+import {canonicalURL} from '../../web-config.json';
 import {startInFlightTracking} from '#lib/core/transaction/in-flight-tracking.js';
 import {createRecordedNonceReader} from '#lib/account/recorded-nonces.js';
 import {createAccountCannotSendStore} from '#lib/core/transaction/account-cannot-send-store.js';
@@ -289,6 +290,7 @@ function buildConnection(params: {
 		targetStep,
 		walletHost,
 		walletOnly,
+		website: canonicalURL,
 		// The RPC url handed to the WALLET, which is not necessarily the one the
 		// app uses. Without it the exported chain info carries an empty rpc list
 		// (rocketh does not bake a public endpoint into chain info), and a wallet
