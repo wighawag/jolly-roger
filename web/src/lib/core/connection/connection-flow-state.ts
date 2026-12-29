@@ -144,9 +144,13 @@ export type ConnectionFlowOptions = {
 	inFlight?: ActivityLedger;
 	/** Whether this is a dev build (offers the mnemonic shortcut). */
 	dev?: boolean;
+	/** The site's canonical URL (see `ConnectionFlowState.website`). */
+	website?: string;
 };
 
 export type ConnectionFlowState = Readable<ConnectionFlowValue> & {
+	/** The site's canonical URL, whose page a packaged app hands to a wallet (`./page-address`). */
+	readonly website?: string;
 	/** Announces the escape hatch's renderer: the flow's component calls it from an effect, and runs what it returns on teardown. */
 	registerRenderer(): () => void;
 	/** Connect the named wallet (and close the wallet picker). */
@@ -188,7 +192,7 @@ const DEV_MNEMONIC =
 
 export function createConnectionFlowState(
 	connection: ConnectionStore,
-	{name, overlays, inFlight, dev = false}: ConnectionFlowOptions,
+	{name, overlays, inFlight, dev = false, website}: ConnectionFlowOptions,
 ): ConnectionFlowState {
 	// The escape hatch (ADR-0004, `work` branch). A PROMPT overlay opened from
 	// inside a SYSTEM overlay: the waiting modal stays, because the wallet really
@@ -332,6 +336,7 @@ export function createConnectionFlowState(
 
 	return {
 		subscribe: store.subscribe,
+		website,
 		registerRenderer: () => stopWaitingOverlay.registerRenderer(),
 		connectWallet(wallet) {
 			walletPickerOpen.set(false);
