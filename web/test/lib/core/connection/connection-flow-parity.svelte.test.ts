@@ -352,7 +352,7 @@ describe('the connection flow, state by state (parity record)', () => {
 					label: 'popup closed',
 					state: {step: 'PopupLaunched', popupClosed: true},
 				},
-				{label: 'abort', click: 'abort'},
+				{label: 'back', click: 'Back'},
 			]),
 		).toMatchSnapshot();
 	});
