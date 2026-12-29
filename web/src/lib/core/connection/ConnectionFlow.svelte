@@ -51,6 +51,12 @@
 		 */
 		signInChoice?: SignInChoice;
 		/**
+		 * The site's canonical URL: what "Open in Wallet App" and "Copy URL" lead
+		 * to in a packaged app, whose own address opens nowhere else
+		 * (`./page-address`). Every flow of the app is given it.
+		 */
+		website?: string;
+		/**
 		 * The app's own view for any of the flow's modals, by key (see
 		 * `CONNECTION_FLOW_MODALS` in ./connection-flow-state for the keys and
 		 * what each modal is). A modal with no view is core's, as before.
@@ -99,6 +105,7 @@
 		name = 'connection',
 		inFlight,
 		signInChoice,
+		website,
 		views,
 	}: Props = $props();
 
@@ -115,6 +122,7 @@
 			overlays: getAppContext().overlays,
 			dev: !!dev,
 			signInChoice,
+			website,
 		}),
 	);
 	$effect(() => flow.registerRenderer());

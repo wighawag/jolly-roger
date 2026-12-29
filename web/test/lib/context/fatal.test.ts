@@ -19,6 +19,7 @@ afterEach(() => {
 	vi.resetModules();
 	vi.unstubAllGlobals();
 	vi.doUnmock('#lib/kit/env.js');
+	vi.doUnmock('#lib/deployments.js');
 	vi.doUnmock('#lib');
 });
 
@@ -67,6 +68,20 @@ async function loadContextWith(env: Record<string, string>) {
 		PUBLIC_FAUCET_API: '',
 		...env,
 	}));
+	// A chain with no RPC of its own, whatever records this checkout was given:
+	// a project deployed on a public chain has one in its records, which is an
+	// RPC to broadcast through and leaves nothing to be fatal about.
+	vi.doMock('#lib/deployments.js', async (importOriginal) => {
+		const {default: records} = await importOriginal<{
+			default: {chain: Record<string, unknown>};
+		}>();
+		return {
+			default: {
+				...records,
+				chain: {...records.chain, rpcUrls: {default: {http: []}}},
+			},
+		};
+	});
 	return (await import('#lib/context/index.js')).createContext;
 }
 

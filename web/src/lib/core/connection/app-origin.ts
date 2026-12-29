@@ -14,8 +14,8 @@ import {packagedSignIn} from './packaged-app';
  *   which is what its accounts are for. It is nobody's address, so a service that brings
  *   people together has nothing to offer there, and says so.
  *
- * For a service to know the app by, not for an address that leads back to it: those stay
- * the page's.
+ * For a service to know the app by. An address to hand to somebody else is
+ * `./page-address`, and one that leads back to this very page (a sign-in's) is the page's.
  */
 export type AppOrigin = {
 	/** undefined where there is no page (a server render) */
