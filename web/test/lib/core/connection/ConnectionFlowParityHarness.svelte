@@ -48,6 +48,7 @@
 		chainId: '31337',
 		chainInfo: {name: 'Test Chain'},
 		cancel: record('cancel'),
+		back: record('back'),
 		connect: record('connect', () => Promise.resolve()),
 		connectToAddress: record('connectToAddress'),
 		requestSignature: record('requestSignature', () => signature.promise),
