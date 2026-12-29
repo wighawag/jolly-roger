@@ -104,7 +104,10 @@
 			{/each}
 		</div>
 	{:else}
-		<NoWalletFlow secondary={$flow.hasOtherSignInOptions} />
+		<NoWalletFlow
+			secondary={$flow.hasOtherSignInOptions}
+			website={flow.website}
+		/>
 	{/if}
 
 	<!-- The dialog's ONE Cancel, the no-wallet layout's included: NoWalletFlow

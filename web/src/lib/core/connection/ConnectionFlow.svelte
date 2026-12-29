@@ -44,6 +44,12 @@
 		 */
 		inFlight?: ActivityLedger;
 		/**
+		 * The site's canonical URL: what "Open in Wallet App" and "Copy URL" lead
+		 * to in a packaged app, whose own address opens nowhere else
+		 * (`./page-address`). Every flow of the app is given it.
+		 */
+		website?: string;
+		/**
 		 * The app's own view for any of the flow's modals, by key (see
 		 * `CONNECTION_FLOW_MODALS` in ./connection-flow-state for the keys and
 		 * what each modal is). A modal with no view is core's, as before.
@@ -86,7 +92,13 @@
 		views?: ConnectionFlowViews;
 	}
 
-	let {connection, name = 'connection', inFlight, views}: Props = $props();
+	let {
+		connection,
+		name = 'connection',
+		inFlight,
+		website,
+		views,
+	}: Props = $props();
 
 	// `untrack` because all of these are STRUCTURAL: which connection this flow
 	// is, whether the app dispatches through it, and which views it renders. They
@@ -99,6 +111,7 @@
 			inFlight,
 			overlays: getAppContext().overlays,
 			dev: !!dev,
+			website,
 		}),
 	);
 	$effect(() => flow.registerRenderer());
