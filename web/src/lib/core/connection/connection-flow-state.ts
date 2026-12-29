@@ -177,6 +177,11 @@ export type ConnectionFlowState = Readable<ConnectionFlowValue> & {
 	switchChain(): void;
 	/** A deliberate Cancel. */
 	cancel(): void;
+	/**
+	 * From a sign-in window that was closed: choose how to sign in again. As with
+	 * `cancel`, whatever waited for the sign-in is told it was cancelled.
+	 */
+	backToSignInChoice(): void;
 	/** A click away or ESC: offer it only while `dismissable`. */
 	dismiss(): void;
 	/** Open the escape hatch's question. */
@@ -386,6 +391,7 @@ export function createConnectionFlowState(
 		unlock: () => connection.unlock(),
 		switchChain: () => connection.switchWalletChain(),
 		cancel: () => connection.cancel(),
+		backToSignInChoice: () => connection.back('MechanismToChoose'),
 		dismiss: () => connection.cancel(),
 		askStopWaiting: () => stopWaitingOverlay.open(),
 		keepWaiting: () => stopWaitingOverlay.close(),
