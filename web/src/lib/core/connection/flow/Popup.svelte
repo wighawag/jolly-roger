@@ -22,7 +22,7 @@
 </script>
 
 <!-- Closable for an app's frame only while it offers the escape hatch: once
-     the popup is closed the way out is "abort", and nothing is waited on. -->
+     the popup is closed the way out is "Back", and nothing is waited on. -->
 <BasicModal
 	layer="system"
 	title="Please wait..."
@@ -34,8 +34,10 @@
 	{#if $flow.connection.step === 'PopupLaunched'}
 		<!-- ASSERT PopupLaunched -->
 		{#if $flow.connection.popupClosed}
-			<p>Popup seems to be closed without giving response.</p>
-			<Button data-dismiss onclick={() => flow.cancel()}>abort</Button>
+			<p>The window was closed before you signed in.</p>
+			<Button data-dismiss onclick={() => flow.backToSignInChoice()}
+				>Back</Button
+			>
 		{:else if signInUrl}
 			<p>Finish signing in in your browser, then come back here.</p>
 			<Button variant="outline" onclick={() => copied.copy(signInUrl)}>
@@ -45,7 +47,7 @@
 				>Cancel</Button
 			>
 		{:else}
-			<p>please follow instruction...</p>
+			<p>Finish signing in in the window that just opened.</p>
 			<EscapeHatch {flow} />
 		{/if}
 	{/if}
