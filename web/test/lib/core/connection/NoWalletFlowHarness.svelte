@@ -9,7 +9,7 @@
 	// app that only connects a wallet (main's target): the "No Wallet Detected"
 	// dialog. Only what the flow reads is faked; the layer is normally supplied
 	// by +layout.svelte.
-	let {onCancel}: {onCancel: () => void} = $props();
+	let {onCancel, website}: {onCancel: () => void; website?: string} = $props();
 
 	const overlays = createOverlayRegistry(createNavigationService());
 	setAppContext(() => ({overlays}) as any);
@@ -32,4 +32,4 @@
 
 <div data-layer="system" id="--layer-system"></div>
 
-<ConnectionFlow {connection} />
+<ConnectionFlow {connection} {website} />

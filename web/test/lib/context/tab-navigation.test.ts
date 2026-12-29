@@ -21,6 +21,10 @@ const world: ConnectionFactory = (request) =>
 	establishRemoteConnection(request);
 
 function inABrowser() {
+	// The wallet connector listens for wallets for 100 ms, then reads `window`: with
+	// real timers that is after the case, whose `window` is gone, and the run fails
+	// on an error of no test in particular. Nothing here waits for a timer.
+	vi.useFakeTimers({toFake: ['setTimeout', 'clearTimeout']});
 	vi.stubGlobal(
 		'window',
 		Object.assign(new EventTarget(), {location: new URL('https://app.test/')}),
@@ -36,6 +40,8 @@ describe('the tab has one navigation', () => {
 		resetTabNavigationForTests();
 	});
 	afterEach(() => {
+		vi.clearAllTimers();
+		vi.useRealTimers();
 		vi.unstubAllGlobals();
 		for (const name of DEBUG_GLOBALS) {
 			delete (globalThis as Record<string, unknown>)[name];
