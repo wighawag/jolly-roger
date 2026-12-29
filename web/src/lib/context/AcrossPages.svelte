@@ -11,6 +11,8 @@
 	import ErrorDetailsModal from '#lib/core/transaction/ErrorDetailsModal.svelte';
 	import InFlightRequestsModal from '#lib/core/transaction/InFlightRequestsModal.svelte';
 
+	import {canonicalURL} from '../../web-config.json';
+
 	const {connection, inFlight} = getAppContext();
 </script>
 
@@ -90,5 +92,6 @@
 	{connection}
 	name="connection"
 	{inFlight}
+	website={canonicalURL}
 	views={CONNECTION_FLOW_VIEWS}
 />

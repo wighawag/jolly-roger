@@ -1,6 +1,27 @@
-import {describe, it, expect, vi} from 'vitest';
+import {afterEach, describe, it, expect, vi} from 'vitest';
 import {render} from 'vitest-browser-svelte';
 import Harness from './NoWalletFlowHarness.svelte';
+import {
+	NO_WEBSITE,
+	type PageAddress,
+} from '#lib/core/connection/page-address.js';
+
+const address = vi.hoisted(() => ({
+	current: undefined as unknown,
+	askedFor: undefined as string | undefined,
+}));
+vi.mock('#lib/core/connection/page-address.js', async (original) => {
+	const real = (await original()) as {
+		pageAddress: (site?: string) => PageAddress;
+	};
+	return {
+		...real,
+		pageAddress: (site?: string) => {
+			address.askedFor = site;
+			return address.current ?? real.pageAddress(site);
+		},
+	};
+});
 
 /**
  * The "No Wallet Detected" dialog offers ONE Cancel.
@@ -27,5 +48,53 @@ describe('the no-wallet dialog', () => {
 
 		await screen.getByRole('button', {name: 'Cancel', exact: true}).click();
 		expect(onCancel).toHaveBeenCalledOnce();
+	});
+});
+
+/** "Open in Wallet App" and "Copy URL", which a phone with no wallet is offered. */
+describe('the page to open in a wallet app', () => {
+	afterEach(() => {
+		address.current = undefined;
+		vi.restoreAllMocks();
+	});
+
+	async function open() {
+		vi.spyOn(navigator, 'userAgent', 'get').mockReturnValue(
+			'Mozilla/5.0 (Linux; Android 16; Pixel 8a) Mobile',
+		);
+		const copy = vi
+			.spyOn(navigator.clipboard, 'writeText')
+			.mockResolvedValue(undefined);
+		const screen = await render(Harness, {
+			onCancel: () => {},
+			website: 'https://game.example',
+		});
+		await screen.getByText('Open in Wallet App').click();
+		return {screen, copy};
+	}
+
+	it('is this page on a website', async () => {
+		const {screen, copy} = await open();
+		await screen.getByText('Copy URL to Clipboard').click();
+		expect(copy).toHaveBeenCalledWith(window.location.href);
+	});
+
+	it("is the website's in a packaged app", async () => {
+		address.current = {href: 'https://game.example/play/?game=0xAb'};
+		const {screen, copy} = await open();
+		await screen.getByText('Copy URL to Clipboard').click();
+		expect(copy).toHaveBeenCalledWith('https://game.example/play/?game=0xAb');
+		expect(address.askedFor).toBe('https://game.example');
+	});
+
+	it('is said to be missing where the app has no website, and offers no wallet', async () => {
+		address.current = {missing: 'website'};
+		const {screen} = await open();
+		await expect
+			.element(screen.getByTestId('no-website'))
+			.toHaveTextContent(NO_WEBSITE);
+		await expect
+			.element(screen.getByText('Copy URL to Clipboard'))
+			.not.toBeInTheDocument();
 	});
 });
