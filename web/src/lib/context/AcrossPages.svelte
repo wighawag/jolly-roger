@@ -15,6 +15,8 @@
 	import MessagingPanel from '#lib/ui/messaging/MessagingPanel.svelte';
 	import {messagingLauncher} from './messaging-launcher.js';
 
+	import {canonicalURL} from '../../web-config.json';
+
 	const {
 		connection,
 		payment,
@@ -125,6 +127,7 @@
 	name="connection"
 	{inFlight}
 	{signInChoice}
+	website={canonicalURL}
 	views={CONNECTION_FLOW_VIEWS}
 />
 <!-- The PAYMENT connection needs its own flow, or any step that requires the
@@ -137,4 +140,8 @@
      identity in the registry, and sharing one would mean opening the hatch here
      also opened it over there. No ledger, so it speaks only for itself, and no
      views: a payment's steps are core's. -->
-<ConnectionFlow connection={payment.connection} name="payment" />
+<ConnectionFlow
+	connection={payment.connection}
+	name="payment"
+	website={canonicalURL}
+/>
