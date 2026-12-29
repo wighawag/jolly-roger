@@ -800,12 +800,20 @@ async function connectWalletDevMode(
 		} else if (/insufficient funds|funds available/i.test(text)) {
 			// Funding is handled by handleInsufficientFundsModal below.
 			break;
+		} else if (await isTopUpFlow(page)) {
+			// Connected, and past it: the send asks for the authorisation, which is
+			// `authoriseBrowser`'s to answer. Its "Pay with another wallet" ("Connect
+			// any wallet and pay from it") reads like the entry below, and pressed
+			// there it opens a second connection with nobody left to answer it.
+			break;
 		} else {
 			// Connect entry: dev-mode button (SignedIn + dev) or the wallet connect
 			// button (accessible name includes the icon alt text, so match loosely).
 			const entry = page
 				.getByRole('button', {name: /dev mode/i})
 				.or(page.getByRole('button', {name: /connect .*wallet/i}))
+				// not the payment dialog's, which can come up since the check above
+				.and(page.locator(':not([data-testid^="pay-with-"])'))
 				.first();
 			const entryVisible = await entry
 				.isVisible({timeout: 1000})
@@ -897,6 +905,15 @@ const MESSAGE_PENDING = '[data-testid="message-pending"]';
 // send opens this instead: one transaction authorises the signer and funds it.
 const PAYMENT_METHODS = '[data-testid="payment-methods"]';
 const CONFIRM_TOP_UP = '[data-testid="confirm-top-up"]';
+
+/** Whether the top-up flow is asking how to pay, or what to send. */
+const isTopUpFlow = (page: Page) =>
+	page
+		.locator(PAYMENT_METHODS)
+		.or(page.locator(CONFIRM_TOP_UP))
+		.first()
+		.isVisible()
+		.catch(() => false);
 // The explanation of what is being signed, which rides ON the confirm step: it
 // belongs immediately before the wallet opens, and that is where the button is.
 const DELEGATION_CONSENT = '[data-testid="delegation-consent"]';
