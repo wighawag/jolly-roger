@@ -172,18 +172,19 @@ describe('the modals offering the hatch are closable for an app frame while esca
 
 	it('marks every button that cancels the flow as the way out', () => {
 		// Each `<Button` whose click is `flow.cancel()` or closes the wallet
-		// picker: the Cancels, the Back, the popup's abort. Read from the click
-		// back to the tag that owns it, since an arrow's `>` ends no tag.
+		// picker or goes back to the sign-in choice: the Cancels, the picker's Back,
+		// the closed window's. Read from the click back to the tag that owns it,
+		// since an arrow's `>` ends no tag.
 		const clicks = [
 			...source.matchAll(
-				/onclick=\{\(\) => flow\.(?:cancel|closeWalletPicker)\(\)\}/g,
+				/onclick=\{\(\) => flow\.(?:cancel|closeWalletPicker|backToSignInChoice)\(\)\}/g,
 			),
 		];
 		const tags = clicks.map((click) => {
 			const start = source.lastIndexOf('<', click.index);
 			return source.slice(start, click.index);
 		});
-		expect(tags.length).toBeGreaterThanOrEqual(6);
+		expect(tags.length).toBeGreaterThanOrEqual(8);
 		expect(tags.every((tag) => tag.startsWith('<Button'))).toBe(true);
 		expect(tags.filter((tag) => !tag.includes('data-dismiss'))).toEqual([]);
 	});
