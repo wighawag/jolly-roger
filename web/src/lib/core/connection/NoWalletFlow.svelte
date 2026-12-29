@@ -14,18 +14,23 @@
 		detectMobileWalletContext,
 		type MobileWallet,
 	} from './wallet-catalog';
+	import {NO_WEBSITE, pageAddress} from './page-address';
 
 	interface Props {
 		/** When true, shows as a secondary option (no title, compact buttons) */
 		secondary?: boolean;
+		/** The site's canonical URL, whose page a packaged app hands to a wallet. */
+		website?: string;
 	}
 
-	let {secondary = false}: Props = $props();
+	let {secondary = false, website}: Props = $props();
 
 	let showDownloadModal = $state(false);
 	let showMobileModal = $state(false);
 	let isMobile = $state(false);
 	let urlCopied = $state(false);
+	// read each time it opens: the page may have changed since
+	const address = $derived(showMobileModal ? pageAddress(website) : undefined);
 
 	onMount(() => {
 		const hasInjectedProvider = !!(window as Window & {ethereum?: unknown})
@@ -39,9 +44,10 @@
 		});
 	});
 
-	async function handleMobileRedirect(wallet: MobileWallet) {
-		const currentUrl = window.location.href;
-
+	async function handleMobileRedirect(
+		wallet: MobileWallet,
+		currentUrl: string,
+	) {
 		// Copy URL to clipboard first (user already informed via modal text)
 		try {
 			await navigator.clipboard.writeText(currentUrl);
@@ -53,8 +59,7 @@
 		window.location.href = deepLink;
 	}
 
-	async function handleCopyUrl() {
-		const currentUrl = window.location.href;
+	async function handleCopyUrl(currentUrl: string) {
 		try {
 			await navigator.clipboard.writeText(currentUrl);
 			urlCopied = true;
@@ -207,60 +212,69 @@
 	openWhen={showMobileModal}
 	onCancel={() => (showMobileModal = false)}
 >
-	<p class="mb-3 text-sm text-muted-foreground">
-		Open this site in your wallet's browser.
-		<span class="font-medium text-primary"
-			>The URL will be copied to your clipboard</span
-		>
-		so you can paste it manually if needed.
-	</p>
-	<div
-		class="flex max-h-[50vh] flex-col gap-2 overflow-y-auto rounded-md border border-input bg-muted/50 p-2"
-	>
-		{#each mobileWallets as wallet}
-			<button
-				onclick={() => handleMobileRedirect(wallet)}
-				class="flex w-full items-center gap-3 rounded-md px-3 py-2.5 text-left transition-colors hover:bg-accent hover:text-accent-foreground"
-			>
-				<div
-					class="flex h-6 w-6 shrink-0 items-center justify-center overflow-hidden rounded-full bg-muted"
-				>
-					{#if wallet.icon}
-						<img
-							src={wallet.icon}
-							alt={wallet.name}
-							class="h-full w-full object-contain"
-						/>
-					{:else}
-						<span class="text-xs font-bold">{wallet.name[0]}</span>
-					{/if}
-				</div>
-				<div class="flex-1">
-					<div class="text-sm font-medium">{wallet.name}</div>
-					<div class="text-xs text-muted-foreground">{wallet.description}</div>
-				</div>
-				<ExternalLinkIcon class="h-4 w-4 opacity-30" />
-			</button>
-		{/each}
-	</div>
-
-	<!-- Copy URL for unlisted wallets -->
-	<div class="mt-4 border-t border-input pt-3">
-		<p class="mb-2 text-xs text-muted-foreground">
-			Wallet not listed? Copy this page's URL and paste it in your wallet's
-			browser:
+	{#if address?.missing}
+		<p class="text-sm text-muted-foreground" data-testid="no-website">
+			{NO_WEBSITE}
 		</p>
-		<button
-			onclick={handleCopyUrl}
-			class="flex w-full items-center justify-center gap-2 rounded-md bg-primary px-3 py-2.5 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90"
+	{:else if address}
+		{@const url = address.href}
+		<p class="mb-3 text-sm text-muted-foreground">
+			Open this site in your wallet's browser.
+			<span class="font-medium text-primary"
+				>The URL will be copied to your clipboard</span
+			>
+			so you can paste it manually if needed.
+		</p>
+		<div
+			class="flex max-h-[50vh] flex-col gap-2 overflow-y-auto rounded-md border border-input bg-muted/50 p-2"
 		>
-			{#if urlCopied}
-				<CheckIcon class="h-4 w-4" />
-				<span>URL Copied!</span>
-			{:else}
-				<CopyIcon class="h-4 w-4" />
-				<span>Copy URL to Clipboard</span>
-			{/if}
-		</button>
-	</div>
+			{#each mobileWallets as wallet}
+				<button
+					onclick={() => handleMobileRedirect(wallet, url)}
+					class="flex w-full items-center gap-3 rounded-md px-3 py-2.5 text-left transition-colors hover:bg-accent hover:text-accent-foreground"
+				>
+					<div
+						class="flex h-6 w-6 shrink-0 items-center justify-center overflow-hidden rounded-full bg-muted"
+					>
+						{#if wallet.icon}
+							<img
+								src={wallet.icon}
+								alt={wallet.name}
+								class="h-full w-full object-contain"
+							/>
+						{:else}
+							<span class="text-xs font-bold">{wallet.name[0]}</span>
+						{/if}
+					</div>
+					<div class="flex-1">
+						<div class="text-sm font-medium">{wallet.name}</div>
+						<div class="text-xs text-muted-foreground">
+							{wallet.description}
+						</div>
+					</div>
+					<ExternalLinkIcon class="h-4 w-4 opacity-30" />
+				</button>
+			{/each}
+		</div>
+
+		<!-- Copy URL for unlisted wallets -->
+		<div class="mt-4 border-t border-input pt-3">
+			<p class="mb-2 text-xs text-muted-foreground">
+				Wallet not listed? Copy this page's URL and paste it in your wallet's
+				browser:
+			</p>
+			<button
+				onclick={() => handleCopyUrl(url)}
+				class="flex w-full items-center justify-center gap-2 rounded-md bg-primary px-3 py-2.5 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90"
+			>
+				{#if urlCopied}
+					<CheckIcon class="h-4 w-4" />
+					<span>URL Copied!</span>
+				{:else}
+					<CopyIcon class="h-4 w-4" />
+					<span>Copy URL to Clipboard</span>
+				{/if}
+			</button>
+		</div>
+	{/if}
 </BasicModal>
