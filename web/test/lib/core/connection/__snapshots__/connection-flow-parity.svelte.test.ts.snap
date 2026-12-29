@@ -797,7 +797,7 @@ exports[`the connection flow, state by state (parity record) > launches the popu
           "Stop waiting",
         ],
         "inputs": 0,
-        "text": "Please wait... please follow instruction... Stop waiting",
+        "text": "Please wait... Finish signing in in the window that just opened. Stop waiting",
         "title": "Please wait...",
       },
     ],
@@ -808,10 +808,10 @@ exports[`the connection flow, state by state (parity record) > launches the popu
     "dialogs": [
       {
         "buttons": [
-          "abort",
+          "Back",
         ],
         "inputs": 0,
-        "text": "Please wait... Popup seems to be closed without giving response. abort",
+        "text": "Please wait... The window was closed before you signed in. Back",
         "title": "Please wait...",
       },
     ],
@@ -820,20 +820,21 @@ exports[`the connection flow, state by state (parity record) > launches the popu
   {
     "calls": [
       [
-        "cancel",
+        "back",
+        "MechanismToChoose",
       ],
     ],
     "dialogs": [
       {
         "buttons": [
-          "abort",
+          "Back",
         ],
         "inputs": 0,
-        "text": "Please wait... Popup seems to be closed without giving response. abort",
+        "text": "Please wait... The window was closed before you signed in. Back",
         "title": "Please wait...",
       },
     ],
-    "step": "abort",
+    "step": "back",
   },
 ]
 `;

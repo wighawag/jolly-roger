@@ -150,9 +150,13 @@ export type ConnectionFlowOptions = {
 	 * (see ./sign-in-choice). Only the connection the app signs in with has one.
 	 */
 	signInChoice?: SignInChoice;
+	/** The site's canonical URL (see `ConnectionFlowState.website`). */
+	website?: string;
 };
 
 export type ConnectionFlowState = Readable<ConnectionFlowValue> & {
+	/** The site's canonical URL, whose page a packaged app hands to a wallet (`./page-address`). */
+	readonly website?: string;
 	/** Announces the escape hatch's renderer: the flow's component calls it from an effect, and runs what it returns on teardown. */
 	registerRenderer(): () => void;
 	/** The flow's sign-in choice ("do not ask again"), for a view to offer (KeepSignedIn). */
@@ -183,6 +187,11 @@ export type ConnectionFlowState = Readable<ConnectionFlowValue> & {
 	switchChain(): void;
 	/** A deliberate Cancel. */
 	cancel(): void;
+	/**
+	 * From a sign-in window that was closed: choose how to sign in again. As with
+	 * `cancel`, whatever waited for the sign-in is told it was cancelled.
+	 */
+	backToSignInChoice(): void;
 	/** A click away or ESC: offer it only while `dismissable`. */
 	dismiss(): void;
 	/** Open the escape hatch's question. */
@@ -198,7 +207,14 @@ const DEV_MNEMONIC =
 
 export function createConnectionFlowState(
 	connection: ConnectionStore,
-	{name, overlays, inFlight, dev = false, signInChoice}: ConnectionFlowOptions,
+	{
+		name,
+		overlays,
+		inFlight,
+		dev = false,
+		signInChoice,
+		website,
+	}: ConnectionFlowOptions,
 ): ConnectionFlowState {
 	// The escape hatch (ADR-0004, `work` branch). A PROMPT overlay opened from
 	// inside a SYSTEM overlay: the waiting modal stays, because the wallet really
@@ -342,6 +358,7 @@ export function createConnectionFlowState(
 
 	return {
 		subscribe: store.subscribe,
+		website,
 		registerRenderer: () => stopWaitingOverlay.registerRenderer(),
 		signInChoice,
 		connectWallet(wallet) {
@@ -397,6 +414,7 @@ export function createConnectionFlowState(
 		unlock: () => connection.unlock(),
 		switchChain: () => connection.switchWalletChain(),
 		cancel: () => connection.cancel(),
+		backToSignInChoice: () => connection.back('MechanismToChoose'),
 		dismiss: () => connection.cancel(),
 		askStopWaiting: () => stopWaitingOverlay.open(),
 		keepWaiting: () => stopWaitingOverlay.close(),
