@@ -104,6 +104,24 @@ describe('Notify me of direct messages', () => {
 		for (const [state, text] of [
 			[{status: 'denied', busy: false}, 'blocked for this site'],
 			[
+				{status: 'denied', packaged: true, busy: false},
+				'blocked for this app: allow them in the settings of your device',
+			],
+			// a packaged app that has no push: iOS, macOS, Windows, Linux, or no module
+			[
+				{
+					status: 'unsupported',
+					packaged: true,
+					hint: 'website',
+					busy: false,
+				},
+				'cannot receive notifications on this device yet. Turn them on in your browser, on the website',
+			],
+			[
+				{status: 'unsupported', packaged: true, busy: false},
+				'This app cannot receive notifications on this device.',
+			],
+			[
 				{status: 'no-worker', worker: 'unavailable', busy: false},
 				"the app's service worker",
 			],
@@ -118,6 +136,19 @@ describe('Notify me of direct messages', () => {
 				.not.toBeInTheDocument();
 			screen.unmount();
 		}
+	});
+
+	it('says when messages only come while the app is open', async () => {
+		const {notifications} = fakeSwitch({
+			status: 'on',
+			packaged: true,
+			onlyWhileOpen: true,
+			busy: false,
+		});
+		const screen = await render(DirectNotifications, {notifications});
+		await expect
+			.element(screen.getByTestId('direct-notifications'))
+			.toHaveTextContent('Only while the app is open.');
 	});
 
 	it('is not shown where notifications are not configured', async () => {

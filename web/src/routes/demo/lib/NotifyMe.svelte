@@ -45,11 +45,13 @@
 				16.4 or later).
 			</p>
 		{:else if $notifications.hint === 'website'}
-			<!-- a packaged app: a WebView has no push -->
+			<!-- a packaged app with no push here, or one the trigger service does not answer -->
 			<p data-testid="notify-me-website">
-				This app cannot receive notifications. Turn them on in your browser, on
-				the website, with the same account.
+				This app is not notified of new greetings yet. Turn that on in your
+				browser, on the website, with the same account.
 			</p>
+		{:else if $notifications.packaged}
+			<p>This app is not notified of new greetings.</p>
 		{:else}
 			<p>This browser cannot receive push notifications.</p>
 		{/if}
@@ -83,14 +85,23 @@
 			</p>
 		{/if}
 	{:else if $notifications.status === 'denied'}
-		<p>Notifications are blocked for this site in the browser's settings.</p>
+		{#if $notifications.packaged}
+			<p>
+				Notifications are blocked for this app: allow them in the settings of
+				your device.
+			</p>
+		{:else}
+			<p>Notifications are blocked for this site in the browser's settings.</p>
+		{/if}
 	{:else if $notifications.status === 'loading' || $notifications.busy}
 		<span class="flex items-center gap-2"
 			><Spinner class="h-4 w-4" /> Notifications...</span
 		>
 	{:else if $notifications.status === 'on'}
 		<p class="flex items-center gap-2">
-			<BellIcon class="h-4 w-4" /> You are notified of new greetings.
+			<BellIcon class="h-4 w-4" /> You are notified of new greetings{$notifications.onlyWhileOpen
+				? ' while the app is open'
+				: ''}.
 		</p>
 		<Button
 			variant="outline"

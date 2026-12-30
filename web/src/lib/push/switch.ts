@@ -26,6 +26,10 @@ export type SwitchState =
 			worker?: WorkerAbsence;
 			/** with `unsupported`: where push is to be had (DF9) */
 			hint?: PushElsewhere;
+			/** this is a packaged app, not a site in a browser: a view's words differ */
+			packaged?: true;
+			/** pushes arrive only while the app is open */
+			onlyWhileOpen?: true;
 			/** an action is running */
 			busy: boolean;
 			/** the last failure, until acknowledged */

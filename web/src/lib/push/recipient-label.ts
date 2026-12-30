@@ -45,6 +45,20 @@ export type RecipientReader = (data: unknown) => unknown;
 export const accountOfData: RecipientReader = (data) =>
 	(data as {account?: unknown} | undefined)?.account;
 
+/** The recipient a push's `data` names, lowercased. */
+function recipientOfData(
+	data: unknown,
+	readers: readonly RecipientReader[],
+): string | undefined {
+	return readers
+		.map((read) => read(data))
+		.find(
+			(value): value is string =>
+				typeof value === 'string' && value.startsWith('0x'),
+		)
+		?.toLowerCase();
+}
+
 /** The recipient a posted push names, if any: `{type: 'notification', notification: {title, options: {body, data}}}`. */
 export function recipientOfPosted(
 	message: unknown,
@@ -59,13 +73,7 @@ export function recipientOfPosted(
 		};
 	};
 	if (type !== 'notification' || !notification) return undefined;
-	const data = notification.options?.data;
-	const account = readers
-		.map((read) => read(data))
-		.find(
-			(value): value is string =>
-				typeof value === 'string' && value.startsWith('0x'),
-		);
+	const account = recipientOfData(notification.options?.data, readers);
 	if (!account) {
 		return undefined;
 	}
@@ -76,7 +84,7 @@ export function recipientOfPosted(
 			typeof notification.options?.body === 'string'
 				? notification.options.body
 				: undefined,
-		account: account.toLowerCase(),
+		account,
 	};
 }
 
@@ -99,6 +107,8 @@ export function labelled(
 export type RecipientLabels = {
 	/** the notifications service to hand to `createServiceWorker` */
 	notifications: NotificationsService;
+	/** Adds a notification a push made, given its `data`, labelled the same way (a packaged app's, which has no worker). */
+	addPushed(notification: NotificationToAdd, data: unknown): void;
 	/** follows the signed-in account (its wallet address, or undefined) */
 	follow(account: Readable<string | undefined>): () => void;
 	/** reads a push's recipient where a node's pushes name it (`RecipientReader`) */
@@ -138,6 +148,12 @@ export function createRecipientLabels(
 				}
 				notifications.add(notification);
 			},
+		},
+		addPushed(notification, data) {
+			const recipient = recipientOfData(data, readers);
+			notifications.add(
+				recipient ? labelled(notification, recipient, signedIn) : notification,
+			);
 		},
 		readRecipientWith(reader) {
 			readers.push(reader);
