@@ -108,10 +108,10 @@ export const MAX_PLACES = 20;
 export class PlacesFullError extends Error {
 	constructor(
 		readonly cause?: unknown,
-		packaged = false,
+		onWebsite = false,
 	) {
 		super(
-			`You are notified in ${MAX_PLACES} places already: remove one under Where you are notified in the menu${packaged ? ' of the website' : ''}.`,
+			`You are notified in ${MAX_PLACES} places already: remove one under Where you are notified in the menu${onWebsite ? ' of the website' : ''}.`,
 		);
 		this.name = 'PlacesFullError';
 	}
@@ -121,10 +121,10 @@ export class PlacesFullError extends Error {
 	}
 }
 
-function friendly(error: unknown, packaged: boolean): unknown {
+function friendly(error: unknown, onWebsite: boolean): unknown {
 	return error instanceof Error &&
 		/^register failed \(409\)/.test(error.message)
-		? new PlacesFullError(error, packaged)
+		? new PlacesFullError(error, onWebsite)
 		: error;
 }
 
@@ -170,12 +170,14 @@ export type PushRegistration = Readable<RegistrationState> & {
 	readonly account: Readable<NotifiedAccount>;
 	/** whether `accept` from off makes this subscription the account's alone */
 	readonly oneAccountPerDevice: boolean;
-	/**
-	 * This is a packaged app, with a website (`'linked'`) or without. The account's
-	 * places are not managed there: ending the last one cancels its trigger, at a
-	 * service that answers the website only.
-	 */
+	/** This is a packaged app, with a website (`'linked'`) or without. */
 	readonly packagedApp?: 'linked' | 'alone';
+	/**
+	 * The trigger service answers this page: always on the website, in a packaged
+	 * app when it lists the app's own origin. Without it an app cannot register a
+	 * trigger nor cancel one, so what needs that stays the website's.
+	 */
+	readonly triggersHere: boolean;
 	/**
 	 * Registers this subscription with `sender` among those it accepts,
 	 * subscribing first when needed (may prompt for permission, and once for
@@ -259,6 +261,8 @@ export type PushRegistrationOptions = {
 	 * (`'linked'`), where the same account can have it.
 	 */
 	packagedApp?: 'linked' | 'alone';
+	/** with `packagedApp`: the trigger service lists the app's own origin (`triggersHere`) */
+	triggersInApp?: boolean;
 	/** pushes arrive only while the app is open */
 	onlyWhileOpen?: () => boolean;
 	/** what was accepted here, for `renew` */
@@ -308,6 +312,9 @@ export function createPushRegistration(
 	options: PushRegistrationOptions,
 ): PushRegistration {
 	const senders = [...options.senders];
+	const triggersHere =
+		!options.packagedApp ||
+		(options.packagedApp === 'linked' && !!options.triggersInApp);
 	const oneAccountPerDevice = !!options.replaceOtherAccounts;
 	const accepts = (state: RegistrationState, sender: string) =>
 		state.status === 'on' && !!state.accepted?.includes(sender);
@@ -322,6 +329,7 @@ export function createPushRegistration(
 			account: options.account,
 			oneAccountPerDevice,
 			packagedApp: options.packagedApp,
+			triggersHere,
 			refresh() {},
 			renew: nothing,
 			accept: async () => false,
@@ -403,7 +411,7 @@ export function createPushRegistration(
 			if ($account !== account) stale = true;
 			if ($push.status !== 'on') stale = false;
 			account = $account;
-			const error = friendly($own.error ?? $push.error, !!options.packagedApp);
+			const error = friendly($own.error ?? $push.error, !triggersHere);
 			if (
 				$push.status === 'unsupported' ||
 				// the client checks only once an account comes: with no account, an
@@ -519,6 +527,7 @@ export function createPushRegistration(
 		account: options.account,
 		oneAccountPerDevice,
 		packagedApp: options.packagedApp,
+		triggersHere,
 		accepts,
 
 		async accept(sender, acceptOptions) {

@@ -152,12 +152,8 @@ export type NotificationsOptions = {
 	homeScreenHint?: boolean;
 	/** for an own registration: a packaged app */
 	packagedApp?: 'linked' | 'alone';
-	/**
-	 * The trigger service answers a packaged app's own origin. It does not yet
-	 * (etherfold's answers the website alone), so a packaged app offers no
-	 * greetings, whatever else it is notified of, and says where to have them.
-	 */
-	answersPackagedApp?: boolean;
+	/** for an own registration: the trigger service lists the app's own origin */
+	triggersInApp?: boolean;
 };
 
 export function createNotifications(
@@ -181,6 +177,7 @@ export function createNotifications(
 			supported: options.supported,
 			homeScreenHint: options.homeScreenHint,
 			packagedApp: options.packagedApp,
+			triggersInApp: options.triggersInApp,
 		});
 	const toggle = createNotificationSwitch(registration, sender);
 
@@ -202,7 +199,9 @@ export function createNotifications(
 		};
 	}
 
-	if (registration.packagedApp && !options.answersPackagedApp) {
+	// a packaged app the trigger service does not answer offers no greetings,
+	// whatever else it is notified of, and says where to have them
+	if (!registration.triggersHere) {
 		const linked = registration.packagedApp === 'linked';
 		const nothing = async () => {};
 		return {
