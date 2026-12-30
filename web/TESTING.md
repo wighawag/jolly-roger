@@ -34,6 +34,9 @@ pnpm test:unit
 # Run only e2e tests
 pnpm test:e2e
 
+# Run the suite of a build that gives players an account (PUBLIC_AUTO_ACCOUNT)
+pnpm test:e2e:auto-account
+
 # Run e2e tests with UI
 pnpm test:e2e:ui
 
