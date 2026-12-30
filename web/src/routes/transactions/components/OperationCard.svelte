@@ -12,7 +12,7 @@
 	import CircleQuestionMarkIcon from '@lucide/svelte/icons/circle-help';
 	import SearchIcon from '@lucide/svelte/icons/search';
 	import type {OnchainOperation} from '#lib/account/AccountData.js';
-	import {operationAsShown} from '#lib/account/not-found-yet.js';
+	import {notFoundYetMs, operationAsShown} from '#lib/account/not-found-yet.js';
 	import type {Readable} from 'svelte/store';
 	import {pendingOperationOverlay} from '#lib/ui/pending-operation/index.js';
 	import DebugButton from '#lib/debug/solidity/DebugButton.svelte';
@@ -36,7 +36,8 @@
 
 	let {id, operationStore}: Props = $props();
 
-	let shown = $derived(operationAsShown(operationStore));
+	const within = notFoundYetMs(getAppContext().deployments.get().chain);
+	let shown = $derived(operationAsShown(operationStore, within));
 
 	// Opening puts the operation id in the URL, so the inspector is addressable
 	// and the back gesture closes it (ADR-0004, `work` branch).
