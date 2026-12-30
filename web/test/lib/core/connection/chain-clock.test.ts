@@ -89,6 +89,11 @@ describe('the clock of a chain that makes blocks on demand', () => {
 		// at most the block's time at the look before, and a second for its fraction
 		expect(clock.now()).toBe(NOW + 2);
 		expect(clock.timesSetBack()).toBe(1);
+		// a block seen long after the look before it says less, and undoes nothing
+		deviceIs(NOW + 801);
+		clock.saw({number: 7, timestamp: NOW + 201}, Date.now(), Date.now());
+		expect(clock.now()).toBe(NOW + 202);
+		expect(clock.timesSetBack()).toBe(1);
 	});
 
 	it('does not take an older block from a node behind for one that arrives', () => {
