@@ -8,6 +8,7 @@ import type {Account} from 'viem';
 import {
 	askOnceFunded,
 	NoLongerWantedError,
+	type JustFunded,
 	isUserRejectionError,
 } from '#lib/core/transaction/index.js';
 import {walletAutoApproves} from '#lib/core/connection/connection-flow.js';
@@ -288,20 +289,19 @@ export async function submitRegistration(params: {
 	account: Account | `0x${string}`;
 	request: RegistrationRequest;
 	/**
-	 * When that account was funded (ms), if it is this browser's key and just was:
-	 * a node that has not seen the funds yet is asked again
-	 * (`core/transaction/just-funded.ts`).
+	 * That account is this browser's key and was just funded (`justFundedOn`): a
+	 * node that has not seen the funds yet is asked again.
 	 */
-	fundedAt?: number;
+	justFunded?: JustFunded;
 	/** Read before each time it is asked: `cancelled` once it is not wanted. */
 	wanted?: () => boolean;
 }): Promise<RegisterResult> {
-	const {registry, client, publicClient, account, request, fundedAt, wanted} =
+	const {registry, client, publicClient, account, request, justFunded, wanted} =
 		params;
 
 	try {
 		const hash = await askOnceFunded(
-			fundedAt,
+			justFunded,
 			() =>
 				client.writeContract({
 					...request,
