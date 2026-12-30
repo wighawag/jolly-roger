@@ -12,8 +12,8 @@ importers:
   .:
     devDependencies:
       '@pagurus/cli':
-        specifier: ^0.1.0
-        version: 0.1.0
+        specifier: ^0.3.0
+        version: 0.3.0
       expand-vars:
         specifier: ^0.1.0
         version: 0.1.0
@@ -217,20 +217,20 @@ importers:
         specifier: ^0.3.1
         version: 0.3.1(svelte@5.59.2)
       '@pagurus/client':
-        specifier: ^0.2.0
-        version: 0.2.1
+        specifier: ^0.3.0
+        version: 0.3.0
       '@playwright/test':
         specifier: ^1.62.1
         version: 1.62.1
       '@push-notification/cli':
-        specifier: ^0.4.4
-        version: 0.4.4(hono@4.13.3)
+        specifier: ^0.4.6
+        version: 0.4.6(hono@4.13.3)
       '@push-notification/client':
         specifier: ^0.4.0
         version: 0.4.0
       '@push-notification/server':
-        specifier: ^0.5.0
-        version: 0.5.0
+        specifier: ^0.7.0
+        version: 0.7.0
       '@sveltejs/adapter-static':
         specifier: ^4.0.1
         version: 4.0.1(@sveltejs/kit@3.4.1(@sveltejs/vite-plugin-svelte@7.3.0(svelte@5.59.2)(vite@8.2.6(@types/node@26.2.0)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.12)))(svelte@5.59.2)(typescript@6.0.3)(vite@8.2.6(@types/node@26.2.0)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.12)))
@@ -399,12 +399,9 @@ packages:
   '@blazediff/core@1.9.1':
     resolution: {integrity: sha512-ehg3jIkYKulZh+8om/O25vkvSsXXwC+skXmyA87FFx6A/45eqOkZsBltMw/TVteb0mloiGT8oGRTcjRAz66zaA==}
 
-  '@block65/custom-error@12.2.0':
-    resolution: {integrity: sha512-OH3qt4aY9W2kfpI5BY075Mc/M5HNJHjtYkxwUV62OZhKrKQeSUcIXHZkB6H+9YQ5a7D0po3JCouV3egeQDS2pA==}
-    engines: {node: '>=18.0.0'}
-
-  '@block65/webcrypto-web-push@1.0.2':
-    resolution: {integrity: sha512-KYFCz4tgnquZ+Mu4EFrB5IfwM0gWJdEKAN4Gj5ZbTRO+ZYcNLs2th36v0toGa+1XOL4qD7G20LnU6yH7zn5siQ==}
+  '@block65/webcrypto-web-push@2.0.0':
+    resolution: {integrity: sha512-BMrw8hABq5krABWPy3zFJvBC73HeRkyT/GTZ2AD7wqzo9hd9vO56MstBqjGMIxIw3e4lbRUbYxgihCcfhoTI2g==}
+    engines: {node: '>=22.0.0'}
 
   '@bytecodealliance/preview2-shim@0.19.0':
     resolution: {integrity: sha512-OSUlcM62fXLuzYP0DjBn/SwjKMZ/y/2PMXZ8v5cRiiFcroauntlPRl/oCnx0xYjYiqdYvE0PY50VCNutll0xOw==}
@@ -1315,14 +1312,14 @@ packages:
   '@oxc-project/types@0.156.0':
     resolution: {integrity: sha512-1Duyg48TdJNdyhEB8Xn1L36bT9Pv6GUtlKjHxOys8xkaF/rQq3XJE+bAurSK/AgIz5mGFsb77cn9Pb20+WCScw==}
 
-  '@pagurus/cli@0.1.0':
-    resolution: {integrity: sha512-VDIbPJ6L3bKJti4A6Tt7e/anjyABm0gyF/SP+IJrnsiHVuDOoreKCAlkdgGqpK05S1TYvtBUw25GmTFkhmv7kg==}
+  '@pagurus/cli@0.3.0':
+    resolution: {integrity: sha512-UP816azv42ilbF+68S5y8a/lwIodpj9tiss1udhXtCRT2hd5rGpTf0khb+SUOYr7vkx8isxkkpgqXzdYZ/elDQ==}
     engines: {node: '>=22'}
-    os: [linux, darwin]
+    os: [linux, darwin, win32]
     hasBin: true
 
-  '@pagurus/client@0.2.1':
-    resolution: {integrity: sha512-2z5r6dOA4jvZ6kItVSgTODr2T34jRkDzWYOe2OCFrphY0qGD7qUPwVK52XtPBfXqUVLm+JqAiO/MtGH0+pevHw==}
+  '@pagurus/client@0.3.0':
+    resolution: {integrity: sha512-53NRYzCMUoI3PiMZqIM4F/nyS/2z4oDcN7OXzrhGwhSeg0mN0SQ6j6OUGVdX2JKBhs3e9sYJzTwa1km88weolA==}
 
   '@parcel/watcher-android-arm64@2.6.0':
     resolution: {integrity: sha512-trgpLSCKRC/huFjXX/Smh+0sWe4+YtKfktIToiMl59ghz7z+qkH6kMvNnUbLyRs9N11t8l4svSCs1+5B3rOAhA==}
@@ -1419,15 +1416,15 @@ packages:
     peerDependencies:
       graphql: ^16.10.0 || ^17.0.0
 
-  '@push-notification/cli@0.4.4':
-    resolution: {integrity: sha512-owRUhH5W02tpxXmbfkCj2OgxD/vVRduUqX3S4qFKrcTiCCh/VLK83SOpyUUgfnfHc8ExIw8EMEyPbCXSIfoycg==}
+  '@push-notification/cli@0.4.6':
+    resolution: {integrity: sha512-Y94O2O1Zqb/hnTPIbE6Fu3K8MHVOigntaqONIFHScLbXKrI79xca/nzC+S4Ne5bM8sqoJkE7LKCWZXhEEwtPjQ==}
     hasBin: true
 
   '@push-notification/client@0.4.0':
     resolution: {integrity: sha512-2holSDJv1O4IdQMqu4OgRoLnLtcNLl1cWBnuDPcKB/B/eNW4hlZJuL3uT9JUQTFrzcaAepo/hRjwQez9TUM6mw==}
 
-  '@push-notification/server@0.5.0':
-    resolution: {integrity: sha512-vSmBcgbtYZoKkMyWoanprV/AHPVK0QVgsOimAXZt05oyBnhFwSJVxB26k7wnXFU7JXH1zp1BA9mbLhiCthyatg==}
+  '@push-notification/server@0.7.0':
+    resolution: {integrity: sha512-scpZiiXz9PjZ5iooZGmY7XnBvrK9Y7uqa8GjsKzghCItslrzqG8BP3mqMt+eH5fk0uFpQhgFh4rb1rYRZHfHmw==}
 
   '@repeaterjs/repeater@3.1.0':
     resolution: {integrity: sha512-TaoVksZRSx2KWYYpyLQtMQXXeS98VsgZImzW65xmiVgbYhXLk+aEsmzPLirqVuE4/XuUapH2iMtxUzaBNDzdSQ==}
@@ -2034,10 +2031,6 @@ packages:
   axobject-query@4.1.0:
     resolution: {integrity: sha512-qIj0G9wZbMGNLjLmg1PT6v2mE9AH2zlnADJD/2tC6E00hgmhUOfEB6greHPAfLRSufHqROIUTkw6E+M3lH0PTQ==}
     engines: {node: '>= 0.4'}
-
-  base64-arraybuffer@1.0.2:
-    resolution: {integrity: sha512-I3yl4r9QB5ZRY3XuJVEPfc2XhZO6YweFPI+UovAzn+8/hb3oJ6lnysaFcjVpkCPfVWFUDvoZ8kmVDP7WyRtYtQ==}
-    engines: {node: '>= 0.6.0'}
 
   bits-ui@2.18.2:
     resolution: {integrity: sha512-NMaVKZUF7JJpZWa3VSHF/prVvKBEPNHMZjOtUroGMDtNvn03MMRfWgLTIFeFwsCIQrL9xrmNhBRHNmdIaCEUbg==}
@@ -3205,10 +3198,6 @@ packages:
     engines: {node: '>=10'}
     hasBin: true
 
-  serialize-error@11.0.3:
-    resolution: {integrity: sha512-2G2y++21dhj2R7iHAdd0FIzjGwuKZld+7Pl/bTU6YIkrC2ZMbVUjm+luj6A6V34Rv9XfKJDKpTWu9W4Gse1D9g==}
-    engines: {node: '>=14.16'}
-
   set-defaults@0.0.5:
     resolution: {integrity: sha512-6RyyX2exSRCqJVQtjwyDQHLtVkntNbaoraPuJuUTviUT7k1+Zewhg8yAnlR4c0VDZuFm8RNu0MiK1p5C42MbEQ==}
     hasBin: true
@@ -3448,14 +3437,6 @@ packages:
   tw-animate-css@1.4.0:
     resolution: {integrity: sha512-7bziOlRqH0hJx80h/3mbicLW7o8qLsH5+RaLR2t+OHM3D0JlWGODQKQ4cxbK7WlvmUxpcj6Kgu6EKqjrGFe3QQ==}
 
-  type-fest@2.19.0:
-    resolution: {integrity: sha512-RAH822pAdBgcNMAfWnCBU3CFZcfZ/i1eZjwFU/dsLKumyuuP3niueg2UAukXYF0E2AAoc82ZSSf9J0WQBinzHA==}
-    engines: {node: '>=12.20'}
-
-  type-fest@4.41.0:
-    resolution: {integrity: sha512-TeTSQ6H5YHvpqVwBRcnLDCBnDOHWYu7IvGbHT6N8AOymcr9PJGjc1GTtiWZTYg0NCgYwvnYWEkVChQAr9bjfwA==}
-    engines: {node: '>=16'}
-
   typescript@6.0.3:
     resolution: {integrity: sha512-y2TvuxSZPDyQakkFRPZHKFm+KKVqIisdg9/CZwm9ftvKXLP8NRWj38/ODjNbr43SsoXqNuAisEf1GdCxqWcdBw==}
     engines: {node: '>=14.17'}
@@ -3465,6 +3446,10 @@ packages:
     resolution: {integrity: sha512-v3Xu+yuwBXisp6QYTcH4UbH+xYJXqnq2m/LtQVWKWzYc1iehYnLixoQDN9FH6/j9/oybfd6W9Ghwkl8+UMKTKQ==}
     engines: {node: '>=0.8.0'}
     hasBin: true
+
+  uint8array-extras@1.6.0:
+    resolution: {integrity: sha512-8iAasVS4wUx0gPLjH8Xtz2PeDzTSiy8QiLGu2DT3X5GU+egFEQhpnbtkehbAwjvDcxIERmCYcysiODFmE3Ud0Q==}
+    engines: {node: '>=18'}
 
   undici-types@8.3.0:
     resolution: {integrity: sha512-j375ScV60dom+YkPFIfTLcOiPxkN/buHz5GobjLhixFuANaNs3C9l4GmrWqejgXWJ7BbJcFYpTEUkS1Ge8bpZQ==}
@@ -3620,9 +3605,6 @@ packages:
     resolution: {integrity: sha512-d2JWLCivmZYTSIoge9MsgFCZrt571BikcWGYkjC1khllbTeDlGqZ2D8vD8E/lJa8WGWbb7Plm8/XJYV7IJHZZw==}
     engines: {node: '>= 8'}
 
-  webpush-webcrypto@1.0.5:
-    resolution: {integrity: sha512-lDKQtVxi97dJQeJ6SK4kZHazYzCc6GosluXMqzLYwBc8z2il15l8zxW1e7qAF6GrcPdpHgBZkbI17mNvOQ8lZg==}
-
   which@2.0.2:
     resolution: {integrity: sha512-BLI3Tl1TW3Pvl70l3yq3Y64i+awpwXqsGBYWkkqMtnbXgrMD+yj7rhW0kuEDxzJaYXGjEW5ogapKNMEKNMjibA==}
     engines: {node: '>= 8'}
@@ -3703,15 +3685,9 @@ snapshots:
 
   '@blazediff/core@1.9.1': {}
 
-  '@block65/custom-error@12.2.0':
+  '@block65/webcrypto-web-push@2.0.0':
     dependencies:
-      serialize-error: 11.0.3
-
-  '@block65/webcrypto-web-push@1.0.2':
-    dependencies:
-      '@block65/custom-error': 12.2.0
-      base64-arraybuffer: 1.0.2
-      type-fest: 4.41.0
+      uint8array-extras: 1.6.0
 
   '@bytecodealliance/preview2-shim@0.19.0': {}
 
@@ -4696,9 +4672,9 @@ snapshots:
 
   '@oxc-project/types@0.156.0': {}
 
-  '@pagurus/cli@0.1.0': {}
+  '@pagurus/cli@0.3.0': {}
 
-  '@pagurus/client@0.2.1': {}
+  '@pagurus/client@0.3.0': {}
 
   '@parcel/watcher-android-arm64@2.6.0':
     optional: true
@@ -4766,12 +4742,13 @@ snapshots:
     dependencies:
       graphql: 16.15.0
 
-  '@push-notification/cli@0.4.4(hono@4.13.3)':
+  '@push-notification/cli@0.4.6(hono@4.13.3)':
     dependencies:
       '@hono/node-server': 1.19.19(hono@4.13.3)
       '@libsql/client': 0.15.15
-      '@push-notification/server': 0.5.0
+      '@push-notification/server': 0.7.0
       ldenv: 0.10.1
+      named-logs: 0.3.2
       remote-sql-libsql: 0.0.6
     transitivePeerDependencies:
       - '@libsql/core'
@@ -4792,9 +4769,9 @@ snapshots:
       delegated-identity: 0.2.0
       sveltore: 1.0.0
 
-  '@push-notification/server@0.5.0':
+  '@push-notification/server@0.7.0':
     dependencies:
-      '@block65/webcrypto-web-push': 1.0.2
+      '@block65/webcrypto-web-push': 2.0.0
       '@hono/standard-validator': 0.4.1(@standard-schema/spec@1.1.0)(hono@4.13.3)
       '@hono/swagger-ui': 0.5.3(hono@4.13.3)
       '@standard-schema/spec': 1.1.0
@@ -4803,7 +4780,6 @@ snapshots:
       hono-openapi: 1.6.0(hono@4.13.3)(zod@4.4.3)
       named-logs: 0.3.2
       remote-sql: 0.0.6
-      webpush-webcrypto: 1.0.5
       zod: 4.4.3
       zod-schema-for: 0.1.1(zod@4.4.3)
     transitivePeerDependencies:
@@ -5437,8 +5413,6 @@ snapshots:
       - supports-color
 
   axobject-query@4.1.0: {}
-
-  base64-arraybuffer@1.0.2: {}
 
   bits-ui@2.18.2(@internationalized/date@3.12.3)(@sveltejs/kit@3.4.1(@sveltejs/vite-plugin-svelte@7.3.0(svelte@5.59.2)(vite@8.2.6(@types/node@26.2.0)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.12)))(svelte@5.59.2)(typescript@6.0.3)(vite@8.2.6(@types/node@26.2.0)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.12)))(svelte@5.59.2):
     dependencies:
@@ -6604,10 +6578,6 @@ snapshots:
 
   semver@7.8.5: {}
 
-  serialize-error@11.0.3:
-    dependencies:
-      type-fest: 2.19.0
-
   set-defaults@0.0.5:
     dependencies:
       commander: 10.0.1
@@ -6875,14 +6845,12 @@ snapshots:
 
   tw-animate-css@1.4.0: {}
 
-  type-fest@2.19.0: {}
-
-  type-fest@4.41.0: {}
-
   typescript@6.0.3: {}
 
   uglify-js@3.19.3:
     optional: true
+
+  uint8array-extras@1.6.0: {}
 
   undici-types@8.3.0: {}
 
@@ -7009,8 +6977,6 @@ snapshots:
       - supports-color
 
   web-streams-polyfill@3.3.3: {}
-
-  webpush-webcrypto@1.0.5: {}
 
   which@2.0.2:
     dependencies:
