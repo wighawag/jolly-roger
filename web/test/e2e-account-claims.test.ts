@@ -38,7 +38,7 @@ const POOL_SIZE = (
  * default account instead of taking one from a pool every node sizes for its
  * own suites.
  */
-const RUNS_ALONE = new Set(['dev-chain-id.e2e.ts']);
+const RUNS_ALONE = new Set(['dev-chain-id.e2e.ts', 'auto-account.e2e.ts']);
 
 /** `test.use({walletAccountIndex: 2})`, or the default of 0 when absent. */
 function claimedIndex(source: string): number {

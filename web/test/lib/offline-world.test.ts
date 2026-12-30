@@ -90,8 +90,13 @@ async function open(params: {
 		storage: params.storage,
 		deployment: DEPLOYMENT,
 		// The deploy config's own properties, of which the opener keeps all but
-		// the two an in-tab chain always overrides.
-		chainProperties: {averageBlockTimeMs: 12000, finality: 3, gameUnit: 7},
+		// those an in-tab chain always overrides.
+		chainProperties: {
+			averageBlockTimeMs: 12000,
+			finality: 3,
+			blocksOnDemand: true,
+			gameUnit: 7,
+		},
 		onStep: (what) => params.steps?.push(what),
 		provision: async ({chainId}) => {
 			params.provisioned?.push(chainId);
@@ -149,6 +154,7 @@ describe('openOfflineWorld', () => {
 			gameUnit: 7,
 			averageBlockTimeMs: 1000,
 			finality: 0,
+			blocksOnDemand: false,
 		});
 		const address = world.deployments.get().contracts[APP_CONTRACT].address;
 		const code = await world.provider.request({

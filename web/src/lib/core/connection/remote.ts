@@ -10,6 +10,8 @@ import {derived} from 'svelte/store';
 import {createPublicClient, createWalletClient, custom} from 'viem';
 import {createRpcFaultFlag, wrapProviderWithFault} from './rpc-fault';
 import {chainRpcUrlForWallet} from './chain-rpc-url';
+import {createChainClock, keepChainClock} from './chain-clock';
+import {atPresentTime} from './present-time';
 import {packagedSignIn} from './packaged-app';
 import type {TargetStep} from './mode';
 import type {
@@ -363,15 +365,19 @@ export function createPaymentRail(
 	options?: {nodeURL?: string},
 ): PaymentRail {
 	const connection = createPaymentConnection(chainInfo, options);
+	const provider = atPresentTime(
+		connection.provider,
+		createChainClock(chainInfo),
+	);
 	return {
 		connection,
 		walletClient: createWalletClient({
 			chain: chainInfo,
-			transport: custom(connection.provider),
+			transport: custom(provider),
 		}),
 		publicClient: createPublicClient({
 			chain: chainInfo,
-			transport: custom(connection.provider),
+			transport: custom(provider),
 		}) as TypedPublicClient,
 	};
 }
@@ -498,15 +504,22 @@ export function establishConnectionOn(options: {
 	// nothing here reads them - every request goes through the transport below.
 	const viemChain = chainInfo as ChainInfo;
 
+	// Only a chain that makes blocks on demand has a clock (see ./chain-clock);
+	// on every other the clients ask through `faultyProvider` itself. What reads
+	// blocks as they are (the indexer, the observer) takes `connection.provider`.
+	const chainClock = createChainClock(chainInfo);
+	const provider = atPresentTime(faultyProvider, chainClock);
+
 	const walletClient = createWalletClient({
 		chain: viemChain,
-		transport: custom(faultyProvider),
+		transport: custom(provider),
 	});
 
 	const publicClient = createPublicClient({
 		chain: viemChain,
-		transport: custom(faultyProvider),
+		transport: custom(provider),
 	}) as TypedPublicClient;
+	keepChainClock(publicClient, chainClock);
 
 	const account = derived<typeof connection, Account>(
 		connection,

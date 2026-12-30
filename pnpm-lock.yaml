@@ -12,8 +12,8 @@ importers:
   .:
     devDependencies:
       '@pagurus/cli':
-        specifier: ^0.1.0
-        version: 0.1.0
+        specifier: ^0.3.0
+        version: 0.3.1
       expand-vars:
         specifier: ^0.1.0
         version: 0.1.0
@@ -216,8 +216,8 @@ importers:
         specifier: ^0.3.1
         version: 0.3.1(svelte@5.59.2)
       '@pagurus/client':
-        specifier: ^0.2.0
-        version: 0.2.1
+        specifier: ^0.3.0
+        version: 0.3.0
       '@playwright/test':
         specifier: ^1.62.1
         version: 1.62.1
@@ -1242,14 +1242,14 @@ packages:
   '@oxc-project/types@0.156.0':
     resolution: {integrity: sha512-1Duyg48TdJNdyhEB8Xn1L36bT9Pv6GUtlKjHxOys8xkaF/rQq3XJE+bAurSK/AgIz5mGFsb77cn9Pb20+WCScw==}
 
-  '@pagurus/cli@0.1.0':
-    resolution: {integrity: sha512-VDIbPJ6L3bKJti4A6Tt7e/anjyABm0gyF/SP+IJrnsiHVuDOoreKCAlkdgGqpK05S1TYvtBUw25GmTFkhmv7kg==}
+  '@pagurus/cli@0.3.1':
+    resolution: {integrity: sha512-EHTp9Q27xYIV8ou2DFQv76JfKUrDXb5VnzF5cJwBhVciowNiWJRJfZV/k/HNXNbGyRzi8k5j2oeYCcf0QW7e7g==}
     engines: {node: '>=22'}
-    os: [linux, darwin]
+    os: [linux, darwin, win32]
     hasBin: true
 
-  '@pagurus/client@0.2.1':
-    resolution: {integrity: sha512-2z5r6dOA4jvZ6kItVSgTODr2T34jRkDzWYOe2OCFrphY0qGD7qUPwVK52XtPBfXqUVLm+JqAiO/MtGH0+pevHw==}
+  '@pagurus/client@0.3.0':
+    resolution: {integrity: sha512-53NRYzCMUoI3PiMZqIM4F/nyS/2z4oDcN7OXzrhGwhSeg0mN0SQ6j6OUGVdX2JKBhs3e9sYJzTwa1km88weolA==}
 
   '@parcel/watcher-android-arm64@2.6.0':
     resolution: {integrity: sha512-trgpLSCKRC/huFjXX/Smh+0sWe4+YtKfktIToiMl59ghz7z+qkH6kMvNnUbLyRs9N11t8l4svSCs1+5B3rOAhA==}
@@ -4333,9 +4333,9 @@ snapshots:
 
   '@oxc-project/types@0.156.0': {}
 
-  '@pagurus/cli@0.1.0': {}
+  '@pagurus/cli@0.3.1': {}
 
-  '@pagurus/client@0.2.1': {}
+  '@pagurus/client@0.3.0': {}
 
   '@parcel/watcher-android-arm64@2.6.0':
     optional: true
