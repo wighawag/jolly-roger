@@ -69,17 +69,23 @@ export function createChainClock(
 		timesSetBack: () => setBack,
 		saw({number, timestamp}, asked, answered) {
 			const floor = timestamp * 1000 - answered;
-			atLeast = Math.max(atLeast, floor);
+			let ceiling = Infinity;
 			if (!latest || number > latest.number) {
 				if (latest) {
-					atMost = timestamp * 1000 + WHOLE_SECOND_MS - latest.asked;
+					ceiling = timestamp * 1000 + WHOLE_SECOND_MS - latest.asked;
 				}
 				latest = {number, asked};
 			} else if (number === latest.number) {
 				latest.asked = Math.max(latest.asked, asked);
 			}
+			// the tightest are kept: long after a look, a block says little
+			atLeast = Math.max(atLeast, floor);
+			atMost = Math.min(atMost, ceiling);
 			// the device's clock was changed since: only the newest look counts
-			if (atLeast > atMost) atLeast = floor;
+			if (atLeast > atMost) {
+				atLeast = floor;
+				atMost = Math.max(floor, ceiling);
+			}
 
 			const before = offset;
 			offset = Math.max(atLeast, Math.min(atMost, 0));
