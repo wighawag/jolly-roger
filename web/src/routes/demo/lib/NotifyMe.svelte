@@ -45,11 +45,13 @@
 				16.4 or later).
 			</p>
 		{:else if $notifications.hint === 'website'}
-			<!-- a packaged app: a WebView has no push -->
+			<!-- a packaged app: the trigger service answers the website only -->
 			<p data-testid="notify-me-website">
-				This app cannot receive notifications. Turn them on in your browser, on
-				the website, with the same account.
+				This app is not notified of new greetings yet. Turn that on in your
+				browser, on the website, with the same account.
 			</p>
+		{:else if $notifications.packaged}
+			<p>This app is not notified of new greetings.</p>
 		{:else}
 			<p>This browser cannot receive push notifications.</p>
 		{/if}

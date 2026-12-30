@@ -38,8 +38,12 @@
 				</p>
 			{:else if $notifications.hint === 'website'}
 				<p class="text-muted-foreground">
-					This app cannot receive notifications. Turn them on in your browser,
-					on the website, with the same account.
+					This app cannot receive notifications on this device yet. Turn them on
+					in your browser, on the website, with the same account.
+				</p>
+			{:else if $notifications.packaged}
+				<p class="text-muted-foreground">
+					This app cannot receive notifications on this device.
 				</p>
 			{:else}
 				<p class="text-muted-foreground">
@@ -48,7 +52,12 @@
 			{/if}
 		{:else if $notifications.status === 'denied'}
 			<p class="text-muted-foreground">
-				Notifications are blocked for this site in the browser's settings.
+				{#if $notifications.packaged}
+					Notifications are blocked for this app: allow them in the settings of
+					your device.
+				{:else}
+					Notifications are blocked for this site in the browser's settings.
+				{/if}
 			</p>
 		{:else if $notifications.status === 'no-worker'}
 			<p class="text-muted-foreground">
@@ -89,6 +98,9 @@
 					</span>
 				{/if}
 			</button>
+			{#if $notifications.onlyWhileOpen}
+				<p class="text-xs text-muted-foreground">Only while the app is open.</p>
+			{/if}
 			{#if !on && others.length > 0 && notifications.oneAccountPerDevice}
 				<p
 					class="text-xs text-muted-foreground"
