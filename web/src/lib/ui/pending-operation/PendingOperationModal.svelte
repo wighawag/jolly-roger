@@ -75,7 +75,7 @@
 	let operationKey = $derived(inspected.key ?? null);
 
 	// Get status string from the observer's state
-	let status = $derived(operation?.state?.inclusion || 'Fetching');
+	let status = $derived(operation?.state?.inclusion || 'Pending');
 
 	// Transaction is final when included or dropped - no confirmation needed for dismiss
 	let isFinal = $derived(status === 'Included' || status === 'Dropped');

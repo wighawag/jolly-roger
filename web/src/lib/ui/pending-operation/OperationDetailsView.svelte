@@ -23,7 +23,7 @@
 	let operationName = $derived(getOperationName(operation, 'Transaction'));
 
 	// Get status string from the observer's state
-	let status = $derived(operation.state?.inclusion || 'Fetching');
+	let status = $derived(operation.state?.inclusion || 'Pending');
 
 	let transactionResult = $derived(getTransactionResult(operation.state));
 
