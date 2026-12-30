@@ -9,6 +9,7 @@ import {subscribeToAccountDataMap} from '#lib/core/utils/data/account-data-subsc
 import {pendingOperationOverlay} from '#lib/ui/pending-operation/index.js';
 import type {OverlayRegistry} from '#lib/core/ui/overlay/index.js';
 import {createConnector} from './connector';
+import {asShown, notFoundYetFor} from './not-found-yet';
 
 /**
  * Gets a human-readable name for an operation from its metadata
@@ -109,6 +110,14 @@ export function createToastConnector(params: {
 
 	const operationToastStates = new Map<string, OperationToastState>();
 
+	/** Looks again at an operation that is not found yet: nothing else will. */
+	const lookAgain = new Map<string, ReturnType<typeof setTimeout>>();
+
+	function stopLookingAgain(key: string) {
+		clearTimeout(lookAgain.get(key));
+		lookAgain.delete(key);
+	}
+
 	/**
 	 * Get the next version number for an operation, ensuring unique toast IDs
 	 */
@@ -186,7 +195,18 @@ export function createToastConnector(params: {
 		}
 	}
 
-	function showToast(key: string, operation: OnchainOperation) {
+	function showToast(key: string, stored: OnchainOperation) {
+		stopLookingAgain(key);
+		const now = Date.now();
+		const wait = notFoundYetFor(stored, now);
+		if (wait > 0) {
+			lookAgain.set(
+				key,
+				setTimeout(() => showToast(key, stored), wait),
+			);
+		}
+		const operation = asShown(stored, now);
+
 		const operationName = getOperationName(operation);
 		const state = operation.state;
 		const statusType = getStatusType(state);
@@ -205,6 +225,8 @@ export function createToastConnector(params: {
 		) {
 			return;
 		}
+		// Pending is one toast, however often the node loses sight of it
+		if (existing?.status === 'pending' && statusType === 'pending') return;
 
 		// Get version to ensure unique toast IDs under rapid state changes
 		const version = getNextVersion(key);
@@ -259,11 +281,13 @@ export function createToastConnector(params: {
 	}
 
 	function handleOperationRemoved(key: string) {
+		stopLookingAgain(key);
 		dismiss(operationToastStates.get(key));
 		operationToastStates.delete(key);
 	}
 
 	function clearAllToasts() {
+		for (const key of [...lookAgain.keys()]) stopLookingAgain(key);
 		for (const state of operationToastStates.values()) {
 			dismiss(state);
 		}

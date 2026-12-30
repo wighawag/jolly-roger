@@ -289,6 +289,54 @@ describe('Transaction inspector', () => {
 		}
 	});
 
+	/**
+	 * A NODE THAT HAS NOT HEARD OF IT YET, as one of a public RPC's many may not
+	 * for some seconds: every place that shows the transaction says it is waited
+	 * for, and none that it is missing (`#lib/account/not-found-yet.js`).
+	 */
+	test('is pending while the node has not heard of it yet', async ({
+		connectedPage,
+	}) => {
+		const page = connectedPage;
+		const unheardOf = async (route: Route) => {
+			let body: {id?: unknown; method?: string} | undefined;
+			try {
+				body = route.request().postDataJSON();
+			} catch {
+				return route.fallback();
+			}
+			if (body?.method !== 'eth_getTransactionByHash') return route.fallback();
+			return route.fulfill({
+				json: {jsonrpc: '2.0', id: body.id, result: null},
+				headers: {'access-control-allow-origin': '*'},
+			});
+		};
+		await page.route('**/*', unheardOf);
+		await submitAndOpenTransactions(page, `Just sent ${Date.now()}`);
+		await expect
+			.poll(async () => (await storedOperations(page))[0]?.state?.inclusion, {
+				message: 'the observer should have looked, and found nothing',
+				timeout: 30_000,
+			})
+			.toBe('NotFound');
+
+		await expect(page.getByText('Pending', {exact: true})).toBeVisible();
+		await page
+			.getByRole('button', {name: /inspect/i})
+			.first()
+			.click();
+		await expect(
+			page.getByRole('dialog').getByText('Pending Transaction'),
+		).toBeVisible({timeout: 10_000});
+		await expect(page.getByText(/not ?found/i)).toHaveCount(0);
+
+		await page.unroute('**/*', unheardOf);
+		await expect(page.getByRole('dialog')).toContainText(
+			/Included|finalized successfully/,
+			{timeout: 30_000},
+		);
+	});
+
 	test('survives a reload, because it is in the URL', async ({
 		connectedPage,
 	}) => {

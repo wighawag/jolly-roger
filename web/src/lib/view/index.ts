@@ -1,6 +1,7 @@
 import {derived, type Readable} from 'svelte/store';
 import type {Message, OnchainStateStore} from '#lib/onchain/state.js';
 import type {OnchainOperation, Schema} from '#lib/account/AccountData.js';
+import {operationsAsShown} from '#lib/account/not-found-yet.js';
 import type {FieldReadable} from 'synqable';
 
 export type MessageView = Message & {pending?: boolean};
@@ -59,6 +60,8 @@ function isLater(current: Entry, existing: Entry): boolean {
 
 /**
  * The most recent greeting this account has sent but not yet seen confirmed.
+ * One only just sent is among them although no node knows it: `createViewState`
+ * passes the operations as they are shown (`#lib/account/not-found-yet.js`).
  *
  * ONE of them, not one per address. Operations are stored per authenticated
  * account (see account/AccountData, where the storage key ends in the account),
@@ -174,7 +177,11 @@ export function createViewState(params: {
 
 	// Main store - derives from onchainState + operations
 	const _mainStore = derived(
-		[{subscribe: onchainState.subscribe}, operations, account],
+		[
+			{subscribe: onchainState.subscribe},
+			operationsAsShown(operations),
+			account,
+		],
 		([$onchainState, $operations, $account]): ViewStateValue => {
 			if ($onchainState.step === 'Unloaded') {
 				return {step: 'Unloaded'};
