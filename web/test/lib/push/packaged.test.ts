@@ -451,7 +451,7 @@ describe('push in a packaged app', () => {
 				await until(elsewhere, settled);
 				const [place] = await elsewhere.list();
 				await elsewhere.remove(place.id);
-				vi.useFakeTimers({toFake: ['setTimeout', 'clearTimeout']});
+				vi.useFakeTimers({toFake: ['setTimeout', 'clearTimeout', 'Date']});
 				try {
 					registration.refresh();
 					await vi.waitFor(async () => {
