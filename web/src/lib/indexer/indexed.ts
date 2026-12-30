@@ -7,10 +7,11 @@
  * What it publishes is the follower's last read (`read`: the data and the one
  * block it is as of), the worker's own progress (`progress`, for a syncing
  * indicator), and why the indexed read should not be trusted right now
- * (`error`): the worker REFUSED this tab, the indexer STOPPED, or a QUERY
- * failed. A failed query keeps the last good read (a refused read is not an
- * empty state) and its error clears once a read lands; a refusal or a stop is
- * not recovered here.
+ * (`error`): the worker REFUSED this tab, the indexer STOPPED, a QUERY failed,
+ * or the CHAIN refuses what the indexer asks and it gets no further. A
+ * failed query keeps the last good read (a refused read is not an empty state)
+ * and its error clears once a read lands, as the chain's does once the indexer
+ * gets through (it goes on trying); a refusal or a stop is not recovered here.
  *
  * IT IS READ BESIDE THE DIRECT READ, NEVER INSTEAD OF IT (the service-layers
  * spec's R6): an app adds an optional field from this store and keeps its own
@@ -46,7 +47,7 @@ import {
 	type IndexerPort,
 } from '@etherfold/browser';
 import {workerExecutor} from '@etherfold/graphql/worker';
-import {readable, writable, type Readable} from 'svelte/store';
+import {get, readable, writable, type Readable} from 'svelte/store';
 import type {EIP1193Provider} from 'viem';
 import {logs} from 'named-logs';
 import {
@@ -63,6 +64,7 @@ import {
 	type WakeMode,
 	type WakePolicy,
 } from './wake';
+import {isLocalDevChainId} from '#lib/core/connection/dev-chain-id.js';
 import type {IndexerWorker} from './worker-choice';
 
 const logger = logs('indexer:indexed');
@@ -72,8 +74,12 @@ export type IndexerHost = Parameters<typeof connectToIndexerHost>[0];
 
 /** Why the indexed read is not to be trusted now. */
 export type IndexedError = {
-	/** `refused`: the worker refused this tab; `stopped`: the indexer stopped; `query`: a read failed. */
-	readonly kind: 'refused' | 'stopped' | 'query';
+	/**
+	 * `refused`: the worker refused this tab; `stopped`: the indexer stopped;
+	 * `query`: a read failed; `chain`: the node refuses what the indexer asks, and it
+	 * gets no further (it is still trying).
+	 */
+	readonly kind: 'refused' | 'stopped' | 'query' | 'chain';
 	readonly message: string;
 	readonly cause?: unknown;
 };
@@ -149,6 +155,100 @@ export function headsOf(
 	return Number.isSafeInteger(chainId) ? tabHeads.of(chainId) : undefined;
 }
 
+/**
+ * What the worker is told: what to index, and how.
+ *
+ * THE FIRST BLOCK IS CHECKED ONLY ON A DEV CHAIN, whose id serves many chains
+ * (each start of a node is another). A public chain's id is its own, and a
+ * public node may refuse its first block: publicnode's Sepolia does since
+ * 2026-12-30, as an archive request, and the indexer then asked for it for ever
+ * and indexed nothing. The source keeps its `genesisHash`, which is part of
+ * what names the stream, so an index already stored stays good.
+ */
+export function indexerSettings(
+	options: Pick<
+		IndexedOptions<string, unknown>,
+		'source' | 'finality' | 'worker' | 'publication'
+	>,
+) {
+	const {chainId} = options.source as {chainId?: unknown};
+	const publication =
+		options.worker.kind === 'live' ? options.publication?.() : undefined;
+	return {
+		source: options.source as never,
+		config: {
+			stream: {finality: options.finality},
+			...(isLocalDevChainId(Number(chainId)) ? {} : {skipGenesisCheck: true}),
+		},
+		// a world has no publication (nobody snapshots a chain in a tab)
+		...(publication ? {publication} : {}),
+	};
+}
+
+function messageOf(error: unknown): string {
+	const message = (error as {message?: unknown} | undefined)?.message;
+	return typeof message === 'string' ? message : String(error);
+}
+
+/** How long the indexer may get no further before the node's refusal is said. */
+export const CHAIN_REFUSES_AFTER_MS = 15_000;
+
+/**
+ * The provider the worker reads through, telling of what the node refuses. The
+ * worker retries a failed request for ever and reports nothing, and it is this
+ * tab that asks for it, so this is where it can be seen.
+ */
+export function tellingOfRefusals(
+	provider: EIP1193Provider,
+	onRefused: (error: unknown) => void,
+): EIP1193Provider {
+	return {
+		request: async (args: never) => {
+			try {
+				return await provider.request(args);
+			} catch (error) {
+				onRefused(error);
+				throw error;
+			}
+		},
+	} as unknown as EIP1193Provider;
+}
+
+/**
+ * WHEN WHAT A NODE REFUSES IS WORTH SAYING: once the indexer has got no further
+ * for {@link CHAIN_REFUSES_AFTER_MS} since it last moved. One refusal may be all
+ * there is (its first block), or they go on for ever (logs the node no longer
+ * has). While the fold moves, a refusal is a hiccup the next poll recovers.
+ */
+export function createRefusalWatch(say: (error: unknown) => void) {
+	let refusal: {error: unknown} | undefined;
+	let stuck = false;
+	let timer: ReturnType<typeof setTimeout> | undefined;
+	const sayIt = () => {
+		if (stuck && refusal) say(refusal.error);
+	};
+	const moved = () => {
+		refusal = undefined;
+		stuck = false;
+		clearTimeout(timer);
+		timer = setTimeout(() => {
+			stuck = true;
+			sayIt();
+		}, CHAIN_REFUSES_AFTER_MS);
+	};
+	moved();
+	return {
+		/** The indexer got further, or is at the tip. */
+		moved,
+		/** The node refused a request of its. */
+		refused(error: unknown) {
+			refusal = {error};
+			sayIt();
+		},
+		stop: () => clearTimeout(timer),
+	};
+}
+
 export function createIndexed<Part extends string, Data>(
 	options: IndexedOptions<Part, Data>,
 ): IndexedStore<Data> {
@@ -163,6 +263,7 @@ export function createIndexed<Part extends string, Data>(
 
 	function connect(
 		onConnect: (outcome: {accepted: boolean; error?: unknown}) => void,
+		onRefused: (error: unknown) => void,
 	): IndexerPort {
 		// A test's host is already initialised with its provider and source, and
 		// lives on this thread: nothing to hand it, and nothing to watch.
@@ -170,18 +271,11 @@ export function createIndexed<Part extends string, Data>(
 			return connectToIndexerHost(options.host(), {watch: false, onConnect});
 		}
 		const startWorker = options.startWorker!;
-		const publication =
-			options.worker.kind === 'live' ? options.publication?.() : undefined;
 		return connectToIndexerHost(
 			dedicatedWorkerHost(() => startWorker(options.worker)),
 			{
-				provider: options.provider as never,
-				settings: {
-					source: options.source as never,
-					config: {stream: {finality: options.finality}},
-					// a world has no publication (nobody snapshots a chain in a tab)
-					...(publication ? {publication} : {}),
-				},
+				provider: tellingOfRefusals(options.provider, onRefused) as never,
+				settings: indexerSettings(options),
 				onConnect,
 			},
 		);
@@ -192,6 +286,19 @@ export function createIndexed<Part extends string, Data>(
 		const fail = (error: IndexedError) => {
 			if (!stopped) value.update((v) => ({...v, error}));
 		};
+		const refusals = createRefusalWatch((error) => {
+			if (get(value).error) return;
+			logger.error(`the node refuses what the indexer asks`, error);
+			fail({
+				kind: 'chain',
+				message: `the node refuses what the indexer asks: ${messageOf(error)}`,
+				cause: error,
+			});
+		});
+		// at the tip the fold waits for a block, which is not being stuck
+		const onRefused = (error: unknown) => {
+			if (get(value).progress?.phase !== 'at-tip') refusals.refused(error);
+		};
 		const indexer = connect((outcome) => {
 			if (!outcome.accepted) {
 				logger.error(`the indexer worker refused this tab`, outcome.error);
@@ -201,7 +308,7 @@ export function createIndexed<Part extends string, Data>(
 					cause: outcome.error,
 				});
 			}
-		});
+		}, onRefused);
 		const following = createStateFollower(
 			options.follower,
 			workerExecutor(indexer) as Execute,
@@ -226,7 +333,15 @@ export function createIndexed<Part extends string, Data>(
 		const progress = createProgressReadable(indexer);
 		const stopProgress = progress.subscribe((next) => {
 			if (stopped || next === undefined) return;
-			value.update((v) => ({...v, progress: next}));
+			const moved =
+				next.phase === 'at-tip' ||
+				next.lastToBlock !== get(value).progress?.lastToBlock;
+			if (moved) refusals.moved();
+			value.update((v) => ({
+				...v,
+				progress: next,
+				...(moved && v.error?.kind === 'chain' ? {error: undefined} : {}),
+			}));
 			if (next.failure) {
 				logger.error(`indexer stopped`, next.failure);
 				fail({
@@ -254,6 +369,7 @@ export function createIndexed<Part extends string, Data>(
 		void following.refreshAll();
 		return () => {
 			stopped = true;
+			refusals.stop();
 			stopHeads?.();
 			wakes.stop();
 			if (policy === wakes) policy = undefined;
