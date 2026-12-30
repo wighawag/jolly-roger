@@ -183,14 +183,14 @@ export function createAutoAccount(params: {
 	// `ready` is about an account: a player who leaves, or becomes another, is not
 	const {subscribe} = derived(
 		[state, connection],
-		([$state]): AutoAccountState =>
-			$state.step === 'ready' && !isReady()
-				? {...$state, step: 'idle'}
-				: $state,
+		([$steps]): AutoAccountState =>
+			$steps.step === 'ready' && !isReady()
+				? {...$steps, step: 'idle'}
+				: $steps,
 	);
 	/** What went wrong before is over. */
 	const clearError = () =>
-		state.update(($state) => ($state.error ? {step: $state.step} : $state));
+		state.update(($steps) => ($steps.error ? {step: $steps.step} : $steps));
 
 	const failed = (error: unknown) => ({
 		step: isReady() ? ('ready' as const) : ('idle' as const),
