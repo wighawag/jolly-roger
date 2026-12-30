@@ -1,5 +1,7 @@
 <script lang="ts">
+	import {derived} from 'svelte/store';
 	import {getAppContext} from '#lib';
+	import {notFoundYetMs, operationAsShown} from '#lib/account/not-found-yet.js';
 	import * as Modal from '#lib/core/ui/modal/index.js';
 	import {Button} from '#lib/shadcn/ui/button/index.js';
 	import {Badge} from '#lib/shadcn/ui/badge/index.js';
@@ -9,6 +11,7 @@
 	import GasPricingForm from './GasPricingForm.svelte';
 	import ConfirmDismissDialog from './ConfirmDismissDialog.svelte';
 	import ConfirmCancelDialog from './ConfirmCancelDialog.svelte';
+	import {getInclusionBadgeVariant} from '#lib/view/operation.js';
 	import type {GasPrice} from '#lib/core/connection/gasFee.js';
 	import type {GasReplacementPolicy} from '#lib/core/connection/gas-replacement.js';
 	import {
@@ -63,13 +66,17 @@
 	let cancelError = $state<string | null>(null);
 
 	let inspected = $derived($liveOperation);
-	let operation = $derived(
-		inspected.status === 'found' ? inspected.operation : null,
+	const shown = operationAsShown(
+		derived(liveOperation, ($live) =>
+			$live.status === 'found' ? $live.operation : undefined,
+		),
+		notFoundYetMs(context.deployments.get().chain),
 	);
+	let operation = $derived($shown ?? null);
 	let operationKey = $derived(inspected.key ?? null);
 
 	// Get status string from the observer's state
-	let status = $derived(operation?.state?.inclusion || 'Fetching');
+	let status = $derived(operation?.state?.inclusion || 'Pending');
 
 	// Transaction is final when included or dropped - no confirmation needed for dismiss
 	let isFinal = $derived(status === 'Included' || status === 'Dropped');
@@ -237,7 +244,7 @@
 		<Modal.Title>
 			<span class="flex items-center gap-2">
 				Pending Transaction
-				<Badge variant="destructive">{status}</Badge>
+				<Badge variant={getInclusionBadgeVariant(status)}>{status}</Badge>
 			</span>
 		</Modal.Title>
 
