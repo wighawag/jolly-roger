@@ -1,6 +1,6 @@
 // QA F16: the notifier's services log through `named-logs`, which prints
 // nothing until a sink is installed, so a push the browser's push service
-// refused was a 502 with no reason in the "push server" pane.
+// refused was a 502 (a 422 since server 0.7) with no reason in the "push server" pane.
 import {describe, expect, it, vi} from 'vitest';
 import {get, writable} from 'svelte/store';
 import {generatePrivateKey, privateKeyToAccount} from 'viem/accounts';
@@ -155,10 +155,12 @@ describe('the notifier log sink', () => {
 					},
 				}),
 			});
-			expect(response.status).toBe(502);
+			expect(response.status).toBe(422);
 			expect(out.error).toHaveBeenCalledWith(
 				'[push-notification-server-api]',
-				'Could not push (403): the VAPID key does not match',
+				expect.stringContaining(
+					'REFUSES THIS SERVER (403): "the VAPID key does not match"',
+				),
 			);
 		} finally {
 			globals._logFactory = before;
