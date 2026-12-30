@@ -7,6 +7,7 @@ import type {
 import type {Account} from 'viem';
 import {
 	askOnceFunded,
+	NoLongerWantedError,
 	isUserRejectionError,
 } from '#lib/core/transaction/index.js';
 import {walletAutoApproves} from '#lib/core/connection/connection-flow.js';
@@ -292,17 +293,23 @@ export async function submitRegistration(params: {
 	 * (`core/transaction/just-funded.ts`).
 	 */
 	fundedAt?: number;
+	/** Read before each time it is asked: `cancelled` once it is not wanted. */
+	wanted?: () => boolean;
 }): Promise<RegisterResult> {
-	const {registry, client, publicClient, account, request, fundedAt} = params;
+	const {registry, client, publicClient, account, request, fundedAt, wanted} =
+		params;
 
 	try {
-		const hash = await askOnceFunded(fundedAt, () =>
-			client.writeContract({
-				...request,
-				address: registry.address,
-				abi: registry.abi,
-				account,
-			}),
+		const hash = await askOnceFunded(
+			fundedAt,
+			() =>
+				client.writeContract({
+					...request,
+					address: registry.address,
+					abi: registry.abi,
+					account,
+				}),
+			wanted,
 		);
 
 		const receipt = await publicClient.waitForTransactionReceipt({hash});
@@ -323,7 +330,9 @@ export async function submitRegistration(params: {
 		}
 		return {status: 'registered'};
 	} catch (error) {
-		if (isUserRejectionError(error)) return {status: 'cancelled'};
+		if (isUserRejectionError(error) || error instanceof NoLongerWantedError) {
+			return {status: 'cancelled'};
+		}
 		if (isCredentialRejection(error)) return {status: 'stale-credential'};
 		console.error('Failed to register the signer as a delegate:', error);
 		return {
