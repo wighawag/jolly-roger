@@ -43,7 +43,7 @@
  * Svelte-store-compatible, and works only while subscribed, as the push client
  * it wraps.
  */
-import {derived, get, writable, type Readable} from 'svelte/store';
+import {derived, get, readable, writable, type Readable} from 'svelte/store';
 import {
 	fromDomainToOrigin,
 	originPublicKeyPublicationMessage,
@@ -150,8 +150,10 @@ export type NotificationsOptions = {
 	supported?: () => boolean;
 	/** for an own registration: the Home Screen hint (DF9) */
 	homeScreenHint?: boolean;
-	/** for an own registration: a packaged app, which has no push */
+	/** for an own registration: a packaged app */
 	packagedApp?: 'linked' | 'alone';
+	/** for an own registration: the trigger service lists the app's own origin */
+	triggersInApp?: boolean;
 };
 
 export function createNotifications(
@@ -175,6 +177,7 @@ export function createNotifications(
 			supported: options.supported,
 			homeScreenHint: options.homeScreenHint,
 			packagedApp: options.packagedApp,
+			triggersInApp: options.triggersInApp,
 		});
 	const toggle = createNotificationSwitch(registration, sender);
 
@@ -187,6 +190,28 @@ export function createNotifications(
 		const nothing = async () => {};
 		return {
 			subscribe: state.subscribe,
+			enable: nothing,
+			switchHere: nothing,
+			oneAccountPerDevice: registration.oneAccountPerDevice,
+			signIn: nothing,
+			disable: nothing,
+			acknowledgeError() {},
+		};
+	}
+
+	// a packaged app the trigger service does not answer offers no greetings,
+	// whatever else it is notified of, and says where to have them
+	if (!registration.triggersHere) {
+		const linked = registration.packagedApp === 'linked';
+		const nothing = async () => {};
+		return {
+			subscribe: readable<NotificationsState>({
+				status: 'unsupported',
+				...(linked ? {hint: 'website'} : {}),
+				packaged: true,
+				trigger: 'unknown',
+				busy: false,
+			}).subscribe,
 			enable: nothing,
 			switchHere: nothing,
 			oneAccountPerDevice: registration.oneAccountPerDevice,

@@ -1,0 +1,14 @@
+{
+	"$schema": "https://raw.githubusercontent.com/wighawag/pagurus/main/schema/pagurus.schema.json",
+	"modules": {
+		"push": {
+			"package": "pagurus_push",
+			"git": {
+				"url": "https://github.com/wighawag/pagurus",
+				"path": "modules/push",
+				"ref": "@pagurus/cli@0.3.0"
+			},
+			"config": {"channelName": "Notifications"}
+		}
+	}
+}

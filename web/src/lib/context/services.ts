@@ -5,6 +5,7 @@ import * as env from '#lib/kit/env.js';
 import {resolveURLForThisPage} from '#lib/core/env/same-host.js';
 import {TRIGGERS_SENDER} from '#lib/push/notifications.js';
 import {
+	acceptedMemory,
 	createPushRegistration,
 	type PushRegistration,
 } from '#lib/push/registration.js';
@@ -18,7 +19,11 @@ import {
 } from '#lib/push/sources.js';
 import {appOrigin} from '#lib/core/connection/app-origin.js';
 import {pushNeedsHomeScreen} from '#lib/core/install/index.js';
-import {serviceWorker as appServiceWorker, pushRecipients} from '#lib';
+import {
+	serviceWorker as appServiceWorker,
+	packagedPush,
+	pushRecipients,
+} from '#lib';
 import type {AppContext, AppFactory, CoreServices} from './core.js';
 import {canonicalURL} from '../../web-config.json';
 
@@ -70,13 +75,22 @@ export function createServices(core: CoreServices): ServicesMembers {
 		account: signedInAccount,
 		// the registration, or why there is none (off in dev, `+layout.ts`), so
 		// a signed-in account is not told to sign in (QA F13)
-		serviceWorker: pushServiceWorker({
-			registers: !dev || env.PUBLIC_ENABLE_SW_IN_DEV === 'true',
-			dev,
-			state: appServiceWorker,
-			container:
-				typeof navigator !== 'undefined' ? navigator.serviceWorker : undefined,
-		}),
+		serviceWorker:
+			packagedPush?.worker ??
+			pushServiceWorker({
+				registers: !dev || env.PUBLIC_ENABLE_SW_IN_DEV === 'true',
+				dev,
+				state: appServiceWorker,
+				container:
+					typeof navigator !== 'undefined'
+						? navigator.serviceWorker
+						: undefined,
+			}),
+		supported: packagedPush?.supported,
+		permission: packagedPush?.permission,
+		onlyWhileOpen: packagedPush?.onlyWhileOpen,
+		label: packagedPush?.label,
+		memory: packagedPush && acceptedMemory('push-accepted'),
 		signOwnership: publicationSigner(connection as PublicationSigning),
 		// what the line offers with no account: the same as a send does
 		signIn: () => connection.ensureConnected(),
@@ -90,12 +104,17 @@ export function createServices(core: CoreServices): ServicesMembers {
 		// AN IPHONE OR IPAD TAB gets push only from the app added to the Home
 		// Screen, so the line says how instead of only that it cannot
 		// (demo-fixes DF9). An app that does not want the nudge sets false.
-		// A PACKAGED APP has no push at all: the line says where to have it.
+		// A PACKAGED APP has its shell's push, or none: the line then says where
+		// to have it (`#lib/push/packaged.js`).
 		packagedApp: packaged ? (missing ? 'alone' : 'linked') : undefined,
+		triggersInApp: env.PUBLIC_NOTIFIER_ANSWERS_APP === 'true',
 		homeScreenHint: pushNeedsHomeScreen(
 			typeof window !== 'undefined' ? window : undefined,
 		),
 	});
+
+	// the app's own world only: a world beside it has no registration to keep
+	if (core.ownWorld) packagedPush?.follow(pushRegistration);
 
 	return {pushRegistration};
 }

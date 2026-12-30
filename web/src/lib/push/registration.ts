@@ -31,7 +31,7 @@
  * with no service worker to subscribe (the reason in `worker`), `loading`
  * while it may still come, `unsupported` for a browser with no push, with
  * `hint: 'home-screen'` where the app says the Home Screen app gets it (DF9),
- * or `hint: 'website'` in a packaged app, which has none whatever it runs in.
+ * or `hint: 'website'` in a packaged app that has none (`./packaged`).
  * With no `config` the store is `{status: 'not-configured'}` and its actions
  * do nothing; off the browser (`'off-browser'`) it is `loading`.
  *
@@ -42,6 +42,13 @@
  *
  * A 409 from the server (the account has the most subscriptions it may have)
  * is reported as `PlacesFullError`, which says where to remove one.
+ *
+ * WHEN THE SYSTEM CHANGES THE SUBSCRIPTION (a packaged app's push address, from
+ * time to time): `renew(oldEndpoint)` registers the one there is now as the old
+ * one was. The server may have forgotten the old one by then (a push to it
+ * answered 410), and cannot tell that from a place the user removed, so an app
+ * that can be told of a change remembers what it accepted here (`memory`), until
+ * it is turned off here, or removed from another device (`forget`).
  *
  * Svelte-store-compatible, and works only while subscribed, as the push client
  * it wraps.
@@ -98,9 +105,12 @@ export const MAX_PLACES = 20;
 
 /** The 21st subscription of an account, refused (409): says where to remove one. */
 export class PlacesFullError extends Error {
-	constructor(readonly cause?: unknown) {
+	constructor(
+		readonly cause?: unknown,
+		onWebsite = false,
+	) {
 		super(
-			`You are notified in ${MAX_PLACES} places already: remove one under Where you are notified in the menu.`,
+			`You are notified in ${MAX_PLACES} places already: remove one under Where you are notified in the menu${onWebsite ? ' of the website' : ''}.`,
 		);
 		this.name = 'PlacesFullError';
 	}
@@ -110,10 +120,10 @@ export class PlacesFullError extends Error {
 	}
 }
 
-function friendly(error: unknown): unknown {
+function friendly(error: unknown, onWebsite: boolean): unknown {
 	return error instanceof Error &&
 		/^register failed \(409\)/.test(error.message)
-		? new PlacesFullError(error)
+		? new PlacesFullError(error, onWebsite)
 		: error;
 }
 
@@ -133,6 +143,10 @@ export type RegistrationState =
 			worker?: WorkerAbsence;
 			/** with `unsupported`: where push is to be had, the Home Screen app or the website */
 			hint?: PushElsewhere;
+			/** this is a packaged app, not a site in a browser: a view's words differ */
+			packaged?: true;
+			/** pushes arrive only while the app is open (a packaged app's shell says so) */
+			onlyWhileOpen?: true;
 			/** an action is running */
 			busy: boolean;
 			/** the last failure, until acknowledged */
@@ -155,11 +169,14 @@ export type PushRegistration = Readable<RegistrationState> & {
 	readonly account: Readable<NotifiedAccount>;
 	/** whether `accept` from off makes this subscription the account's alone */
 	readonly oneAccountPerDevice: boolean;
+	/** This is a packaged app, with a website (`'linked'`) or without. */
+	readonly packagedApp?: 'linked' | 'alone';
 	/**
-	 * This is a packaged app, where the account's places are not managed: ending
-	 * the last one cancels its trigger, at a service that answers the website only.
+	 * The trigger service answers this page: always on the website, in a packaged
+	 * app when it lists the app's own origin. Without it an app cannot register a
+	 * trigger nor cancel one, so what needs that stays the website's.
 	 */
-	readonly packagedApp?: boolean;
+	readonly triggersHere: boolean;
 	/**
 	 * Registers this subscription with `sender` among those it accepts,
 	 * subscribing first when needed (may prompt for permission, and once for
@@ -184,6 +201,17 @@ export type PushRegistration = Readable<RegistrationState> & {
 	remove(id: string): Promise<void>;
 	/** Removes every subscription of the account in the app, then the hooks. */
 	removeAll(): Promise<void>;
+	/** Checks again: the permission, or the subscription, changed outside the page. */
+	refresh(): void;
+	/**
+	 * The system gave this device another subscription in the place of the one at
+	 * `oldEndpoint`: registers it as that one was, for the account signed in.
+	 * Rejects when it could not, or when another account notified here still has to
+	 * sign in for its own: whoever tells of the change has to tell it again.
+	 */
+	renew(oldEndpoint: string): Promise<void>;
+	/** The account is notified here no more, by a decision taken elsewhere: `renew` leaves it off. */
+	forget(): void;
 	/** Called with the account when no subscription of it accepts `sender` any more. */
 	whenNoneAccepts(
 		sender: string,
@@ -227,13 +255,57 @@ export type PushRegistrationOptions = {
 	 */
 	homeScreenHint?: boolean;
 	/**
-	 * This is a packaged app (`#lib/core/connection/app-origin.js`): a page in a
-	 * WebView has no push, whatever it seems to offer, so the state is
-	 * `unsupported`, with `hint: 'website'` when it has a website (`'linked'`),
-	 * where the same account can have it.
+	 * This is a packaged app (`#lib/core/connection/app-origin.js`). A page in a
+	 * WebView has no push of its own, whatever it seems to offer: only `supported`
+	 * says that the app's shell has (`./packaged`), and without it there is none.
+	 * The state is then `unsupported`, with `hint: 'website'` when it has a website
+	 * (`'linked'`), where the same account can have it.
 	 */
 	packagedApp?: 'linked' | 'alone';
+	/** with `packagedApp`: the trigger service lists the app's own origin (`triggersHere`) */
+	triggersInApp?: boolean;
+	/** pushes arrive only while the app is open */
+	onlyWhileOpen?: () => boolean;
+	/** what was accepted here, for `renew` */
+	memory?: AcceptedMemory;
 };
+
+/** The senders accepted on this device, by account (lowercased), as the user last set them here. */
+export type AcceptedMemory = {
+	read(): Record<string, string[]>;
+	write(accepted: Record<string, string[]>): void;
+};
+
+/** `memory` in the browser's storage. One that cannot be read or written remembers nothing. */
+export function acceptedMemory(
+	key: string,
+	storage: () => Pick<Storage, 'getItem' | 'setItem'> = () => localStorage,
+): AcceptedMemory {
+	return {
+		read() {
+			try {
+				const read: unknown = JSON.parse(storage().getItem(key) ?? '{}');
+				if (!read || typeof read !== 'object') return {};
+				return Object.fromEntries(
+					Object.entries(read).filter(
+						([, senders]) =>
+							Array.isArray(senders) &&
+							senders.every((sender) => typeof sender === 'string'),
+					),
+				);
+			} catch {
+				return {};
+			}
+		},
+		write(accepted) {
+			try {
+				storage().setItem(key, JSON.stringify(accepted));
+			} catch {
+				// a full or forbidden storage
+			}
+		},
+	};
+}
 
 const nothing = async () => {};
 
@@ -241,6 +313,9 @@ export function createPushRegistration(
 	options: PushRegistrationOptions,
 ): PushRegistration {
 	const senders = [...options.senders];
+	const triggersHere =
+		!options.packagedApp ||
+		(options.packagedApp === 'linked' && !!options.triggersInApp);
 	const oneAccountPerDevice = !!options.replaceOtherAccounts;
 	const accepts = (state: RegistrationState, sender: string) =>
 		state.status === 'on' && !!state.accepted?.includes(sender);
@@ -254,7 +329,11 @@ export function createPushRegistration(
 			senders,
 			account: options.account,
 			oneAccountPerDevice,
-			packagedApp: !!options.packagedApp,
+			packagedApp: options.packagedApp,
+			triggersHere,
+			refresh() {},
+			renew: nothing,
+			forget() {},
 			accept: async () => false,
 			refuse: async () => false,
 			list: async () => [],
@@ -275,7 +354,8 @@ export function createPushRegistration(
 				? 'home-screen'
 				: undefined;
 	const pushSupported =
-		(options.packagedApp ? () => false : options.supported) ??
+		options.supported ??
+		(options.packagedApp ? () => false : undefined) ??
 		(() =>
 			typeof navigator !== 'undefined' &&
 			'serviceWorker' in navigator &&
@@ -302,21 +382,52 @@ export function createPushRegistration(
 	const own = writable<{busy: boolean; error?: unknown}>({busy: false});
 
 	let account: NotifiedAccount; // the latest, as the store last saw it
+	// `push` still says what it was for another account: it checks a moment
+	// later, and is `loading` before it says `on` again
+	let stale = false;
+	const about: {packaged?: true} = options.packagedApp ? {packaged: true} : {};
+
+	/**
+	 * What the account accepts here, kept for `renew`: an empty list once it was
+	 * turned off. `alone`: no other account is notified here any more.
+	 */
+	function remember(
+		of: NonNullable<NotifiedAccount>,
+		accepted: string[],
+		alone = false,
+	) {
+		if (!options.memory) return;
+		const was = options.memory.read();
+		const now = {
+			...(alone
+				? Object.fromEntries(Object.keys(was).map((address) => [address, []]))
+				: was),
+			[of.address.toLowerCase()]: accepted,
+		};
+		if (JSON.stringify(now) !== JSON.stringify(was)) options.memory.write(now);
+	}
 
 	const store = derived(
 		[options.account, push, own, options.serviceWorker] as const,
 		([$account, $push, $own, $worker], set) => {
+			if ($account !== account) stale = true;
+			if ($push.status !== 'on') stale = false;
 			account = $account;
-			const error = friendly($own.error ?? $push.error);
+			const error = friendly($own.error ?? $push.error, !triggersHere);
 			if (
 				$push.status === 'unsupported' ||
 				// the client checks only once an account comes: with no account, an
-				// iPhone tab gets the steps now, not a "sign in" for push it cannot get
-				((elsewhere || options.packagedApp) && !$account && !pushSupported())
+				// iPhone tab gets the steps now, not a "sign in" for push it cannot get.
+				// Nor does it when an app's shell answers that it has none: it had
+				// no registration before either.
+				((elsewhere || options.packagedApp) &&
+					(!$account || options.packagedApp) &&
+					!pushSupported())
 			) {
 				set({
 					status: 'unsupported',
 					...(elsewhere ? {hint: elsewhere} : {}),
+					...about,
 					busy: false,
 				});
 				return;
@@ -324,7 +435,7 @@ export function createPushRegistration(
 			if (!$account && $push.status === 'loading') {
 				// the client checks only once its account or worker CHANGES, so with
 				// neither from the start (dev, no wallet) it would load forever
-				set({status: 'no-account', busy: false});
+				set({status: 'no-account', busy: false, ...about});
 				return;
 			}
 			if ($account && $push.status === 'no-account') {
@@ -332,12 +443,23 @@ export function createPushRegistration(
 				set(
 					typeof $worker === 'string'
 						? {status: 'no-worker', worker: $worker, busy: false}
-						: {status: 'loading', busy: false},
+						: {status: 'loading', busy: false, ...about},
 				);
 				return;
 			}
+			if (
+				$account &&
+				$push.status === 'on' &&
+				!stale &&
+				!$push.busy &&
+				!$own.busy
+			) {
+				remember($account, $push.senders ?? senders, oneAccountPerDevice);
+			}
 			set({
 				status: $push.status,
+				...about,
+				...(options.onlyWhileOpen?.() ? {onlyWhileOpen: true} : {}),
 				busy: $push.busy || $own.busy,
 				...(error ? {error} : {}),
 				otherAccounts: $push.otherAccounts,
@@ -406,7 +528,8 @@ export function createPushRegistration(
 		senders,
 		account: options.account,
 		oneAccountPerDevice,
-		packagedApp: !!options.packagedApp,
+		packagedApp: options.packagedApp,
+		triggersHere,
 		accepts,
 
 		async accept(sender, acceptOptions) {
@@ -435,16 +558,25 @@ export function createPushRegistration(
 			} finally {
 				own.set({busy: false, ...(error ? {error} : {})});
 			}
-			return accepts(get(store), sender);
+			const done = accepts(get(store), sender);
+			const took = !accepted || replace !== undefined;
+			if (done && account === of && took && (replace ?? oneAccountPerDevice)) {
+				remember(of, acceptedNow() ?? [], true);
+			}
+			return done;
 		},
 
 		refuse(sender) {
 			return act(
-				async () => {
+				async (of) => {
 					const accepted = acceptedNow();
 					if (!accepted?.includes(sender)) return;
 					const left = accepted.filter((other) => other !== sender);
-					if (left.some((other) => senders.includes(other))) {
+					const some = left.some((other) => senders.includes(other));
+					// before the server is asked: the user's word stands whatever it
+					// answers, and a state seen on again puts it right
+					remember(of, some ? left : []);
+					if (some) {
 						await push.setSenders(left);
 					} else {
 						await push.disable();
@@ -457,8 +589,12 @@ export function createPushRegistration(
 		list: () => push.list(),
 
 		async remove(id) {
+			const here = get(push).subscriptionId === id;
 			await act(
-				() => push.remove(id),
+				async (of) => {
+					if (here) remember(of, []);
+					await push.remove(id);
+				},
 				(of) => settleSenders(of, [...hooks.keys()]),
 			);
 		},
@@ -466,11 +602,39 @@ export function createPushRegistration(
 		async removeAll() {
 			// no place is left: every sender's hook, without reading the list
 			await act(
-				() => push.removeAll(),
+				async (of) => {
+					remember(of, []);
+					await push.removeAll();
+				},
 				async (of) => {
 					for (const hook of hooks.values()) await hook(of);
 				},
 			);
+		},
+
+		refresh: () => push.refresh(),
+
+		async renew(oldEndpoint) {
+			const of = account;
+			if (!of) throw new Error('sign in to renew the notifications here');
+			// what the user is changing right now is not remembered yet
+			if (get(own).busy) throw new Error('the notifications are being changed');
+			const remembered = options.memory?.read() ?? {};
+			const me = of.address.toLowerCase();
+			await push.renew(oldEndpoint, {senders: remembered[me]});
+			if (
+				Object.entries(remembered).some(
+					([address, accepted]) => address !== me && accepted.length > 0,
+				)
+			) {
+				throw new Error(
+					'another account notified here has to sign in to renew its own',
+				);
+			}
+		},
+
+		forget() {
+			if (account) remember(account, []);
 		},
 
 		whenNoneAccepts(sender, hook) {

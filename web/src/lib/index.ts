@@ -21,6 +21,7 @@ import {resolvePath} from './kit/paths';
 import {openFromNotification} from './kit/notification-navigation';
 import {pushHandoffs} from './push-handoffs';
 import {createNotificationsService} from './core/notifications';
+import {createPackagedPush} from './push/packaged';
 import {createRecipientLabels} from './push/recipient-label';
 import {createInstallOffer} from './core/install';
 import {createContext} from 'svelte';
@@ -115,6 +116,12 @@ export const pushRecipients = createRecipientLabels(
 	notifications,
 	typeof navigator !== 'undefined' ? navigator.serviceWorker : undefined,
 );
+// with/push-notifications: in a packaged app, the shell's push in the place of
+// the worker's (`#lib/push/packaged.js`); undefined on the website
+export const packagedPush = createPackagedPush({
+	navigateTo: openFromNotification,
+	show: pushRecipients.addPushed,
+});
 export const serviceWorker = createServiceWorker(
 	{resolvePath, navigateTo: openFromNotification},
 	pushRecipients.notifications,

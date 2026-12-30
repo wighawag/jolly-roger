@@ -315,6 +315,50 @@ describe('one subscription, several senders', () => {
 		expect(await here.list()).toEqual([]);
 	});
 
+	it('a packaged app has the greetings and the list once the trigger service answers it, and not before', async () => {
+		for (const [packagedApp, triggersInApp, here] of [
+			['linked', true, true],
+			['linked', false, false],
+			// known to nobody by an address of its own
+			['alone', true, false],
+		] as const) {
+			const of = newAccount();
+			const registration = createPushRegistration({
+				config,
+				senders: [TRIGGERS_SENDER, OTHER],
+				account: writable(of.account),
+				serviceWorker: writable(fakeBrowser()),
+				signOwnership: of.signOwnership,
+				fetch: network,
+				permission: () => 'granted',
+				supported: () => true,
+				packagedApp,
+				triggersInApp,
+			});
+			const greetings = createNotifications({
+				config,
+				kind: NEW_GREETING,
+				registration,
+				account: registration.account,
+				signOwnership: of.signOwnership,
+				fetch: network,
+			});
+			await until(greetings, settled);
+			await greetings.enable();
+			expect(await until(greetings, settled)).toMatchObject(
+				here
+					? {status: 'on', trigger: 'on', packaged: true}
+					: {status: 'unsupported', packaged: true},
+			);
+			expect(await activeTriggers(of.wallet.address)).toHaveLength(
+				here ? 1 : 0,
+			);
+			expect(get(createNotifiedPlaces(registration)).available).toBe(here);
+			// what else it is notified of does not wait for that
+			expect(await registration.accept(OTHER)).toBe(true);
+		}
+	});
+
 	it('Stop all removes every place of the account, and calls the hooks', async () => {
 		const of = newAccount();
 		const here = registrationFor(of);
