@@ -85,6 +85,7 @@
 		"serve": "ipfs-emulator --only -d build -p 8080",
 		"test:e2e": "bash ../scripts/run-e2e-tests.sh",
 		"test:e2e:dev-chain-id": "E2E_DEV_CHAIN_ID=313370000000001 bash ../scripts/run-e2e-tests.sh",
+		"test:e2e:auto-account": "E2E_AUTO_ACCOUNT=1 PUBLIC_AUTO_ACCOUNT=dev PUBLIC_FAUCET_API=http://faucet.test bash ../scripts/run-e2e-tests.sh",
 		"test:e2e:wallets": "E2E_REAL_WALLETS=1 bash ../scripts/run-e2e-tests.sh",
 		"test:e2e:headed": "playwright test --headed",
 		"generate-pwa-icons": "pwag static/icon.svg src/web-config.json",

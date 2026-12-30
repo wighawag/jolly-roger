@@ -493,3 +493,51 @@ describe('the gas price a transaction is priced at', () => {
 		expect(request.maxFeePerGas).toBe(estimate.fast.maxFeePerGas);
 	});
 });
+
+describe('an account that can be refilled', () => {
+	const call = {
+		transaction: {to: ADDR, value: 100n, account: ADDR},
+	} as never;
+	function short(refill: (balance: {value: bigint}) => Promise<void>) {
+		const held = {value: 0n};
+		const balance = {
+			subscribe: readable({step: 'Loaded', value: 0n} as const).subscribe,
+			update: async () => ({step: 'Loaded', value: held.value}) as any,
+		} as unknown as BalanceStore;
+		const store = createBalanceCheckStore({
+			publicClient: {
+				estimateGas: async () => 21_000n,
+			} as unknown as PublicClient,
+			gasFee: fakeGasFee(estimate),
+			refill: () => refill(held),
+		});
+		const steps: string[] = [];
+		store.subscribe(({step}) => steps.push(step));
+		return {
+			steps,
+			sending: store.ensureCanAfford(call, {balance, sender: ADDR}),
+		};
+	}
+
+	it('sends once it holds enough, and no dialog is shown, not even while estimating', async () => {
+		const {steps, sending} = short(async (held) => {
+			held.value = 10n ** 18n;
+		});
+		await expect(sending).resolves.toMatchObject({value: 100n});
+		expect(new Set(steps)).toEqual(new Set(['idle']));
+	});
+
+	it('ends the send with what the refill says, and no dialog either', async () => {
+		const {steps, sending} = short(async () => {
+			throw new Error('no more for now');
+		});
+		await expect(sending).rejects.toThrow('no more for now');
+		expect(steps).not.toContain('insufficient');
+	});
+
+	it('shows the dialog when it is still short', async () => {
+		const {steps, sending} = short(async () => {});
+		sending.catch(() => {});
+		await vi.waitFor(() => expect(steps).toContain('insufficient'));
+	});
+});
