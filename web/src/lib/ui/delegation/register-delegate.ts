@@ -287,15 +287,16 @@ export async function submitRegistration(params: {
 	account: Account | `0x${string}`;
 	request: RegistrationRequest;
 	/**
-	 * That account is this browser's key, funded a moment ago: a node that has
-	 * not seen the funds yet is asked again (`core/transaction/just-funded.ts`).
+	 * When that account was funded (ms), if it is this browser's key and just was:
+	 * a node that has not seen the funds yet is asked again
+	 * (`core/transaction/just-funded.ts`).
 	 */
-	justFunded?: boolean;
+	fundedAt?: number;
 }): Promise<RegisterResult> {
-	const {registry, client, publicClient, account, request, justFunded} = params;
+	const {registry, client, publicClient, account, request, fundedAt} = params;
 
 	try {
-		const hash = await askOnceFunded(justFunded, () =>
+		const hash = await askOnceFunded(fundedAt, () =>
 			client.writeContract({
 				...request,
 				address: registry.address,
