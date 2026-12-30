@@ -46,6 +46,15 @@ export type PackagedPush = {
 	follow(registration: PushRegistration): () => void;
 };
 
+/**
+ * How long this app may be unknown to the push server, at an address that did
+ * not change, before that is taken for the user's own doing ("Remove" on another
+ * device). The server also forgets an address the push service has given up,
+ * and answers the same for both, but then the app is given another one: within
+ * seconds of a start, or at a retry of the shell, half a minute later.
+ */
+export const REMOVED_AFTER_MS = 60_000;
+
 const SYSTEMS: Record<string, string> = {
 	android: 'Android',
 	ios: 'iPhone or iPad',
@@ -129,6 +138,7 @@ export function createPackagedPush(
 				// other listener before it: one that left the change alone would have
 				// it taken for done.)
 				let renewing = false;
+				let changed = false; // and not registered again yet
 				let again = false;
 				const listen = () => {
 					if (stopped) return;
@@ -145,12 +155,12 @@ export function createPackagedPush(
 							registration.refresh();
 							return;
 						}
-						renewing = true;
+						renewing = changed = true;
 						again = false;
 						let failed = true;
 						try {
 							await registration.renew(oldSubscription.endpoint);
-							failed = false;
+							failed = changed = false;
 						} finally {
 							renewing = false;
 							// once the shell has heard of the failure
@@ -159,7 +169,26 @@ export function createPackagedPush(
 					});
 				};
 				// it knows its account only while subscribed, and no view may be open
-				stops.push(registration.subscribe(() => {}));
+				let unknown: string | undefined;
+				let timer: ReturnType<typeof setTimeout> | undefined;
+				stops.push(
+					registration.subscribe(($registration) => {
+						const now =
+							$registration.status === 'unregistered' &&
+							!$registration.busy &&
+							!$registration.error
+								? $registration.subscriptionId
+								: undefined;
+						if (now === unknown) return;
+						unknown = now;
+						clearTimeout(timer);
+						if (!now) return;
+						timer = setTimeout(() => {
+							if (!changed) registration.forget();
+						}, REMOVED_AFTER_MS);
+					}),
+					() => clearTimeout(timer),
+				);
 				listen();
 				let first = true;
 				stops.push(

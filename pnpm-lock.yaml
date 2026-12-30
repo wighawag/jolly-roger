@@ -1454,7 +1454,7 @@ packages:
     hasBin: true
 
   '@push-notification/client@file:vendor/push-notification-client-0.5.0.tgz':
-    resolution: {integrity: sha512-0fijxjRw81NtV4Dgt2dgoPQQtbN9b4VWen5hwo6YHp5zMyDOI364Le30r4CWYLpBY1NVtRlT0k18b98H9FSMqw==, tarball: file:vendor/push-notification-client-0.5.0.tgz}
+    resolution: {integrity: sha512-D8oOgasPKnr/lAa0Zq/yDKcAKHXa9hplqTXv7Jh/X9qovC9RmJInJSw8RkUv6TTLCdspJwt9Yh3D0+5HXsvNsg==, tarball: file:vendor/push-notification-client-0.5.0.tgz}
     version: 0.5.0
 
   '@push-notification/server@0.7.0':

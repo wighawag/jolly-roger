@@ -8,7 +8,7 @@ import {generatePrivateKey, privateKeyToAccount} from 'viem/accounts';
 import {createNodeServer} from '@push-notification/cli';
 import {deriveKeySet} from 'delegated-identity';
 import type {PushRegistration as ShellPush} from '@pagurus/client';
-import {createPackagedPush} from '#lib/push/packaged.js';
+import {createPackagedPush, REMOVED_AFTER_MS} from '#lib/push/packaged.js';
 import {
 	acceptedMemory,
 	createPushRegistration,
@@ -432,6 +432,42 @@ describe('push in a packaged app', () => {
 			account.set(alice.account);
 			await vi.waitFor(() => expect(fake.pending()).toBeUndefined());
 			expect((await message(alice.account.address)).delivered).toBe(1);
+		});
+
+		it('removed from another device stays off, once the app has seen it for a while', async () => {
+			for (const [changesFirst, stays] of [
+				[false, 0],
+				// it cannot know yet whether the push service ended the old one
+				[true, 1],
+			] as const) {
+				const {alice, fake, packaged, registration} = await on();
+				packaged.follow(registration);
+				await until(registration, (s) => s.status === 'on' && !s.busy);
+				const elsewhere = app(
+					fakeShell(),
+					[alice],
+					writable(alice.account),
+				).registration;
+				await until(elsewhere, settled);
+				const [place] = await elsewhere.list();
+				await elsewhere.remove(place.id);
+				vi.useFakeTimers({toFake: ['setTimeout', 'clearTimeout']});
+				try {
+					registration.refresh();
+					await vi.waitFor(async () => {
+						await vi.advanceTimersByTimeAsync(1);
+						expect(get(registration).status).toBe('unregistered');
+					});
+					await vi.advanceTimersByTimeAsync(
+						changesFirst ? REMOVED_AFTER_MS / 2 : REMOVED_AFTER_MS + 1,
+					);
+				} finally {
+					vi.useRealTimers();
+				}
+				fake.change();
+				await vi.waitFor(() => expect(fake.pending()).toBeUndefined());
+				expect(await registration.list()).toHaveLength(stays);
+			}
 		});
 
 		it('turned off here stays off, whatever the server answered', async () => {
