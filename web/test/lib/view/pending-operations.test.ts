@@ -238,7 +238,7 @@ describe('the page while a node has not heard of the greeting yet', () => {
 				}),
 			}) as never,
 			account: readable(owner),
-			config: {maxMessages: 10},
+			config: {maxMessages: 10, notFoundYetMs: 180_000},
 		});
 		const value = get(view);
 		return value.step === 'Loaded' ? value.messages : undefined;
