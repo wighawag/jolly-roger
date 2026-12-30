@@ -1210,6 +1210,15 @@ export function createTopUpFlow(
 				sameAddress(funded?.address, $signerExecutor.address)
 					? funded?.at
 					: undefined,
+			// cancelled, or another account, while a node had not seen the funds
+			wanted: () => {
+				const $now = get(signerExecutor);
+				return (
+					!stale(mine) &&
+					$now.status === 'ready' &&
+					sameAddress($now.address, account.delegate)
+				);
+			},
 		});
 
 		if (result.status === 'registered') {
