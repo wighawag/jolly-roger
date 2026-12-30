@@ -617,6 +617,8 @@ export function createPushRegistration(
 		async renew(oldEndpoint) {
 			const of = account;
 			if (!of) throw new Error('sign in to renew the notifications here');
+			// what the user is changing right now is not remembered yet
+			if (get(own).busy) throw new Error('the notifications are being changed');
 			const remembered = options.memory?.read() ?? {};
 			const me = of.address.toLowerCase();
 			await push.renew(oldEndpoint, {senders: remembered[me]});

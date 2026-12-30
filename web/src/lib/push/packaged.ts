@@ -49,11 +49,11 @@ export type PackagedPush = {
 /**
  * How long this app may be unknown to the push server, at an address that did
  * not change, before that is taken for the user's own doing ("Remove" on another
- * device). The server also forgets an address the push service has given up,
- * and answers the same for both, but then the app is given another one: within
- * seconds of a start, or at a retry of the shell, half a minute later.
+ * device). The server also forgets an address the push service has given up, and
+ * answers the same for both, but then the shell gets the app another one: within
+ * seconds of a start, or at its last retry, two and a half minutes later.
  */
-export const REMOVED_AFTER_MS = 60_000;
+export const REMOVED_AFTER_MS = 300_000;
 
 const SYSTEMS: Record<string, string> = {
 	android: 'Android',
@@ -183,9 +183,16 @@ export function createPackagedPush(
 						unknown = now;
 						clearTimeout(timer);
 						if (!now) return;
-						timer = setTimeout(() => {
-							if (!changed) registration.forget();
-						}, REMOVED_AFTER_MS);
+						const wait = () => {
+							const due = Date.now() + REMOVED_AFTER_MS;
+							timer = setTimeout(() => {
+								// much too late: the page was frozen, and the shell with it,
+								// so nobody has asked for the address meanwhile
+								if (Date.now() > due + 10_000) wait();
+								else if (!changed) registration.forget();
+							}, REMOVED_AFTER_MS);
+						};
+						wait();
 					}),
 					() => clearTimeout(timer),
 				);
