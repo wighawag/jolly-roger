@@ -66,7 +66,7 @@ export function createNotifiedPlaces(
 			const available =
 				$registration.status !== 'not-configured' &&
 				!!$account &&
-				!registration.packagedApp;
+				registration.triggersHere;
 			// a list read for another account is not this one's
 			const mine =
 				$own.of === $account

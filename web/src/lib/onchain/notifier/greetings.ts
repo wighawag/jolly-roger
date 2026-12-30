@@ -70,6 +70,9 @@ export function greetingTriggers(registry: `0x${string}`) {
 				render: (log, recipient) => ({
 					message: greetingNotification(String(log.args.message), recipient),
 					topic: NEW_GREETING,
+					// A greeting need not wake a phone that sleeps: with no urgency it
+					// waits until the phone wakes, on Android hours at night. A game whose
+					// player is waited for says `urgency: 'high'` here ("your turn").
 				}),
 			},
 		},

@@ -31,4 +31,10 @@ export const variables = defineEnvVars({
 		description:
 			"This app's API root at the trigger service (e.g. https://triggers.example/greetings).",
 	},
+	PUBLIC_NOTIFIER_ANSWERS_APP: {
+		public: true,
+		static: true,
+		description:
+			"`true` when the trigger service also lists the packaged app's own origin (http://127.0.0.1:<port>): the app then has the account's own notifications too.",
+	},
 });
