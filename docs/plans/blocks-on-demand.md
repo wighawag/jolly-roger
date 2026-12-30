@@ -22,6 +22,10 @@ Playnet makes a block when a transaction waits, one more after it, then one ever
 - **A wallet asked to send without gas** estimates by itself, at the last block. The template's sends carry their gas.
 - **Nodes**: Reth takes the parameter on both methods (playnet, publicnode's Sepolia). drpc's Sepolia could not route such an estimate, so a chain must not declare `blocksOnDemand` before its node was tried.
 
+## Checked
+
+Two read-only reviews; the first found five faults (a clock put right that drifted ahead again, a cycle opened before the last reveals were read, ends of cycles skipped after a correction, and two limits of fuzd's option to say out loud), the second one more; all fixed, each fault of the code with a test. Unit tests and type checks on every preview, template-commit-reveal's e2e suite (94 passed) on its preview. On playnet itself, a script over these modules read 0 s behind where the plain client read 114 s behind. No browser has played on playnet with it yet: that run is conquest's.
+
 ## State
 
 Built on `tf-OB1/main`, `tf-OB1/with/local-signer`, `tf-OB1/with/embedded-chain`, `tf-OB1/with/sync`, `tf-OB1/integration` (jolly-roger), `tf-OB2/main` (template-commit-reveal) and `feat/blocks-on-demand` (fuzd). The cascade is the one of the next update of every project (orchestrator:templates-without-hardhat). The run on playnet is conquest's, once it has taken the update and declares `blocksOnDemand`.
