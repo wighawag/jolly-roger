@@ -171,15 +171,18 @@ export function createViewState(params: {
 	account: Readable<`0x${string}` | undefined>;
 	config: {
 		maxMessages: number;
+		/** How long a greeting not found is still on its way (`notFoundYetMs`). */
+		notFoundYetMs: number;
 	};
 }): ViewStateStore {
 	const {onchainState, operations, account, config} = params;
+	const {notFoundYetMs} = config;
 
 	// Main store - derives from onchainState + operations
 	const _mainStore = derived(
 		[
 			{subscribe: onchainState.subscribe},
-			operationsAsShown(operations),
+			operationsAsShown(operations, notFoundYetMs),
 			account,
 		],
 		([$onchainState, $operations, $account]): ViewStateValue => {

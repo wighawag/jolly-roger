@@ -429,6 +429,23 @@ const address = deployments.contracts.GreetingsRegistry.address;
 const abi = deployments.contracts.GreetingsRegistry.abi;
 ```
 
+## Playing without a Wallet
+
+On a chain whose money is worth nothing, a player can open the page and act, with no wallet, no dialog and no faucet to find. Set in the environment of that chain's build (`web/.env.<mode>`):
+
+```bash
+PUBLIC_AUTO_ACCOUNT=31337          # the id of the chain the app is built for
+PUBLIC_FAUCET_API=https://...      # a faucet that asks for no captcha, and allows this page's origin
+```
+
+On the first `connection.ensureConnected()`, which every send here opens with, the browser gets an account of its own (the burner wallet's), and gas for it. It is a whole account: it can stake, approve and hold tokens. No call site changes, and with the setting empty nothing does.
+
+- **Only where the money is worth nothing.** The key is kept unencrypted in the browser, and clearing the browser loses it. The app refuses to start when the setting does not name its own chain.
+- **What an app adds**: an `AUTO_ACCOUNT` export in its `#app-specific` module (`web/src/lib/context/auto-account.ts` says what it takes): how much gas its players need, and a `setup` run before their first transaction, to mint a test token for example.
+- **What a page reads**: `autoAccount` in the app context, undefined where players connect a wallet. Its store says which step is under way, and what went wrong in words for the player.
+- **Offering a wallet beside it**: `connection.connect({type: 'wallet', name})` goes to that wallet as before. The two accounts are two players, and nothing is moved from one to the other.
+- **`?burner=false`** opens the same build without it.
+
 ## Packaging as an Android or Linux App
 
 ```bash
@@ -478,6 +495,7 @@ Every one is inlined at build time, so a change needs a rebuild, and every one i
 | `PUBLIC_ENS_NODE_URL`                 | Mainnet RPC used for ENS name and avatar lookups. Empty disables ENS resolution, which is a pure enhancement.                                                                                         |
 | `PUBLIC_FAUCET_LINK`                  | Faucet URL opened in a popup for the user to claim from.                                                                                                                                              |
 | `PUBLIC_FAUCET_API`                   | Faucet HTTP API, claimed from directly when set. Takes precedence over the link.                                                                                                                      |
+| `PUBLIC_AUTO_ACCOUNT`                 | Gives players an account with nothing asked, on a chain whose money is worth nothing: the id of that chain. Empty means players connect a wallet. See [Playing without a Wallet](#playing-without-a-wallet). |
 | `PUBLIC_OPERATION_RETENTION_DAYS`     | How long finalized operations stay in local account data.                                                                                                                                             |
 | `PUBLIC_ENABLE_SW_IN_DEV`             | `true` to register the service worker during development, which is off by default because it caches aggressively.                                                                                     |
 | `PUBLIC_ERUDA_PLUGINS`                | Mobile console. Substituted into `src/app.html` at build time rather than read as a module. Empty disables it (fail-closed).                                                                          |

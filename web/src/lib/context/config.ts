@@ -1,3 +1,4 @@
+import {blockTimeMsOf} from '#lib/core/connection/block-time.js';
 import type {AugmentedChainInfo} from '#lib/core/connection/types.js';
 import type {TypedDeployments} from '#lib/deployments-store.js';
 import {operationScope} from '#app-specific';
@@ -8,9 +9,6 @@ import {operationScope} from '#app-specific';
 
 /** Default finality (confirmations) for chains without explicit configuration (Ethereum mainnet default). */
 const DEFAULT_FINALITY = 12;
-
-/** Default block time in ms for chains without explicit configuration (Ethereum mainnet ~12s). */
-const DEFAULT_BLOCK_TIME_MS = 12000;
 
 /** Minimum tx-observer process interval, to avoid excessive polling. */
 const MIN_PROCESS_INTERVAL_MS = 1000;
@@ -48,7 +46,7 @@ export type ResolvedAppConfig = {
 export function resolveAppConfig(chain: AugmentedChainInfo): ResolvedAppConfig {
 	const properties = chain.properties ?? {};
 	const finality = properties.finality ?? DEFAULT_FINALITY;
-	const blockTimeMs = properties.averageBlockTimeMs ?? DEFAULT_BLOCK_TIME_MS;
+	const blockTimeMs = blockTimeMsOf(chain);
 	return {
 		finality,
 		blockTimeMs,

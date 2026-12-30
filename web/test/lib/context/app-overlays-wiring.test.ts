@@ -52,7 +52,7 @@ describe('AcrossPages and #app-specific', () => {
 		// Guards the guard: no flow found would make the rules below vacuous.
 		expect(flows.length).toBeGreaterThan(0);
 		const withViews = flows.filter((flow) =>
-			/\bviews=\{CONNECTION_FLOW_VIEWS\}/.test(flow),
+			/\bviews=\{quietViews\(CONNECTION_FLOW_VIEWS, autoAccount\)\}/.test(flow),
 		);
 		expect(withViews).toHaveLength(1);
 		expect(withViews[0]).toMatch(/\bname="connection"/);
