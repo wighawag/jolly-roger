@@ -47,9 +47,8 @@
  * time to time): `renew(oldEndpoint)` registers the one there is now as the old
  * one was. The server may have forgotten the old one by then (a push to it
  * answered 410), and cannot tell that from a place the user removed, so an app
- * that can be told of a change remembers what it accepted here (`memory`). So
- * a place the user removed from ANOTHER device is registered again when its
- * address changes, until notifications are turned on and off again there.
+ * that can be told of a change remembers what it accepted here (`memory`), until
+ * it is turned off here, or removed from another device (`forget`).
  *
  * Svelte-store-compatible, and works only while subscribed, as the push client
  * it wraps.
@@ -211,6 +210,8 @@ export type PushRegistration = Readable<RegistrationState> & {
 	 * sign in for its own: whoever tells of the change has to tell it again.
 	 */
 	renew(oldEndpoint: string): Promise<void>;
+	/** The account is notified here no more, by a decision taken elsewhere: `renew` leaves it off. */
+	forget(): void;
 	/** Called with the account when no subscription of it accepts `sender` any more. */
 	whenNoneAccepts(
 		sender: string,
@@ -332,6 +333,7 @@ export function createPushRegistration(
 			triggersHere,
 			refresh() {},
 			renew: nothing,
+			forget() {},
 			accept: async () => false,
 			refuse: async () => false,
 			list: async () => [],
@@ -627,6 +629,10 @@ export function createPushRegistration(
 					'another account notified here has to sign in to renew its own',
 				);
 			}
+		},
+
+		forget() {
+			if (account) remember(account, []);
 		},
 
 		whenNoneAccepts(sender, hook) {
