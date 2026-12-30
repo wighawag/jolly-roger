@@ -91,6 +91,7 @@ import {
 	TARGET_STEP,
 } from '#lib/core/connection/mode.js';
 import {resolveSignerRpc} from '#lib/core/connection/signer-rpc.js';
+import {transportAtPresentTime} from '#lib/core/connection/present-time.js';
 import {resolveAppRpcUrl} from '#lib/core/connection/rpc-config.js';
 import {
 	createNonceCacheStore,
@@ -1014,9 +1015,13 @@ function buildExecution(params: {
 			// resolveSignerRpc above, which makes its absence fatal); under
 			// wallet-only sign-in every account has a wallet, so the connection
 			// provider is a real fallback rather than a hopeful one.
-			transport: signerRpcUrl
-				? http(signerRpcUrl)
-				: custom(connection.provider),
+			//
+			// As of now where the chain makes blocks on demand, like every other
+			// client: a send without gas is estimated through it.
+			transport: transportAtPresentTime(
+				signerRpcUrl ? http(signerRpcUrl) : custom(connection.provider),
+				publicClient,
+			),
 		});
 		return {
 			client: guardDispatch(
