@@ -12,6 +12,7 @@
 	import CircleQuestionMarkIcon from '@lucide/svelte/icons/circle-help';
 	import SearchIcon from '@lucide/svelte/icons/search';
 	import type {OnchainOperation} from '#lib/account/AccountData.js';
+	import {operationAsShown} from '#lib/account/not-found-yet.js';
 	import type {Readable} from 'svelte/store';
 	import {pendingOperationOverlay} from '#lib/ui/pending-operation/index.js';
 	import DebugButton from '#lib/debug/solidity/DebugButton.svelte';
@@ -35,6 +36,8 @@
 
 	let {id, operationStore}: Props = $props();
 
+	let shown = $derived(operationAsShown(operationStore));
+
 	// Opening puts the operation id in the URL, so the inspector is addressable
 	// and the back gesture closes it (ADR-0004, `work` branch).
 	const inspector = getAppContext().overlays.use(pendingOperationOverlay);
@@ -55,12 +58,12 @@
 	}
 </script>
 
-{#if $operationStore}
-	{@const state = $operationStore.state}
+{#if $shown}
+	{@const state = $shown.state}
 	{@const statusInfo = getOperationStatusInfo(state)}
 	{@const StatusIcon = statusIcons[statusInfo.kind]}
-	{@const txHash = getMainTxHash($operationStore)}
-	{@const attempts = $operationStore.attempts}
+	{@const txHash = getMainTxHash($shown)}
+	{@const attempts = $shown.attempts}
 	{@const firstTx = attempts[0]}
 	{@const minedTime = formatBlockTime(getBlockTimestamp(state))}
 
@@ -70,7 +73,7 @@
 				<div class="flex items-center gap-2">
 					<StatusIcon class="h-5 w-5" />
 					<Card.Title class="text-lg">
-						{getOperationName($operationStore)}
+						{getOperationName($shown)}
 					</Card.Title>
 				</div>
 				<div class="flex items-center gap-2">
@@ -139,12 +142,12 @@
 				{/if}
 
 				<!-- Operation metadata args -->
-				{#if $operationStore.metadata.type === 'functionCall' && $operationStore.metadata.args && $operationStore.metadata.args.length > 0}
+				{#if $shown.metadata.type === 'functionCall' && $shown.metadata.args && $shown.metadata.args.length > 0}
 					<details class="text-sm">
 						<summary
 							class="cursor-pointer text-muted-foreground hover:text-foreground"
 						>
-							Show arguments ({$operationStore.metadata.args.length})
+							Show arguments ({$shown.metadata.args.length})
 						</summary>
 						<!-- `bigIntReplacer`, because these are DECODED CONTRACT ARGUMENTS:
 						     any uint/int parameter arrives here as a bigint, and
@@ -155,7 +158,7 @@
 						     "Do not know how to serialize a BigInt". -->
 						<pre
 							class="mt-2 max-h-40 overflow-auto rounded bg-muted p-2 text-xs">{JSON.stringify(
-								$operationStore.metadata.args,
+								$shown.metadata.args,
 								bigIntReplacer,
 								2,
 							)}</pre>
@@ -165,10 +168,7 @@
 		</Card.Content>
 
 		<Card.Footer class="flex justify-end gap-2">
-			<DebugButton
-				transaction={getFailedTransaction($operationStore)}
-				size="sm"
-			/>
+			<DebugButton transaction={getFailedTransaction($shown)} size="sm" />
 			<Button variant="outline" size="sm" onclick={() => inspector.open(id)}>
 				<SearchIcon class="mr-1 h-4 w-4" />
 				Inspect
