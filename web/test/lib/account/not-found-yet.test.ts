@@ -2,12 +2,17 @@ import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest';
 import {writable} from 'svelte/store';
 import type {OnchainOperation} from '../../../src/lib/account/AccountData';
 import {
-	NOT_FOUND_YET_MS,
 	asShown,
-	notFoundYetFor,
+	notFoundYetFor as yetFor,
+	notFoundYetMs,
 	operationAsShown,
 	operationsAsShown,
 } from '../../../src/lib/account/not-found-yet';
+
+/** Ethereum's: three minutes. */
+const NOT_FOUND_YET_MS = notFoundYetMs({});
+const notFoundYetFor = (op: OnchainOperation, now: number) =>
+	yetFor(op, now, NOT_FOUND_YET_MS);
 
 const SENT = 1_800_000_000_000;
 
@@ -16,6 +21,19 @@ const operation = (inclusion: string | undefined, ...sentAt: number[]) =>
 		attempts: sentAt.map((broadcastTimestampMs) => ({broadcastTimestampMs})),
 		state: inclusion && {inclusion},
 	}) as unknown as OnchainOperation;
+
+describe('how long that is', () => {
+	it("follows the chain's block time, and is a minute at least", () => {
+		const of = (averageBlockTimeMs?: number) =>
+			notFoundYetMs({properties: {averageBlockTimeMs}});
+		expect(notFoundYetMs(undefined)).toBe(180_000);
+		expect(of(undefined)).toBe(180_000);
+		expect(of(12_000)).toBe(180_000);
+		expect(of(5_000)).toBe(75_000);
+		expect(of(2_000)).toBe(60_000);
+		expect(of(30_000)).toBe(450_000);
+	});
+});
 
 describe('not found yet', () => {
 	it('is for a while after the transaction was sent, then no more', () => {
@@ -29,7 +47,7 @@ describe('not found yet', () => {
 		for (const inclusion of [undefined, 'InMemPool', 'Dropped', 'Included']) {
 			const op = operation(inclusion, SENT);
 			expect(notFoundYetFor(op, SENT)).toBe(0);
-			expect(asShown(op, SENT)).toBe(op);
+			expect(asShown(op, SENT, NOT_FOUND_YET_MS)).toBe(op);
 		}
 	});
 
@@ -61,7 +79,9 @@ describe('the operations as they are shown', () => {
 			c: operation('Dropped', SENT),
 		});
 		let shown: Record<string, OnchainOperation> = {};
-		const stop = operationsAsShown(stored).subscribe((ops) => (shown = ops));
+		const stop = operationsAsShown(stored, NOT_FOUND_YET_MS).subscribe(
+			(ops) => (shown = ops),
+		);
 		const states = () => Object.values(shown).map((o) => o.state?.inclusion);
 		expect(states()).toEqual([undefined, undefined, 'Dropped']);
 		vi.advanceTimersByTime(NOT_FOUND_YET_MS - 60_000);
@@ -75,7 +95,7 @@ describe('the operations as they are shown', () => {
 	it('leave no timer behind, and follow one operation as well', () => {
 		const stored = writable<OnchainOperation | undefined>(undefined);
 		const seen: unknown[] = [];
-		const stop = operationAsShown(stored).subscribe((op) =>
+		const stop = operationAsShown(stored, NOT_FOUND_YET_MS).subscribe((op) =>
 			seen.push(op && (op.state?.inclusion ?? 'none')),
 		);
 		stored.set(operation('NotFound', SENT));
