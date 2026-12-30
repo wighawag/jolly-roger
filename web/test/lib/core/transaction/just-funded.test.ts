@@ -1,11 +1,12 @@
 import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest';
 import {get, readable} from 'svelte/store';
-import type {PublicClient} from 'viem';
+import {BaseError, type PublicClient} from 'viem';
 import {createBalanceCheckStore} from '#lib/core/transaction/balance-check-store.js';
 import {askOnceFunded} from '#lib/core/transaction/index.js';
 import {
+	JUST_FUNDED_MS,
 	JUST_FUNDED_PAUSE_MS,
-	JUST_FUNDED_RETRIES,
+	NoLongerWantedError,
 } from '#lib/core/transaction/just-funded.js';
 
 /**
@@ -16,6 +17,8 @@ import {
 const ADDR = '0xaAaAaAaAaAaAaAaAaAaAaAaAaAaAaAaAaAaAaAaA' as const;
 const noFunds = () =>
 	new Error('insufficient funds for gas * price + value: balance 0');
+/** What geth answers an estimate of an account it sees with nothing. */
+const noGas = () => new BaseError('gas required exceeds allowance (0)');
 
 beforeEach(() => void vi.useFakeTimers());
 afterEach(() => void vi.useRealTimers());
@@ -24,9 +27,9 @@ describe('asking once funded', () => {
 	it('asks again until the node has seen the funds', async () => {
 		const ask = vi
 			.fn(async () => 'sent')
-			.mockRejectedValueOnce(noFunds())
+			.mockRejectedValueOnce(noGas())
 			.mockRejectedValueOnce(noFunds());
-		const asked = askOnceFunded(true, ask);
+		const asked = askOnceFunded(Date.now(), ask);
 		await vi.advanceTimersByTimeAsync(2 * JUST_FUNDED_PAUSE_MS);
 		expect(await asked).toBe('sent');
 		expect(ask).toHaveBeenCalledTimes(3);
@@ -36,25 +39,48 @@ describe('asking once funded', () => {
 		const ask = vi.fn(async () => {
 			throw noFunds();
 		});
-		const asked = expect(askOnceFunded(true, ask)).rejects.toThrow(
+		const asked = expect(askOnceFunded(Date.now(), ask)).rejects.toThrow(
 			/insufficient funds/,
 		);
 		await vi.runAllTimersAsync();
 		await asked;
-		expect(ask).toHaveBeenCalledTimes(1 + JUST_FUNDED_RETRIES);
+		expect(ask).toHaveBeenCalledTimes(
+			1 + JUST_FUNDED_MS / JUST_FUNDED_PAUSE_MS,
+		);
 	});
 
 	it('asks once for any other refusal, and for an account nobody funded', async () => {
 		const reverted = vi.fn(async () => {
 			throw new Error('execution reverted: SeatTaken');
 		});
-		await expect(askOnceFunded(true, reverted)).rejects.toThrow(/SeatTaken/);
+		await expect(askOnceFunded(Date.now(), reverted)).rejects.toThrow(
+			/SeatTaken/,
+		);
 		expect(reverted).toHaveBeenCalledOnce();
 		const short = vi.fn(async () => {
 			throw noFunds();
 		});
-		await expect(askOnceFunded(false, short)).rejects.toThrow(/insufficient/);
+		await expect(askOnceFunded(undefined, short)).rejects.toThrow(
+			/insufficient/,
+		);
 		expect(short).toHaveBeenCalledOnce();
+	});
+});
+
+describe('what is not wanted any more', () => {
+	it('is not asked again', async () => {
+		let wanted = true;
+		const ask = vi.fn(async () => {
+			throw noFunds();
+		});
+		const asked = expect(
+			askOnceFunded(Date.now(), ask, () => wanted),
+		).rejects.toBeInstanceOf(NoLongerWantedError);
+		await vi.advanceTimersByTimeAsync(0);
+		wanted = false;
+		await vi.runAllTimersAsync();
+		await asked;
+		expect(ask).toHaveBeenCalledOnce();
 	});
 });
 
@@ -71,7 +97,7 @@ describe('the balance check of an account just funded', () => {
 			publicClient: {
 				estimateContractGas: vi
 					.fn(async () => 21_000n)
-					.mockRejectedValueOnce(noFunds()),
+					.mockRejectedValueOnce(noGas()),
 			} as unknown as PublicClient,
 			gasFee: {
 				subscribe: readable({step: 'Loaded', fast}).subscribe,
@@ -94,7 +120,7 @@ describe('the balance check of an account just funded', () => {
 			{
 				balance: {...readable({step: 'Loaded', value: 0n}), update} as never,
 				sender: ADDR,
-				justFunded,
+				fundedAt: justFunded ? Date.now() : undefined,
 			},
 		);
 		return {store, checked, steps};
