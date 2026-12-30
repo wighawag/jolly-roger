@@ -1516,6 +1516,31 @@ describe('createTopUpFlow: the faucet, for an account that cannot send', () => {
 		vi.unstubAllGlobals();
 	});
 
+	it('registers although the node asked has not seen the faucet’s money yet', async () => {
+		const {flowDeps, signerWriteContract} = hosted();
+		signerWriteContract.mockRejectedValueOnce(
+			new Error('insufficient funds for gas * price + value: balance 0'),
+		);
+		const flow = createTopUpFlow(flowDeps, FAUCET_CONFIG);
+		stubFaucet();
+		await flow.start(PURPOSE);
+		await flow.choose('faucet');
+		await flow.claim();
+
+		vi.useFakeTimers({toFake: ['setTimeout', 'clearTimeout']});
+		try {
+			const confirmed = flow.confirm();
+			await vi.runAllTimersAsync();
+			await confirmed;
+		} finally {
+			vi.useRealTimers();
+		}
+		expect(signerWriteContract).toHaveBeenCalledTimes(2);
+		expect(get(flow).open).toBe(false);
+
+		vi.unstubAllGlobals();
+	});
+
 	it('settles the credential BEFORE claiming, so a re-authorise costs no faucet claim', async () => {
 		const {flowDeps} = hosted({
 			savedDelegationSignature: undefined,
