@@ -1,0 +1,114 @@
+import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest';
+import {
+	chainClockOf,
+	createChainClock,
+	keepChainClock,
+} from '#lib/core/connection/chain-clock.js';
+
+/** The device's time, which is the real one unless a test says how wrong it is. */
+const NOW = 1_900_000_000;
+const deviceIs = (seconds: number) => vi.setSystemTime(seconds * 1000);
+
+const onDemand = {
+	properties: {blocksOnDemand: true, averageBlockTimeMs: 1000},
+};
+
+describe('the clock of a chain that makes blocks on demand', () => {
+	beforeEach(() => {
+		vi.useFakeTimers();
+		deviceIs(NOW);
+	});
+	afterEach(() => vi.useRealTimers());
+
+	it('is not made for any other chain', () => {
+		expect(createChainClock(undefined)).toBeUndefined();
+		expect(createChainClock({})).toBeUndefined();
+		expect(createChainClock({properties: {}})).toBeUndefined();
+		expect(
+			createChainClock({properties: {blocksOnDemand: false}}),
+		).toBeUndefined();
+		const client = {};
+		keepChainClock(client, undefined);
+		expect(chainClockOf(client)).toBeUndefined();
+	});
+
+	it('is the clock of whoever holds the client', () => {
+		const clock = createChainClock(onDemand);
+		const client = {};
+		keepChainClock(client, clock);
+		expect(chainClockOf(client)).toBe(clock);
+		expect(chainClockOf({})).toBeUndefined();
+	});
+
+	it("says the block time the chain declares, or Ethereum's", () => {
+		expect(createChainClock(onDemand)!.blockTimeMs).toBe(1000);
+		expect(
+			createChainClock({properties: {blocksOnDemand: true}})!.blockTimeMs,
+		).toBe(12_000);
+	});
+
+	it('is the device’s, however old the last block is', () => {
+		const clock = createChainClock(onDemand)!;
+		expect(clock.now()).toBe(NOW);
+		expect(clock.hasSeenABlock()).toBe(false);
+		clock.saw({number: 5, timestamp: NOW - 290}, NOW * 1000, NOW * 1000);
+		expect(clock.hasSeenABlock()).toBe(true);
+		expect(clock.now()).toBe(NOW);
+	});
+
+	it('leaves a right device alone when a block arrives', () => {
+		const clock = createChainClock(onDemand)!;
+		clock.saw({number: 5, timestamp: NOW - 290}, NOW * 1000, NOW * 1000);
+		deviceIs(NOW + 100.9);
+		// made at NOW + 100.4, a moment after the look at NOW + 100
+		clock.saw(
+			{number: 5, timestamp: NOW - 290},
+			(NOW + 100) * 1000,
+			(NOW + 100) * 1000,
+		);
+		clock.saw({number: 6, timestamp: NOW + 100}, Date.now(), Date.now());
+		expect(clock.now()).toBe(NOW + 100.9);
+		expect(clock.timesSetBack()).toBe(0);
+	});
+
+	it('brings a slow device up to the last block', () => {
+		deviceIs(NOW - 600);
+		const clock = createChainClock(onDemand)!;
+		clock.saw({number: 5, timestamp: NOW - 50}, Date.now(), Date.now());
+		expect(clock.now()).toBe(NOW - 50);
+		expect(clock.timesSetBack()).toBe(0);
+	});
+
+	it('brings a fast device back once a block arrives, and says so', () => {
+		deviceIs(NOW + 600);
+		const clock = createChainClock(onDemand)!;
+		clock.saw({number: 5, timestamp: NOW - 50}, Date.now(), Date.now());
+		expect(clock.now()).toBe(NOW + 600);
+		deviceIs(NOW + 601);
+		clock.saw({number: 6, timestamp: NOW}, Date.now(), Date.now());
+		// at most the block's time at the look before, and a second for its fraction
+		expect(clock.now()).toBe(NOW + 2);
+		expect(clock.timesSetBack()).toBe(1);
+	});
+
+	it('does not take an older block from a node behind for one that arrives', () => {
+		const clock = createChainClock(onDemand)!;
+		clock.saw({number: 6, timestamp: NOW - 10}, NOW * 1000, NOW * 1000);
+		clock.saw({number: 5, timestamp: NOW - 300}, NOW * 1000, NOW * 1000);
+		expect(clock.now()).toBe(NOW);
+		expect(clock.timesSetBack()).toBe(0);
+	});
+
+	it('follows the newest look when the device’s clock was changed meanwhile', () => {
+		const clock = createChainClock(onDemand)!;
+		deviceIs(NOW - 600);
+		clock.saw({number: 5, timestamp: NOW}, Date.now(), Date.now());
+		expect(clock.now()).toBe(NOW);
+		// put right by its owner
+		deviceIs(NOW + 10);
+		clock.saw({number: 5, timestamp: NOW}, Date.now(), Date.now());
+		deviceIs(NOW + 11);
+		clock.saw({number: 6, timestamp: NOW + 10}, Date.now(), Date.now());
+		expect(clock.now()).toBe(NOW + 11);
+	});
+});
