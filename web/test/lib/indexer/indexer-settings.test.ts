@@ -55,7 +55,7 @@ describe('what the indexer worker is told', () => {
 describe('the provider the indexer reads through', () => {
 	it('answers as the one it is given, and tells of what is refused', async () => {
 		const refusal = new Error('Archive requests require a personal token.');
-		const onRefused = vi.fn();
+		const watch = {refused: vi.fn(), answered: vi.fn()};
 		const provider = tellingOfRefusals(
 			{
 				request: async ({method}: {method: string}) => {
@@ -63,14 +63,19 @@ describe('the provider the indexer reads through', () => {
 					return '0x1';
 				},
 			} as never,
-			onRefused,
+			watch,
 		);
 		expect(await provider.request({method: 'eth_chainId'})).toBe('0x1');
-		expect(onRefused).not.toHaveBeenCalled();
+		expect(watch.answered).toHaveBeenCalledExactlyOnceWith('eth_chainId');
+		expect(watch.refused).not.toHaveBeenCalled();
 		await expect(
 			provider.request({method: 'eth_getLogs', params: [{}]}),
 		).rejects.toBe(refusal);
-		expect(onRefused).toHaveBeenCalledExactlyOnceWith(refusal);
+		expect(watch.refused).toHaveBeenCalledExactlyOnceWith(
+			refusal,
+			'eth_getLogs',
+		);
+		expect(watch.answered).toHaveBeenCalledOnce();
 	});
 });
 
@@ -81,7 +86,7 @@ describe('what the node refuses', () => {
 	it('is said once the indexer has got no further for a while, one refusal being enough', () => {
 		const say = vi.fn();
 		const watch = createRefusalWatch(say);
-		watch.refused('no block 0');
+		watch.refused('no block 0', 'eth_getLogs');
 		vi.advanceTimersByTime(CHAIN_REFUSES_AFTER_MS - 1);
 		expect(say).not.toHaveBeenCalled();
 		vi.advanceTimersByTime(1);
@@ -92,22 +97,32 @@ describe('what the node refuses', () => {
 		const say = vi.fn();
 		const watch = createRefusalWatch(say);
 		for (let i = 0; i < 5; i++) {
-			watch.refused('one block too far');
+			watch.refused('one block too far', 'eth_getLogs');
 			vi.advanceTimersByTime(CHAIN_REFUSES_AFTER_MS - 1);
 			watch.moved();
 		}
 		vi.advanceTimersByTime(CHAIN_REFUSES_AFTER_MS);
 		expect(say).not.toHaveBeenCalled();
-		watch.refused('pruned');
+		watch.refused('pruned', 'eth_getLogs');
 		expect(say).toHaveBeenCalledExactlyOnceWith('pruned');
 	});
 
 	it('is not said once stopped', () => {
 		const say = vi.fn();
 		const watch = createRefusalWatch(say);
-		watch.refused('no block 0');
+		watch.refused('no block 0', 'eth_getLogs');
 		watch.stop();
 		vi.advanceTimersByTime(2 * CHAIN_REFUSES_AFTER_MS);
+		expect(say).not.toHaveBeenCalled();
+	});
+
+	it('is not said of a request the node answered since', () => {
+		const say = vi.fn();
+		const watch = createRefusalWatch(say);
+		watch.refused('too many requests', 'eth_getLogs');
+		watch.answered('eth_chainId');
+		watch.answered('eth_getLogs');
+		vi.advanceTimersByTime(CHAIN_REFUSES_AFTER_MS);
 		expect(say).not.toHaveBeenCalled();
 	});
 });
