@@ -13,7 +13,11 @@ import {
 	topUpAmount,
 	type CreditsConfig,
 } from '#lib/core/connection/credits.js';
-import {isUserRejectionError} from '#lib/core/transaction/index.js';
+import {
+	isUserRejectionError,
+	justFundedOn,
+	type JustFunded,
+} from '#lib/core/transaction/index.js';
 import type {FaucetClaimDeps} from '#lib/core/ui/faucet/faucet-actions.js';
 import type {Context} from '#lib/context/types.js';
 import {isRegistered} from '#lib/onchain/delegation.js';
@@ -480,6 +484,9 @@ export function createTopUpFlow(
 	 * separated from its deadline is a signature that cannot be submitted.
 	 */
 	let credential: DelegationCredential | undefined;
+
+	/** Whom the faucet last paid: a node may not have seen it yet. */
+	let funded: {address: `0x${string}`; justFunded: JustFunded} | undefined;
 
 	/**
 	 * Credentials the contract has already refused, for as long as this app is
@@ -1201,6 +1208,21 @@ export function createTopUpFlow(
 						? $executor.account
 						: (state.payer as `0x${string}`),
 			request,
+			justFunded:
+				viaSigner &&
+				$signerExecutor.status === 'ready' &&
+				sameAddress(funded?.address, $signerExecutor.address)
+					? funded?.justFunded
+					: undefined,
+			// cancelled, or another account, while a node had not seen the funds
+			wanted: () => {
+				const $now = get(signerExecutor);
+				return (
+					!stale(mine) &&
+					$now.status === 'ready' &&
+					sameAddress($now.address, account.delegate)
+				);
+			},
 		});
 
 		if (result.status === 'registered') {
@@ -1507,6 +1529,11 @@ export function createTopUpFlow(
 					});
 					return;
 				}
+
+				funded = {
+					address: payer,
+					justFunded: justFundedOn(deployments.get().chain),
+				};
 
 				// Priced against what the faucet SENT, not against what the wallet says
 				// the payer holds. The wallet is routinely a block behind here, and
