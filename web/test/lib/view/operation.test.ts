@@ -267,7 +267,7 @@ describe('getInclusionBadgeVariant', () => {
 		expect(getInclusionBadgeVariant('Dropped')).toBe('destructive');
 		expect(getInclusionBadgeVariant('Included')).toBe('default');
 		expect(getInclusionBadgeVariant('InMemPool')).toBe('secondary');
-		expect(getInclusionBadgeVariant('Fetching')).toBe('secondary');
+		expect(getInclusionBadgeVariant('Pending')).toBe('secondary');
 	});
 });
 
