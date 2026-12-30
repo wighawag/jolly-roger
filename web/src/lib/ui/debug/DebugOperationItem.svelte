@@ -1,4 +1,5 @@
 <script lang="ts">
+	import {getAppContext} from '#lib';
 	import {Badge} from '#lib/shadcn/ui/badge/index.js';
 	import ClockIcon from '@lucide/svelte/icons/clock';
 	import CircleCheckIcon from '@lucide/svelte/icons/circle-check';
@@ -6,7 +7,7 @@
 	import CircleXIcon from '@lucide/svelte/icons/circle-x';
 	import CircleQuestionMarkIcon from '@lucide/svelte/icons/circle-help';
 	import type {OnchainOperation} from '#lib/account/AccountData.js';
-	import {operationAsShown} from '#lib/account/not-found-yet.js';
+	import {notFoundYetMs, operationAsShown} from '#lib/account/not-found-yet.js';
 	import type {Readable} from 'svelte/store';
 	import {
 		getOperationName,
@@ -20,7 +21,8 @@
 
 	let {operationStore}: Props = $props();
 
-	let shown = $derived(operationAsShown(operationStore));
+	const within = notFoundYetMs(getAppContext().deployments.get().chain);
+	let shown = $derived(operationAsShown(operationStore, within));
 
 	// Map the semantic status kind to an icon component (presentation only).
 	const statusIcons: Record<OperationStatusKind, typeof CircleCheckIcon> = {

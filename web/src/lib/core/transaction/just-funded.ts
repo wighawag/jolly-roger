@@ -1,3 +1,7 @@
+import {
+	blockTimeMsOf,
+	type ChainWithBlockTime,
+} from '#lib/core/connection/block-time.js';
 import {causeChain, textOf} from './error-chain';
 import {isInsufficientFundsFailure} from './insufficient-funds-failure';
 
@@ -13,19 +17,37 @@ import {isInsufficientFundsFailure} from './insufficient-funds-failure';
  * nothing waits all this time to be told so. And only for a key the app signs
  * with itself: asking a wallet again prompts its user again.
  *
- * `fundedAt` (ms) says both: when the money came, or undefined for an account
- * nobody funded. The estimate, the balance and the send of one transaction are
- * given the same one, so that they share one wait.
+ * {@link JustFunded} says both: when the money came and how long it may be
+ * unseen, or undefined for an account nobody funded. The estimate, the balance
+ * and the send of one transaction are given the same one, so that they share one
+ * wait.
  */
+export type JustFunded = {
+	/** When the money came (ms). */
+	readonly at: number;
+	/** How long a node may not have seen it (ms). */
+	readonly within: number;
+};
 
-/** About three Ethereum blocks. */
-export const JUST_FUNDED_MS = 36_000;
+/** The least time, whatever the chain: nodes lag behind a fast one too. */
+const LEAST_MS = 10_000;
+
+/** Funded now, on this chain: three of its blocks, 36 seconds on Ethereum. */
+export function justFundedOn(
+	chain: ChainWithBlockTime | undefined,
+): JustFunded {
+	return {
+		at: Date.now(),
+		within: Math.max(3 * blockTimeMsOf(chain), LEAST_MS),
+	};
+}
+
 export const JUST_FUNDED_PAUSE_MS = 3_000;
 
-/** Whether a node may still not have seen what was given at `fundedAt`. */
-export function mayBeUnseen(fundedAt: number | undefined): boolean {
+/** Whether a node may still not have seen what was given. */
+export function mayBeUnseen(funded: JustFunded | undefined): boolean {
 	return (
-		fundedAt !== undefined && Math.abs(Date.now() - fundedAt) < JUST_FUNDED_MS
+		funded !== undefined && Math.abs(Date.now() - funded.at) < funded.within
 	);
 }
 
@@ -62,17 +84,17 @@ export class NoLongerWantedError extends Error {
  * account may be another one by then.
  */
 export async function askOnceFunded<T>(
-	fundedAt: number | undefined,
+	justFunded: JustFunded | undefined,
 	ask: () => Promise<T>,
 	wanted: () => boolean = () => true,
 ): Promise<T> {
-	// BOUNDED by the time since `fundedAt`
+	// BOUNDED by the time since it was funded
 	for (;;) {
 		if (!wanted()) throw new NoLongerWantedError();
 		try {
 			return await ask();
 		} catch (error) {
-			if (!mayBeUnseen(fundedAt) || !mayBeForWantOfFunds(error)) throw error;
+			if (!mayBeUnseen(justFunded) || !mayBeForWantOfFunds(error)) throw error;
 			await justFundedPause();
 		}
 	}
