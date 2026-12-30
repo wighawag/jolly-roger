@@ -56,6 +56,7 @@ import {
 	createOnchainStateRefreshConnector,
 	ownedBySender,
 } from '#lib/account/connectors.js';
+import {notFoundYetMs} from '#lib/account/not-found-yet.js';
 import {createToastConnector} from '#lib/account/toastConnector.js';
 import {toasts} from './toasts.js';
 import {initBurnerWallet} from '@etherkit/burner-wallet';
@@ -1179,9 +1180,10 @@ function buildExecution(params: {
 /** Navigation, the overlay registry that follows it, and the toast connector. */
 function buildNavigation(params: {
 	accountData: ReturnType<typeof buildChainConfig>['accountData'];
+	chain: ReturnType<typeof buildChainConfig>['chain'];
 	tab?: TabNavigation;
 }) {
-	const {accountData, tab} = params;
+	const {accountData, chain, tab} = params;
 
 	// ----------------------------------------------------------------------------
 	// NAVIGATION AND OVERLAYS
@@ -1205,6 +1207,7 @@ function buildNavigation(params: {
 	const toastConnector = createToastConnector({
 		accountData,
 		overlays,
+		notFoundYetMs: notFoundYetMs(chain),
 		// what the app says, if it says anything: see ./toasts.ts
 		operations: toasts().operations,
 	});
@@ -1538,6 +1541,7 @@ export function createCoreContext<App extends AppContext>(params: {
 	const tab = params.establishConnection ? borrowTabNavigation() : undefined;
 	const {navigation, overlays, toastConnector} = buildNavigation({
 		accountData,
+		chain,
 		tab,
 	});
 	// Lent at construction, because a world can be built before this context's

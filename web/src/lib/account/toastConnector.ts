@@ -101,10 +101,17 @@ interface OperationToastState {
 export function createToastConnector(params: {
 	accountData: MultiAccountDataStore;
 	overlays: OverlayRegistry;
+	/** How long one not found is still on its way (`notFoundYetMs` of the chain). */
+	notFoundYetMs: number;
 	/** `'all'` when omitted. The app's to say: `#lib/context/toasts.js`. */
 	operations?: OperationToasts;
 }) {
-	const {accountData, overlays, operations: raising = 'all'} = params;
+	const {
+		accountData,
+		overlays,
+		notFoundYetMs,
+		operations: raising = 'all',
+	} = params;
 
 	const inspector = overlays.use(pendingOperationOverlay);
 
@@ -198,14 +205,14 @@ export function createToastConnector(params: {
 	function showToast(key: string, stored: OnchainOperation) {
 		stopLookingAgain(key);
 		const now = Date.now();
-		const wait = notFoundYetFor(stored, now);
+		const wait = notFoundYetFor(stored, now, notFoundYetMs);
 		if (wait > 0) {
 			lookAgain.set(
 				key,
 				setTimeout(() => showToast(key, stored), wait),
 			);
 		}
-		const operation = asShown(stored, now);
+		const operation = asShown(stored, now, notFoundYetMs);
 
 		const operationName = getOperationName(operation);
 		const state = operation.state;
