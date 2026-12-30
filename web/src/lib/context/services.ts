@@ -128,6 +128,7 @@ export function createServices(core: CoreServices): ServicesMembers {
 		// A PACKAGED APP has its shell's push, or none: the line then says where
 		// to have it (`#lib/push/packaged.js`).
 		packagedApp: packaged ? (missing ? 'alone' : 'linked') : undefined,
+		triggersInApp: env.PUBLIC_NOTIFIER_ANSWERS_APP === 'true',
 		homeScreenHint: pushNeedsHomeScreen(
 			typeof window !== 'undefined' ? window : undefined,
 		),
