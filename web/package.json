@@ -23,7 +23,7 @@
 		"@internationalized/date": "^3.12.3",
 		"@lucide/svelte": "^1.33.0",
 		"@observator/svelte": "^0.3.1",
-		"@pagurus/client": "^0.2.0",
+		"@pagurus/client": "^0.3.0",
 		"@playwright/test": "^1.62.1",
 		"@sveltejs/adapter-static": "^4.0.1",
 		"@sveltejs/kit": "^3.4.1",
