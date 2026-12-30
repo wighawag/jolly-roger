@@ -1201,6 +1201,7 @@ export function createTopUpFlow(
 						? $executor.account
 						: (state.payer as `0x${string}`),
 			request,
+			justFunded: viaSigner && state.claimed,
 		});
 
 		if (result.status === 'registered') {
