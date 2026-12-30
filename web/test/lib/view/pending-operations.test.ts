@@ -1,5 +1,9 @@
 import {describe, it, expect} from 'vitest';
-import {applyPendingOperations} from '../../../src/lib/view/index';
+import {get, readable} from 'svelte/store';
+import {
+	applyPendingOperations,
+	createViewState,
+} from '../../../src/lib/view/index';
 import type {OnchainOperation} from '../../../src/lib/account/AccountData';
 import type {Message} from '../../../src/lib/onchain/state';
 
@@ -228,5 +232,38 @@ describe('applyPendingOperations', () => {
 
 		expect(result).toHaveLength(2);
 		expect(result[0]).toMatchObject({account: owner, message: 'mine'});
+	});
+});
+
+describe('the page while a node has not heard of the greeting yet', () => {
+	const shownWhen = (broadcastTimestampMs: number) => {
+		const view = createViewState({
+			onchainState: {
+				...readable({step: 'Loaded', messages: []}),
+				status: readable({loading: false}),
+			} as never,
+			operations: readable({
+				a: operation({
+					from: owner,
+					args: ['hi'],
+					inclusion: 'NotFound',
+					broadcastTimestampMs,
+				}),
+			}) as never,
+			account: readable(owner),
+			config: {maxMessages: 10},
+		});
+		const value = get(view);
+		return value.step === 'Loaded' ? value.messages : undefined;
+	};
+
+	it('keeps it on the page, pending, when it was just sent', () => {
+		expect(shownWhen(Date.now())).toMatchObject([
+			{message: 'hi', pending: true},
+		]);
+	});
+
+	it('takes it off when it is still missing long after', () => {
+		expect(shownWhen(1000)).toEqual([]);
 	});
 });
