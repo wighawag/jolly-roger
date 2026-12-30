@@ -12,6 +12,8 @@
  * failed query keeps the last good read (a refused read is not an empty state)
  * and its error clears once a read lands, as the chain's does once the indexer
  * gets through (it goes on trying); a refusal or a stop is not recovered here.
+ * The chain's is known to the tab whose provider the indexer reads through: a
+ * tab that reads what another one indexes only sees that nothing comes.
  *
  * IT IS READ BESIDE THE DIRECT READ, NEVER INSTEAD OF IT (the service-layers
  * spec's R6): an app adds an optional field from this store and keeps its own
@@ -200,16 +202,22 @@ export const CHAIN_REFUSES_AFTER_MS = 15_000;
  */
 export function tellingOfRefusals(
 	provider: EIP1193Provider,
-	onRefused: (error: unknown) => void,
+	watch: {
+		refused(error: unknown, method: string): void;
+		answered(method: string): void;
+	},
 ): EIP1193Provider {
 	return {
-		request: async (args: never) => {
+		request: async (args: {method: string}) => {
+			let answer: unknown;
 			try {
-				return await provider.request(args);
+				answer = await provider.request(args as never);
 			} catch (error) {
-				onRefused(error);
+				watch.refused(error, args.method);
 				throw error;
 			}
+			watch.answered(args.method);
+			return answer;
 		},
 	} as unknown as EIP1193Provider;
 }
@@ -218,10 +226,11 @@ export function tellingOfRefusals(
  * WHEN WHAT A NODE REFUSES IS WORTH SAYING: once the indexer has got no further
  * for {@link CHAIN_REFUSES_AFTER_MS} since it last moved. One refusal may be all
  * there is (its first block), or they go on for ever (logs the node no longer
- * has). While the fold moves, a refusal is a hiccup the next poll recovers.
+ * has). While the fold moves, a refusal is a hiccup the next poll recovers, and
+ * so is one of a request the node answers since.
  */
 export function createRefusalWatch(say: (error: unknown) => void) {
-	let refusal: {error: unknown} | undefined;
+	let refusal: {error: unknown; method: string} | undefined;
 	let stuck = false;
 	let timer: ReturnType<typeof setTimeout> | undefined;
 	const sayIt = () => {
@@ -241,9 +250,13 @@ export function createRefusalWatch(say: (error: unknown) => void) {
 		/** The indexer got further, or is at the tip. */
 		moved,
 		/** The node refused a request of its. */
-		refused(error: unknown) {
-			refusal = {error};
+		refused(error: unknown, method: string) {
+			refusal = {error, method};
 			sayIt();
+		},
+		/** The node answered a request of its. */
+		answered(method: string) {
+			if (refusal?.method === method) refusal = undefined;
 		},
 		stop: () => clearTimeout(timer),
 	};
@@ -263,7 +276,7 @@ export function createIndexed<Part extends string, Data>(
 
 	function connect(
 		onConnect: (outcome: {accepted: boolean; error?: unknown}) => void,
-		onRefused: (error: unknown) => void,
+		watch: Parameters<typeof tellingOfRefusals>[1],
 	): IndexerPort {
 		// A test's host is already initialised with its provider and source, and
 		// lives on this thread: nothing to hand it, and nothing to watch.
@@ -274,7 +287,7 @@ export function createIndexed<Part extends string, Data>(
 		return connectToIndexerHost(
 			dedicatedWorkerHost(() => startWorker(options.worker)),
 			{
-				provider: tellingOfRefusals(options.provider, onRefused) as never,
+				provider: tellingOfRefusals(options.provider, watch) as never,
 				settings: indexerSettings(options),
 				onConnect,
 			},
@@ -296,8 +309,13 @@ export function createIndexed<Part extends string, Data>(
 			});
 		});
 		// at the tip the fold waits for a block, which is not being stuck
-		const onRefused = (error: unknown) => {
-			if (get(value).progress?.phase !== 'at-tip') refusals.refused(error);
+		const watch = {
+			refused(error: unknown, method: string) {
+				if (get(value).progress?.phase !== 'at-tip') {
+					refusals.refused(error, method);
+				}
+			},
+			answered: refusals.answered,
 		};
 		const indexer = connect((outcome) => {
 			if (!outcome.accepted) {
@@ -308,7 +326,7 @@ export function createIndexed<Part extends string, Data>(
 					cause: outcome.error,
 				});
 			}
-		}, onRefused);
+		}, watch);
 		const following = createStateFollower(
 			options.follower,
 			workerExecutor(indexer) as Execute,

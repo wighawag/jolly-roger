@@ -481,6 +481,9 @@ export function createTopUpFlow(
 	 */
 	let credential: DelegationCredential | undefined;
 
+	/** What the faucet last paid, and when: a node may not have seen it yet. */
+	let funded: {address: `0x${string}`; at: number} | undefined;
+
 	/**
 	 * Credentials the contract has already refused, for as long as this app is
 	 * loaded.
@@ -1201,7 +1204,12 @@ export function createTopUpFlow(
 						? $executor.account
 						: (state.payer as `0x${string}`),
 			request,
-			justFunded: viaSigner && state.claimed,
+			fundedAt:
+				viaSigner &&
+				$signerExecutor.status === 'ready' &&
+				sameAddress(funded?.address, $signerExecutor.address)
+					? funded?.at
+					: undefined,
 		});
 
 		if (result.status === 'registered') {
@@ -1508,6 +1516,8 @@ export function createTopUpFlow(
 					});
 					return;
 				}
+
+				funded = {address: payer, at: Date.now()};
 
 				// Priced against what the faucet SENT, not against what the wallet says
 				// the payer holds. The wallet is routinely a block behind here, and
