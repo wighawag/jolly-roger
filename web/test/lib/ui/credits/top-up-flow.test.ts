@@ -1,5 +1,5 @@
 import {describe, it, expect, vi} from 'vitest';
-import {get, writable} from 'svelte/store';
+import {get, writable, type Writable} from 'svelte/store';
 import {
 	ConnectionFailure,
 	delegationMessage,
@@ -1527,7 +1527,7 @@ describe('createTopUpFlow: the faucet, for an account that cannot send', () => {
 		await flow.choose('faucet');
 		await flow.claim();
 
-		vi.useFakeTimers({toFake: ['setTimeout', 'clearTimeout']});
+		vi.useFakeTimers();
 		try {
 			const confirmed = flow.confirm();
 			await vi.runAllTimersAsync();
@@ -1540,6 +1540,53 @@ describe('createTopUpFlow: the faucet, for an account that cannot send', () => {
 
 		vi.unstubAllGlobals();
 	});
+
+	for (const [how, leave] of [
+		[
+			'cancelled',
+			async (
+				flowDeps: TopUpFlowDeps,
+				flow: ReturnType<typeof createTopUpFlow>,
+			) => {
+				vi.spyOn(flowDeps.confirmation, 'ask').mockResolvedValue(true);
+				await flow.cancel();
+			},
+		],
+		[
+			'another account is there',
+			(flowDeps: TopUpFlowDeps) =>
+				(flowDeps.signerExecutor as unknown as Writable<unknown>).set({
+					status: 'not-connected',
+				}),
+		],
+	] as const) {
+		it(`registers nothing more once ${how}, while the node had not seen the money`, async () => {
+			const {flowDeps, signerWriteContract} = hosted();
+			signerWriteContract.mockRejectedValue(
+				new Error('insufficient funds for gas'),
+			);
+			const flow = createTopUpFlow(flowDeps, FAUCET_CONFIG);
+			stubFaucet();
+			await flow.start(PURPOSE);
+			await flow.choose('faucet');
+			await flow.claim();
+
+			vi.useFakeTimers();
+			try {
+				const confirmed = flow.confirm();
+				await vi.advanceTimersByTimeAsync(0);
+				await leave(flowDeps, flow);
+				await vi.runAllTimersAsync();
+				await confirmed;
+			} finally {
+				vi.useRealTimers();
+			}
+			expect(signerWriteContract).toHaveBeenCalledTimes(1);
+			expect(get(flow).phase).not.toBe('sending');
+
+			vi.unstubAllGlobals();
+		});
+	}
 
 	it('settles the credential BEFORE claiming, so a re-authorise costs no faucet claim', async () => {
 		const {flowDeps} = hosted({
