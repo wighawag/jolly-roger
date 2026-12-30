@@ -2,6 +2,7 @@ import {
 	createOnchainState,
 	type OnchainStateStore,
 } from '#lib/onchain/state.js';
+import {notFoundYetMs} from '#lib/account/not-found-yet.js';
 import {createViewState} from '#lib/view/index.js';
 import {
 	composeGreetingView,
@@ -102,7 +103,10 @@ export function createAppContext(core: CoreServices): AppMembers {
 		// registered as its delegate, and the registry attributes the greeting to
 		// the account rather than to whichever key signed the transaction.
 		account,
-		config,
+		config: {
+			...config,
+			notFoundYetMs: notFoundYetMs(deployments.get().chain),
+		},
 	});
 
 	// THE INDEXER, BESIDE the poll above, never instead of it:

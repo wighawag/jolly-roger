@@ -1,7 +1,7 @@
 <script lang="ts">
 	import {derived} from 'svelte/store';
 	import {getAppContext} from '#lib';
-	import {operationAsShown} from '#lib/account/not-found-yet.js';
+	import {notFoundYetMs, operationAsShown} from '#lib/account/not-found-yet.js';
 	import * as Modal from '#lib/core/ui/modal/index.js';
 	import {Button} from '#lib/shadcn/ui/button/index.js';
 	import {Badge} from '#lib/shadcn/ui/badge/index.js';
@@ -70,6 +70,7 @@
 		derived(liveOperation, ($live) =>
 			$live.status === 'found' ? $live.operation : undefined,
 		),
+		notFoundYetMs(context.deployments.get().chain),
 	);
 	let operation = $derived($shown ?? null);
 	let operationKey = $derived(inspected.key ?? null);

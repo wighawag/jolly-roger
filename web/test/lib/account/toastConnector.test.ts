@@ -1,7 +1,6 @@
 import {describe, it, expect, vi, beforeEach, afterEach} from 'vitest';
 import {createAccountData} from '../../../src/lib/account/AccountData';
 import {createToastConnector} from '../../../src/lib/account/toastConnector';
-import {NOT_FOUND_YET_MS} from '../../../src/lib/account/not-found-yet';
 import type {OverlayRegistry} from '../../../src/lib/core/ui/overlay';
 import {
 	ALICE,
@@ -29,6 +28,8 @@ const {toast} = vi.hoisted(() => ({
 	},
 }));
 vi.mock('svelte-sonner', () => ({toast}));
+
+const NOT_FOUND_YET_MS = 180_000;
 
 const overlays = {
 	use: () => ({open: vi.fn()}),
@@ -89,6 +90,7 @@ async function sent(
 	const connector = createToastConnector({
 		accountData,
 		overlays,
+		notFoundYetMs: NOT_FOUND_YET_MS,
 		operations: options?.operations,
 	});
 	let key: string;
