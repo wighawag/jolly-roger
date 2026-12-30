@@ -77,9 +77,18 @@ export interface EnsureCanAffordOptions {
 export function createBalanceCheckStore({
 	publicClient,
 	gasFee,
+	refill,
 }: {
 	publicClient: PublicClient;
 	gasFee: GasFeeStore;
+	/**
+	 * Gets more for an account that is short, before anybody is told: what an
+	 * account given to the player has in place of the funds dialog, which is about
+	 * money they were never asked for (core/auto-account). What it throws ends the
+	 * send. An account it does nothing for, or one still short after it, gets the
+	 * dialog.
+	 */
+	refill?: (sender: `0x${string}` | undefined, cost: bigint) => Promise<void>;
 }) {
 	const {subscribe, set, update} = writable<BalanceCheckState>({step: 'idle'});
 
@@ -131,7 +140,9 @@ export function createBalanceCheckStore({
 		}, 30000);
 	}
 
-	const startEstimating = () => set({step: 'estimating'});
+	// Said in a dialog of its own ("Preparing Transaction"), which a player whose
+	// account is refilled without a word has no use for: it only flashes.
+	const startEstimating = () => set({step: refill ? 'idle' : 'estimating'});
 
 	const showInsufficientFunds = (data: {
 		balanceStore: BalanceStore;
@@ -266,6 +277,13 @@ export function createBalanceCheckStore({
 		}
 		if (currentBalance.step !== 'Loaded') {
 			throw new Error('Could not load balance');
+		}
+		if (refill && currentBalance.value < estimatedCost) {
+			await refill(sender, estimatedCost);
+			currentBalance = await balance.update();
+			if (currentBalance.step !== 'Loaded') {
+				throw new Error('Could not load balance');
+			}
 		}
 
 		if (currentBalance.value >= estimatedCost) {

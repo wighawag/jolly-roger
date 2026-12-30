@@ -116,6 +116,11 @@ export default defineConfig({
 	// second full run per id would double the cost. The default run leaves that
 	// suite out.
 	//
+	// A run that sets E2E_AUTO_ACCOUNT (`pnpm test:e2e:auto-account`) is on a
+	// build whose players are given an account (PUBLIC_AUTO_ACCOUNT, read when the
+	// app is built), and runs ONLY the suite about that: every other one connects
+	// a wallet, which such a build does by itself.
+	//
 	// A run that sets E2E_REAL_WALLETS (`pnpm test:e2e:wallets`, the same
 	// script in its real-wallet mode) runs ONLY the real-wallet smoke tests
 	// (e2e/wallets/): MetaMask through dappwright, one worker, since some of
@@ -139,22 +144,30 @@ export default defineConfig({
 						use: {...devices['Desktop Chrome']},
 					},
 				]
-			: [
-					{
-						name: 'chromium',
-						testIgnore: '**/dev-chain-id.e2e.ts',
-						use: {...devices['Desktop Chrome']},
-					},
-					// Uncomment to add more browsers
-					// {
-					// 	name: 'firefox',
-					// 	use: {...devices['Desktop Firefox']},
-					// },
-					// {
-					// 	name: 'webkit',
-					// 	use: {...devices['Desktop Safari']},
-					// },
-				],
+			: env.E2E_AUTO_ACCOUNT
+				? [
+						{
+							name: 'auto-account',
+							testMatch: '**/auto-account.e2e.ts',
+							use: {...devices['Desktop Chrome']},
+						},
+					]
+				: [
+						{
+							name: 'chromium',
+							testIgnore: ['**/dev-chain-id.e2e.ts', '**/auto-account.e2e.ts'],
+							use: {...devices['Desktop Chrome']},
+						},
+						// Uncomment to add more browsers
+						// {
+						// 	name: 'firefox',
+						// 	use: {...devices['Desktop Firefox']},
+						// },
+						// {
+						// 	name: 'webkit',
+						// 	use: {...devices['Desktop Safari']},
+						// },
+					],
 
 	// Web server configuration
 	// NOTE: reuseExistingServer is false to ensure Playwright always starts a fresh
