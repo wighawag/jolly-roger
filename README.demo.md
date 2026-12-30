@@ -28,6 +28,12 @@ Each service names the demo's origin in its own configuration (the push server's
 
 The indexer and the trigger service run on a box of `etherplay-boxes` (the operator's NixOS fleet for these services, a private repository), which takes the app from `pnpm --filter ./web notifier:build demo`: the processor's bundle, `source.json`, and `triggers.js` (`web/notifier/triggers.ts`, the app's triggers as a function of `source.json`).
 
+## Its packaged app
+
+`pnpm build demo`, then `pnpm app build android`: the demo as an Android app, `io.etherplay.jolly_roger_demo` (`appId` in `web/src/web-config.json`), against the same services. The id cannot change once an app is released: its page is at `http://127.0.0.1:57017`, a port that comes from the id, and the accounts it keeps belong to that address.
+
+Direct messages notify it. New greetings do once the trigger service lists that address for `jolly-roger-demo` (`pageOrigins`): then set `PUBLIC_NOTIFIER_ANSWERS_APP=true` in `web/.env.demo`. Until then the app points to the website for them.
+
 ## How it is published
 
 `.github/workflows/ipfs-pin.yml`: every push to `demo` builds it and publishes it with pinnace in `ipns` mode, so a push IS the publish: demo.jolly-roger.eth's contenthash names the IPNS name once, and no deploy touches it again. Vercel builds the same push for `demo.etherplay.io` through its Git integration (its project settings are the operator's). Vercel does not read `web/static/_redirects` and the branch has no `vercel.json`: a path with no file, such as a reload of an explorer tx or address, gets the SPA fallback `404.html`, which renders the route (status 404).
