@@ -1,5 +1,11 @@
 import {writable, get} from 'svelte/store';
-import {isInsufficientFundsFailure} from './insufficient-funds-failure';
+import {
+	askOnceFunded,
+	justFundedPause,
+	mayBeForWantOfFunds,
+	mayBeUnseen,
+	type JustFunded,
+} from './just-funded';
 import type {BalanceStore} from '#lib/core/connection/balance.js';
 import type {GasFeeStore, GasPrice} from '#lib/core/connection/gasFee.js';
 import type {
@@ -60,6 +66,12 @@ export interface EnsureCanAffordOptions {
 	 * the transaction fails anyway.
 	 */
 	sender: `0x${string}` | undefined;
+	/**
+	 * That account was just funded (the faucet, a stipend: `justFundedOn`): a node
+	 * that finds it short may only be behind, and is asked again for a while
+	 * before the modal is shown. See `./just-funded.ts`.
+	 */
+	justFunded?: JustFunded;
 }
 
 export function createBalanceCheckStore({
@@ -243,6 +255,7 @@ export function createBalanceCheckStore({
 		balance: BalanceStore,
 		sender: `0x${string}` | undefined,
 		estimatedCost: bigint,
+		justFunded?: JustFunded,
 	): Promise<void> {
 		// A FRESH READ, every time, and the value it returns rather than the store
 		// read back afterwards. This used to peek with `get()`, update only when
@@ -253,6 +266,15 @@ export function createBalanceCheckStore({
 		// second saw the reset: every send after the first failed with "Could not
 		// load balance". A send is also exactly when a stale balance is wrong.
 		let currentBalance = await balance.update();
+		// BOUNDED by the time since it was funded
+		while (
+			mayBeUnseen(justFunded) &&
+			currentBalance.step === 'Loaded' &&
+			currentBalance.value < estimatedCost
+		) {
+			await justFundedPause();
+			currentBalance = await balance.update();
+		}
 		if (currentBalance.step !== 'Loaded') {
 			throw new Error('Could not load balance');
 		}
@@ -351,7 +373,13 @@ export function createBalanceCheckStore({
 		options: any,
 		config: EnsureCanAffordOptions,
 	): Promise<any> {
-		const {gasSpeed = 'fast', forceUpdate = false, balance, sender} = config;
+		const {
+			gasSpeed = 'fast',
+			forceUpdate = false,
+			balance,
+			sender,
+			justFunded,
+		} = config;
 
 		startEstimating();
 
@@ -389,7 +417,7 @@ export function createBalanceCheckStore({
 
 			let gasEstimate: bigint;
 			try {
-				gasEstimate = await estimate();
+				gasEstimate = await askOnceFunded(justFunded, estimate);
 			} catch (error) {
 				// THE SAME SHORTFALL, FOUND ONE STEP EARLIER. geth (a LAN box's
 				// chain) checks the sender's balance while estimating, and refuses
@@ -399,7 +427,7 @@ export function createBalanceCheckStore({
 				// the dialog is shown for at least the value plus a plain
 				// transfer's gas, and once that much is there the estimate is asked
 				// again; the check below then covers the real gas.
-				if (!isInsufficientFundsFailure(error)) throw error;
+				if (!mayBeForWantOfFunds(error)) throw error;
 				await checkBalanceAndShowModal(
 					balance,
 					sender,
@@ -413,7 +441,12 @@ export function createBalanceCheckStore({
 			const gasCost = gasEstimate * maxFeePerGas;
 			const estimatedCost = gasCost + value;
 
-			await checkBalanceAndShowModal(balance, sender, estimatedCost);
+			await checkBalanceAndShowModal(
+				balance,
+				sender,
+				estimatedCost,
+				justFunded,
+			);
 
 			// Set BOTH fee fields: on chains (and fresh local nodes) that enforce a
 			// minimum priority fee, sending only maxFeePerGas lets the node/viem
