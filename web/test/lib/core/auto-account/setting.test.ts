@@ -30,6 +30,23 @@ describe('PUBLIC_AUTO_ACCOUNT', () => {
 		expect(resolveAutoAccount({...good, chainId: 1}).use).toBe(false);
 	});
 
+	it('takes `dev` for any local dev chain, and for no other', () => {
+		for (const chainId of [31337, 1337, 313370000000001])
+			expect(resolveAutoAccount({...good, setting: 'dev', chainId})).toEqual({
+				use: true,
+			});
+		for (const chainId of [1, 10, 8453, 11155111, 7529638, 313380000000000])
+			expect(
+				resolveAutoAccount({...good, setting: 'dev', chainId}),
+			).toMatchObject({
+				use: false,
+				error: expect.stringContaining('not a local dev chain'),
+			});
+		expect(
+			resolveAutoAccount({...good, setting: 'dev', hasFaucet: false}).use,
+		).toBe(false);
+	});
+
 	it('says what is missing', () => {
 		expect(resolveAutoAccount({...good, hasNode: false})).toMatchObject({
 			error: expect.stringContaining('PUBLIC_NODE_URL'),

@@ -434,7 +434,7 @@ const abi = deployments.contracts.GreetingsRegistry.abi;
 On a chain whose money is worth nothing, a player can open the page and act, with no wallet, no dialog and no faucet to find. Set in the environment of that chain's build (`web/.env.<mode>`):
 
 ```bash
-PUBLIC_AUTO_ACCOUNT=31337          # the id of the chain the app is built for
+PUBLIC_AUTO_ACCOUNT=7529638        # the id of the chain the app is built for, or `dev`: any local dev chain
 PUBLIC_FAUCET_API=https://...      # a faucet that asks for no captcha, and allows this page's origin
 ```
 
@@ -495,7 +495,7 @@ Every one is inlined at build time, so a change needs a rebuild, and every one i
 | `PUBLIC_ENS_NODE_URL`                 | Mainnet RPC used for ENS name and avatar lookups. Empty disables ENS resolution, which is a pure enhancement.                                                                                         |
 | `PUBLIC_FAUCET_LINK`                  | Faucet URL opened in a popup for the user to claim from.                                                                                                                                              |
 | `PUBLIC_FAUCET_API`                   | Faucet HTTP API, claimed from directly when set. Takes precedence over the link.                                                                                                                      |
-| `PUBLIC_AUTO_ACCOUNT`                 | Gives players an account with nothing asked, on a chain whose money is worth nothing: the id of that chain. Empty means players connect a wallet. See [Playing without a Wallet](#playing-without-a-wallet). |
+| `PUBLIC_AUTO_ACCOUNT`                 | Gives players an account with nothing asked, on a chain whose money is worth nothing: the id of that chain, or `dev` for any local dev chain. Empty means players connect a wallet. See [Playing without a Wallet](#playing-without-a-wallet). |
 | `PUBLIC_OPERATION_RETENTION_DAYS`     | How long finalized operations stay in local account data.                                                                                                                                             |
 | `PUBLIC_ENABLE_SW_IN_DEV`             | `true` to register the service worker during development, which is off by default because it caches aggressively.                                                                                     |
 | `PUBLIC_ERUDA_PLUGINS`                | Mobile console. Substituted into `src/app.html` at build time rather than read as a module. Empty disables it (fail-closed).                                                                          |
