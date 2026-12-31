@@ -77,3 +77,10 @@ minimumReleaseAgeExclude:
   - webevm
   - zellij-launcher
   - zod-schema-for
+
+overrides:
+  # postcss-selector-parser@6.0.10 (slow on a crafted selector, GHSA-67xj-gfww-g738):
+  # @tailwindcss/typography pins it exactly, so no refresh reaches the fixed version.
+  # A tool here, in no built site. A range key: it disarms itself once typography
+  # moves on, delete it then.
+  'postcss-selector-parser@>=6.0.0 <6.1.6': '^6.1.6'
