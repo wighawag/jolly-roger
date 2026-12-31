@@ -1,5 +1,6 @@
 import type {Transport} from 'viem';
 import {chainClockOf, type ChainClock} from './chain-clock';
+import type {NodeTime} from './node-time';
 
 /**
  * READS AND ESTIMATES AS OF NOW, on a chain that makes blocks only on demand.
@@ -43,7 +44,42 @@ function refusesParameters(error: unknown): boolean {
 	);
 }
 
-function requestAtPresentTime(request: Request, clock: ChainClock): Request {
+/** The node's time is asked again after this: a device's clock may be changed, or drift. */
+const ASK_AGAIN_MS = 60_000;
+
+/**
+ * Keeps `clock` told by the node. The first time is waited for, the next ones are
+ * not. A node that does not say the time is not asked again.
+ */
+function keepTold(clock: ChainClock, ask: () => Promise<NodeTime | undefined>) {
+	let first: Promise<void> | undefined;
+	let askedAt = 0;
+	let silent = false;
+	async function tell() {
+		askedAt = Date.now();
+		try {
+			const time = await ask();
+			if (time) clock.told(time.seconds, time.asked, time.answered);
+			else silent = true;
+		} catch {
+			// away for now: asked again later
+		}
+	}
+	return async () => {
+		if (first && !silent && Math.abs(Date.now() - askedAt) >= ASK_AGAIN_MS) {
+			void tell();
+			return;
+		}
+		first ??= tell();
+		await first;
+	};
+}
+
+function requestAtPresentTime(
+	request: Request,
+	clock: ChainClock,
+	beTold: () => Promise<void> = async () => {},
+): Request {
 	async function latestBlock(args: Args, ...rest: unknown[]) {
 		const asked = Date.now();
 		const block = (await request(args, ...rest)) as {
@@ -63,14 +99,15 @@ function requestAtPresentTime(request: Request, clock: ChainClock): Request {
 	let looking: Promise<unknown> | undefined;
 	/** One look before the first answer, or a slow clock would read before the last block. */
 	async function lookOnce() {
-		if (clock.hasSeenABlock()) return;
+		const telling = beTold();
+		if (clock.hasSeenABlock()) return telling;
 		looking ??= latestBlock({
 			method: 'eth_getBlockByNumber',
 			params: ['latest', false],
 		})
 			.catch(() => undefined)
 			.finally(() => (looking = undefined));
-		await looking;
+		await Promise.all([telling, looking]);
 	}
 
 	async function timed(args: Args, ...rest: unknown[]) {
@@ -101,7 +138,8 @@ function requestAtPresentTime(request: Request, clock: ChainClock): Request {
 		if (!Array.isArray(params)) return request(args, ...rest);
 		if (TIMED.includes(method)) return timed(args, ...rest);
 		if (method === 'eth_getBlockByNumber' && params[0] === 'latest') {
-			return latestBlock(args, ...rest);
+			const [block] = await Promise.all([latestBlock(args, ...rest), beTold()]);
+			return block;
 		}
 		if (method === 'eth_fillTransaction') {
 			const [transaction, ...others] = params as [
@@ -123,14 +161,22 @@ function requestAtPresentTime(request: Request, clock: ChainClock): Request {
 	};
 }
 
-/** A provider whose reads are as of now, by `clock`; the provider itself without one. */
+/**
+ * A provider whose reads are as of now, by `clock`; the provider itself without one.
+ * `askTime` is how the node is asked the time (`readNodeTime`), where it can be.
+ */
 export function atPresentTime<
 	T extends {request: (...args: never[]) => Promise<unknown>},
->(provider: T, clock: ChainClock | undefined): T {
+>(
+	provider: T,
+	clock: ChainClock | undefined,
+	askTime?: () => Promise<NodeTime | undefined>,
+): T {
 	if (!clock) return provider;
 	const request = requestAtPresentTime(
 		(...args) => (provider.request as unknown as Request)(...(args as [Args])),
 		clock,
+		askTime && keepTold(clock, askTime),
 	);
 	return new Proxy(provider, {
 		get: (target, prop, receiver) =>
