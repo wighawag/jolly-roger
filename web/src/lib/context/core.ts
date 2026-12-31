@@ -1469,6 +1469,7 @@ export function createCoreContext<App extends AppContext>(params: {
 		publicClient,
 		chain: deployments.get().chain,
 		faucetApi: () => resolveURLForThisPage(PUBLIC_FAUCET_API),
+		playersSignIn,
 		deps: () => ({delegation, accountExecutor, signerExecutor}),
 	});
 	const autoAccount =
