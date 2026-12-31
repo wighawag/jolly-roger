@@ -219,7 +219,7 @@ export function createDeviceLink(params: {
 
 	/** The answer is no, which holds at the next connection too. */
 	function refuse() {
-		// only them, and not once they play here after all, in another tab
+		// only them, and not once they are who plays in this page
 		if (takenIn && currentPhrase(localStorage) === brought && !mine()) {
 			try {
 				setAside(localStorage, othersKey);
