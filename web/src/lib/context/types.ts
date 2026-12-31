@@ -179,8 +179,9 @@ export type CoreContext = {
 	/**
 	 * The account this app gives its players, on a chain whose money is worth
 	 * nothing (`PUBLIC_AUTO_ACCOUNT`), and how far making it ready has come.
-	 * Undefined where players bring their own, which is what a page reads to leave
-	 * out what is only about a wallet. Sends need no call to it: the connection's
+	 * Undefined where the setting is empty. `givesAccount` is what a page reads to
+	 * leave out what is only about a wallet: false for an app whose players sign
+	 * in themselves, and are only made ready. Sends need no call to it: the connection's
 	 * `ensureConnected()` does it. See core/auto-account.
 	 */
 	autoAccount: AutoAccount | undefined;

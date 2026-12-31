@@ -799,8 +799,18 @@ export function createCoreContext<App extends AppContext>(params: {
 
 	// The players' account, for the app's own chain: a world beside it has its
 	// own. `?burner=false` turns it off, as it does the wallet it is made with.
+	//
+	// Players who sign in themselves are given none, so nothing here is about the
+	// burner for them: only their gas, and what the app needs, which no
+	// `?burner=false` turns off.
 	const autoAccountNamed = ownWorld ? PUBLIC_AUTO_ACCOUNT?.trim() : undefined;
-	const wantsAutoAccount = !!autoAccountNamed && burnerOverride !== false;
+	const {
+		setup: setupPlayer,
+		playersSignIn = false,
+		...autoAccountOptions
+	} = autoAccountDeclaration();
+	const wantsAutoAccount =
+		!!autoAccountNamed && !playersSignIn && burnerOverride !== false;
 
 	// A private link this page was opened with, taken in before the wallet is
 	// made, which reads its key as it is.
@@ -899,19 +909,21 @@ export function createCoreContext<App extends AppContext>(params: {
 		setting: autoAccountNamed,
 		chainId: deployments.get().chain.id,
 		hasNode:
-			!!PUBLIC_NODE_URL || !!PUBLIC_USE_BURNER_WALLET?.startsWith('http'),
+			playersSignIn ||
+			!!PUBLIC_NODE_URL ||
+			!!PUBLIC_USE_BURNER_WALLET?.startsWith('http'),
 		hasFaucet: !!PUBLIC_FAUCET_API?.trim(),
 	});
 	if (!autoAccountSetting.use && autoAccountSetting.error)
 		fatal.set(autoAccountSetting.error);
-	const {setup: setupPlayer, ...autoAccountOptions} = autoAccountDeclaration();
 	const autoAccount =
-		autoAccountSetting.use && wantsAutoAccount
+		autoAccountSetting.use && (wantsAutoAccount || playersSignIn)
 			? createAutoAccount({
 					connection: builtConnection,
 					publicClient,
 					chainId: deployments.get().chain.id,
 					faucetApi: () => resolveURLForThisPage(PUBLIC_FAUCET_API),
+					playersSignIn,
 					wallet: async () => {
 						adoptPlayer?.();
 						const accounts = (await burnerProvider?.request({
