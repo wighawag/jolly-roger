@@ -116,4 +116,36 @@ describe('the clock of a chain that makes blocks on demand', () => {
 		clock.saw({number: 6, timestamp: NOW + 10}, Date.now(), Date.now());
 		expect(clock.now()).toBe(NOW + 11);
 	});
+
+	it('is the node’s when it says it, however wrong the device', () => {
+		for (const wrong of [-86_400, 600, 86_400]) {
+			deviceIs(NOW + wrong);
+			const clock = createChainClock(onDemand)!;
+			clock.told(NOW, Date.now() - 100, Date.now());
+			expect(clock.now()).toBe(NOW);
+			expect(clock.timesSetBack()).toBe(wrong > 0 ? 1 : 0);
+		}
+	});
+
+	it('goes by what the node last said, when the device’s clock is changed', () => {
+		const clock = createChainClock(onDemand)!;
+		clock.told(NOW, Date.now(), Date.now());
+		expect(clock.now()).toBe(NOW);
+		deviceIs(NOW + 3600);
+		clock.told(NOW + 5, Date.now(), Date.now());
+		expect(clock.now()).toBe(NOW + 5);
+	});
+
+	it('is not set back by a block a wallet serves late, once the node said the time', () => {
+		const clock = createChainClock(onDemand)!;
+		clock.told(NOW, Date.now(), Date.now());
+		clock.saw({number: 5, timestamp: NOW - 290}, Date.now(), Date.now());
+		deviceIs(NOW + 20);
+		clock.saw({number: 5, timestamp: NOW - 290}, Date.now(), Date.now());
+		clock.saw({number: 6, timestamp: NOW + 1}, Date.now(), Date.now());
+		expect(clock.now()).toBe(NOW + 20);
+		// but no block is of the future
+		clock.saw({number: 7, timestamp: NOW + 30}, Date.now(), Date.now());
+		expect(clock.now()).toBe(NOW + 30);
+	});
 });

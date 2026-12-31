@@ -6,8 +6,9 @@ import {blockTimeMsOf, type ChainWithBlockTime} from './block-time';
  *
  * On such a chain the last block may be minutes old, and it says nothing of what
  * time it is: a transaction sent now is judged at now, in a block made for it.
- * So the time is this device's clock, corrected by what the chain's blocks prove
- * about it:
+ * So the time is the node's, where it says it (`node-time.ts`): the device's clock
+ * is only what counts the seconds since. A node that does not say it leaves the
+ * device's clock, corrected by what the chain's blocks prove about it:
  *
  * - a block cannot be from the future, so the chain's time is at least the last
  *   block's (a device that is slow is brought up to it);
@@ -15,9 +16,10 @@ import {blockTimeMsOf, type ChainWithBlockTime} from './block-time';
  *   that look the chain's time was at most that block's (a device that is fast is
  *   brought back to it, once a block has been seen to arrive).
  *
- * A device whose clock is right is left alone. One that is fast stays so until a
- * first block arrives, and what it shows and reads meanwhile is of the future.
- * The contracts still judge by their own blocks.
+ * A device whose clock is right is left alone. One that is fast, with a node that
+ * does not say the time, stays so until a first block arrives, and what it shows
+ * and reads meanwhile is of the future. The contracts still judge by their own
+ * blocks.
  *
  * Every other chain has no such clock (`undefined`): its last block IS its time.
  */
@@ -33,6 +35,8 @@ export type ChainClock = {
 	 * of a time that has not come yet.
 	 */
 	timesSetBack(): number;
+	/** The node's own time, as a request asked and answered at these local times (ms). */
+	told(seconds: number, asked: number, answered: number): void;
 	/** The latest block, as a request asked and answered at these local times (ms). */
 	saw(
 		block: {number: number; timestamp: number},
@@ -60,13 +64,32 @@ export function createChainClock(
 	let atLeast = -Infinity;
 	let atMost = Infinity;
 	let latest: {number: number; asked: number} | undefined;
+	let wasTold = false;
 	let setBack = 0;
+
+	/**
+	 * This device's clock is left alone where the bounds allow. Where they do not,
+	 * the node's word gives the earlier end, a second behind at most: a transaction
+	 * sent too early is refused, one sent a second late is not.
+	 */
+	function settle() {
+		const before = offset;
+		offset = Math.max(atLeast, Math.min(atMost, 0));
+		if (wasTold && offset !== 0) offset = atLeast;
+		if (before - offset >= WHOLE_SECOND_MS) setBack++;
+	}
 
 	return {
 		now: () => (Date.now() + offset) / 1000,
 		blockTimeMs: blockTimeMsOf(chain),
 		hasSeenABlock: () => latest !== undefined,
 		timesSetBack: () => setBack,
+		told(seconds, asked, answered) {
+			wasTold = true;
+			atLeast = seconds * 1000 - answered;
+			atMost = Math.max(atLeast, seconds * 1000 + WHOLE_SECOND_MS - asked);
+			settle();
+		},
 		saw({number, timestamp}, asked, answered) {
 			const floor = timestamp * 1000 - answered;
 			let ceiling = Infinity;
@@ -78,6 +101,13 @@ export function createChainClock(
 			} else if (number === latest.number) {
 				latest.asked = Math.max(latest.asked, asked);
 			}
+			// The node's word is worth more than when a block was seen, which a
+			// wallet may serve late: only that no block is of the future stands.
+			if (wasTold) {
+				atLeast = Math.max(atLeast, floor);
+				atMost = Math.max(atMost, atLeast);
+				return settle();
+			}
 			// the tightest are kept: long after a look, a block says little
 			atLeast = Math.max(atLeast, floor);
 			atMost = Math.min(atMost, ceiling);
@@ -86,10 +116,7 @@ export function createChainClock(
 				atLeast = floor;
 				atMost = Math.max(floor, ceiling);
 			}
-
-			const before = offset;
-			offset = Math.max(atLeast, Math.min(atMost, 0));
-			if (before - offset >= WHOLE_SECOND_MS) setBack++;
+			settle();
 		},
 	};
 }
