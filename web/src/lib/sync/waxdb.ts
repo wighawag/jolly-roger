@@ -1,11 +1,7 @@
 import {createWaxdbAdapterFactory} from '@synqable/waxdb';
 import type {SyncOptions} from 'synqable';
 import {serializer} from '#lib/core/utils/data/serializer.js';
-import {
-	DEFAULT_SYNC_OPTIONS,
-	type AccountDataScope,
-	type AccountDataSync,
-} from '#lib/account/sync.js';
+import type {AccountDataScope, AccountDataSync} from '#lib/account/sync.js';
 
 /**
  * THE ACCOUNT DATA, SYNCED THROUGH waxdb (jolly-roger's `with/sync`,
@@ -63,6 +59,7 @@ export function accountDataNamespace(
 export function createWaxdbSync(params: {
 	endpoint: string;
 	name: string;
+	/** Over the account data's own (`DEFAULT_SYNC_OPTIONS`). */
 	options?: SyncOptions;
 	fetch?: typeof globalThis.fetch;
 }): AccountDataSync {
@@ -76,6 +73,6 @@ export function createWaxdbSync(params: {
 				serializer,
 				fetch,
 			}),
-		options: params.options ?? DEFAULT_SYNC_OPTIONS,
+		options: params.options,
 	};
 }
