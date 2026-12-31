@@ -20,7 +20,7 @@ Written 2026-12-31 by the session templates-without-hardhat/next-update, on the 
 | a phone's Bedtime mode (README) | jolly-roger `with/push-notifications` | `android-push/docs` |
 | `"public": true` out of vercel.json | reveal-or-die, bomber-world | built here |
 
-conquest and gojiras-riposte take it by themselves. The public duel-in-the-dark is obsolete (the human, 2026-12-31) and is left as it is: private-dual-in-the-dark takes its place in the tree.
+conquest and gojiras-riposte take it by themselves. The public duel-in-the-dark is obsolete (the human, 2026-12-31) and is left as it is: private-dual-in-the-dark takes its place in the tree. conquest-demo is obsolete too (the human, 2026-12-31). Both are out of the tree.
 
 ## Decisions
 
