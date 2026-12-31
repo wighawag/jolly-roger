@@ -83,7 +83,8 @@ describe('fatal', () => {
 		'refuses an automatic account meant for another chain, on the server too',
 		async () => {
 			const createContext = await loadContextWith({
-				PUBLIC_AUTO_ACCOUNT: '1',
+				// no chain an app is built for: some are for mainnet
+				PUBLIC_AUTO_ACCOUNT: '999999999',
 				PUBLIC_NODE_URL: 'http://127.0.0.1:1',
 				PUBLIC_FAUCET_API: 'http://127.0.0.1:2',
 			});
