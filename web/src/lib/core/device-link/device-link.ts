@@ -217,6 +217,20 @@ export function createDeviceLink(params: {
 		takenIn = true;
 	}
 
+	/** The answer is no, which holds at the next connection too. */
+	function refuse() {
+		// only them, and not once they play here after all, in another tab
+		if (takenIn && currentPhrase(localStorage) === brought && !mine()) {
+			try {
+				setAside(localStorage, othersKey);
+				params.forget();
+			} catch (error) {
+				console.error('the player refused was not set aside', error);
+			}
+		}
+		ask(undefined);
+	}
+
 	async function become(phrase: string) {
 		if (get(busy)) return;
 		const answer = asked;
@@ -293,14 +307,7 @@ export function createDeviceLink(params: {
 		async accept() {
 			if (brought) await become(brought);
 		},
-		dismiss() {
-			// who said no to them is not to become them at the next connection
-			if (takenIn) {
-				setAside(localStorage, othersKey);
-				params.forget();
-			}
-			ask(undefined);
-		},
+		dismiss: refuse,
 		start() {
 			const back = () =>
 				comeBack().catch((error) => console.warn('player not back', error));
@@ -325,6 +332,8 @@ export function createDeviceLink(params: {
 					void back();
 			});
 			const stopArrivals = params.arrivals.onArrival(() => {
+				// one still asked about is not who plays here
+				refuse();
 				const arrival = takeArrival(localStorage, params.arrivals, othersKey);
 				if (arrival?.kind !== 'new') return ask(arrival);
 				const {phrase} = arrival;

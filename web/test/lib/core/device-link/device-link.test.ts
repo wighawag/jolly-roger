@@ -13,6 +13,9 @@ import {memory} from './memory.js';
 const MINE = 'test test test test test test test test test test test junk';
 const THEIRS =
 	'abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about';
+/** whose words are a wallet's own */
+const WALLETS =
+	'legal winner thank year wave sausage worth useful legal winner thank yellow';
 const KEY = 'burner-wallet:mnemonic';
 const OTHERS = 'others';
 const WALLET = 'Burner Wallet';
@@ -226,6 +229,45 @@ describe('a private link opened', () => {
 		expect(open.localStorage.getItem(KEY)).toBeNull();
 		expect(JSON.parse(open.localStorage.getItem(OTHERS)!)).toEqual([THEIRS]);
 		expect(open.forget).toHaveBeenCalledTimes(1);
+	});
+
+	it('takes the place of one still asked about, who is not kept as the player', async () => {
+		for (const second of [MINE, THEIRS]) {
+			const p = page({back: on(WALLETS, 'MetaMask')});
+			p.deviceLink.start();
+			p.restored();
+			p.paste(hashOf(THEIRS));
+			await settle();
+			p.paste(hashOf(second));
+			await settle();
+			expect(get(p.deviceLink).asks).toBe('switch');
+			expect(p.localStorage.getItem(KEY)).toBe(second);
+			p.deviceLink.dismiss();
+			expect(p.localStorage.getItem(KEY)).toBeNull();
+			expect(JSON.parse(p.localStorage.getItem(OTHERS)!)).toContain(THEIRS);
+		}
+	});
+
+	it('refused, sets aside nobody else, and closes whatever the browser says', async () => {
+		vi.spyOn(console, 'error').mockImplementation(() => {});
+		for (const meanwhile of ['another plays', 'full'] as const) {
+			const p = page({back: on(WALLETS, 'MetaMask')});
+			p.deviceLink.start();
+			p.restored();
+			p.paste(hashOf(THEIRS));
+			await settle();
+			if (meanwhile === 'another plays') p.localStorage.setItem(KEY, MINE);
+			else
+				p.localStorage.setItem = () => {
+					throw new Error('full');
+				};
+			p.deviceLink.dismiss();
+			expect(get(p.deviceLink).asks).toBeUndefined();
+			expect(p.localStorage.getItem(KEY)).toBe(
+				meanwhile === 'full' ? THEIRS : MINE,
+			);
+			expect(p.forget).not.toHaveBeenCalled();
+		}
 	});
 
 	it('is not followed by whoever says no after all, or acts meanwhile', async () => {
