@@ -1,10 +1,12 @@
 import {describe, it, expect, vi} from 'vitest';
 import {get, writable} from 'svelte/store';
 import type {PublicClient} from 'viem';
+import {ConnectionFailure} from '@etherplay/connect';
 import type {ChainConnection} from '#lib/core/connection/types.js';
 import {
 	AutoAccountError,
 	createAutoAccount,
+	createOptionalFund,
 	quietViews,
 	withAutoAccount,
 	type FundParams,
@@ -21,7 +23,13 @@ type State = {
 };
 
 function world(
-	options: {setup?: () => Promise<void>; targetStep?: string; at?: State} = {},
+	options: {
+		setup?: () => Promise<void>;
+		targetStep?: string;
+		at?: State;
+		playersSignIn?: boolean;
+		now?: () => number;
+	} = {},
 ) {
 	const targetStep = options.targetStep ?? 'WalletConnected';
 	const state = writable<State>(options.at ?? {step: 'Idle', loading: false});
@@ -47,17 +55,24 @@ function world(
 		connect,
 	} as unknown as ChainConnection;
 	const fund = vi.fn(async (_: FundParams) => {});
+	const wallet = vi.fn(async () => ({
+		name: 'Burner Wallet',
+		address: BURNER as `0x${string}`,
+	}));
 	const auto = createAutoAccount({
 		connection,
 		publicClient: {getGasPrice: async () => 3n} as unknown as PublicClient,
 		chainId: 31337,
 		faucetApi: () => 'https://faucet.test',
-		wallet: async () => ({name: 'Burner Wallet', address: BURNER}),
+		wallet,
+		playersSignIn: options.playersSignIn,
 		options: {gasPerAction: 100n, actions: 5n},
 		setup: options.setup,
-		fund,
+		fund: options.playersSignIn
+			? createOptionalFund({fund, now: options.now})
+			: fund,
 	});
-	return {state, connection, ensureConnected, connect, fund, auto};
+	return {state, connection, ensureConnected, connect, wallet, fund, auto};
 }
 
 describe('the automatic account', () => {
@@ -369,6 +384,144 @@ describe('the connection with it', () => {
 		await connection.ensureConnected('WalletConnected', metamask);
 		expect(w.fund).not.toHaveBeenCalled();
 		expect(get(w.state).account?.address).toBe(OTHER);
+	});
+});
+
+describe('for players who sign in themselves', () => {
+	const signedIn = (address: string) => ({
+		step: 'SignedIn',
+		account: {address},
+		wallet: {status: 'connected'},
+	});
+	/** Nobody is signed in, and whoever is asked signs in as OTHER. */
+	function theirs(options: Parameters<typeof world>[0] = {}) {
+		const w = world({targetStep: 'SignedIn', playersSignIn: true, ...options});
+		w.ensureConnected.mockImplementation(async () => {
+			w.state.set(signedIn(OTHER));
+			return get(w.state);
+		});
+		return {...w, app: withAutoAccount(w.connection, w.auto)};
+	}
+	const no = () => new AutoAccountError('No free gas.');
+
+	it('opens the ordinary choice, naming no wallet, then gets their gas', async () => {
+		const setup = vi.fn(async () => {});
+		const w = theirs({setup});
+		await w.app.ensureConnected();
+		for (const call of w.ensureConnected.mock.calls) expect(call).toEqual([]);
+		expect(w.wallet).not.toHaveBeenCalled();
+		expect(get(w.auto.connecting)).toBe(false);
+		expect(w.fund).toHaveBeenCalledExactlyOnceWith(
+			expect.objectContaining({address: OTHER, enough: 3000n, needed: 600n}),
+		);
+		expect(setup).toHaveBeenCalledTimes(1);
+		expect(get(w.auto)).toEqual({step: 'ready'});
+		expect(w.auto.givesAccount).toBe(false);
+	});
+
+	it('opens it from a Connect button too, and passes on what comes of it', async () => {
+		const w = theirs();
+		await w.app.connect();
+		expect(w.connect).toHaveBeenCalledExactlyOnceWith();
+		expect(w.ensureConnected).not.toHaveBeenCalled();
+		w.connect.mockRejectedValueOnce(new Error('as it is'));
+		await expect(w.app.connect()).rejects.toThrow('as it is');
+		expect(get(w.auto)).toEqual({step: 'idle'});
+	});
+
+	it('does not open it again behind one that is open already and closed', async () => {
+		const closed = new ConnectionFailure(
+			'Connection cancelled',
+			undefined,
+			'cancelled',
+		);
+		const w = theirs({at: {step: 'MechanismToChoose'}});
+		// the connection's own way: it waits for the one that is open
+		w.ensureConnected.mockRejectedValueOnce(closed);
+		await expect(w.app.ensureConnected()).rejects.toBe(closed);
+		expect(w.ensureConnected).toHaveBeenCalledTimes(1);
+	});
+
+	it.each([
+		new ConnectionFailure('Connection cancelled', undefined, 'cancelled'),
+		new ConnectionFailure('no', {code: 4001}, 'wallet-rejected'),
+	])('passes on a sign-in they closed, and says nothing of it', async (no) => {
+		const w = theirs();
+		w.ensureConnected.mockRejectedValueOnce(no);
+		await expect(w.app.ensureConnected()).rejects.toBe(no);
+		expect(get(w.auto)).toEqual({step: 'idle'});
+		expect(w.fund).not.toHaveBeenCalled();
+	});
+
+	it('still says what went wrong after it', async () => {
+		const w = theirs({
+			setup: async () => {
+				throw new AutoAccountError('No token.');
+			},
+		});
+		await expect(w.app.ensureConnected()).rejects.toThrow('No token.');
+		expect(get(w.auto)).toEqual({step: 'idle', error: 'No token.'});
+	});
+
+	it('lets them go on without gas, says why, and asks again at a later action', async () => {
+		let now = 0;
+		const setup = vi.fn(async () => {});
+		const w = theirs({setup, now: () => now});
+		w.fund.mockRejectedValue(no());
+		await w.app.ensureConnected();
+		expect(get(w.auto)).toEqual({step: 'ready', error: 'No free gas.'});
+		// too soon: the account is looked at, and the faucet left alone
+		await w.app.ensureConnected();
+		expect(w.fund.mock.lastCall?.[0].tries).toBe(0);
+		now += 5_000;
+		await w.app.ensureConnected();
+		expect(w.fund.mock.lastCall?.[0].tries).toBe(1);
+		expect(get(w.auto)).toEqual({step: 'ready', error: 'No free gas.'});
+		// what the app needs is not done again while nothing has changed
+		expect(setup).toHaveBeenCalledTimes(1);
+		now += 10_000;
+		w.fund.mockResolvedValue(undefined);
+		await w.app.ensureConnected();
+		expect(setup).toHaveBeenCalledTimes(2);
+		expect(get(w.auto)).toEqual({step: 'ready'});
+		// and it is over
+		const asked = w.fund.mock.calls.length;
+		await w.app.ensureConnected();
+		expect(w.fund).toHaveBeenCalledTimes(asked);
+	});
+
+	it.each([
+		['leaves', {step: 'Idle', loading: false}],
+		['becomes another', signedIn(BURNER)],
+	])('says it of nobody else when the player %s', async (_, next) => {
+		const w = theirs();
+		w.fund.mockRejectedValue(no());
+		await w.app.ensureConnected();
+		w.state.set(next);
+		expect(get(w.auto)).toEqual({step: 'idle'});
+	});
+
+	it.each([
+		['leaves', {step: 'Idle', loading: false}],
+		['becomes another', signedIn(BURNER)],
+	])('nor what stopped them, when the player %s', async (_, next) => {
+		const w = theirs({
+			setup: async () => {
+				throw new AutoAccountError('No token.');
+			},
+		});
+		await w.app.ensureConnected().catch(() => {});
+		expect(get(w.auto).error).toBe('No token.');
+		w.state.set(next);
+		expect(get(w.auto)).toEqual({step: 'idle'});
+	});
+
+	it('leaves a send that is short to the funds dialog', async () => {
+		const w = theirs();
+		await w.app.ensureConnected();
+		w.fund.mockRejectedValue(no());
+		await expect(w.auto.refill(OTHER, 5n)).resolves.toBeUndefined();
+		expect(get(w.auto)).toEqual({step: 'ready', error: 'No free gas.'});
 	});
 });
 

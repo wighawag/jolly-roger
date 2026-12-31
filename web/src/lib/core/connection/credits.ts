@@ -1,4 +1,5 @@
 import type {JSONValue, KnownChainProperties} from '#lib/deployments-store.js';
+import type {GasRules} from './gas-rules';
 
 /**
  * Credits: the signer's gas balance, denominated in game actions.
@@ -24,8 +25,11 @@ import type {JSONValue, KnownChainProperties} from '#lib/deployments-store.js';
  * than an honest balance in ETH.
  */
 export type CreditsConfig = {
-	/** Wei that one credit is worth. */
-	creditUnit: bigint;
+	/**
+	 * Wei that one credit is worth. READ IT WHEN IT IS NEEDED, never once for
+	 * later: it changes the moment the chain changes its gas prices.
+	 */
+	readonly creditUnit: bigint;
 	/** How many credits one top-up buys. */
 	creditsPerTopUp: number;
 };
@@ -49,6 +53,11 @@ export type CreditsChainProperties = {
 	 * specific: the sum of the worst-case gas of the transactions one move sends.
 	 */
 	creditsGasMultiplier?: JSONValue;
+	/**
+	 * The same, for a chain that has taken the Glamsterdam upgrade (see
+	 * `./gas-rules`). Without it the figure above stands on both sides.
+	 */
+	creditsGasMultiplierAfterGlamsterdam?: JSONValue;
 	/** Credits obtained per top-up. Defaults to {@link DEFAULT_CREDITS_PER_TOP_UP}. */
 	creditsPerTopUp?: JSONValue;
 };
@@ -89,15 +98,22 @@ function positiveBigInt(value: JSONValue | undefined): bigint | undefined {
  */
 export function resolveCreditsConfig(
 	properties: (Record<string, JSONValue> & KnownChainProperties) | undefined,
+	/** Which of the two figures the chain is at. */
+	rules?: Pick<GasRules, 'repriced'>,
 ): CreditsConfig | undefined {
 	const props = (properties ?? {}) as CreditsChainProperties;
 	const gasPrice = positiveBigInt(props.expectedWorstGasPrice);
 	const gasPerCredit = positiveBigInt(props.creditsGasMultiplier);
 	if (gasPrice === undefined || gasPerCredit === undefined) return undefined;
 
+	const gasPerCreditAfter =
+		positiveBigInt(props.creditsGasMultiplierAfterGlamsterdam) ?? gasPerCredit;
+
 	const configuredTopUp = positiveBigInt(props.creditsPerTopUp);
 	return {
-		creditUnit: gasPrice * gasPerCredit,
+		get creditUnit() {
+			return gasPrice * (rules?.repriced() ? gasPerCreditAfter : gasPerCredit);
+		},
 		creditsPerTopUp: configuredTopUp
 			? Number(configuredTopUp)
 			: DEFAULT_CREDITS_PER_TOP_UP,

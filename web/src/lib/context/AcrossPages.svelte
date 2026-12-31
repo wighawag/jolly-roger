@@ -16,6 +16,7 @@
 	import {messagingLauncher} from './messaging-launcher.js';
 
 	import {quietViews} from '#lib/core/auto-account/index.js';
+	import {DeviceLinkWindow} from '#lib/ui/device-link/index.js';
 
 	import {canonicalURL} from '../../web-config.json';
 
@@ -27,6 +28,7 @@
 		messageNotifications,
 		signInChoice,
 		autoAccount,
+		deviceLink,
 	} = getAppContext();
 
 	const launcher = messagingLauncher();
@@ -60,6 +62,10 @@
 {/if}
 
 <PendingOperationModal />
+
+{#if deviceLink}
+	<DeviceLinkWindow {deviceLink} />
+{/if}
 
 <InsufficientFundsModal />
 <!-- After the funds modal, because it is opened FROM it when the signer is the

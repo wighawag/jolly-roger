@@ -50,7 +50,6 @@ import {
 	fundAddress,
 	fundSignerFromAccount,
 	getCredits,
-	TRANSFER_GAS,
 	type GetCreditsResult,
 } from './get-credits';
 import {signerAccountOf, topUpPurpose} from './credits-view';
@@ -125,8 +124,21 @@ export const DEFAULT_TOP_UP_CEILING = 10_000_000_000_000_000n; // 0.01 native
  * carries the safety multiplier below, and being generous costs the user a
  * slightly smaller first top-up while being short costs them a transaction that
  * cannot be sent.
+ *
+ * For the dearest chain, whatever this one is: 224,636 measured where new state
+ * costs what it does since Glamsterdam (139,000 before).
  */
-export const REGISTRATION_GAS = 150_000n;
+export const REGISTRATION_GAS = 250_000n;
+
+/**
+ * Gas to keep back for a plain top-up: a transfer that may create the account it
+ * pays, since a signer's first top-up is what brings it to the chain.
+ *
+ * For the dearest chain too: 204,600 measured on Sepolia since Ethereum's
+ * Glamsterdam upgrade (21,000 before, whoever it pays). Too low, and
+ * "everything the payer has" is an amount the payer cannot send.
+ */
+export const TOP_UP_GAS = 210_000n;
 
 /**
  * The most one top-up is worth, before the payer's balance is considered.
@@ -603,7 +615,8 @@ export function createTopUpFlow(
 	 *
 	 * What stays HERE is the only part that is about a top-up: how much gas the
 	 * terminal transaction costs. A registration is a contract call, an ordinary
-	 * top-up is a plain transfer, and reserving the transfer's gas for a
+	 * top-up is a plain transfer (often the signer's first, which creates its
+	 * account), and reserving the transfer's gas for a
 	 * registration would size a top-up the payer cannot afford to send.
 	 */
 	const readSendable = (
@@ -616,7 +629,7 @@ export function createTopUpFlow(
 		readSendableFrom(readerFor(method) as unknown as BalanceReader, {
 			address,
 			ceiling: topUpCeiling(credits),
-			gas: registering ? REGISTRATION_GAS : TRANSFER_GAS,
+			gas: registering ? REGISTRATION_GAS : TOP_UP_GAS,
 			knownToHold,
 		});
 

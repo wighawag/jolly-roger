@@ -7,5 +7,6 @@ export type {
 	ViewOverlay,
 	ViewOverlayDefinition,
 } from './define';
+export {openInstead} from './instead';
 export {createOverlayRegistry} from './registry';
 export type {OverlayRegistry} from './registry';
