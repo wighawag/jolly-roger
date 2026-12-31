@@ -35,6 +35,7 @@ import type {TopUpFlow} from '#lib/ui/credits/top-up-flow.js';
 import type {DelegationCheckStore} from '#lib/ui/delegation/delegation-check.js';
 import type {ConfirmationStore} from '#lib/core/ui/confirm/confirmation.js';
 import type {AutoAccount} from '#lib/core/auto-account/index.js';
+import type {DeviceLink} from '#lib/core/device-link/index.js';
 import type {AccountCannotSendStore} from '#lib/core/transaction/account-cannot-send-store.js';
 import type {ErrorDetailsStore} from '#lib/core/transaction/error-details-store.js';
 import type {InFlightLedger} from '#lib/core/transaction/in-flight-store.js';
@@ -304,11 +305,19 @@ export type CoreContext = {
 	/**
 	 * The account this app gives its players, on a chain whose money is worth
 	 * nothing (`PUBLIC_AUTO_ACCOUNT`), and how far making it ready has come.
-	 * Undefined where players bring their own, which is what a page reads to leave
-	 * out what is only about a wallet. Sends need no call to it: the connection's
+	 * Undefined where the setting is empty. `givesAccount` is what a page reads to
+	 * leave out what is only about a wallet: false for an app whose players sign
+	 * in themselves, and are only made ready. Sends need no call to it: the connection's
 	 * `ensureConnected()` does it. See core/auto-account.
 	 */
 	autoAccount: AutoAccount | undefined;
+	/**
+	 * Continuing on another device as the player this browser was given, by a
+	 * private link, and as the other players it has. Undefined where players bring
+	 * their own account, and for an app that offers none of it (`DEVICE_LINK`, see
+	 * ./device-link.ts). See core/device-link.
+	 */
+	deviceLink: DeviceLink | undefined;
 	/**
 	 * Transaction requests handed to the wallet whose fate the app has not seen.
 	 *
