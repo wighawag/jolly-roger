@@ -66,6 +66,7 @@ async function loadContextWith(env: Record<string, string>) {
 		PUBLIC_ENABLE_SW_IN_DEV: '',
 		PUBLIC_FAUCET_LINK: '',
 		PUBLIC_FAUCET_API: '',
+		PUBLIC_AUTO_ACCOUNT: '',
 		...env,
 	}));
 	// A chain with no RPC of its own, whatever records this checkout was given:
@@ -132,6 +133,21 @@ describe('fatal', () => {
 			});
 			const {context} = createContext();
 			expect(get(context.fatal)).toBe(undefined);
+		},
+		IMPORT_TIMEOUT,
+	);
+
+	it(
+		'refuses an automatic account meant for another chain, on the server too',
+		async () => {
+			const createContext = await loadContextWith({
+				PUBLIC_AUTO_ACCOUNT: '1',
+				PUBLIC_NODE_URL: 'http://127.0.0.1:1',
+				PUBLIC_FAUCET_API: 'http://127.0.0.1:2',
+			});
+			const {context} = createContext();
+			expect(get(context.fatal)).toContain('PUBLIC_AUTO_ACCOUNT');
+			expect(context.autoAccount).toBe(undefined);
 		},
 		IMPORT_TIMEOUT,
 	);
