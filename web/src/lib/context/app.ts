@@ -67,7 +67,9 @@ export const SIGNER_GRANT: SignerGrant = {action: 'post greetings'};
  * the e2e suites read this app's pages from (`web/e2e/routes.ts` here).
  *
  * IT MAY ALSO EXPORT `TOASTS`, where the toasts go and which operations raise
- * one (`./toasts.ts`): the bottom right, and all of them, when absent, as here.
+ * one (`./toasts.ts`): the bottom right, and all of them, when absent, as here;
+ * and, for a build that gives its players an account (`PUBLIC_AUTO_ACCOUNT`),
+ * `AUTO_ACCOUNT` (`./auto-account.ts`) and `DEVICE_LINK` (`./device-link.ts`).
  */
 export function createAppContext(core: CoreServices): AppMembers {
 	const {

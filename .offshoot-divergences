@@ -52,6 +52,7 @@ web/src/app.css                                        the stable scrollbar gutt
 web/static/_redirects                                  the explorer's dynamic routes rewritten for unique-origin IPFS gateways, before the 404 fallback
 
 # The app shell and its composition
+web/src/hooks.client.ts                                a player's private link (`#private=...`, core/device-link) is read and taken out of the URL there too, before the router starts, for an app that gives its players an account
 web/src/lib/index.ts                                   where this app is composed: the wallet connection, the account stores, the logs, the dispatch indicator
 web/src/lib/kit/README.md                              the adapter's scope as it stands here, its claims narrowed to what is true
 web/src/routes/+layout.svelte                          the shell: the chrome as a list a descendant extends, the app's context, a surface's own chrome, and sonner, the striped update banner and the sending notice in the stem's layers

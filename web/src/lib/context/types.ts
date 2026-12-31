@@ -35,6 +35,7 @@ import type {TopUpFlow} from '#lib/ui/credits/top-up-flow.js';
 import type {DelegationCheckStore} from '#lib/ui/delegation/delegation-check.js';
 import type {ConfirmationStore} from '#lib/core/ui/confirm/confirmation.js';
 import type {AutoAccount} from '#lib/core/auto-account/index.js';
+import type {DeviceLink} from '#lib/core/device-link/index.js';
 import type {AccountCannotSendStore} from '#lib/core/transaction/account-cannot-send-store.js';
 import type {ErrorDetailsStore} from '#lib/core/transaction/error-details-store.js';
 import type {InFlightLedger} from '#lib/core/transaction/in-flight-store.js';
@@ -310,6 +311,13 @@ export type CoreContext = {
 	 * `ensureConnected()` does it. See core/auto-account.
 	 */
 	autoAccount: AutoAccount | undefined;
+	/**
+	 * Continuing on another device as the player this browser was given, by a
+	 * private link, and as the other players it has. Undefined where players bring
+	 * their own account, and for an app that offers none of it (`DEVICE_LINK`, see
+	 * ./device-link.ts). See core/device-link.
+	 */
+	deviceLink: DeviceLink | undefined;
 	/**
 	 * Transaction requests handed to the wallet whose fate the app has not seen.
 	 *
