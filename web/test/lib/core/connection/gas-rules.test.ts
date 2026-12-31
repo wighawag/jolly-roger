@@ -81,6 +81,25 @@ describe('a chain whose upgrade has a time', () => {
 			expect(rules.repriced()).toBe(true);
 		});
 
+		it('goes by the clock again once that look is old, with nobody looking', async () => {
+			// a page opened before the upgrade, and left open: its prices change
+			let now = (MAINNET - 2_400) * 1000;
+			const rules = createGasRules({id: 1}, () => now);
+			rules.follow(block(MAINNET - 2_410))();
+			await vi.waitFor(() => expect(rules.now()).toBe(MAINNET - 2_400));
+			expect(rules.repriced()).toBe(false);
+			now = (MAINNET + 1) * 1000;
+			expect(rules.repriced()).toBe(true);
+		});
+
+		it('is not set back by a node that is behind the others', async () => {
+			const clock = () => (MAINNET - 60) * 1000;
+			const rules = createGasRules({id: 1}, clock);
+			await rules.look(block(MAINNET - 2));
+			await rules.look(block(MAINNET - 17), 'again');
+			expect(rules.now()).toBe(MAINNET - 2);
+		});
+
 		it('is believed by its time where its node leaves the hash out', async () => {
 			const rules = createGasRules({id: 11155111});
 			await rules.look(block(MAINNET));
@@ -163,12 +182,16 @@ describe('a chain nobody has said anything of', () => {
 		const rules = createGasRules({id: 8453});
 		await rules.look(node(new Error('down')));
 		expect(rules.repriced()).toBe(false);
-		const looked = rules.look({getBlock: () => new Promise(() => {})});
-		await vi.advanceTimersByTimeAsync(2_000);
+		let answer!: (block: unknown) => void;
+		const looked = rules.look({
+			getBlock: () => new Promise((resolve) => (answer = resolve)),
+		});
+		await vi.advanceTimersByTimeAsync(5_000);
 		await looked;
-		// and that was no answer: the next look asks again
-		const client = node({blockAccessListHash: HASH});
-		await rules.look(client);
+		expect(rules.repriced()).toBe(false);
+		// late, and heard all the same
+		answer({blockAccessListHash: HASH});
+		await vi.advanceTimersByTimeAsync(0);
 		expect(rules.repriced()).toBe(true);
 	});
 });

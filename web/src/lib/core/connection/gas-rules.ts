@@ -29,7 +29,7 @@ export type GasRules = {
 	/**
 	 * The time on the chain, in unix seconds, as far as its upgrade is concerned:
 	 * the device's clock, brought up to the latest block seen if it is slow, and
-	 * held just before the upgrade for as long as no block is seen to have it.
+	 * held just before the upgrade while the block just looked at does not have it.
 	 */
 	now(): number;
 	/** Whether a transaction sent then (unix seconds; now, unless said) pays the new prices. */
@@ -72,8 +72,9 @@ export const GLAMSTERDAM_TIMES: Readonly<Record<number, number>> = {
 const LOOK_STANDS_MS = 60_000;
 /** How often `follow` looks. */
 const FOLLOW_MS = 600_000;
-/** How long `look` waits for the node. */
+/** How long `look` waits for the node, and the first time, when nothing is known. */
 const LOOK_TIMEOUT_MS = 2_000;
+const FIRST_LOOK_TIMEOUT_MS = 5_000;
 
 /** The upgrade's time on a chain, if anybody has said it. */
 function glamsterdamTimeOf(chain: ChainWithProperties): number | undefined {
@@ -96,7 +97,7 @@ export function createGasRules(
 
 	/** Whether a block was seen that has the upgrade. */
 	let upgraded = false;
-	/** Whether the latest block seen did not. */
+	/** Whether the latest block seen did not: said of the moment it was looked at. */
 	let notYet = false;
 	/** How far the device's clock is behind the latest block seen, in seconds. */
 	let slowBy = 0;
@@ -105,36 +106,45 @@ export function createGasRules(
 
 	function now() {
 		const seconds = clock() / 1000 + slowBy;
-		return notYet && time !== undefined ? Math.min(seconds, time - 1) : seconds;
+		const held = notYet && clock() - lookedAt < LOOK_STANDS_MS;
+		return held && time !== undefined ? Math.min(seconds, time - 1) : seconds;
 	}
 	const repriced = (at = now()) =>
 		upgraded || (time !== undefined && at >= time);
 
+	/** Late or not: a block says the same whenever it is heard. */
+	function saw(block: {
+		blockAccessListHash?: unknown;
+		timestamp?: bigint | number;
+	}) {
+		lookedAt = clock();
+		const madeAt = Number(block.timestamp ?? 0);
+		// Never less than a block before proved: a node may be behind the others.
+		slowBy = Math.max(slowBy, madeAt - lookedAt / 1000);
+		// By its time too, where one is declared: a node may leave out a field it
+		// does not know. And an upgrade is not undone.
+		if (block.blockAccessListHash || (time !== undefined && madeAt >= time)) {
+			upgraded = true;
+		}
+		notYet = !upgraded;
+	}
+
 	async function ask(client: LatestBlockReader) {
 		let timer: ReturnType<typeof setTimeout> | undefined;
+		const wait = lookedAt < 0 ? FIRST_LOOK_TIMEOUT_MS : LOOK_TIMEOUT_MS;
 		try {
-			const block = (await Promise.race([
-				client.getBlock({blockTag: 'latest'}),
+			const answer = client.getBlock({blockTag: 'latest'}).then((block) => {
+				if (block) saw(block);
+			});
+			await Promise.race([
+				// a node that fails says nothing, now or later
+				answer.catch(() => {}),
 				new Promise((resolve) => {
-					timer = setTimeout(resolve, LOOK_TIMEOUT_MS);
+					timer = setTimeout(resolve, wait);
 				}),
-			])) as
-				| {blockAccessListHash?: unknown; timestamp?: bigint | number}
-				| null
-				| undefined;
-			if (!block) return;
-			lookedAt = clock();
-			const madeAt = Number(block.timestamp ?? 0);
-			slowBy = Math.max(0, madeAt - lookedAt / 1000);
-			// By its time too, where one is declared: a node may leave out a field
-			// it does not know. An upgrade is not undone: a node that is behind the
-			// others is not news.
-			if (block.blockAccessListHash || (time !== undefined && madeAt >= time)) {
-				upgraded = true;
-			}
-			notYet = !upgraded;
+			]);
 		} catch {
-			// Nothing is known that was not known before.
+			// not even a client that can ask
 		} finally {
 			clearTimeout(timer);
 			looking = undefined;
