@@ -1,5 +1,5 @@
 import type {CoreContext, TxObserverDebugState} from './types.js';
-import {writable, derived, get, type Readable} from 'svelte/store';
+import {writable, derived, get, readable, type Readable} from 'svelte/store';
 import {createAccountData} from '#lib/account/AccountData.js';
 import type {TransactionMetadata} from '#lib/account/AccountData.js';
 import {establishRemoteConnection} from '#lib/core/connection/index.js';
@@ -33,6 +33,13 @@ import {
 import {burnerOverride} from '#lib';
 import {resolveBurnerWallet} from './burner.js';
 import {autoAccountDeclaration} from './auto-account.js';
+import {deviceLinkDeclaration} from './device-link.js';
+import {privateLinks} from '#lib/private-links.js';
+import {
+	createDeviceLink,
+	takeArrival,
+	OTHER_PLAYERS,
+} from '#lib/core/device-link/index.js';
 import {
 	createAutoAccount,
 	resolveAutoAccount,
@@ -790,6 +797,17 @@ export function createCoreContext<App extends AppContext>(params: {
 	const autoAccountNamed = ownWorld ? PUBLIC_AUTO_ACCOUNT?.trim() : undefined;
 	const wantsAutoAccount = !!autoAccountNamed && burnerOverride !== false;
 
+	// A private link this page was opened with, taken in before the wallet is
+	// made, which reads its key as it is.
+	const deviceLinkDeclared = wantsAutoAccount
+		? deviceLinkDeclaration()
+		: undefined;
+	const othersKey = deviceLinkDeclared?.storageKey ?? OTHER_PLAYERS;
+	const arrived =
+		deviceLinkDeclared && typeof window !== 'undefined'
+			? takeArrival(window.localStorage, privateLinks, othersKey)
+			: undefined;
+
 	const burner = resolveBurnerWallet(
 		burnerOverride,
 		PUBLIC_USE_BURNER_WALLET || (wantsAutoAccount ? 'true' : ''),
@@ -941,6 +959,25 @@ export function createCoreContext<App extends AppContext>(params: {
 		account,
 		deployments,
 	});
+
+	const deviceLink =
+		autoAccount && deviceLinkDeclared
+			? createDeviceLink({
+					browser: typeof window === 'undefined' ? undefined : window,
+					connection: builtConnection,
+					autoAccount,
+					walletName: BURNER_NAME,
+					arrivals: privateLinks,
+					arrived,
+					othersKey,
+					query: deviceLinkDeclared.query,
+					acting: derived(
+						[inFlight, deviceLinkDeclared.busy ?? readable(false)],
+						([$inFlight, $busy]) => $inFlight.dispatching > 0 || $busy,
+					),
+					beforeSwitch: async () => deviceLinkDeclared.beforeSwitch?.(services),
+				})
+			: undefined;
 
 	const {walletClient} = buildWalletClient({
 		clock,
@@ -1146,6 +1183,7 @@ export function createCoreContext<App extends AppContext>(params: {
 		txObserverDebug: {subscribe: txObserverDebug.subscribe},
 		balanceCheck,
 		autoAccount,
+		deviceLink,
 		inFlight,
 		navigation,
 		overlays,
@@ -1183,6 +1221,7 @@ export function createCoreContext<App extends AppContext>(params: {
 			const unsubscribeFromGasFee = gasFee.subscribe(() => {});
 
 			tabLeader.start();
+			const stopDeviceLink = deviceLink?.start();
 
 			const stopTxObserverLoop = startTxObserverLoop({
 				tabLeader,
@@ -1244,6 +1283,7 @@ export function createCoreContext<App extends AppContext>(params: {
 
 			return () => {
 				stopApp?.();
+				stopDeviceLink?.();
 				cleanupBurnerWallet?.();
 				trackedWalletConnector.disconnect();
 				txObserverConnector.disconnect();

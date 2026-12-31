@@ -446,6 +446,27 @@ On the first `connection.ensureConnected()`, which every send here opens with, t
 - **Offering a wallet beside it**: `connection.connect({type: 'wallet', name})` goes to that wallet as before. The two accounts are two players, and nothing is moved from one to the other.
 - **`?burner=false`** opens the same build without it.
 
+### Continuing on Another Device
+
+A player who was given their account has it in one browser only. The account menu then has one more line, "Continue on another device", whose window gives them a private link that carries it, and the way back to the other players that browser had. Opened where nobody has played yet, the link is that player at once; where somebody has, it asks first, and keeps them.
+
+Whoever has the link is the player: it holds the account's key. It is in the fragment, which no server gets, and leaves the address bar as soon as it is read. Never log it, or put it in a query.
+
+An app shapes it from its `#app-specific` module, and edits no shared file (`web/src/lib/context/device-link.ts` lists all of it):
+
+```ts
+export const DEVICE_LINK = {
+  words: { menu: "Your player", title: "Your player" }, // its own words, for any of them
+  menu: false, // no line in the menu: context.overlays.use(deviceLinkPrompt).open() from your own button
+  adds: YourComponent, // what your game adds at the end of the window
+  query: () => "?match=7", // what else the link opens
+  busy: yourTurnIsBeingSent, // no switching meanwhile
+  beforeSwitch: ({ accountData }) => sendWhatIsLeft(accountData),
+} satisfies DeviceLinkDeclaration;
+
+export const DEVICE_LINK = false; // or none of it
+```
+
 ## Packaging as an Android or Linux App
 
 ```bash
