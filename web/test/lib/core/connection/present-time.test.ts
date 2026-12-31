@@ -228,4 +228,57 @@ describe('reads as of now', () => {
 			]);
 		}
 	});
+
+	describe('when the node says the time', () => {
+		const read = {method: 'eth_call', params: [call, 'latest']};
+		const timeOf = (asked: Asked | undefined) =>
+			Number((asked!.params as [0, 0, 0, {time: string}])[3].time);
+
+		it('has it before the first answer, however wrong the device', async () => {
+			vi.setSystemTime((NOW + 86_400) * 1000);
+			const provider = node();
+			const askTime = vi.fn(async () => ({
+				seconds: NOW,
+				asked: Date.now(),
+				answered: Date.now(),
+			}));
+			const clock = createChainClock(onDemand);
+			const {request} = atPresentTime(provider, clock, askTime);
+			await Promise.all([request(read), request(read)]);
+			expect(askTime).toHaveBeenCalledOnce();
+			expect(timeOf(provider.asked.at(-1))).toBe(NOW);
+			expect(timeOf(provider.asked.at(-2))).toBe(NOW);
+
+			// asked again after a while, without a read waiting for it
+			vi.setSystemTime((NOW + 86_461) * 1000);
+			await request(read);
+			expect(askTime).toHaveBeenCalledTimes(2);
+		});
+
+		it('does not ask again one that does not say it', async () => {
+			const provider = node();
+			const askTime = vi.fn(async () => undefined);
+			const clock = createChainClock(onDemand);
+			const {request} = atPresentTime(provider, clock, askTime);
+			await request(read);
+			vi.setSystemTime((NOW + 600) * 1000);
+			await request(read);
+			expect(askTime).toHaveBeenCalledOnce();
+			expect(timeOf(provider.asked.at(-1))).toBe(NOW + 600);
+		});
+
+		it('reads by the device while it is away, and asks again', async () => {
+			const provider = node();
+			const askTime = vi.fn(async () => {
+				throw new Error('away');
+			});
+			const clock = createChainClock(onDemand);
+			const {request} = atPresentTime(provider, clock, askTime);
+			await request(read);
+			expect(timeOf(provider.asked.at(-1))).toBe(NOW);
+			vi.setSystemTime((NOW + 61) * 1000);
+			await request(read);
+			expect(askTime).toHaveBeenCalledTimes(2);
+		});
+	});
 });
