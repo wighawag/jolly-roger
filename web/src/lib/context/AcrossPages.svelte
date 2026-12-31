@@ -14,10 +14,11 @@
 	import InFlightRequestsModal from '#lib/core/transaction/InFlightRequestsModal.svelte';
 
 	import {quietViews} from '#lib/core/auto-account/index.js';
+	import {DeviceLinkWindow} from '#lib/ui/device-link/index.js';
 
 	import {canonicalURL} from '../../web-config.json';
 
-	const {connection, payment, inFlight, signInChoice, autoAccount} =
+	const {connection, payment, inFlight, signInChoice, autoAccount, deviceLink} =
 		getAppContext();
 </script>
 
@@ -38,6 +39,10 @@
 {/if}
 
 <PendingOperationModal />
+
+{#if deviceLink}
+	<DeviceLinkWindow {deviceLink} />
+{/if}
 
 <InsufficientFundsModal />
 <!-- After the funds modal, because it is opened FROM it when the signer is the

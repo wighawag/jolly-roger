@@ -3,6 +3,7 @@ import {readable} from 'svelte/store';
 import {
 	buildFaucetClaimUrl,
 	claimFaucet,
+	claimViaApi,
 	isValidTxHash,
 } from '../../../../../src/lib/core/ui/faucet/faucet-actions';
 
@@ -35,6 +36,35 @@ describe('isValidTxHash', () => {
 		expect(isValidTxHash(null)).toBe(false);
 		expect(isValidTxHash(123)).toBe(false);
 		expect(isValidTxHash('abc')).toBe(false);
+	});
+});
+
+describe('claimViaApi: a faucet that refuses', () => {
+	const refusedWith = async (body: Record<string, unknown>) => {
+		vi.stubGlobal(
+			'fetch',
+			async () => new Response(JSON.stringify(body), {status: 429}),
+		);
+		try {
+			return await claimViaApi({
+				publicClient: {} as never,
+				apiBase: 'https://faucet.example',
+				address: '0x1',
+				chainId: 1,
+			}).catch((error) => error);
+		} finally {
+			vi.unstubAllGlobals();
+		}
+	};
+
+	it('says when to ask again, where the faucet does', async () => {
+		expect(
+			await refusedWith({error: 'claimed already', retryAfter: 86400}),
+		).toMatchObject({
+			message: 'Faucet API error: claimed already',
+			retryAfter: 86400,
+		});
+		expect((await refusedWith({error: 'busy'})).retryAfter).toBe(undefined);
 	});
 });
 
