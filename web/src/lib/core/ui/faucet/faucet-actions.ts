@@ -20,6 +20,18 @@ export function isValidTxHash(value: unknown): value is `0x${string}` {
 	return typeof value === 'string' && value.startsWith('0x');
 }
 
+/** What the faucet answered instead of paying, and when to ask it again. */
+export class FaucetApiError extends Error {
+	override name = 'FaucetApiError';
+	constructor(
+		message: string,
+		/** In seconds, where the faucet says: a day, for one that pays once a day. */
+		readonly retryAfter?: number,
+	) {
+		super(message);
+	}
+}
+
 /**
  * Claim funds via the faucet HTTP API and wait for the resulting tx to be
  * included. Throws on any API/validation error.
@@ -51,7 +63,10 @@ export async function claimViaApi(params: {
 	const data = await response.json();
 
 	if (!response.ok) {
-		throw new Error(`Faucet API error: ${data.error || response.statusText}`);
+		throw new FaucetApiError(
+			`Faucet API error: ${data.error || response.statusText}`,
+			typeof data.retryAfter === 'number' ? data.retryAfter : undefined,
+		);
 	}
 
 	if (!isValidTxHash(data.txHash)) {

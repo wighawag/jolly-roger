@@ -32,6 +32,7 @@
 	import InstallApp from './InstallApp.svelte';
 	import NotifiedPlacesRow from '#lib/ui/push/NotifiedPlacesRow.svelte';
 	import {createNotifiedPlaces} from '#lib/push/places.js';
+	import {DeviceLinkRow} from '#lib/ui/device-link/index.js';
 
 	let {
 		repoURL,
@@ -491,6 +492,9 @@
 							</Collapsible.Content>
 						{/if}
 					</Collapsible.Root>
+
+					<!-- Continue on another device, for a player given their account -->
+					<DeviceLinkRow {menu} />
 
 					<Button
 						class="w-full"

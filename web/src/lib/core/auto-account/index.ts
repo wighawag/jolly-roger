@@ -1,5 +1,10 @@
 export {resolveAutoAccount, type AutoAccountSetting} from './setting.js';
-export {AutoAccountError, fundAccount, type FundParams} from './fund.js';
+export {
+	AutoAccountError,
+	createOptionalFund,
+	fundAccount,
+	type FundParams,
+} from './fund.js';
 export {
 	createAutoAccount,
 	withAutoAccount,
