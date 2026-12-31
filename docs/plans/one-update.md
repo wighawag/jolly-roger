@@ -72,3 +72,14 @@ conquest and gojiras-riposte take it by themselves. The public duel-in-the-dark 
 ## Progress log
 
 - 2026-12-31: previews `tf-UP1/*` merged at the 35 nodes. Conflicts: `AcrossPages.svelte` where messaging is (both sides), `playwright.config.ts` at `with/fuzd`, bleeps and mandalas (their own, with the automatic account's project), `contracts/rocketh/config.ts` at voxlings, stratagems and infinite-gambit (their own, with the note on blocks on demand where it stands), the overrides at bleeps and mandalas (the template's wording). The template's test of the automatic account's refusal named chain 1, which mandalas is built for: it names a chain nobody is built for now.
+- 2026-12-31, checked, not pushed. `verify`, contract tests, tree check and format green at the 35 final heads, but the format of voxlings and private-dual-in-the-dark (files of their own, untouched here). The five LAN packages built, their hashes recomputed. The whole e2e green at the 30 nodes that have one, the automatic account's at jolly-roger `main` and `with/local-signer`. Runs while three verifies, the LAN builds and an emulator worked beside them failed on time limits, and passed alone.
+- bleeps' suite is not steady: run alone, 2 failures in 7 runs here and 3 in 7 on the `main` it had, nearly all in `escape-hatch.e2e.ts` ("survives the reconnect that used to erase the request"). That file fails at the same rate at jolly-roger `main`, before and after this update, when its tests are repeated in parallel.
+- The demo's app on an Android 17 emulator, against a local stack: a direct message and a greeting arrive with the app closed, a tap opens the page, off is off. A match on playnet with a local build of private-dual-in-the-dark: played to its end, no page error. Every game looked at 320, 390 and 1280 px, and an offline table started in the five that have one.
+- Reviewed three times, read-only. Found and fixed: bleeps' etherfold command line left behind, which brought a second core; two of the template's new e2e cases not in infinite-gambit's own suite.
+
+## Left
+
+- `averageBlockTimeMs: 1_000` has an app on playnet ask after its transactions every second until twelve blocks have passed, up to an hour on a quiet chain. A `finality` of its own would end it sooner.
+- An app whose board is indexed knows why the index stopped (`status.error`), and stratagems' players are not told.
+- At 320 px the warning that the node does not answer pushes its "Connect Wallet" button to the edge, and bomber-world's welcome cuts its "Skip" button. Neither is changed by this update.
+- The dev stack's trigger service (`web/notifier/serve.ts`) does not list a packaged app's page (`pageOrigins`), so a packaged app built against it gets no greetings.
