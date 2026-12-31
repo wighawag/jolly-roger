@@ -12,6 +12,7 @@ import {
 	formatAmount,
 	maxTopUp,
 	REGISTRATION_GAS,
+	TOP_UP_GAS,
 	spendableBalance,
 	topUpCeiling,
 	type TopUpFlowDeps,
@@ -74,6 +75,8 @@ const ETH = 10n ** 18n;
 /** 21000 gas at 1 gwei, doubled: the reserve carries a safety multiplier
  * because the WALLET picks the fee, not us. */
 const TRANSFER_COST = 21_000n * GWEI * 2n;
+/** What the flow keeps back for a top-up: the signer's account may be new. */
+const TOP_UP_COST = TOP_UP_GAS * GWEI * 2n;
 /** The same reserve for a registration, which is a contract call. */
 const REGISTRATION_COST = REGISTRATION_GAS * GWEI * 2n;
 
@@ -656,7 +659,7 @@ describe('createTopUpFlow: who can pay', () => {
 		// an account holding exactly the gas of sending can send nothing.
 		const {flowDeps} = deps({
 			payerBalance: ETH,
-			accountBalance: TRANSFER_COST,
+			accountBalance: TOP_UP_COST,
 			credits: CREDITS,
 		});
 		// No faucet: with one, the account is offered anyway (below).
@@ -821,13 +824,27 @@ describe('createTopUpFlow: which step the payer lands on', () => {
 	});
 
 	it('treats dust that cannot cover gas as empty, not as a tiny top-up', async () => {
-		const {flowDeps} = deps({payerBalance: TRANSFER_COST, credits: CREDITS});
+		const {flowDeps} = deps({payerBalance: TOP_UP_COST, credits: CREDITS});
 		const flow = createTopUpFlow(flowDeps, CONFIG);
 
 		await flow.start(PURPOSE);
 		await flow.choose('wallet');
 
 		expect(get(flow).phase).toBe('empty');
+	});
+
+	it('keeps back the gas of creating the signer, which its first top-up does', async () => {
+		// Since Ethereum's Glamsterdam upgrade a transfer to an account that does
+		// not exist costs about 205,000 gas: all but a transfer's 21,000 would be
+		// an amount this payer cannot send.
+		const payerBalance = topUpCeiling(CREDITS);
+		const {flowDeps} = deps({payerBalance, credits: CREDITS});
+		const flow = createTopUpFlow(flowDeps, CONFIG);
+
+		await flow.start(PURPOSE);
+		await flow.choose('wallet');
+
+		expect(get(flow).value).toBe(payerBalance - TOP_UP_COST);
 	});
 
 	it('says nothing about credits when the chain does not price actions', async () => {
@@ -2076,7 +2093,7 @@ describe('createTopUpFlow: pricing the reserve', () => {
 		await flow.choose('wallet');
 
 		const value = get(flow).value;
-		expect(value).toBe(topUpCeiling(CREDITS) - TRANSFER_COST);
+		expect(value).toBe(topUpCeiling(CREDITS) - TOP_UP_COST);
 		expect(value + 21_000n * GWEI).toBeLessThan(topUpCeiling(CREDITS));
 	});
 
@@ -2501,7 +2518,7 @@ describe('createTopUpFlow: the payer changing under the modal', () => {
 		switchAccountTo(flowDeps, OTHER);
 		await vi.waitFor(() => expect(get(flow).payer).toBe(OTHER));
 
-		expect(get(flow).value).toBe(topUpCeiling(CREDITS) - TRANSFER_COST);
+		expect(get(flow).value).toBe(topUpCeiling(CREDITS) - TOP_UP_COST);
 	});
 
 	it('adopts the account the wallet switched to, which the library does NOT adopt itself', async () => {

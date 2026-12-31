@@ -74,6 +74,32 @@ describe('resolveCreditsConfig', () => {
 	});
 });
 
+describe('a credit on a chain that changes its gas prices', () => {
+	const properties = {
+		expectedWorstGasPrice: '1000000000',
+		creditsGasMultiplier: 100_000,
+		creditsGasMultiplierAfterGlamsterdam: 400_000,
+	};
+
+	it('changes with the chain, under a config that was resolved before', () => {
+		let upgraded = false;
+		const config = resolveCreditsConfig(properties, {
+			repriced: () => upgraded,
+		});
+		expect(config?.creditUnit).toBe(GWEI * 100_000n);
+		expect(topUpAmount(config!)).toBe(GWEI * 100_000n * 100n);
+		upgraded = true;
+		expect(config?.creditUnit).toBe(GWEI * 400_000n);
+		expect(topUpAmount(config!)).toBe(GWEI * 400_000n * 100n);
+	});
+
+	it('stands at the one figure of a game that declares no other', () => {
+		const {creditsGasMultiplierAfterGlamsterdam: _, ...one} = properties;
+		const config = resolveCreditsConfig(one, {repriced: () => true});
+		expect(config?.creditUnit).toBe(GWEI * 100_000n);
+	});
+});
+
 describe('toCredits', () => {
 	const unit = GWEI * 100_000n; // 0.0001 ETH per credit
 
