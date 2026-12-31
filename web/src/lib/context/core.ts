@@ -32,6 +32,7 @@ import {
 	type AccountDataSync,
 } from '#lib/account/sync.js';
 import {establishRemoteConnection} from '#lib/core/connection/index.js';
+import {gasRulesOf} from '#lib/core/connection/gas-rules.js';
 import {
 	createSignInChoice,
 	withSignInChoice,
@@ -1951,6 +1952,10 @@ export function createCoreContext<App extends AppContext>(params: {
 			// we trigger it so it is always availabe
 			const unsubscribeFromGasFee = gasFee.subscribe(() => {});
 
+			// What a credit is worth, and what a new player's key is given, depend
+			// on the chain's gas prices, which its blocks are asked about.
+			const stopFollowingGasRules = gasRulesOf(chain).follow(publicClient);
+
 			tabLeader.start();
 			const stopDeviceLink = deviceLink?.start();
 			const onStorage = () => adoptPlayer?.();
@@ -2040,6 +2045,7 @@ export function createCoreContext<App extends AppContext>(params: {
 				tabLeader.stop();
 				unsubscribeFromBalance();
 				unsubscribeFromGasFee();
+				stopFollowingGasRules();
 			};
 		},
 	};
