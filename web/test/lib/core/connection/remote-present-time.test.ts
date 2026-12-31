@@ -23,6 +23,9 @@ const {chainClockOf} = await import('#lib/core/connection/chain-clock.js');
 const TO = '0x0000000000000000000000000000000000000001';
 const DATA = '0x12345678';
 
+/** What the node says the time is, if it does. */
+let nodeDate: string | undefined;
+
 function chainWith(properties: Record<string, unknown>) {
 	const asked: {method: string; params: unknown[]}[] = [];
 	exported = {
@@ -42,7 +45,10 @@ function chainWith(properties: Record<string, unknown>) {
 				? {number: '0x5', timestamp: '0x5'}
 				: '0x1';
 		return new Response(JSON.stringify({jsonrpc: '2.0', id, result}), {
-			headers: {'content-type': 'application/json'},
+			headers: {
+				'content-type': 'application/json',
+				...(nodeDate ? {date: nodeDate} : {}),
+			},
 		});
 	});
 	const established = establishRemoteConnection({
@@ -79,6 +85,16 @@ describe('the clients of the connection', () => {
 			params: [{to: TO, data: DATA}, 'latest'],
 		});
 		expect(asked.at(-1)!.params).toEqual([{to: TO, data: DATA}, 'latest']);
+	});
+
+	it('go by the time the node says', async () => {
+		nodeDate = 'Fri, 01 Jan 2100 00:00:00 GMT';
+		const {publicClient} = chainWith({blocksOnDemand: true});
+		await publicClient.call({to: TO, data: DATA});
+		nodeDate = undefined;
+		expect(chainClockOf(publicClient)!.now()).toBeGreaterThanOrEqual(
+			Date.UTC(2100, 0) / 1000,
+		);
 	});
 
 	it('ask what they always asked on any other', async () => {
