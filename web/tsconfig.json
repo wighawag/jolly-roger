@@ -1,6 +1,10 @@
 {
 	"extends": "$app/tsconfig",
 	"compilerOptions": {
+		// SvelteKit's own values, said here because the tests, whose output is apart
+		// (`outDir` in kit.config.ts), leave theirs in what this extends: without
+		// this the editor would read the types of the last test run
+		"rootDirs": [".", "./.svelte-kit/types"],
 		"sourceMap": true,
 		"strict": true
 	},

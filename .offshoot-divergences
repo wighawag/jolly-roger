@@ -28,6 +28,7 @@ README.md                                              this template's README: w
 
 # The workspace
 pnpm-lock.yaml                                         the lockfile with Tailwind and its plugins added
+pnpm-workspace.yaml                                    the override for postcss-selector-parser, which typography pins to a vulnerable version
 web/package.json                                       Tailwind, its forms and typography plugins and prettier's Tailwind plugin
 web/.prettierrc                                        prettier's Tailwind plugin, which sorts the classes against app.css
 
