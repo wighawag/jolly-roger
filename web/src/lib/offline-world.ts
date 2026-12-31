@@ -86,7 +86,7 @@ export type OpenOfflineWorldParams = {
 };
 
 /**
- * THE TWO PROPERTIES EVERY IN-TAB CHAIN HAS, whatever the deploy config says.
+ * THE PROPERTIES EVERY IN-TAB CHAIN HAS, whatever the deploy config says.
  *
  * A block exists only where a transaction happened, so a "block time" here
  * measures how long the player thought about their move. One second is the
@@ -104,8 +104,16 @@ export type OpenOfflineWorldParams = {
  * competing producer to reorg it; the only way its state goes backwards is
  * `loadState`, an explicit rewind by the world's own owner, which no number of
  * confirmations defends against.
+ *
+ * NEVER `blocksOnDemand`, though its blocks are made on demand too: that says the
+ * chain's time is the clock's (`core/connection/chain-clock.ts`), and a chain in a
+ * tab has a time of its own, its last block's.
  */
-export const OFFLINE_CHAIN_TIMING = {averageBlockTimeMs: 1000, finality: 0};
+export const OFFLINE_CHAIN_TIMING = {
+	averageBlockTimeMs: 1000,
+	finality: 0,
+	blocksOnDemand: false,
+};
 
 /**
  * Boot (or restore) this browser's offline world.

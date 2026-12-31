@@ -11,7 +11,7 @@ The node for an app whose account data (the operations, and whatever fields the 
 ## What the node adds
 
 - `web/src/lib/sync/waxdb.ts`: the service the seam is handed (`createWaxdbSync`), and the namespace of a deployment's records (`accountDataNamespace`).
-- `web/src/lib/sync/index.ts` and `sync.env.ts`: the app's composition of it, from `PUBLIC_WAXDB_URL` and web-config.json's `name`; `web/src/lib/context/index.ts` hands it to the context, for the app's own chain only.
+- `web/src/lib/sync/index.ts`, `options.ts` and `sync.env.ts`: the app's composition of it, from `PUBLIC_WAXDB_URL`, web-config.json's `name` and the options the app declares; `web/src/lib/context/index.ts` hands it to the context, for the app's own chain only.
 - `@synqable/waxdb` (the adapter) and `waxdb` (the local server, a development tool, AGPL) in `web/package.json`; the `waxdb` script.
 - `web/test/lib/sync/waxdb.test.ts`: the namespace, and two devices of one account converging both ways through the local waxdb CLI (and an account with another secret reading nothing).
 
@@ -23,6 +23,8 @@ The node for an app whose account data (the operations, and whatever fields the 
 - **One record per app, deployment and account.** The namespace is `<name>.account-data.<chainId>.<genesisHash>.<scopeAddress>`: the app's name (web-config.json's `name`, lowercased, each character outside `[a-z0-9-]` a dash, cut at 64, `app` if empty), then the scope of the local storage key. A reset dev chain, or another deployment, starts from an empty record instead of pulling another chain's operations. Renaming the app starts a new record too: each device pushes its data again, but a new device finds nothing until one has.
 - **Local storage is encrypted**, as on `with/local-signer`, under a key of its own derived from the same secret, whether or not the account syncs. A user who did not tick "do not ask again" at sign-in has nothing on the device that reads it until they sign in again.
 - **A push at most every two seconds** (`debounceMs: 2000`): a waxdb deployment takes one write per second per record.
+
+- **Leaving the page asks nothing for a change that is only not sent yet**: it is saved on this device and is sent at the next load. An app that wants the browser to ask exports `ACCOUNT_SYNC = {askBeforeLeaving: true}` from its `#app-specific` module (`web/src/lib/sync/options.ts`), which takes synqable's other sync options too. A change not saved on this device yet always asks, and so does a transaction being sent.
 
 ## Upgrading an app that has users
 

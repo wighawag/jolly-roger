@@ -46,6 +46,10 @@ import {createOfflineStore} from '#lib/core/connection/offline.js';
 import {createClockStore} from '#lib/core/clock/index.js';
 import {createDelegationState} from '#lib/onchain/delegation.js';
 import {createDelegationCheckStore} from '#lib/ui/delegation/delegation-check.js';
+import {
+	createPlayKey,
+	keepingGivenAccount,
+} from '#lib/ui/delegation/play-key.js';
 import {createConfirmation} from '#lib/core/ui/confirm/confirmation.js';
 import {createTransactionObserver} from '@etherkit/tx-observer';
 import {createTabLeaderService} from '#lib/core/tab-leader/index.js';
@@ -67,17 +71,27 @@ import {
 	PUBLIC_USE_BURNER_WALLET,
 	PUBLIC_WALLET_HOST,
 	PUBLIC_IMPERSONATE_ADDRESSES,
+	PUBLIC_AUTO_ACCOUNT,
+	PUBLIC_FAUCET_API,
 } from '#lib/kit/env.js';
 import {faucetConfigured} from '#lib/core/ui/faucet/index.js';
 import {createTopUpFlow} from '#lib/ui/credits/top-up-flow.js';
 import type {SignerGrant} from '#lib/ui/delegation/grant.js';
 import {burnerOverride, faucet} from '#lib';
 import {resolveBurnerWallet} from './burner.js';
+import {autoAccountDeclaration} from './auto-account.js';
+import {
+	createAutoAccount,
+	resolveAutoAccount,
+	withAutoAccount,
+	type AutoAccount,
+} from '#lib/core/auto-account/index.js';
 import {
 	resolveConnectionConfig,
 	TARGET_STEP,
 } from '#lib/core/connection/mode.js';
 import {resolveSignerRpc} from '#lib/core/connection/signer-rpc.js';
+import {transportAtPresentTime} from '#lib/core/connection/present-time.js';
 import {resolveAppRpcUrl} from '#lib/core/connection/rpc-config.js';
 import {
 	createNonceCacheStore,
@@ -181,6 +195,8 @@ export type CoreServices = {
 	accountBalance: CoreContext['accountBalance'];
 	/** Whether that account can cover a given call at current gas. */
 	balanceCheck: CoreContext['balanceCheck'];
+	/** The account players are given, where they are (`PUBLIC_AUTO_ACCOUNT`). */
+	autoAccount: CoreContext['autoAccount'];
 	/** Where a failed transaction's full error text goes, for the details view. */
 	errorDetails: CoreContext['errorDetails'];
 	txObserver: CoreContext['txObserver'];
@@ -309,6 +325,9 @@ export type ConnectionRequest = Parameters<typeof establishRemoteConnection>[0];
 export type ConnectionFactory = (
 	request: ConnectionRequest,
 ) => EstablishedConnection;
+
+/** What the wallet kept by this browser is called, where one is offered. */
+const BURNER_NAME = 'Burner Wallet';
 
 /** The chain connection. Needs only configuration, so it is first. */
 function buildConnection(params: {
@@ -1035,9 +1054,13 @@ function buildExecution(params: {
 			// resolveSignerRpc above, which makes its absence fatal); under
 			// wallet-only sign-in every account has a wallet, so the connection
 			// provider is a real fallback rather than a hopeful one.
-			transport: signerRpcUrl
-				? http(signerRpcUrl)
-				: custom(connection.provider),
+			//
+			// As of now where the chain makes blocks on demand, like every other
+			// client: a send without gas is estimated through it.
+			transport: transportAtPresentTime(
+				signerRpcUrl ? http(signerRpcUrl) : custom(connection.provider),
+				publicClient,
+			),
 		});
 		return {
 			client: guardDispatch(
@@ -1222,6 +1245,8 @@ function buildBalances(params: {
 	signerExecutor: ReturnType<typeof buildExecution>['signerExecutor'];
 	addressOf: ReturnType<typeof buildExecution>['addressOf'];
 	chainFetchGate: ReturnType<typeof buildChainConfig>['chainFetchGate'];
+	/** For an account that is short: see `createBalanceCheckStore`. */
+	refill: AutoAccount['refill'] | undefined;
 }) {
 	const {
 		publicClient,
@@ -1229,6 +1254,7 @@ function buildBalances(params: {
 		signerExecutor,
 		addressOf,
 		chainFetchGate,
+		refill,
 	} = params;
 
 	// ----------------------------------------------------------------------------
@@ -1270,6 +1296,7 @@ function buildBalances(params: {
 	const balanceCheck = createBalanceCheckStore({
 		publicClient,
 		gasFee,
+		refill,
 	});
 
 	const offline = createOfflineStore();
@@ -1340,6 +1367,8 @@ export function createCoreContext<App extends AppContext>(params: {
 		establishConnection = establishRemoteConnection,
 	} = params;
 	let cleanupBurnerWallet: (() => void) | undefined;
+	let burnerProvider:
+		ReturnType<typeof initBurnerWallet>['provider'] | undefined;
 
 	// Reasons the app cannot run. Collected rather than thrown: the context is
 	// also constructed during SSR / prerender, where a throw would fail the build
@@ -1366,9 +1395,18 @@ export function createCoreContext<App extends AppContext>(params: {
 	const nodeURLAwaitsPage =
 		isSameHostURL(PUBLIC_NODE_URL) && !currentPageOrigin();
 
+	// A context given a world of its own describes a world beside the app's
+	// (see `CoreContext.ownWorld`), unless the app says otherwise.
+	const ownWorld = params.ownWorld ?? params.establishConnection === undefined;
+
+	// The players' account, for the app's own chain: a world beside it has its
+	// own. `?burner=false` turns it off, as it does the wallet it is made with.
+	const autoAccountNamed = ownWorld ? PUBLIC_AUTO_ACCOUNT?.trim() : undefined;
+	const wantsAutoAccount = !!autoAccountNamed && burnerOverride !== false;
+
 	const burner = resolveBurnerWallet(
 		burnerOverride,
-		PUBLIC_USE_BURNER_WALLET,
+		PUBLIC_USE_BURNER_WALLET || (wantsAutoAccount ? 'true' : ''),
 		nodeURL,
 	);
 	// An explicit `?burner=true` that cannot be honoured is an error rather than
@@ -1397,11 +1435,16 @@ export function createCoreContext<App extends AppContext>(params: {
 		// empty (its suites send from the burner's own generated accounts), and a
 		// node whose app signs in has nobody to impersonate, since an impersonated
 		// address holds no key. So it is not warned about.
-		const {cleanup} = initBurnerWallet({
+		const {cleanup, provider} = initBurnerWallet({
 			nodeURL: burner.nodeURL,
-			impersonateAddresses: [...impersonateAddresses],
+			// one account of its own for a player who is given one: an impersonated
+			// address comes first, holds no key, and is the same in every browser
+			impersonateAddresses: wantsAutoAccount ? [] : [...impersonateAddresses],
+			name: BURNER_NAME,
+			...(wantsAutoAccount ? {accountCount: 1} : {}),
 		});
 		cleanupBurnerWallet = cleanup;
+		burnerProvider = provider;
 	}
 
 	// How the app authenticates. `targetStep` is config (see core/connection/mode);
@@ -1421,7 +1464,7 @@ export function createCoreContext<App extends AppContext>(params: {
 	// one is a type error here instead of an undefined capture at runtime.
 	const {
 		dataSecrets,
-		connection,
+		connection: builtConnection,
 		signInChoice,
 		signer,
 		chainInfo,
@@ -1442,6 +1485,65 @@ export function createCoreContext<App extends AppContext>(params: {
 		nodeURL,
 		chainInfoNodeURL,
 	});
+
+	// AN ACCOUNT GIVEN TO THE PLAYER, or nothing at all when the setting is
+	// empty. Decided from the variables as written rather than as resolved for
+	// this page, so that the server and the browser refuse the same build, and
+	// the reason is in the prerendered HTML too.
+	const autoAccountSetting = resolveAutoAccount({
+		setting: autoAccountNamed,
+		chainId: deployments.get().chain.id,
+		hasNode:
+			!!PUBLIC_NODE_URL || !!PUBLIC_USE_BURNER_WALLET?.startsWith('http'),
+		hasFaucet: !!PUBLIC_FAUCET_API?.trim(),
+	});
+	if (!autoAccountSetting.use && autoAccountSetting.error)
+		fatal.set(autoAccountSetting.error);
+	const {setup: setupPlayer, ...autoAccountOptions} = autoAccountDeclaration();
+	// This browser's key goes with it: gas of its own, and the account's say-so.
+	// `delegation` and the executors are built below, and exist by the time a
+	// player acts.
+	const playKey = createPlayKey({
+		connection: builtConnection,
+		publicClient,
+		chain: deployments.get().chain,
+		faucetApi: () => resolveURLForThisPage(PUBLIC_FAUCET_API),
+		deps: () => ({delegation, accountExecutor, signerExecutor}),
+	});
+	const autoAccount =
+		autoAccountSetting.use && wantsAutoAccount
+			? createAutoAccount({
+					connection: keepingGivenAccount(builtConnection),
+					publicClient,
+					fund: playKey.fund,
+					chainId: deployments.get().chain.id,
+					faucetApi: () => resolveURLForThisPage(PUBLIC_FAUCET_API),
+					wallet: async () => {
+						const accounts = (await burnerProvider?.request({
+							method: 'eth_requestAccounts',
+						})) as `0x${string}`[] | undefined;
+						if (!accounts?.[0])
+							throw new Error('the browser has no wallet of its own');
+						return {name: BURNER_NAME, address: accounts[0]};
+					},
+					options: autoAccountOptions,
+					// `services` is built below, and exists by the time a player acts
+					// with the connection as it is: through the other, a transaction of the
+					// setup's own would wait for the setup to end
+					setup: async () => {
+						await playKey.authorise();
+						await setupPlayer?.({
+							...services,
+							connection: builtConnection,
+							autoAccount: undefined,
+						});
+					},
+				})
+			: undefined;
+	// Behind the connection itself, so that no call site has to know.
+	const connection = autoAccount
+		? withAutoAccount(builtConnection, autoAccount)
+		: builtConnection;
 
 	const {
 		chain,
@@ -1566,6 +1668,7 @@ export function createCoreContext<App extends AppContext>(params: {
 		signerExecutor,
 		addressOf,
 		chainFetchGate,
+		refill: autoAccount && playKey.refill,
 	});
 
 	// WHAT THE PAYER HOLDS, on the payer's own node.
@@ -1606,10 +1709,6 @@ export function createCoreContext<App extends AppContext>(params: {
 	// THE APP'S OWN HALF
 	// ----------------------------------------------------------------------------
 
-	// A context given a world of its own describes a world beside the app's
-	// (see `CoreContext.ownWorld`), unless the app says otherwise.
-	const ownWorld = params.ownWorld ?? params.establishConnection === undefined;
-
 	// BUILT HERE, PARTWAY THROUGH, and the position is the whole design.
 	//
 	// Everything above is true of any app built on this template, and everything
@@ -1629,7 +1728,7 @@ export function createCoreContext<App extends AppContext>(params: {
 	//
 	// Injected as a factory rather than imported, so this file names no app
 	// module and a descendant swaps its half by passing a different one.
-	const app = createApp({
+	const services: CoreServices = {
 		connection,
 		publicClient,
 		deployments,
@@ -1639,6 +1738,7 @@ export function createCoreContext<App extends AppContext>(params: {
 		walletClient,
 		accountBalance,
 		balanceCheck,
+		autoAccount,
 		errorDetails,
 		txObserver,
 		clock,
@@ -1647,7 +1747,8 @@ export function createCoreContext<App extends AppContext>(params: {
 		hasAppRpc,
 		ownWorld,
 		appConfig,
-	});
+	};
+	const app = createApp(services);
 	// `start` is lifecycle rather than context, so it is held back from the
 	// spread below; everything else, `onchainState` included, goes into the
 	// context without this file needing to know what it is. Core reads
@@ -1733,7 +1834,9 @@ export function createCoreContext<App extends AppContext>(params: {
 	// on its own, and a second instance would let both run at once.
 	const topUp = createTopUpFlow(
 		{
-			connection,
+			// as it is: "Sign in again" is for the player's own account, and must not
+			// come back as the one the browser gives (`autoAccount`)
+			connection: builtConnection,
 			payment,
 			signerBalance,
 			credits,
@@ -1795,6 +1898,7 @@ export function createCoreContext<App extends AppContext>(params: {
 		txObserver,
 		txObserverDebug: {subscribe: txObserverDebug.subscribe},
 		balanceCheck,
+		autoAccount,
 		inFlight,
 		navigation,
 		overlays,

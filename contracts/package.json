@@ -22,9 +22,9 @@
 		"@etherplay/delegation": "^0.2.0"
 	},
 	"devDependencies": {
-		"@etherfold/browser": "^0.15.0",
-		"@etherfold/graphql": "^0.2.5",
-		"@etherfold/processor-entities": "^0.6.1",
+		"@etherfold/browser": "^0.16.0",
+		"@etherfold/graphql": "^0.2.6",
+		"@etherfold/processor-entities": "^0.6.2",
 		"@etherfold/state-store-sqlite": "^0.5.4",
 		"@libsql/client": "^0.17.4",
 		"@nomicfoundation/hardhat-keystore": "^3.0.13",
