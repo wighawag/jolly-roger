@@ -69,8 +69,9 @@ export function createChainClock(
 
 	/**
 	 * This device's clock is left alone where the bounds allow. Where they do not,
-	 * the node's word gives the earlier end, a second behind at most: a transaction
-	 * sent too early is refused, one sent a second late is not.
+	 * the node's word gives the earlier end, behind by a second and the time its
+	 * answer took at most: a transaction sent too early is refused, one sent a
+	 * second late is not.
 	 */
 	function settle() {
 		const before = offset;
@@ -85,9 +86,14 @@ export function createChainClock(
 		hasSeenABlock: () => latest !== undefined,
 		timesSetBack: () => setBack,
 		told(seconds, asked, answered) {
+			const low = seconds * 1000 - answered;
+			const high = Math.max(low, seconds * 1000 + WHOLE_SECOND_MS - asked);
+			// Its answers are in whole seconds, each right to one: together they say
+			// more. Where they disagree, the device's clock was changed since.
+			const agrees = wasTold && low <= atMost && high >= atLeast;
+			atLeast = agrees ? Math.max(atLeast, low) : low;
+			atMost = agrees ? Math.min(atMost, high) : high;
 			wasTold = true;
-			atLeast = seconds * 1000 - answered;
-			atMost = Math.max(atLeast, seconds * 1000 + WHOLE_SECOND_MS - asked);
 			settle();
 		},
 		saw({number, timestamp}, asked, answered) {
