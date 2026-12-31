@@ -25,8 +25,10 @@ export async function readNodeTime(url: string): Promise<NodeTime | undefined> {
 		signal: AbortSignal.timeout(TIMEOUT_MS),
 	});
 	const answered = Date.now();
-	void response.body?.cancel();
+	response.body?.cancel().catch(() => {});
+	// away or busy, which is not to say that it does not tell the time
+	if (!response.ok) throw new Error(`the node answered ${response.status}`);
 	const date = Date.parse(response.headers.get('date') ?? '');
-	if (!response.ok || Number.isNaN(date)) return undefined;
+	if (Number.isNaN(date)) return undefined;
 	return {seconds: date / 1000, asked, answered};
 }
