@@ -32,7 +32,7 @@ The indexer and the trigger service run on a box of `etherplay-boxes` (the opera
 
 `pnpm build demo`, then `pnpm app build android`: the demo as an Android app, `io.etherplay.jolly_roger_demo` (`appId` in `web/src/web-config.json`), against the same services. The id cannot change once an app is released: its page is at `http://127.0.0.1:57017`, a port that comes from the id, and the accounts it keeps belong to that address.
 
-Direct messages notify it. New greetings do once the trigger service lists that address for `jolly-roger-demo` (`pageOrigins`): then set `PUBLIC_NOTIFIER_ANSWERS_APP=true` in `web/.env.demo`. Until then the app points to the website for them.
+Direct messages and new greetings notify it: the trigger service lists that address for `jolly-roger-demo` (`pageOrigins`), which `PUBLIC_NOTIFIER_ANSWERS_APP=true` in `web/.env.demo` tells the app. Were the address taken off that list, set it empty again, and the app points to the website for new greetings.
 
 ## How it is published
 
