@@ -15,6 +15,8 @@
 	import MessagingPanel from '#lib/ui/messaging/MessagingPanel.svelte';
 	import {messagingLauncher} from './messaging-launcher.js';
 
+	import {quietViews} from '#lib/core/auto-account/index.js';
+
 	import {canonicalURL} from '../../web-config.json';
 
 	const {
@@ -24,6 +26,7 @@
 		messaging,
 		messageNotifications,
 		signInChoice,
+		autoAccount,
 	} = getAppContext();
 
 	const launcher = messagingLauncher();
@@ -121,14 +124,15 @@
      This is the connection the app dispatches through: context/index guards its
      client, and the local signer's. `views` is the app's own views for this
      flow's modals (`CONNECTION_FLOW_VIEWS` of its `#app-specific` module; none,
-     core's). -->
+     core's),
+     silent while an account given to the player connects (`quietViews`). -->
 <ConnectionFlow
 	{connection}
 	name="connection"
 	{inFlight}
 	{signInChoice}
 	website={canonicalURL}
-	views={CONNECTION_FLOW_VIEWS}
+	views={quietViews(CONNECTION_FLOW_VIEWS, autoAccount)}
 />
 <!-- The PAYMENT connection needs its own flow, or any step that requires the
      user (choosing between two installed wallets, approving a connection)

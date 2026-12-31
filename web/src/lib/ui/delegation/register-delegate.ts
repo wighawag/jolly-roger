@@ -72,8 +72,10 @@ export type DelegationAccount = {
  * {@link walletAutoApproves} reads that the way the connection flow does, so
  * any wallet that declares it gets the same wording and no wallet is named.
  *
- * Only affects WORDING. Nothing branches on it, so a wallet this fails to
- * recognise merely gets the wording that suits the overwhelming majority.
+ * It decides WORDING, and, where players are given an account
+ * (`./play-key.ts`), which account is that one: a wallet this fails to recognise
+ * gets the wording that suits the overwhelming majority, and is taken for the
+ * player's own, which is never sent from without a word.
  */
 export function signsWithoutPrompt(
 	$connection: Connection<UnderlyingEthereumProvider>,
@@ -145,7 +147,8 @@ export type DelegationSource = Pick<
  * credential, whose renewal costs a popup in the middle of a game.
  *
  * The user has already been shown what a live signature means (see the consent
- * step in the top-up flow); this is only the request.
+ * step in the top-up flow), but where players are made ready without a word
+ * (`./play-key.ts`), whose wallet is then what asks; this is only the request.
  */
 export async function fetchDelegation(params: {
 	connection: DelegationSource;

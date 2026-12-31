@@ -6,6 +6,8 @@ import {
 	ExecutionRevertedError,
 	InsufficientFundsError as ViemInsufficientFundsError,
 	UserRejectedRequestError,
+	createPublicClient,
+	custom,
 	encodeErrorResult,
 } from 'viem';
 import {isInsufficientFundsFailure} from '../../../../src/lib/core/transaction/insufficient-funds-failure';
@@ -46,6 +48,34 @@ describe('isInsufficientFundsFailure', () => {
 				),
 			),
 		).toBe(true);
+	});
+
+	it('matches reth, asked for an estimate with a value the sender lacks', async () => {
+		// reth 2.12's own answer (playnet, 2026-12-31), through viem's client.
+		const client = createPublicClient({
+			transport: custom({
+				request: async () => {
+					throw Object.assign(new Error('EVM error: OutOfFunds'), {
+						code: -32003,
+					});
+				},
+			}),
+		});
+		const error = await client
+			.estimateGas({
+				account: `0x${'12'.repeat(20)}`,
+				to: `0x${'34'.repeat(20)}`,
+				value: 1n,
+			})
+			.catch((e: unknown) => e);
+		expect(error).toBeInstanceOf(BaseError);
+		expect(isInsufficientFundsFailure(error)).toBe(true);
+	});
+
+	it('takes no other EVM error of reth for it', () => {
+		for (const message of ['EVM error: OutOfGas', 'EVM error: StackOverflow']) {
+			expect(isInsufficientFundsFailure(new Error(message))).toBe(false);
+		}
 	});
 
 	/**

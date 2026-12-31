@@ -49,7 +49,8 @@ async function filesOf(
 	};
 }
 
-describe('the Solidity debugger in a build', () => {
+// (each builds with Vite, which takes more than the usual 5 s on a busy machine)
+describe('the Solidity debugger in a build', {timeout: 30_000}, () => {
 	it('would be found by the next test, where it is', async () => {
 		const {names, text} = await filesOf('development', {
 			'import.meta.hot': '({dispose() {}})',
