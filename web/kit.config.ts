@@ -22,6 +22,13 @@ export const kitConfig: NonNullable<Parameters<typeof sveltekit>[0]> = {
 	// for more information about preprocessors
 	preprocess: vitePreprocess(),
 
+	// THE TESTS GENERATE THEIR FILES APART from the dev server's. Vitest runs this
+	// plugin as the dev server does, and SvelteKit writes the public environment
+	// into `outDir`: a test run, whose mode is `test`, emptied there what the
+	// dev server had from its own mode's file, and the page being worked on lost its
+	// settings with no word of it. `test/dev-server-files.test.ts` holds it.
+	outDir: process.env.VITEST ? '.svelte-kit/vitest' : '.svelte-kit',
+
 	version: {
 		name: version(),
 		// Never poll for a new deployment: nothing reads `updated`, the update
