@@ -29,6 +29,8 @@ const {toast} = vi.hoisted(() => ({
 }));
 vi.mock('svelte-sonner', () => ({toast}));
 
+const NOT_FOUND_YET_MS = 180_000;
+
 const overlays = {
 	use: () => ({open: vi.fn()}),
 } as unknown as OverlayRegistry;
@@ -53,6 +55,7 @@ beforeEach(() => {
 afterEach(() => {
 	stop?.();
 	stop = undefined;
+	vi.useRealTimers();
 });
 
 /** The connector over the real store, connected, with one operation sent. */
@@ -87,6 +90,7 @@ async function sent(
 	const connector = createToastConnector({
 		accountData,
 		overlays,
+		notFoundYetMs: NOT_FOUND_YET_MS,
 		operations: options?.operations,
 	});
 	let key: string;
@@ -236,5 +240,98 @@ describe('where only failures raise a toast', () => {
 		operation.observed(CONFIRMED);
 		expect(toast.loading).toHaveBeenCalledOnce();
 		expect(toast.success).toHaveBeenCalledOnce();
+	});
+});
+
+/**
+ * A TRANSACTION THE NODE HAS NOT HEARD OF YET is pending, not missing. The
+ * harness sends at 1000, so with the clock there the transaction is young, and
+ * in every other suite of this file it is as old as it can be.
+ */
+describe('a transaction not found', () => {
+	const NOT_FOUND: State = {inclusion: 'NotFound'};
+	const justSent = (at = 1000) => vi.useFakeTimers({now: at});
+	const missing = {description: 'Transaction not found', duration: Infinity};
+
+	for (const operations of ['all', 'failures'] as const) {
+		it(`raises no error when it was just sent, and is included (${operations})`, async () => {
+			justSent();
+			const operation = await sent({}, {operations});
+			operation.observed(NOT_FOUND);
+			vi.advanceTimersByTime(9_000);
+			operation.observed(CONFIRMED);
+			vi.advanceTimersByTime(2 * NOT_FOUND_YET_MS);
+			expect(toast.error).not.toHaveBeenCalled();
+			const all = operations === 'all' ? 1 : 0;
+			expect(toast.loading).toHaveBeenCalledTimes(all);
+			expect(toast.success).toHaveBeenCalledTimes(all);
+		});
+	}
+
+	it('is an error once it is missing for too long, although nothing more is observed', async () => {
+		justSent();
+		const operation = await sent({});
+		operation.observed(NOT_FOUND);
+		const pending = shown();
+		vi.advanceTimersByTime(NOT_FOUND_YET_MS - 5_000);
+		expect(toast.error).not.toHaveBeenCalled();
+		vi.advanceTimersByTime(5_000);
+		expect(toast.error).toHaveBeenCalledOnce();
+		expect(toast.error.mock.calls[0][1]).toMatchObject(missing);
+		expect(toast.dismiss).toHaveBeenCalledWith(pending);
+	});
+
+	it('is one pending toast however often the node loses sight of it', async () => {
+		justSent();
+		const operation = await sent({});
+		for (const state of [NOT_FOUND, PENDING, NOT_FOUND, PENDING]) {
+			operation.observed(state);
+		}
+		expect(toast.loading).toHaveBeenCalledOnce();
+		expect(toast.dismiss).not.toHaveBeenCalled();
+	});
+
+	it('says at once that one was dropped or reverted', async () => {
+		justSent();
+		const dropped = await sent({});
+		dropped.observed({inclusion: 'Dropped', final: false});
+		expect(toast.error).toHaveBeenCalledOnce();
+		stop?.();
+		const reverted = await sent({});
+		reverted.observed(REVERTED);
+		expect(toast.error).toHaveBeenCalledTimes(2);
+	});
+
+	it('waits for what is left of its time after a reload', async () => {
+		justSent(1000 + NOT_FOUND_YET_MS - 60_000);
+		await sent({}, {before: NOT_FOUND});
+		expect(toast.error).not.toHaveBeenCalled();
+		vi.advanceTimersByTime(60_000);
+		expect(toast.error).toHaveBeenCalledOnce();
+	});
+
+	it('is an error at once after a reload long after', async () => {
+		justSent(1000 + NOT_FOUND_YET_MS);
+		await sent({}, {before: NOT_FOUND});
+		expect(toast.error).toHaveBeenCalledOnce();
+	});
+
+	it('says nothing of one that was removed meanwhile', async () => {
+		justSent();
+		const operation = await sent({});
+		operation.observed(NOT_FOUND);
+		operation.remove();
+		vi.advanceTimersByTime(2 * NOT_FOUND_YET_MS);
+		expect(toast.error).not.toHaveBeenCalled();
+	});
+
+	it('says nothing of one whose account went meanwhile', async () => {
+		justSent();
+		const operation = await sent({});
+		operation.observed(NOT_FOUND);
+		stop?.();
+		stop = undefined;
+		vi.advanceTimersByTime(2 * NOT_FOUND_YET_MS);
+		expect(toast.error).not.toHaveBeenCalled();
 	});
 });

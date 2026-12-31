@@ -25,6 +25,7 @@ import type {AppMembers} from '#app-specific';
 import type {ClockStore} from '#lib/core/clock/index.js';
 import type {TransactionObserver} from '@etherkit/tx-observer';
 import type {BalanceCheckStore} from '#lib/core/transaction/balance-check-store.js';
+import type {AutoAccount} from '#lib/core/auto-account/index.js';
 import type {AccountCannotSendStore} from '#lib/core/transaction/account-cannot-send-store.js';
 import type {ErrorDetailsStore} from '#lib/core/transaction/error-details-store.js';
 import type {InFlightLedger} from '#lib/core/transaction/in-flight-store.js';
@@ -174,6 +175,14 @@ export type CoreContext = {
 	txObserver: TransactionObserver;
 	txObserverDebug: TxObserverDebugStore;
 	balanceCheck: BalanceCheckStore;
+	/**
+	 * The account this app gives its players, on a chain whose money is worth
+	 * nothing (`PUBLIC_AUTO_ACCOUNT`), and how far making it ready has come.
+	 * Undefined where players bring their own, which is what a page reads to leave
+	 * out what is only about a wallet. Sends need no call to it: the connection's
+	 * `ensureConnected()` does it. See core/auto-account.
+	 */
+	autoAccount: AutoAccount | undefined;
 	/**
 	 * Transaction requests handed to the wallet whose fate the app has not seen.
 	 *

@@ -2,6 +2,7 @@ import {
 	createOnchainState,
 	type OnchainStateStore,
 } from '#lib/onchain/state.js';
+import {notFoundYetMs} from '#lib/account/not-found-yet.js';
 import {createViewState} from '#lib/view/index.js';
 import {
 	composeGreetingView,
@@ -84,7 +85,10 @@ export function createAppContext(core: CoreServices): AppMembers {
 		// this app rather than one baked into the view, which an app sending from a
 		// key of its own would not share. See lib/view.
 		account,
-		config,
+		config: {
+			...config,
+			notFoundYetMs: notFoundYetMs(deployments.get().chain),
+		},
 	});
 
 	// THE INDEXER, BESIDE the poll above, never instead of it:

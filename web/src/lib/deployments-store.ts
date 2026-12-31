@@ -36,6 +36,14 @@ export type JSONValue =
 export type KnownChainProperties = {
 	averageBlockTimeMs?: number;
 	finality?: number;
+	/**
+	 * The chain makes a block only when a transaction waits for one, so its last
+	 * block may be minutes old: the time is the clock's, not that block's (see
+	 * `core/connection/chain-clock.ts`). Its node must take a block override on
+	 * `eth_call` and `eth_estimateGas`. Declare `averageBlockTimeMs` with it: how
+	 * long a waiting transaction waits.
+	 */
+	blocksOnDemand?: boolean;
 };
 
 /**

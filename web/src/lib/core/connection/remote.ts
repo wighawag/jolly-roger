@@ -9,6 +9,9 @@ import {derived} from 'svelte/store';
 import {createPublicClient, createWalletClient, custom} from 'viem';
 import {createRpcFaultFlag, wrapProviderWithFault} from './rpc-fault';
 import {chainRpcUrlForWallet} from './chain-rpc-url';
+import {createChainClock, keepChainClock} from './chain-clock';
+import {readNodeTime} from './node-time';
+import {atPresentTime} from './present-time';
 import {packagedSignIn} from './packaged-app';
 import type {TargetStep} from './mode';
 import type {
@@ -74,6 +77,15 @@ export type ChainConnection =
 	| ConnectionStore<UnderlyingEthereumProvider, 'SignedIn', false>
 	| ConnectionStore<UnderlyingEthereumProvider, 'SignedIn', true>
 	| ConnectionStore<UnderlyingEthereumProvider, 'WalletConnected', true>;
+
+/** How to ask the time of the chain's node, over its URL: a wallet does not say it. */
+function askTimeOf(
+	chain: {rpcUrls?: {default: {http: readonly string[]}}},
+	nodeURL?: string,
+) {
+	const url = nodeURL || chain.rpcUrls?.default.http[0];
+	return url ? () => readNodeTime(url) : undefined;
+}
 
 /**
  * Create the PAYMENT connection: a second, independent connection used only to
@@ -281,15 +293,20 @@ export function createPaymentRail(
 	options?: {nodeURL?: string},
 ): PaymentRail {
 	const connection = createPaymentConnection(chainInfo, options);
+	const provider = atPresentTime(
+		connection.provider,
+		createChainClock(chainInfo),
+		askTimeOf(chainInfo, options?.nodeURL),
+	);
 	return {
 		connection,
 		walletClient: createWalletClient({
 			chain: chainInfo,
-			transport: custom(connection.provider),
+			transport: custom(provider),
 		}),
 		publicClient: createPublicClient({
 			chain: chainInfo,
-			transport: custom(connection.provider),
+			transport: custom(provider),
 		}) as TypedPublicClient,
 	};
 }
@@ -359,15 +376,26 @@ export function establishRemoteConnection(options: {
 		forceRpcFailure,
 	);
 
+	// Only a chain that makes blocks on demand has a clock (see ./chain-clock);
+	// on every other the clients ask through `faultyProvider` itself. What reads
+	// blocks as they are (the indexer, the observer) takes `connection.provider`.
+	const chainClock = createChainClock(chainInfo);
+	const provider = atPresentTime(
+		faultyProvider,
+		chainClock,
+		askTimeOf(chainInfo, options.nodeURL),
+	);
+
 	const walletClient = createWalletClient({
 		chain: chainInfo,
-		transport: custom(faultyProvider),
+		transport: custom(provider),
 	});
 
 	const publicClient = createPublicClient({
 		chain: chainInfo,
-		transport: custom(faultyProvider),
+		transport: custom(provider),
 	}) as TypedPublicClient;
+	keepChainClock(publicClient, chainClock);
 
 	const account = derived<typeof connection, Account>(
 		connection,
