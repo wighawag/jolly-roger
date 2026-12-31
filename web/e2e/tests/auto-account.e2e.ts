@@ -239,6 +239,26 @@ describe('an account given to the player', () => {
 		await third.reload();
 		await player(third).toBe(theirs);
 
+		// a tab that was open before anybody played takes the player another brought
+		const fresh = await browser.newContext();
+		const early = await fresh.newPage();
+		await early.goto('/contracts/');
+		await expect(
+			early.getByRole('button', {name: /^connect$/i}).first(),
+		).toBeEnabled();
+		const late = await fresh.newPage();
+		await late.goto(link);
+		await player(late).toBe(first);
+		await early.bringToFront();
+		await early
+			.getByRole('button', {name: /^connect$/i})
+			.first()
+			.click();
+		await player(early).toBe(first);
+		await late.reload();
+		await player(late).toBe(first);
+		await fresh.close();
+
 		// a link that lost a part opens nobody
 		await third.goto(link.slice(0, -1));
 		await expect(third.getByTestId('device-link-broken')).toBeVisible();

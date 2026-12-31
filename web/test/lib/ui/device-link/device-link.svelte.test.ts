@@ -87,6 +87,22 @@ describe('continuing on another device', () => {
 			.toBeVisible();
 	});
 
+	it('says when something did not work, and where there is no link to give', async () => {
+		const {store, deviceLink} = world({failed: true});
+		const screen = await render(Harness, {deviceLink});
+		await screen.getByTestId('device-link-open').click();
+		await expect
+			.element(screen.getByRole('alert'))
+			.toHaveTextContent('That did not work');
+		store.update((s) => ({...s, noAddress: true}));
+		await expect
+			.element(screen.getByTestId('device-link-copy'))
+			.not.toBeInTheDocument();
+		await expect
+			.element(screen.getByText(/packaged without the address/))
+			.toBeVisible();
+	});
+
 	it('is not there for whoever has a wallet of their own', async () => {
 		const {deviceLink} = world({mine: false});
 		const screen = await render(Harness, {deviceLink});

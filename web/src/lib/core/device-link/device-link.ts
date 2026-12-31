@@ -30,6 +30,10 @@ export type DeviceLinkState = {
 	mine: boolean;
 	/** Nobody can be switched to now: an action, or another switch, is under way. */
 	busy: boolean;
+	/** The last thing asked did not work, and nothing changed. */
+	failed?: true;
+	/** This page has no address another device could open: a packaged app's. */
+	noAddress?: true;
 };
 
 /**
@@ -59,7 +63,7 @@ export type DeviceLink = Readable<DeviceLinkState> & {
 
 /** What a window is to this. */
 export type DeviceLinkBrowser = {
-	location: Pick<Location, 'origin' | 'pathname' | 'reload'>;
+	location: Pick<Location, 'reload'>;
 	localStorage: PlayerStorage;
 	sessionStorage: PlayerStorage;
 };
@@ -68,7 +72,7 @@ export type DeviceLinkBrowser = {
 const NOWHERE: DeviceLinkBrowser = (() => {
 	const empty = {getItem: () => null, setItem() {}, removeItem() {}};
 	return {
-		location: {origin: '', pathname: '', reload() {}},
+		location: {reload() {}},
 		localStorage: empty,
 		sessionStorage: empty,
 	};
@@ -110,6 +114,11 @@ export function createDeviceLink(params: {
 	/** What `takeArrival` gave for the link this page was opened with. */
 	arrived: ReturnType<typeof takeArrival>;
 	othersKey: string;
+	/**
+	 * This page as another device can open it: a packaged app's own address opens
+	 * on that device only, so there it is the website's, or none.
+	 */
+	page: () => {origin: string; pathname: string} | undefined;
 	/** What else the private link opens (`?match=7`). */
 	query?: () => string;
 	/** Whether an action is under way, which a switch would cut. */
@@ -131,6 +140,19 @@ export function createDeviceLink(params: {
 	const asks = writable<DeviceLinkState['asks']>(undefined);
 	const others = writable<readonly `0x${string}`[]>([]);
 	const switching = writable(false);
+	const failed = writable(false);
+
+	/** A wallet, or a sign-in, that the player brought: theirs to be on. */
+	const isTheirOwn = ($connection: ReturnType<typeof now>) =>
+		'account' in $connection &&
+		!(
+			$connection.mechanism.type === 'wallet' &&
+			$connection.mechanism.name === params.walletName
+		);
+	const now = () => get(connection);
+	const isAnother = ($connection: ReturnType<typeof now>, phrase: string) =>
+		'account' in $connection &&
+		!sameAddress($connection.account.address, playerAddress(phrase));
 
 	const mine = () => {
 		const $connection = get(connection);
@@ -149,19 +171,27 @@ export function createDeviceLink(params: {
 	);
 	const isMine = derived(connection, () => mine() !== undefined);
 	const {subscribe} = derived(
-		[asks, others, isMine, busy],
-		([$asks, $others, $mine, $busy]): DeviceLinkState => ({
+		[asks, others, isMine, busy, failed],
+		([$asks, $others, $mine, $busy, $failed]): DeviceLinkState => ({
 			...($asks ? {asks: $asks} : {}),
+			...($failed ? {failed: $failed} : {}),
+			...(browser !== NOWHERE && !params.page() ? {noAddress: true} : {}),
 			others: $others,
 			mine: $mine,
 			busy: $busy,
 		}),
 	);
 
-	const refresh = () =>
+	function refresh() {
+		failed.set(false);
 		others.set(otherPhrases(localStorage, othersKey).map(playerAddress));
+	}
 
+	/** Counts what was asked, so that an answer taken back stops a switch. */
+	let asked = 0;
 	function ask(arrival: ReturnType<typeof takeArrival>) {
+		asked++;
+		failed.set(false);
 		brought = arrival?.kind === 'other' ? arrival.phrase : undefined;
 		if (arrival?.kind === 'other') asks.set('switch');
 		else if (arrival?.kind === 'broken') asks.set('broken');
@@ -170,67 +200,58 @@ export function createDeviceLink(params: {
 
 	async function become(phrase: string) {
 		if (get(busy)) return;
+		const answer = asked;
 		switching.set(true);
+		failed.set(false);
+		await Promise.race([
+			params.beforeSwitch?.(),
+			new Promise((resolve) => setTimeout(resolve, LAST_WORDS_MS)),
+		]).catch((error) => console.warn('left without the last sync', error));
+		// the player may have changed their mind meanwhile, or acted
+		if (answer !== asked || get(acting)) return switching.set(false);
 		try {
-			await Promise.race([
-				params.beforeSwitch?.(),
-				new Promise((resolve) => setTimeout(resolve, LAST_WORDS_MS)),
-			]).catch((error) => console.warn('left without the last sync', error));
-			connection.disconnect();
+			// written first: when the browser refuses it, nothing has changed
 			switchPlayer(localStorage, othersKey, phrase);
 			sessionStorage.setItem(SWITCHED, '1');
-			browser.location.reload();
 		} catch (error) {
-			// the page stays as it is, so it must be usable
+			console.error('the player was not changed', error);
 			switching.set(false);
-			throw error;
+			return failed.set(true);
 		}
+		connection.disconnect();
+		browser.location.reload();
 	}
+
+	/** Who the page comes back as, once the connection knows, or nobody. */
+	const restored = () =>
+		new Promise<ReturnType<typeof now>>((resolve) => {
+			let done = false;
+			let stop: (() => void) | undefined;
+			stop = connection.subscribe(($connection) => {
+				if (done || ($connection.step === 'Idle' && $connection.loading))
+					return;
+				done = true;
+				stop?.();
+				resolve($connection);
+			});
+			// it answered as it was subscribed to, before there was a `stop`
+			if (done) stop();
+		});
 
 	let coming: Promise<void> | undefined;
 	async function bring() {
 		const phrase = currentPhrase(localStorage);
-		if (!phrase) return;
+		if (!phrase || isTheirOwn(await restored())) return;
 		await autoAccount.connect();
-		const $connection = get(connection);
 		// Whoever the kept sign-in brings back is checked: the last page may have
 		// been left in the middle of an action, by a player another one took the
 		// place of since.
-		if (
-			!('account' in $connection) ||
-			sameAddress($connection.account.address, playerAddress(phrase))
-		)
-			return;
+		if (isTheirOwn(now()) || !isAnother(now(), phrase)) return;
 		connection.disconnect();
 		await autoAccount.connect();
 	}
 	const comeBack = () =>
 		(coming ??= bring().finally(() => (coming = undefined)));
-
-	/** The first the page knows of who it comes back as, if anybody. */
-	function whoIsBack(then: (isAnother: boolean) => void): () => void {
-		let done = false;
-		let stop: (() => void) | undefined;
-		stop = connection.subscribe(($connection) => {
-			if (done || ($connection.step === 'Idle' && $connection.loading)) return;
-			done = true;
-			stop?.();
-			const phrase = currentPhrase(localStorage);
-			then(
-				// a wallet of the player's own is theirs to be on
-				'account' in $connection &&
-					$connection.mechanism.type === 'wallet' &&
-					$connection.mechanism.name === params.walletName &&
-					!!phrase &&
-					!sameAddress($connection.account.address, playerAddress(phrase)),
-			);
-		});
-		if (done) stop();
-		return () => {
-			done = true;
-			stop?.();
-		};
-	}
 
 	return {
 		subscribe,
@@ -238,7 +259,10 @@ export function createDeviceLink(params: {
 		comeBack,
 		link() {
 			const phrase = mine();
-			return phrase && privateLink(browser.location, phrase, params.query?.());
+			const page = params.page();
+			// another tab may have switched player since this one looked
+			failed.set(!phrase || !page);
+			return phrase && page && privateLink(page, phrase, params.query?.());
 		},
 		async playAs(address) {
 			const phrase = otherPhrases(localStorage, othersKey).find((p) =>
@@ -253,27 +277,37 @@ export function createDeviceLink(params: {
 		start() {
 			const back = () =>
 				comeBack().catch((error) => console.warn('player not back', error));
+			const {arrived} = params;
+			let stopped = false;
 			// asked from here, not at construction: the server knows of no link
-			ask(params.arrived);
-			let stopWatching = () => {};
-			if (params.arrived?.kind === 'new' || sessionStorage.getItem(SWITCHED)) {
-				sessionStorage.removeItem(SWITCHED);
-				void back();
-			} else
-				stopWatching = whoIsBack((isAnother) => {
-					if (isAnother) void back();
-				});
+			ask(arrived);
+			const switched = sessionStorage.getItem(SWITCHED) !== null;
+			sessionStorage.removeItem(SWITCHED);
+			void restored().then(($connection) => {
+				if (stopped) return;
+				const phrase = currentPhrase(localStorage);
+				if (isTheirOwn($connection)) {
+					// somebody plays here after all, with a wallet
+					if (arrived?.kind === 'new') ask({...arrived, kind: 'other'});
+				} else if (
+					arrived?.kind === 'new' ||
+					switched ||
+					// a player whose place another tab gave away
+					(phrase && isAnother($connection, phrase))
+				)
+					void back();
+			});
 			const stopArrivals = params.arrivals.onArrival(() => {
 				const arrival = takeArrival(localStorage, params.arrivals, othersKey);
+				if (arrival?.kind !== 'new') return ask(arrival);
+				if (isTheirOwn(now())) return ask({...arrival, kind: 'other'});
 				// taken in, but this page's wallet was made without it
-				if (arrival?.kind === 'new') {
-					connection.disconnect();
-					sessionStorage.setItem(SWITCHED, '1');
-					browser.location.reload();
-				} else ask(arrival);
+				sessionStorage.setItem(SWITCHED, '1');
+				connection.disconnect();
+				browser.location.reload();
 			});
 			return () => {
-				stopWatching();
+				stopped = true;
 				stopArrivals();
 			};
 		},

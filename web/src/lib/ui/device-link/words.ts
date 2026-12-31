@@ -21,6 +21,8 @@ export type DeviceLinkWords = {
 	/** A private link lost a part. */
 	brokenTitle: string;
 	brokenIntro: string;
+	/** The link could not be given, or the player not changed. */
+	failed: string;
 };
 
 export const DEVICE_LINK_WORDS: DeviceLinkWords = {
@@ -41,4 +43,5 @@ export const DEVICE_LINK_WORDS: DeviceLinkWords = {
 	stay: 'Stay as I am',
 	brokenTitle: 'That private link is not complete',
 	brokenIntro: 'A part of it was lost. Copy it again, and open it here.',
+	failed: 'That did not work. Reload the page, and try again.',
 };

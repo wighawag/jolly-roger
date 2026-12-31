@@ -38,6 +38,7 @@ function page(options: {
 	session?: Record<string, string>;
 	back?: State;
 	beforeSwitch?: () => Promise<unknown>;
+	packaged?: boolean;
 }) {
 	const localStorage = memory(options.has);
 	const sessionStorage = memory(options.session);
@@ -72,7 +73,8 @@ function page(options: {
 	});
 	const acting = writable(false);
 	const deviceLink = createDeviceLink({
-		browser: {location: {...PAGE, reload}, localStorage, sessionStorage},
+		browser: {location: {reload}, localStorage, sessionStorage},
+		page: () => (options.packaged ? undefined : PAGE),
 		connection,
 		autoAccount: {subscribe: auto.subscribe, connect},
 		walletName: WALLET,
@@ -120,6 +122,21 @@ describe('the private link', () => {
 		own.restored();
 		expect(get(own.deviceLink).mine).toBe(false);
 		expect(own.deviceLink.link()).toBeUndefined();
+	});
+
+	it('is none, and says so, where this page opens on this device only', () => {
+		const p = page({has: {[KEY]: MINE}, back: on(MINE), packaged: true});
+		p.restored();
+		expect(get(p.deviceLink).noAddress).toBe(true);
+		expect(p.deviceLink.link()).toBeUndefined();
+	});
+
+	it('says when it cannot be given, another tab having switched player', () => {
+		const p = page({has: {[KEY]: MINE}, back: on(MINE)});
+		p.restored();
+		p.localStorage.setItem(KEY, THEIRS);
+		expect(p.deviceLink.link()).toBeUndefined();
+		expect(get(p.deviceLink).failed).toBe(true);
 	});
 
 	it('is never in what the store says, nor are the other players’ words', () => {
@@ -178,6 +195,52 @@ describe('a private link opened', () => {
 		expect(p.localStorage.getItem(KEY)).toBe(THEIRS);
 		expect(JSON.parse(p.localStorage.getItem(OTHERS)!)).toEqual([MINE]);
 		expect(p.reload).toHaveBeenCalledTimes(1);
+	});
+
+	it('where somebody plays with a wallet of their own, asks too', async () => {
+		const loaded = page({
+			opened: hashOf(THEIRS),
+			back: on(MINE, 'MetaMask'),
+		});
+		loaded.deviceLink.start();
+		loaded.restored();
+		await settle();
+		expect(get(loaded.deviceLink).asks).toBe('switch');
+		expect(loaded.disconnect).not.toHaveBeenCalled();
+		await loaded.deviceLink.accept();
+		expect(loaded.disconnect).toHaveBeenCalled();
+		expect(loaded.reload).toHaveBeenCalledTimes(1);
+
+		const open = page({back: on(MINE, 'MetaMask')});
+		open.deviceLink.start();
+		open.restored();
+		open.paste(hashOf(THEIRS));
+		expect(get(open.deviceLink).asks).toBe('switch');
+		expect(open.reload).not.toHaveBeenCalled();
+	});
+
+	it('is not followed by whoever says no after all, or acts meanwhile', async () => {
+		for (const meanwhile of ['dismiss', 'act'] as const) {
+			let synced = () => {};
+			const p = page({
+				has: {[KEY]: MINE},
+				opened: hashOf(THEIRS),
+				back: on(MINE),
+				beforeSwitch: () => new Promise<void>((done) => (synced = done)),
+			});
+			p.deviceLink.start();
+			p.restored();
+			const going = p.deviceLink.accept();
+			if (meanwhile === 'dismiss') p.deviceLink.dismiss();
+			else p.acting.set(true);
+			synced();
+			await going;
+			p.acting.set(false);
+			expect(p.localStorage.getItem(KEY)).toBe(MINE);
+			expect(p.disconnect).not.toHaveBeenCalled();
+			expect(p.reload).not.toHaveBeenCalled();
+			expect(get(p.deviceLink).busy).toBe(false);
+		}
 	});
 
 	it('that lost a part, says so and opens nobody', () => {
@@ -239,6 +302,19 @@ describe('switching to another player of this browser', () => {
 		p.restored();
 		await p.deviceLink.playAs(playerAddress(THEIRS));
 		expect(p.reload).toHaveBeenCalledTimes(1);
+	});
+
+	it('that the browser refuses to write, says so and changes nothing', async () => {
+		vi.spyOn(console, 'error').mockImplementation(() => {});
+		const p = page({has: two, back: on(MINE)});
+		p.restored();
+		p.localStorage.setItem = () => {
+			throw new Error('full');
+		};
+		await p.deviceLink.playAs(playerAddress(THEIRS));
+		expect(get(p.deviceLink)).toMatchObject({failed: true, busy: false});
+		expect(p.disconnect).not.toHaveBeenCalled();
+		expect(p.reload).not.toHaveBeenCalled();
 	});
 
 	it('is off while an action runs, and while the player is made ready', async () => {
@@ -304,6 +380,13 @@ describe('who a page comes back as', () => {
 		expect(taken.who()).toBe(playerAddress(MINE));
 		expect(taken.disconnect).toHaveBeenCalledTimes(1);
 
+		// never at the cost of a wallet of their own
+		const own = page({has: {[KEY]: MINE}, back: on(THEIRS, 'MetaMask')});
+		own.restored();
+		await own.deviceLink.comeBack();
+		expect(own.connect).not.toHaveBeenCalled();
+		expect(own.disconnect).not.toHaveBeenCalled();
+
 		const nobody = page({});
 		nobody.restored();
 		await nobody.deviceLink.comeBack();
@@ -315,6 +398,7 @@ it('does nothing on the server', () => {
 	const {subscribe} = writable<State>({step: 'Idle', loading: true});
 	const onServer = createDeviceLink({
 		browser: undefined,
+		page: () => PAGE,
 		connection: {
 			subscribe,
 			isTargetStepReached: () => false,

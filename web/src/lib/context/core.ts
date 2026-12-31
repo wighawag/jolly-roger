@@ -31,12 +31,14 @@ import {
 	PUBLIC_FAUCET_API,
 } from '#lib/kit/env.js';
 import {burnerOverride} from '#lib';
-import {resolveBurnerWallet} from './burner.js';
+import {adoptStoredPlayer, resolveBurnerWallet} from './burner.js';
 import {autoAccountDeclaration} from './auto-account.js';
+import {pageAddress} from '#lib/core/connection/page-address.js';
 import {deviceLinkDeclaration} from './device-link.js';
 import {privateLinks} from '#lib/private-links.js';
 import {
 	createDeviceLink,
+	currentPhrase,
 	takeArrival,
 	OTHER_PLAYERS,
 } from '#lib/core/device-link/index.js';
@@ -766,6 +768,8 @@ export function createCoreContext<App extends AppContext>(params: {
 } {
 	const {createApp, establishConnection = establishRemoteConnection} = params;
 	let cleanupBurnerWallet: (() => void) | undefined;
+	/** Takes the player another tab has given this browser, if this one has none. */
+	let adoptPlayer: (() => void) | undefined;
 	let burnerProvider:
 		ReturnType<typeof initBurnerWallet>['provider'] | undefined;
 
@@ -839,7 +843,7 @@ export function createCoreContext<App extends AppContext>(params: {
 		// empty (its suites send from the burner's own generated accounts), and a
 		// node whose app signs in has nobody to impersonate, since an impersonated
 		// address holds no key. So it is not warned about.
-		const {cleanup, provider} = initBurnerWallet({
+		const {cleanup, provider, walletManager} = initBurnerWallet({
 			nodeURL: burner.nodeURL,
 			// one account of its own for a player who is given one: an impersonated
 			// address comes first, holds no key, and is the same in every browser
@@ -848,6 +852,9 @@ export function createCoreContext<App extends AppContext>(params: {
 			...(wantsAutoAccount ? {accountCount: 1} : {}),
 		});
 		cleanupBurnerWallet = cleanup;
+		if (wantsAutoAccount)
+			adoptPlayer = () =>
+				adoptStoredPlayer(walletManager, currentPhrase(window.localStorage));
 		burnerProvider = provider;
 	}
 
@@ -904,6 +911,7 @@ export function createCoreContext<App extends AppContext>(params: {
 					chainId: deployments.get().chain.id,
 					faucetApi: () => resolveURLForThisPage(PUBLIC_FAUCET_API),
 					wallet: async () => {
+						adoptPlayer?.();
 						const accounts = (await burnerProvider?.request({
 							method: 'eth_requestAccounts',
 						})) as `0x${string}`[] | undefined;
@@ -970,6 +978,10 @@ export function createCoreContext<App extends AppContext>(params: {
 					arrivals: privateLinks,
 					arrived,
 					othersKey,
+					page: () => {
+						const {href} = pageAddress(canonicalURL);
+						return href === undefined ? undefined : new URL(href);
+					},
 					query: deviceLinkDeclared.query,
 					acting: derived(
 						[inFlight, deviceLinkDeclared.busy ?? readable(false)],
@@ -1222,6 +1234,8 @@ export function createCoreContext<App extends AppContext>(params: {
 
 			tabLeader.start();
 			const stopDeviceLink = deviceLink?.start();
+			const onStorage = () => adoptPlayer?.();
+			window.addEventListener('storage', onStorage);
 
 			const stopTxObserverLoop = startTxObserverLoop({
 				tabLeader,
@@ -1284,6 +1298,7 @@ export function createCoreContext<App extends AppContext>(params: {
 			return () => {
 				stopApp?.();
 				stopDeviceLink?.();
+				window.removeEventListener('storage', onStorage);
 				cleanupBurnerWallet?.();
 				trackedWalletConnector.disconnect();
 				txObserverConnector.disconnect();

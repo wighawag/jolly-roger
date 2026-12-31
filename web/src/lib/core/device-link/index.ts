@@ -6,4 +6,5 @@ export {
 	type DeviceLink,
 	type DeviceLinkState,
 } from './device-link.js';
+export {currentPhrase} from './players.js';
 export {playerAddress, privateLink, readPrivateLink} from './private-link.js';

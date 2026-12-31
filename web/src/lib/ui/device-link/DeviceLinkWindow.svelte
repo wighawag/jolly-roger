@@ -3,6 +3,7 @@
 	import type {DeviceLink} from '#lib/core/device-link/index.js';
 	import {deviceLinkDeclaration} from '#lib/context/device-link.js';
 	import {createCopyToClipboard} from '#lib/core/ui/clipboard/copy-to-clipboard.js';
+	import {NO_WEBSITE} from '#lib/core/connection/page-address.js';
 	import * as Modal from '#lib/core/ui/modal/index.js';
 	import {Button} from '#lib/shadcn/ui/button/index.js';
 	import {deviceLinkPrompt} from './overlays.js';
@@ -32,6 +33,12 @@
 	}
 </script>
 
+{#snippet failure()}
+	{#if $deviceLink.failed}
+		<p class="text-destructive" role="alert">{words.failed}</p>
+	{/if}
+{/snippet}
+
 <Modal.Root
 	layer="system"
 	openWhen={$panel.open}
@@ -48,7 +55,9 @@
 		data-testid="device-link"
 	>
 		<p class="text-muted-foreground">{words.intro}</p>
-		{#if $deviceLink.mine}
+		{#if $deviceLink.noAddress}
+			<p>{NO_WEBSITE}</p>
+		{:else if $deviceLink.mine}
 			<div
 				class="flex flex-col gap-2 rounded-md border border-amber-500/70 bg-amber-100 p-3 text-amber-950 dark:bg-amber-950/60 dark:text-amber-100"
 			>
@@ -85,6 +94,7 @@
 				{/each}
 			</div>
 		{/if}
+		{@render failure()}
 		{#if Adds}
 			<div class="flex flex-col gap-2 border-t border-border pt-4 empty:hidden">
 				<Adds />
@@ -117,6 +127,7 @@
 				data-testid="device-link-accept"
 				onclick={() => deviceLink.accept()}>{words.accept}</Button
 			>
+			{@render failure()}
 			<Button
 				variant="outline"
 				class="h-auto min-h-9 whitespace-normal"
