@@ -95,3 +95,12 @@ overrides:
   # template do not inherit the vulnerable resolution. Range key rather than a
   # bare name, so it disarms itself once SvelteKit moves past 0.6.x: delete it then.
   'cookie@<0.7.0': '^0.7.0'
+  # postcss-selector-parser@6.0.10 (slow on a crafted selector, GHSA-67xj-gfww-g738):
+  # @tailwindcss/typography pins it exactly, so no refresh reaches the fixed version.
+  # A tool here, in no built site. A range key: it disarms itself once typography
+  # moves on, delete it then.
+  'postcss-selector-parser@>=6.0.0 <6.1.6': '^6.1.6'
+  # ws (memory exhaustion, GHSA-37g9-w4hg-h9qr): viem pins 8.x exactly, so no refresh
+  # reaches the fixed version. A tool here, in no built site: viem's browser build has
+  # none. A range key: it disarms itself once viem moves on, delete it then.
+  'ws@>=8.0.0 <8.23.0': '^8.23.0'
