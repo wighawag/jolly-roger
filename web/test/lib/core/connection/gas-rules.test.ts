@@ -178,6 +178,34 @@ describe('a chain nobody has said anything of', () => {
 		expect(other.getBlock).toHaveBeenCalledTimes(1);
 	});
 
+	it('is waited for a little longer the first time, when nothing is known', async () => {
+		const answersIn = (ms: number, block: unknown) => ({
+			getBlock: () =>
+				new Promise((resolve) => setTimeout(() => resolve(block), ms)),
+		});
+		const rules = createGasRules({id: 8453});
+		const looked = rules.look(answersIn(3_000, {number: 1n}));
+		let waited = false;
+		void looked.then(() => (waited = true));
+		await vi.advanceTimersByTimeAsync(2_500);
+		expect(waited).toBe(false);
+		await vi.advanceTimersByTimeAsync(500);
+		expect(waited).toBe(true);
+
+		const again = rules.look(answersIn(3_000, {number: 2n}), 'again');
+		waited = false;
+		void again.then(() => (waited = true));
+		await vi.advanceTimersByTimeAsync(2_000);
+		expect(waited).toBe(true);
+	});
+
+	it('is asked again after a client that could not ask', async () => {
+		const rules = createGasRules({id: 8453});
+		await rules.look({} as never);
+		await rules.look(node({blockAccessListHash: HASH}), 'again');
+		expect(rules.repriced()).toBe(true);
+	});
+
 	it('neither fails nor waits long for a node that does not answer', async () => {
 		const rules = createGasRules({id: 8453});
 		await rules.look(node(new Error('down')));

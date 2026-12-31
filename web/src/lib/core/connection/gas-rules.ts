@@ -147,14 +147,15 @@ export function createGasRules(
 			// not even a client that can ask
 		} finally {
 			clearTimeout(timer);
-			looking = undefined;
 		}
 	}
 
 	function look(client: LatestBlockReader, again?: 'again') {
 		if (upgraded) return Promise.resolve();
 		if (!again && clock() - lookedAt < LOOK_STANDS_MS) return Promise.resolve();
-		return (looking ??= ask(client));
+		return (looking ??= ask(client).finally(() => {
+			looking = undefined;
+		}));
 	}
 
 	return {
