@@ -9,6 +9,7 @@ import {
 } from '#lib/ui/delegation/play-key.js';
 import {
 	AutoAccountError,
+	createAutoAccount,
 	type FundParams,
 } from '#lib/core/auto-account/index.js';
 
@@ -26,6 +27,8 @@ function world(
 		key?: bigint;
 		allowed?: boolean;
 		withdrawn?: boolean;
+		playersSignIn?: boolean;
+		now?: () => number;
 	} = {},
 ) {
 	const balances: Record<string, bigint> = {
@@ -57,6 +60,9 @@ function world(
 	const connection = {
 		subscribe: state.subscribe,
 		getDelegation,
+		targetStep: 'SignedIn',
+		isTargetStepReached: (at: {step: string}) => at.step === 'SignedIn',
+		ensureConnected: async () => get(state),
 	} as unknown as ChainConnection;
 	const write = (from: string) =>
 		vi.fn(async (request: {functionName: string; value: bigint}) => {
@@ -90,6 +96,7 @@ function world(
 	});
 	const publicClient = {
 		getBalance: async ({address}: {address: string}) => balances[address],
+		getGasPrice: async () => 1n,
 		waitForTransactionReceipt: async () => ({status: 'success'}),
 	} as unknown as PublicClient;
 	const playKey = createPlayKey({
@@ -97,8 +104,23 @@ function world(
 		publicClient,
 		chain: {id: 31337},
 		faucetApi: () => 'https://faucet.test',
+		playersSignIn: options.playersSignIn,
 		deps: () => deps,
 		fundAccount: fund,
+		now: options.now,
+	});
+	/** As the context puts the two together. */
+	const auto = createAutoAccount({
+		connection,
+		publicClient,
+		chainId: 31337,
+		faucetApi: () => 'https://faucet.test',
+		wallet: async () => ({name: 'Burner Wallet', address: OWNER}),
+		playersSignIn: options.playersSignIn,
+		// 100 at twice a price of 1, 5 of it being needed
+		options: {gasPerAction: 5n, actions: 10n},
+		fund: playKey.fund,
+		setup: playKey.authorise,
 	});
 	const ready = async () => {
 		await playKey.fund({
@@ -121,6 +143,7 @@ function world(
 		byKey,
 		fund,
 		playKey,
+		auto,
 		ready,
 	};
 }
@@ -250,6 +273,56 @@ describe('the key of a player who signed in with their own account', () => {
 		vi.spyOn(console, 'error').mockImplementation(() => {});
 		w.byKey.mockRejectedValueOnce(new Error('InvalidSignature'));
 		await expect(w.ready()).resolves.toBeUndefined();
+	});
+
+	it('has the faucet asked again by a later action, and is registered then', async () => {
+		let now = 0;
+		const w = world({own: true, now: () => now});
+		w.fund.mockRejectedValueOnce(new AutoAccountError('No free gas.'));
+		await w.auto.ensure();
+		// they may go on, and the page can say why it will not be for free
+		expect(get(w.auto)).toEqual({step: 'ready', error: 'No free gas.'});
+		expect(w.getDelegation).not.toHaveBeenCalled();
+		now += 5_000;
+		await w.auto.ensure();
+		expect(w.fund).toHaveBeenCalledTimes(2);
+		expect(w.fund.mock.lastCall?.[0].tries).toBe(1);
+		expect(w.byKey).toHaveBeenCalledTimes(1);
+		expect(get(w.auto)).toEqual({step: 'ready'});
+		await w.auto.ensure();
+		expect(w.fund).toHaveBeenCalledTimes(2);
+	});
+
+	it('leaves the faucet alone when the send that was refused is checked at once', async () => {
+		const w = world({own: true, now: () => 0});
+		w.fund.mockRejectedValue(new AutoAccountError('No free gas.'));
+		await w.auto.ensure();
+		await w.playKey.refill(KEY, 7n);
+		expect(w.fund.mock.calls.map(([p]) => p.tries)).toEqual([undefined, 0]);
+	});
+
+	it('goes on once they have paid for it themselves, whatever the faucet says', async () => {
+		const w = world({own: true, now: () => 0});
+		w.fund.mockImplementation(async ({address, needed}) => {
+			if (w.balances[address] < needed) throw new AutoAccountError('no');
+		});
+		await w.auto.ensure();
+		w.balances[KEY] = 50n;
+		w.status.allowed = true;
+		await w.auto.ensure();
+		expect(get(w.auto)).toEqual({step: 'ready'});
+		expect(w.getDelegation).not.toHaveBeenCalled();
+	});
+
+	it('is what a burner wallet is too, for players who sign in themselves', async () => {
+		const w = world({playersSignIn: true});
+		await w.auto.ensure();
+		expect(w.fund.mock.calls.map(([p]) => p.address)).toEqual([KEY]);
+		expect(w.byAccount).not.toHaveBeenCalled();
+		expect(w.byKey).toHaveBeenCalledTimes(1);
+		w.fund.mockClear();
+		await w.playKey.refill(OWNER, 5000n);
+		expect(w.fund).not.toHaveBeenCalled();
 	});
 
 	it('stops at a no', async () => {

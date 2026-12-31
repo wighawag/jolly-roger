@@ -1,4 +1,5 @@
 import {blockTimeMsOf} from '#lib/core/connection/block-time.js';
+import {gasRulesOf} from '#lib/core/connection/gas-rules.js';
 import type {AugmentedChainInfo} from '#lib/core/connection/types.js';
 import type {TypedDeployments} from '#lib/deployments-store.js';
 import {
@@ -64,7 +65,7 @@ export function resolveAppConfig(chain: AugmentedChainInfo): ResolvedAppConfig {
 		maxMessages: DEFAULT_MAX_MESSAGES,
 		// Deliberately NOT defaulted: an unconfigured chain shows native currency
 		// rather than a move count derived from a made-up action cost.
-		credits: resolveCreditsConfig(chain.properties),
+		credits: resolveCreditsConfig(chain.properties, gasRulesOf(chain)),
 	};
 }
 

@@ -1,5 +1,6 @@
 import {describe, it, expect} from 'vitest';
 import {
+	adoptStoredPlayer,
 	parseBurnerParam,
 	resolveBurnerWallet,
 } from '../../../src/lib/context/burner';
@@ -82,5 +83,29 @@ describe('resolveBurnerWallet', () => {
 		const r2 = resolveBurnerWallet(true, undefined, undefined);
 		expect(r2.use).toBe(false);
 		expect(r2).toHaveProperty('error');
+	});
+});
+
+describe('a player given to this browser by another tab', () => {
+	const wallet = (mnemonic: string | null) => {
+		const manager = {
+			get: () => ({mnemonic}),
+			importMnemonic: (words: string) => void (mnemonic = words),
+		};
+		return manager;
+	};
+
+	it('is taken by a wallet made before there was one', () => {
+		const manager = wallet(null);
+		adoptStoredPlayer(manager, undefined);
+		expect(manager.get().mnemonic).toBeNull();
+		adoptStoredPlayer(manager, 'theirs');
+		expect(manager.get().mnemonic).toBe('theirs');
+	});
+
+	it('does not change who a page plays as', () => {
+		const manager = wallet('mine');
+		adoptStoredPlayer(manager, 'theirs');
+		expect(manager.get().mnemonic).toBe('mine');
 	});
 });

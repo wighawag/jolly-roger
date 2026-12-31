@@ -7,6 +7,7 @@ import type {
 import type {ChainConnection} from '#lib/core/connection/types.js';
 import {
 	AutoAccountError,
+	createOptionalFund,
 	fundAccount,
 	type FundParams,
 } from '#lib/core/auto-account/index.js';
@@ -44,11 +45,18 @@ import {registrationRequest, sameAddress} from './registration.js';
  * - A player who signed in with an account of their own: that account is theirs
  *   and gets nothing. The faucet fills the KEY, which registers itself with
  *   their signature. Where there is none to be had, nothing is forced: the
- *   ordinary flow asks them, as it always did.
+ *   ordinary flow asks them, as it always did. A faucet that refuses is asked
+ *   again at a later action, whose signature then waits for no reload.
+ *
+ * An app whose players sign in themselves (`playersSignIn`) has the second kind
+ * only: a burner wallet one of them picked is an account of theirs too.
  */
 export type PlayKey = {
-	/** `fundAccount`, for whichever of the two this player's gas goes to. */
-	fund(params: FundParams): Promise<void>;
+	/**
+	 * `fundAccount`, for whichever of the two this player's gas goes to. Hands
+	 * back a refusal that does not stop them.
+	 */
+	fund(params: FundParams): Promise<AutoAccountError | void>;
 	/** Sees that the key may act for the account, and holds gas. */
 	authorise(): Promise<void>;
 	/**
@@ -70,13 +78,21 @@ export function createPlayKey(params: {
 	publicClient: PublicClient;
 	chain: ChainWithBlockTime & {id: number};
 	faucetApi: () => string | undefined;
+	/** No player was given their account. */
+	playersSignIn?: boolean;
 	/** Built after this is, and there by the time a player acts. */
 	deps: () => PlayKeyDeps;
 	fundAccount?: typeof fundAccount;
+	now?: () => number;
 	claim?: typeof claimViaApi;
 }): PlayKey {
 	const {connection, publicClient, chain, faucetApi, deps} = params;
 	const fund = params.fundAccount ?? fundAccount;
+	/**
+	 * A faucet that gives nothing ends nothing for a player with an account of
+	 * their own: they can pay, and the ordinary flow asks them.
+	 */
+	const fundTheirs = createOptionalFund({fund, now: params.now});
 	const claimIt = params.claim ?? claimViaApi;
 
 	/** What the key should hold, from the last time a player was made ready. */
@@ -109,7 +125,7 @@ export function createPlayKey(params: {
 			key,
 			account: get(deps().accountExecutor),
 			/** The account the browser was given, and not one of the player's. */
-			given: signsWithoutPrompt($connection),
+			given: !params.playersSignIn && signsWithoutPrompt($connection),
 			still: () => {
 				const now = get(connection);
 				return (
@@ -161,16 +177,6 @@ export function createPlayKey(params: {
 	const shareOf = (held: bigint, wants: bigint) =>
 		held / 2n < wants ? held / 2n : wants;
 
-	/**
-	 * A faucet that gives nothing ends nothing for a player with an account of
-	 * their own: they can pay, and the ordinary flow asks them.
-	 */
-	const orTheirOwn = (funding: Promise<void>) =>
-		funding.catch((error) => {
-			if (!(error instanceof AutoAccountError)) throw error;
-			console.warn('no gas from the faucet: the player is asked', error);
-		});
-
 	async function refillOnce(address: `0x${string}`, cost: bigint) {
 		const who = player();
 		const api = faucetApi();
@@ -195,7 +201,7 @@ export function createPlayKey(params: {
 			)
 				return;
 		}
-		const funding = fund({
+		await (who.given ? fund : fundTheirs)({
 			publicClient,
 			chainId: chain.id,
 			faucetApi: api,
@@ -207,7 +213,6 @@ export function createPlayKey(params: {
 				'You do not have enough for this, and no more could be got for now.',
 			claim,
 		});
-		await (who.given ? funding : orTheirOwn(funding));
 	}
 	// one after the other: the second finds what the first got
 	let refilling: Promise<void> = Promise.resolve();
@@ -225,17 +230,13 @@ export function createPlayKey(params: {
 			// Whoever can play already is never stopped by a faucet, though the
 			// account be empty: they may have staked all of it.
 			const plays = isRegistered(state) && keyHeld >= needed;
-			if (!who.given) {
-				await orTheirOwn(
-					fund({
-						...asked,
-						address: who.key.address,
-						needed: plays ? 0n : needed,
-						claim,
-					}),
-				);
-				return;
-			}
+			if (!who.given)
+				return fundTheirs({
+					...asked,
+					address: who.key.address,
+					needed: plays ? 0n : needed,
+					claim,
+				});
 			// enough for the two of them when the key is to be given its part
 			const parts = isLow(keyHeld) ? 2n : 1n;
 			await fund({
