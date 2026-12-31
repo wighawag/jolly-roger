@@ -10,28 +10,42 @@ import type {JSONValue} from '#lib/deployments-store.js';
  * game declares, the gas a credit stands for) is right on one side of the
  * upgrade only, and each chain takes it at its own time, or never.
  *
- * WHEN is known in one of two ways:
+ * WHEN is known in two ways:
  *
  * - the time is declared: `glamsterdamTime` in the chain's properties, in unix
- *   seconds, or one of the {@link GLAMSTERDAM_TIMES} below. The answer is then
- *   the clock's, and can be given for a later moment: a transaction signed today
- *   to be sent tomorrow is given tomorrow's limit;
- * - nothing is declared: the chain's blocks say it. Since the upgrade every
- *   header carries the hash of its block's access list (EIP-7928), and `look`
- *   asks for the latest one. That only ever says what is true now.
+ *   seconds, or one of the {@link GLAMSTERDAM_TIMES} below. The answer can then be
+ *   given for a later moment: a transaction signed today to be sent tomorrow is
+ *   given tomorrow's limit;
+ * - the chain's blocks say it: since the upgrade every header carries the hash of
+ *   its block's access list (EIP-7928), and `look` asks for the latest one. That
+ *   only ever says what is true now, and it is all there is where nothing is
+ *   declared. Where a time is, the block has the last word on it, because the
+ *   device's clock may be wrong and the chain goes by its own.
  *
  * An L2 takes such an upgrade in a version of its own, possibly at prices of its
  * own (Base says so). A game that runs there measures its own figures there.
  */
 export type GasRules = {
+	/**
+	 * The time on the chain, in unix seconds, as far as its upgrade is concerned:
+	 * the device's clock, brought up to the latest block seen if it is slow, and
+	 * held just before the upgrade for as long as no block is seen to have it.
+	 */
+	now(): number;
 	/** Whether a transaction sent then (unix seconds; now, unless said) pays the new prices. */
 	repriced(at?: number): boolean;
 	/**
-	 * Ask the chain, where nothing is declared: before spending gas on a figure
-	 * that depends on the answer. It never throws, and it does not wait long: a
-	 * node that says nothing leaves the answer as it was.
+	 * Look at the chain's latest block, before spending gas on a figure that
+	 * depends on it. An answer stands for a minute, unless it is asked `again`, and
+	 * for good once the chain has upgraded. It never throws, and it does not wait
+	 * long: a node that says nothing leaves the answer as it was.
 	 */
-	look(client: LatestBlockReader): Promise<void>;
+	look(client: LatestBlockReader, again?: 'again'): Promise<void>;
+	/**
+	 * Look now, and every {@link FOLLOW_MS} where only the blocks can say it: for
+	 * what a page shows for hours. Returns how to stop.
+	 */
+	follow(client: LatestBlockReader): () => void;
 };
 
 /** What `look` needs of a public client. */
@@ -56,6 +70,8 @@ export const GLAMSTERDAM_TIMES: Readonly<Record<number, number>> = {
 
 /** How long an answer of `look` stands, while it is still "not yet". */
 const LOOK_STANDS_MS = 60_000;
+/** How often `follow` looks. */
+const FOLLOW_MS = 600_000;
 /** How long `look` waits for the node. */
 const LOOK_TIMEOUT_MS = 2_000;
 
@@ -73,20 +89,26 @@ function glamsterdamTimeOf(chain: ChainWithProperties): number | undefined {
 
 export function createGasRules(
 	chain: ChainWithProperties | undefined,
-	/** The clock, in ms. */
-	now: () => number = Date.now,
+	/** The device's clock, in ms. */
+	clock: () => number = Date.now,
 ): GasRules {
 	const time = chain && glamsterdamTimeOf(chain);
-	if (time !== undefined) {
-		return {
-			repriced: (at = now() / 1000) => at >= time,
-			look: async () => {},
-		};
-	}
 
-	let seen = false;
+	/** Whether a block was seen that has the upgrade. */
+	let upgraded = false;
+	/** Whether the latest block seen did not. */
+	let notYet = false;
+	/** How far the device's clock is behind the latest block seen, in seconds. */
+	let slowBy = 0;
 	let lookedAt = -Infinity;
 	let looking: Promise<void> | undefined;
+
+	function now() {
+		const seconds = clock() / 1000 + slowBy;
+		return notYet && time !== undefined ? Math.min(seconds, time - 1) : seconds;
+	}
+	const repriced = (at = now()) =>
+		upgraded || (time !== undefined && at >= time);
 
 	async function ask(client: LatestBlockReader) {
 		let timer: ReturnType<typeof setTimeout> | undefined;
@@ -96,11 +118,21 @@ export function createGasRules(
 				new Promise((resolve) => {
 					timer = setTimeout(resolve, LOOK_TIMEOUT_MS);
 				}),
-			])) as {blockAccessListHash?: unknown} | null | undefined;
+			])) as
+				| {blockAccessListHash?: unknown; timestamp?: bigint | number}
+				| null
+				| undefined;
 			if (!block) return;
-			lookedAt = now();
-			// An upgrade is not undone, and a node behind the others is not news.
-			if (block.blockAccessListHash) seen = true;
+			lookedAt = clock();
+			const madeAt = Number(block.timestamp ?? 0);
+			slowBy = Math.max(0, madeAt - lookedAt / 1000);
+			// By its time too, where one is declared: a node may leave out a field
+			// it does not know. An upgrade is not undone: a node that is behind the
+			// others is not news.
+			if (block.blockAccessListHash || (time !== undefined && madeAt >= time)) {
+				upgraded = true;
+			}
+			notYet = !upgraded;
 		} catch {
 			// Nothing is known that was not known before.
 		} finally {
@@ -109,11 +141,24 @@ export function createGasRules(
 		}
 	}
 
+	function look(client: LatestBlockReader, again?: 'again') {
+		if (upgraded) return Promise.resolve();
+		if (!again && clock() - lookedAt < LOOK_STANDS_MS) return Promise.resolve();
+		return (looking ??= ask(client));
+	}
+
 	return {
-		repriced: () => seen,
-		look(client) {
-			if (seen || now() - lookedAt < LOOK_STANDS_MS) return Promise.resolve();
-			return (looking ??= ask(client));
+		now,
+		repriced,
+		look,
+		follow(client) {
+			void look(client);
+			if (time !== undefined) return () => {};
+			const timer = setInterval(() => {
+				if (upgraded) clearInterval(timer);
+				else void look(client);
+			}, FOLLOW_MS);
+			return () => clearInterval(timer);
 		},
 	};
 }

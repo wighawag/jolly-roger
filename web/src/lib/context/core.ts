@@ -1885,9 +1885,9 @@ export function createCoreContext<App extends AppContext>(params: {
 			// we trigger it so it is always availabe
 			const unsubscribeFromGasFee = gasFee.subscribe(() => {});
 
-			// What a credit is worth depends on the chain's gas prices, which a
-			// chain nobody declared an upgrade for can only be asked about.
-			if (credits) void gasRulesOf(chain).look(publicClient);
+			// What a credit is worth, and what a new player's key is given, depend
+			// on the chain's gas prices, which its blocks are asked about.
+			const stopFollowingGasRules = gasRulesOf(chain).follow(publicClient);
 
 			tabLeader.start();
 
@@ -1973,6 +1973,7 @@ export function createCoreContext<App extends AppContext>(params: {
 				tabLeader.stop();
 				unsubscribeFromBalance();
 				unsubscribeFromGasFee();
+				stopFollowingGasRules();
 			};
 		},
 	};

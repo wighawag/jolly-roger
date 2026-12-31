@@ -51,10 +51,49 @@ describe('a chain whose upgrade has a time', () => {
 		}
 	});
 
-	it('asks the chain nothing', async () => {
-		const client = node({blockAccessListHash: HASH});
-		await createGasRules({id: 1}, () => 0).look(client);
-		expect(client.getBlock).not.toHaveBeenCalled();
+	describe('whose blocks have the last word', () => {
+		const block = (timestamp: number, blockAccessListHash?: string) =>
+			node({timestamp: BigInt(timestamp), blockAccessListHash});
+
+		it('is brought up to a block that is ahead of a slow device', async () => {
+			// the device says a minute before the upgrade, the chain has had it
+			const clock = () => (MAINNET - 60) * 1000;
+			const rules = createGasRules({id: 1}, clock);
+			expect(rules.repriced()).toBe(false);
+			await rules.look(block(MAINNET - 2));
+			expect(rules.now()).toBe(MAINNET - 2);
+			expect(rules.repriced(rules.now() + 10)).toBe(true);
+			await rules.look(block(MAINNET + 10, HASH), 'again');
+			expect(rules.repriced()).toBe(true);
+		});
+
+		it('is held before the upgrade until a block has it, on a fast device', async () => {
+			const clock = () => (MAINNET + 60) * 1000;
+			const rules = createGasRules({id: 1}, clock);
+			// nothing was seen yet: the clock is all there is
+			expect(rules.repriced()).toBe(true);
+			await rules.look(block(MAINNET - 5));
+			expect(rules.repriced()).toBe(false);
+			// it is near all the same, and what is sent for later is told so
+			expect(rules.repriced(rules.now() + 10)).toBe(true);
+			expect(rules.repriced(MAINNET + 100)).toBe(true);
+			await rules.look(block(MAINNET + 1, HASH), 'again');
+			expect(rules.repriced()).toBe(true);
+		});
+
+		it('is believed by its time where its node leaves the hash out', async () => {
+			const rules = createGasRules({id: 11155111});
+			await rules.look(block(MAINNET));
+			expect(rules.repriced()).toBe(true);
+		});
+
+		it('is asked no more once it has upgraded', async () => {
+			const rules = createGasRules({id: 11155111});
+			await rules.look(block(MAINNET, HASH));
+			const client = block(0);
+			await rules.look(client, 'again');
+			expect(client.getBlock).not.toHaveBeenCalled();
+		});
 	});
 });
 
@@ -88,6 +127,36 @@ describe('a chain nobody has said anything of', () => {
 		await rules.look(before);
 		expect(before.getBlock).toHaveBeenCalledTimes(1);
 		expect(rules.repriced()).toBe(true);
+	});
+
+	it('is asked again at once by whoever is about to send', async () => {
+		const rules = createGasRules({id: 8453});
+		await rules.look(node({number: 1n}));
+		const client = node({blockAccessListHash: HASH});
+		await rules.look(client);
+		expect(client.getBlock).not.toHaveBeenCalled();
+		await rules.look(client, 'again');
+		expect(rules.repriced()).toBe(true);
+	});
+
+	it('is followed until it upgrades, or until told to stop', async () => {
+		let block: unknown = {number: 1n};
+		const client = {getBlock: vi.fn(async () => block)};
+		const rules = createGasRules({id: 8453});
+		const stop = rules.follow(client);
+		await vi.advanceTimersByTimeAsync(600_000);
+		expect(rules.repriced()).toBe(false);
+		block = {blockAccessListHash: HASH};
+		await vi.advanceTimersByTimeAsync(600_000);
+		expect(rules.repriced()).toBe(true);
+		await vi.advanceTimersByTimeAsync(3_000_000);
+		expect(client.getBlock).toHaveBeenCalledTimes(3);
+		stop();
+
+		const other = {getBlock: vi.fn(async () => ({number: 1n}))};
+		createGasRules({id: 8453}).follow(other)();
+		await vi.advanceTimersByTimeAsync(3_000_000);
+		expect(other.getBlock).toHaveBeenCalledTimes(1);
 	});
 
 	it('neither fails nor waits long for a node that does not answer', async () => {
