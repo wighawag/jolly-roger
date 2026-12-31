@@ -1,0 +1,3 @@
+import fs from 'node:fs';import path from 'node:path';import {createRequire} from 'node:module';
+const root=process.argv[2];const {toFunctionSelector}=createRequire(root+'/package.json')('viem');const out={transfer:'transfer'};
+const walk=d=>{for(const f of fs.readdirSync(d,{withFileTypes:true})){const p=path.join(d,f.name);if(f.isDirectory()){if(f.name!=='build-info')walk(p)}else if(f.name.endsWith('.json')){try{const a=JSON.parse(fs.readFileSync(p)).abi;if(Array.isArray(a))for(const x of a)if(x.type==='function')out[toFunctionSelector(x)]=x.name}catch{}}}};walk(root+'/artifacts');fs.writeFileSync(process.argv[3],JSON.stringify(out));
