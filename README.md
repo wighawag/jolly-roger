@@ -442,9 +442,10 @@ On the first `connection.ensureConnected()`, which every send here opens with, t
 
 - **Only where the money is worth nothing.** The key is kept unencrypted in the browser, and clearing the browser loses it. The app refuses to start when the setting does not name its own chain.
 - **What an app adds**: an `AUTO_ACCOUNT` export in its `#app-specific` module (`web/src/lib/context/auto-account.ts` says what it takes): how much gas its players need, and a `setup` run before their first transaction, to mint a test token for example.
-- **What a page reads**: `autoAccount` in the app context, undefined where players connect a wallet. Its store says which step is under way, and what went wrong in words for the player.
+- **What a page reads**: `autoAccount` in the app context, undefined where the setting is empty. `givesAccount` says whether players are given their account. Its store says which step is under way, and what went wrong in words for the player.
+- **Players who sign in themselves**: with `playersSignIn: true` in `AUTO_ACCOUNT`, players are given no account. They get the ordinary sign-in choice, then gas from the faucet and the app's `setup`, with the same variable as the only switch. The burner wallet is then up to `PUBLIC_USE_BURNER_WALLET` alone. A faucet that refuses does not stop them: the store says why beside `ready`, the ordinary funds dialog opens when a send is short, and the faucet is asked again as they go on.
 - **Offering a wallet beside it**: `connection.connect({type: 'wallet', name})` goes to that wallet as before. The two accounts are two players, and nothing is moved from one to the other.
-- **`?burner=false`** opens the same build without it.
+- **`?burner=false`** opens the same build without it, except where players sign in themselves: it is about the burner wallet only.
 
 ## Packaging as an Android or Linux App
 
