@@ -78,6 +78,11 @@ const PATTERNS = [
 	// hardhat, likewise
 	/have enough funds/i, // matches both "doesn't have" and "does not have"
 	/max upfront cost/i,
+	// reth, which gives revm's name for it when it estimates or calls with a
+	// value the sender does not have: `EVM error: OutOfFunds`, code -32003. A
+	// contract that runs short in a call of its own does not get here: that call
+	// fails inside it, and the outcome is its own.
+	/\bEVM error: OutOfFunds\b/i,
 	// the wording viem itself recognises, from besu/nethermind
 	/exceeds transaction sender account balance/i,
 ];
