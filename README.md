@@ -442,9 +442,31 @@ On the first `connection.ensureConnected()`, which every send here opens with, t
 
 - **Only where the money is worth nothing.** The key is kept unencrypted in the browser, and clearing the browser loses it. The app refuses to start when the setting does not name its own chain.
 - **What an app adds**: an `AUTO_ACCOUNT` export in its `#app-specific` module (`web/src/lib/context/auto-account.ts` says what it takes): how much gas its players need, and a `setup` run before their first transaction, to mint a test token for example.
-- **What a page reads**: `autoAccount` in the app context, undefined where players connect a wallet. Its store says which step is under way, and what went wrong in words for the player.
+- **What a page reads**: `autoAccount` in the app context, undefined where the setting is empty. `givesAccount` says whether players are given their account. Its store says which step is under way, and what went wrong in words for the player.
+- **Players who sign in themselves**: with `playersSignIn: true` in `AUTO_ACCOUNT`, players are given no account. They get the ordinary sign-in choice, then gas from the faucet and the app's `setup`, with the same variable as the only switch. The burner wallet is then up to `PUBLIC_USE_BURNER_WALLET` alone. A faucet that refuses does not stop them: the store says why beside `ready`, the ordinary funds dialog opens when a send is short, and the faucet is asked again as they go on.
 - **Offering a wallet beside it**: `connection.connect({type: 'wallet', name})` goes to that wallet as before. The two accounts are two players, and nothing is moved from one to the other.
-- **`?burner=false`** opens the same build without it.
+- **`?burner=false`** opens the same build without it, except where players sign in themselves: it is about the burner wallet only.
+
+### Continuing on Another Device
+
+A player who was given their account has it in one browser only. The account menu then has one more line, "Continue on another device", whose window gives them a private link that carries it, and the way back to the other players that browser had. Opened where nobody has played yet, the link is that player at once; where somebody has, it asks first, and keeps them.
+
+Whoever has the link is the player: it holds the account's key. It is in the fragment, which no server gets, and leaves the address bar as soon as it is read. Never log it, or put it in a query.
+
+An app shapes it from its `#app-specific` module, and edits no shared file (`web/src/lib/context/device-link.ts` lists all of it):
+
+```ts
+export const DEVICE_LINK = {
+  words: { menu: "Your player", title: "Your player" }, // its own words, for any of them
+  menu: false, // no line in the menu: context.overlays.use(deviceLinkPrompt).open() from your own button
+  adds: YourComponent, // what your game adds at the end of the window
+  query: () => "?match=7", // what else the link opens
+  busy: yourTurnIsBeingSent, // no switching meanwhile
+  beforeSwitch: ({ accountData }) => sendWhatIsLeft(accountData),
+} satisfies DeviceLinkDeclaration;
+
+export const DEVICE_LINK = false; // or none of it
+```
 
 ## Packaging as an Android or Linux App
 
