@@ -459,7 +459,7 @@ export function createAccountData<F extends AddedFieldsSchema = {}>(params: {
 				privateKey && syncAdapterFactory
 					? {
 							adapterFactory: syncAdapterFactory,
-							options: sync?.options ?? DEFAULT_SYNC_OPTIONS,
+							options: {...DEFAULT_SYNC_OPTIONS, ...sync?.options},
 						}
 					: undefined,
 			defaultData,

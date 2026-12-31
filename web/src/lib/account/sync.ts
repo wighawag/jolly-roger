@@ -56,15 +56,27 @@ export type AccountDataSync = {
 	adapterFactory<S extends Schema>(
 		scope: AccountDataScope,
 	): SyncAdapterFactory<S>;
-	/** synqable's sync options; {@link DEFAULT_SYNC_OPTIONS} when omitted. */
+	/** synqable's sync options, over {@link DEFAULT_SYNC_OPTIONS}. */
 	options?: SyncOptions;
 };
 
 /**
- * A push every two seconds at most: a waxdb deployment takes one write per
- * second per record, and synqable's default (1000) meets that limit often.
+ * What a service's own options are laid over, one by one.
+ *
+ * `debounceMs`: a push every two seconds at most. A waxdb deployment takes one
+ * write per second per record, and synqable's default (1000) meets that limit
+ * often.
+ *
+ * `askBeforeLeaving`: leaving with a change only not SENT yet asks nothing. It
+ * is on this device's storage and is sent at the next load, so leaving delays it
+ * for the other devices and loses nothing. A change not on storage yet still
+ * asks, whatever this says, and so does a transaction being sent
+ * (core/navigation).
  */
-export const DEFAULT_SYNC_OPTIONS: SyncOptions = {debounceMs: 2000};
+export const DEFAULT_SYNC_OPTIONS: SyncOptions = {
+	debounceMs: 2000,
+	askBeforeLeaving: false,
+};
 
 /** Whether this device syncs an account's data, as one predicate. */
 export type SyncEnabled = Readable<(account: `0x${string}`) => boolean>;

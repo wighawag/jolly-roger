@@ -13,9 +13,12 @@
 	import ErrorDetailsModal from '#lib/core/transaction/ErrorDetailsModal.svelte';
 	import InFlightRequestsModal from '#lib/core/transaction/InFlightRequestsModal.svelte';
 
+	import {quietViews} from '#lib/core/auto-account/index.js';
+
 	import {canonicalURL} from '../../web-config.json';
 
-	const {connection, payment, inFlight, signInChoice} = getAppContext();
+	const {connection, payment, inFlight, signInChoice, autoAccount} =
+		getAppContext();
 </script>
 
 <!-- THE APP'S OWN app-wide components (`APP_OVERLAYS` of its `#app-specific`
@@ -99,14 +102,15 @@
      This is the connection the app dispatches through: context/index guards its
      client, and the local signer's. `views` is the app's own views for this
      flow's modals (`CONNECTION_FLOW_VIEWS` of its `#app-specific` module; none,
-     core's). -->
+     core's),
+     silent while an account given to the player connects (`quietViews`). -->
 <ConnectionFlow
 	{connection}
 	name="connection"
 	{inFlight}
 	{signInChoice}
 	website={canonicalURL}
-	views={CONNECTION_FLOW_VIEWS}
+	views={quietViews(CONNECTION_FLOW_VIEWS, autoAccount)}
 />
 <!-- The PAYMENT connection needs its own flow, or any step that requires the
      user (choosing between two installed wallets, approving a connection)
