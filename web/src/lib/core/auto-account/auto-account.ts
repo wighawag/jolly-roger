@@ -2,7 +2,14 @@ import {derived, get, writable, type Readable} from 'svelte/store';
 import type {PublicClient} from 'viem';
 import type {ChainConnection} from '#lib/core/connection/types.js';
 import {sameAddress} from '#lib/core/utils/ethereum/address.js';
-import {AutoAccountError, fundAccount, type FundParams} from './fund.js';
+import {connectionRefusal} from '#lib/core/connection/refusal.js';
+import {isUserRejectionError} from '#lib/core/transaction/user-rejection.js';
+import {
+	AutoAccountError,
+	createOptionalFund,
+	fundAccount,
+	type FundParams,
+} from './fund.js';
 
 /**
  * PLAYING WITHOUT A WALLET, on a chain whose money is worth nothing.
@@ -15,6 +22,11 @@ import {AutoAccountError, fundAccount, type FundParams} from './fund.js';
  * It is a whole account, not a key allowed to act for one: it pays stakes,
  * approves tokens and holds what it wins.
  *
+ * PLAYERS WHO SIGN IN THEMSELVES are given no account, where the app says so
+ * (`playersSignIn`, context/auto-account.ts): they choose how as they would
+ * without any of this, and are then made ready like the others. The faucet may
+ * refuse them without stopping them, for they can pay.
+ *
  * NO CALL SITE KNOWS. `withAutoAccount` puts this behind the connection's own
  * `ensureConnected()`, which every send in this app opens with, so an app is
  * written once, for players with a wallet and without.
@@ -22,11 +34,16 @@ import {AutoAccountError, fundAccount, type FundParams} from './fund.js';
 export type AutoAccountState = {
 	/** What is under way: `ready` once this page may send. */
 	step: 'idle' | 'account' | 'gas' | 'setup' | 'ready';
-	/** What stopped the last attempt, fit to be shown. */
+	/**
+	 * What went wrong last, fit to be shown. With `ready`, it stops nobody: there
+	 * was no more gas to be had, for a player who may send all the same.
+	 */
 	error?: string;
 };
 
 export type AutoAccount = Readable<AutoAccountState> & {
+	/** Whether players are given their account, or sign in with their own. */
+	readonly givesAccount: boolean;
 	/** Connects the browser's account, and no more: nothing is asked of a faucet. */
 	connect(): Promise<void>;
 	/** Makes the player able to send; at once when they are. Throws an {@link AutoAccountError}. */
@@ -68,15 +85,25 @@ export function createAutoAccount(params: {
 	faucetApi: () => string | undefined;
 	/** The browser's own wallet: its name in the connection, and its account. */
 	wallet: () => Promise<{name: string; address: `0x${string}`}>;
+	/** Players sign in with an account of their own: `wallet` is never asked. */
+	playersSignIn?: boolean;
 	options?: AutoAccountOptions;
 	/** What else this app's players need, once they have an account and gas. */
 	setup?: () => Promise<void>;
-	fund?: (params: FundParams) => Promise<void>;
+	/**
+	 * Hands back why there was no gas to be had, where that is not to stop the
+	 * player, who is then made ready again at their next action.
+	 */
+	fund?: (params: FundParams) => Promise<AutoAccountError | void>;
 }): AutoAccount {
-	const {connection, publicClient, chainId, fund = fundAccount} = params;
+	const {connection, publicClient, chainId, playersSignIn = false} = params;
+	const {fund = playersSignIn ? createOptionalFund() : fundAccount} = params;
 	const {gasPerAction = GAS_PER_ACTION, actions = ACTIONS} =
 		params.options ?? {};
-	const state = writable<AutoAccountState>({step: 'idle'});
+	/** `about`: whose account the error is about, where it is about one. */
+	const state = writable<AutoAccountState & {about?: `0x${string}`}>({
+		step: 'idle',
+	});
 	const {set} = state;
 	const connecting = writable(false);
 
@@ -133,6 +160,13 @@ export function createAutoAccount(params: {
 	}
 
 	async function joinOnce(): Promise<`0x${string}`> {
+		if (playersSignIn) {
+			// theirs to choose, or to go on with: as if none of this were here
+			await connection.ensureConnected();
+			const account = connected();
+			if (!account) throw new AutoAccountError(NOT_READY);
+			return account;
+		}
 		await settled();
 		const ensureConnected = connection.ensureConnected as (
 			step: typeof connection.targetStep,
@@ -177,40 +211,64 @@ export function createAutoAccount(params: {
 
 	/** Who this page has made ready: another account is made ready in its turn. */
 	let readied: `0x${string}` | undefined;
+	/** Why they had no gas, when they went on without it. */
+	let refused: AutoAccountError | undefined;
 	let running: Promise<void> | undefined;
 	const isReady = () => !!readied && sameAddress(connected(), readied);
 
-	// `ready` is about an account: a player who leaves, or becomes another, is not
+	// `ready` is about an account, as is what went wrong with it: a player who
+	// leaves, or becomes another, is not
 	const {subscribe} = derived(
 		[state, connection],
-		([$steps]): AutoAccountState =>
-			$steps.step === 'ready' && !isReady()
-				? {...$steps, step: 'idle'}
-				: $steps,
+		([{about, ...$steps}]): AutoAccountState => {
+			if ($steps.step === 'ready' && !isReady()) return {step: 'idle'};
+			return about && !sameAddress(connected(), about)
+				? {step: $steps.step}
+				: $steps;
+		},
 	);
 	/** What went wrong before is over. */
 	const clearError = () =>
 		state.update(($steps) => ($steps.error ? {step: $steps.step} : $steps));
 
-	const failed = (error: unknown) => ({
-		step: isReady() ? ('ready' as const) : ('idle' as const),
-		error: error instanceof AutoAccountError ? error.message : NOT_READY,
-	});
+	/**
+	 * A sign-in that came to nothing is the connection's to say, and a no is the
+	 * player's own: nothing went wrong with an account they were to be given.
+	 */
+	const isTheirs = (error: unknown) =>
+		playersSignIn &&
+		(!!connectionRefusal(error) || isUserRejectionError(error));
+	const failed = (error: unknown, about?: `0x${string}`) => {
+		const step = isReady() ? ('ready' as const) : ('idle' as const);
+		if (isTheirs(error)) return {step};
+		return {
+			step,
+			about,
+			error: error instanceof AutoAccountError ? error.message : NOT_READY,
+		};
+	};
 
+	/** Who is being made ready, once it is known. */
+	let preparing: `0x${string}` | undefined;
 	async function prepare() {
+		preparing = undefined;
 		// again when the player has become another account meanwhile, which must
 		// not go on with what was done for the first
 		for (;;) {
 			set({step: 'account'});
-			const address = await join();
+			const address = (preparing = await join());
 			const still = () => sameAddress(connected(), address);
+			// made ready before, but for the gas
+			const again = sameAddress(readied, address);
+			let short: AutoAccountError | undefined;
 			try {
 				set({step: 'gas'});
 				// twice today's price, or a price that rises leaves the player short
 				const price = 2n * ((await publicClient.getGasPrice()) || 1n);
 				const one = price * gasPerAction;
-				await fund(gas(address, one * actions, one));
-				if (params.setup && still()) {
+				short = (await fund(gas(address, one * actions, one))) || undefined;
+				// as it was left, while there is still no gas
+				if (params.setup && still() && !(again && short)) {
 					set({step: 'setup'});
 					await params.setup();
 				}
@@ -220,9 +278,12 @@ export function createAutoAccount(params: {
 			}
 			if (still()) {
 				readied = address;
-				set({step: 'ready'});
+				refused = short;
+				set(short ? {step: 'ready', error: short.message} : {step: 'ready'});
 				return;
 			}
+			// about nobody by now, whoever it was
+			preparing = undefined;
 			if (!connected())
 				throw new AutoAccountError('You were disconnected. Try again.');
 		}
@@ -232,25 +293,29 @@ export function createAutoAccount(params: {
 	let refilling: Promise<void> = Promise.resolve();
 	async function refillOnce(address: `0x${string}`, cost: bigint) {
 		// while the player is made ready, the steps are that one's to say
-		const say = (state: AutoAccountState) => {
-			if (!running) set(state);
+		const say = (steps: Parameters<typeof set>[0]) => {
+			if (!running) set(steps);
 		};
 		say({step: 'gas'});
 		try {
-			await fund({
+			const short = await fund({
 				...gas(address, cost, cost),
 				refusal:
 					'You do not have enough for this, and no more could be got for now.',
 			});
-			say({step: isReady() ? 'ready' : 'idle'});
+			// told by the funds dialog, which is what comes next
+			say(
+				short ? failed(short, address) : {step: isReady() ? 'ready' : 'idle'},
+			);
 		} catch (error) {
-			say(failed(error));
+			say(failed(error, address));
 			throw error;
 		}
 	}
 
 	return {
 		subscribe,
+		givesAccount: !playersSignIn,
 		connecting: {subscribe: connecting.subscribe},
 		async connect() {
 			try {
@@ -263,13 +328,13 @@ export function createAutoAccount(params: {
 		},
 		ensure() {
 			// a wallet that has locked since may come back as another account
-			if (isReady() && !asleep()) {
+			if (isReady() && !asleep() && !refused) {
 				clearError();
 				return Promise.resolve();
 			}
 			return (running ??= prepare()
 				.catch((error) => {
-					set(failed(error));
+					set(failed(error, preparing));
 					throw error;
 				})
 				.finally(() => (running = undefined)));
@@ -291,11 +356,12 @@ const namesMechanism = (args: readonly unknown[]) =>
  * The connection, with the automatic account behind it: `connect()` connects it
  * and `ensureConnected()` makes it able to send, neither with a dialog. A call
  * that names a wallet or a sign-in goes to the connection as it is, which is how
- * an app offers one beside it.
+ * an app offers one beside it; so does a `connect()` where players sign in
+ * themselves, which is the ordinary choice.
  */
 export function withAutoAccount<C extends ChainConnection>(
 	connection: C,
-	autoAccount: Pick<AutoAccount, 'connect' | 'ensure'>,
+	autoAccount: Pick<AutoAccount, 'connect' | 'ensure' | 'givesAccount'>,
 ): C {
 	const original = connection as unknown as {
 		connect(...args: unknown[]): Promise<void>;
@@ -304,7 +370,8 @@ export function withAutoAccount<C extends ChainConnection>(
 	return {
 		...connection,
 		async connect(...args: unknown[]) {
-			if (namesMechanism(args)) return original.connect(...args);
+			if (namesMechanism(args) || !autoAccount.givesAccount)
+				return original.connect(...args);
 			// a button's click, which nobody awaits: what went wrong is in the
 			// automatic account's store, and on the connection when it is the one
 			await autoAccount

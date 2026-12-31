@@ -114,4 +114,16 @@ describe('the clients of the connection', () => {
 			{method: 'eth_call', params: [call, 'latest']},
 		]);
 	});
+
+	it('ask for a receipt by the block time the chain declares', () => {
+		const intervals = (properties: Record<string, unknown>) => {
+			const {publicClient, chainInfo} = chainWith(properties);
+			const rail = createPaymentRail(chainInfo, {
+				nodeURL: 'http://node.invalid',
+			});
+			return [publicClient.pollingInterval, rail.publicClient.pollingInterval];
+		};
+		expect(intervals({averageBlockTimeMs: 1_000})).toEqual([500, 500]);
+		expect(intervals({})).toEqual([4_000, 4_000]);
+	});
 });

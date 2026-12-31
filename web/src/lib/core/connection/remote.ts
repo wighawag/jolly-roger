@@ -7,6 +7,7 @@ import {
 } from '@etherplay/connect';
 import {derived} from 'svelte/store';
 import {createPublicClient, createWalletClient, custom} from 'viem';
+import {pollingIntervalOf} from './block-time';
 import {createRpcFaultFlag, wrapProviderWithFault} from './rpc-fault';
 import {chainRpcUrlForWallet} from './chain-rpc-url';
 import {createChainClock, keepChainClock} from './chain-clock';
@@ -307,6 +308,7 @@ export function createPaymentRail(
 		publicClient: createPublicClient({
 			chain: chainInfo,
 			transport: custom(provider),
+			pollingInterval: pollingIntervalOf(chainInfo),
 		}) as TypedPublicClient,
 	};
 }
@@ -394,6 +396,7 @@ export function establishRemoteConnection(options: {
 	const publicClient = createPublicClient({
 		chain: chainInfo,
 		transport: custom(provider),
+		pollingInterval: pollingIntervalOf(chainInfo),
 	}) as TypedPublicClient;
 	keepChainClock(publicClient, chainClock);
 
