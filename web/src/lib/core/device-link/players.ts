@@ -44,3 +44,14 @@ export function switchPlayer(
 	storage.setItem(key, JSON.stringify(others.filter((p) => p !== phrase)));
 	storage.removeItem(SELECTED);
 }
+
+/** Keeps the player of this browser among the others, and has none play. */
+export function setAside(storage: PlayerStorage, key: string): void {
+	const current = currentPhrase(storage);
+	if (!current) return;
+	const others = otherPhrases(storage, key);
+	if (!others.includes(current)) others.push(current);
+	storage.setItem(key, JSON.stringify(others));
+	storage.removeItem(CURRENT);
+	storage.removeItem(SELECTED);
+}

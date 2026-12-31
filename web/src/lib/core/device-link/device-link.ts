@@ -6,6 +6,7 @@ import type {Arrivals} from './arrivals.js';
 import {
 	currentPhrase,
 	otherPhrases,
+	setAside,
 	switchPlayer,
 	type PlayerStorage,
 } from './players.js';
@@ -99,7 +100,13 @@ export function takeArrival(
 	const current = currentPhrase(storage);
 	if (current === phrase) return {kind: 'same'};
 	if (current) return {kind: 'other', phrase};
-	switchPlayer(storage, othersKey, phrase);
+	try {
+		switchPlayer(storage, othersKey, phrase);
+	} catch (error) {
+		// asked about then, where a second refusal is said
+		console.error('the player of the link was not kept', error);
+		return {kind: 'other', phrase};
+	}
 	return {kind: 'new', phrase};
 }
 
@@ -114,6 +121,8 @@ export function createDeviceLink(params: {
 	/** What `takeArrival` gave for the link this page was opened with. */
 	arrived: ReturnType<typeof takeArrival>;
 	othersKey: string;
+	/** Has the browser's wallet forget the player it holds, who is set aside. */
+	forget: () => void;
 	/**
 	 * This page as another device can open it: a packaged app's own address opens
 	 * on that device only, so there it is the website's, or none.
@@ -164,6 +173,7 @@ export function createDeviceLink(params: {
 			: undefined;
 	};
 	const PREPARING: ReadonlySet<string> = new Set(['account', 'gas', 'setup']);
+	const isPreparing = () => PREPARING.has(get(autoAccount).step);
 	const busy = derived(
 		[acting, switching, autoAccount],
 		([$acting, $switching, $auto]) =>
@@ -189,13 +199,22 @@ export function createDeviceLink(params: {
 
 	/** Counts what was asked, so that an answer taken back stops a switch. */
 	let asked = 0;
+	/** Whether the player asked about is the browser's already, for want of one. */
+	let takenIn = false;
 	function ask(arrival: ReturnType<typeof takeArrival>) {
 		asked++;
+		takenIn = false;
 		failed.set(false);
 		brought = arrival?.kind === 'other' ? arrival.phrase : undefined;
 		if (arrival?.kind === 'other') asks.set('switch');
 		else if (arrival?.kind === 'broken') asks.set('broken');
 		else asks.set(undefined);
+	}
+
+	/** Somebody plays here after all, with a wallet. */
+	function askInstead(phrase: string) {
+		ask({kind: 'other', phrase});
+		takenIn = true;
 	}
 
 	async function become(phrase: string) {
@@ -208,7 +227,8 @@ export function createDeviceLink(params: {
 			new Promise((resolve) => setTimeout(resolve, LAST_WORDS_MS)),
 		]).catch((error) => console.warn('left without the last sync', error));
 		// the player may have changed their mind meanwhile, or acted
-		if (answer !== asked || get(acting)) return switching.set(false);
+		if (answer !== asked || get(acting) || isPreparing())
+			return switching.set(false);
 		try {
 			// written first: when the browser refuses it, nothing has changed
 			switchPlayer(localStorage, othersKey, phrase);
@@ -273,7 +293,14 @@ export function createDeviceLink(params: {
 		async accept() {
 			if (brought) await become(brought);
 		},
-		dismiss: () => ask(undefined),
+		dismiss() {
+			// who said no to them is not to become them at the next connection
+			if (takenIn) {
+				setAside(localStorage, othersKey);
+				params.forget();
+			}
+			ask(undefined);
+		},
 		start() {
 			const back = () =>
 				comeBack().catch((error) => console.warn('player not back', error));
@@ -288,7 +315,7 @@ export function createDeviceLink(params: {
 				const phrase = currentPhrase(localStorage);
 				if (isTheirOwn($connection)) {
 					// somebody plays here after all, with a wallet
-					if (arrived?.kind === 'new') ask({...arrived, kind: 'other'});
+					if (arrived?.kind === 'new') askInstead(arrived.phrase);
 				} else if (
 					arrived?.kind === 'new' ||
 					switched ||
@@ -300,11 +327,16 @@ export function createDeviceLink(params: {
 			const stopArrivals = params.arrivals.onArrival(() => {
 				const arrival = takeArrival(localStorage, params.arrivals, othersKey);
 				if (arrival?.kind !== 'new') return ask(arrival);
-				if (isTheirOwn(now())) return ask({...arrival, kind: 'other'});
-				// taken in, but this page's wallet was made without it
-				sessionStorage.setItem(SWITCHED, '1');
-				connection.disconnect();
-				browser.location.reload();
+				const {phrase} = arrival;
+				// not before it is known who is here
+				void restored().then(($connection) => {
+					if (stopped) return;
+					if (isTheirOwn($connection)) return askInstead(phrase);
+					// taken in, but this page's wallet was made without it
+					sessionStorage.setItem(SWITCHED, '1');
+					connection.disconnect();
+					browser.location.reload();
+				});
 			});
 			return () => {
 				stopped = true;

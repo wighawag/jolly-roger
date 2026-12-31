@@ -770,6 +770,7 @@ export function createCoreContext<App extends AppContext>(params: {
 	let cleanupBurnerWallet: (() => void) | undefined;
 	/** Takes the player another tab has given this browser, if this one has none. */
 	let adoptPlayer: (() => void) | undefined;
+	let forgetPlayer: (() => void) | undefined;
 	let burnerProvider:
 		ReturnType<typeof initBurnerWallet>['provider'] | undefined;
 
@@ -852,6 +853,7 @@ export function createCoreContext<App extends AppContext>(params: {
 			...(wantsAutoAccount ? {accountCount: 1} : {}),
 		});
 		cleanupBurnerWallet = cleanup;
+		forgetPlayer = () => walletManager.clearAll();
 		if (wantsAutoAccount)
 			adoptPlayer = () =>
 				adoptStoredPlayer(walletManager, currentPhrase(window.localStorage));
@@ -978,6 +980,7 @@ export function createCoreContext<App extends AppContext>(params: {
 					arrivals: privateLinks,
 					arrived,
 					othersKey,
+					forget: () => forgetPlayer?.(),
 					page: () => {
 						const {href} = pageAddress(canonicalURL);
 						return href === undefined ? undefined : new URL(href);

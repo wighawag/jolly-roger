@@ -43,6 +43,7 @@ function page(options: {
 	const localStorage = memory(options.has);
 	const sessionStorage = memory(options.session);
 	const reload = vi.fn();
+	const forget = vi.fn();
 	let brought = options.opened;
 	let listener: (() => void) | undefined;
 	const arrivals = {
@@ -74,6 +75,7 @@ function page(options: {
 	const acting = writable(false);
 	const deviceLink = createDeviceLink({
 		browser: {location: {reload}, localStorage, sessionStorage},
+		forget,
 		page: () => (options.packaged ? undefined : PAGE),
 		connection,
 		autoAccount: {subscribe: auto.subscribe, connect},
@@ -89,6 +91,7 @@ function page(options: {
 		deviceLink,
 		localStorage,
 		reload,
+		forget,
 		disconnect,
 		connect,
 		acting,
@@ -213,14 +216,20 @@ describe('a private link opened', () => {
 
 		const open = page({back: on(MINE, 'MetaMask')});
 		open.deviceLink.start();
-		open.restored();
 		open.paste(hashOf(THEIRS));
+		open.restored();
+		await settle();
 		expect(get(open.deviceLink).asks).toBe('switch');
 		expect(open.reload).not.toHaveBeenCalled();
+		// who says no does not become them at the next connection
+		open.deviceLink.dismiss();
+		expect(open.localStorage.getItem(KEY)).toBeNull();
+		expect(JSON.parse(open.localStorage.getItem(OTHERS)!)).toEqual([THEIRS]);
+		expect(open.forget).toHaveBeenCalledTimes(1);
 	});
 
 	it('is not followed by whoever says no after all, or acts meanwhile', async () => {
-		for (const meanwhile of ['dismiss', 'act'] as const) {
+		for (const meanwhile of ['dismiss', 'act', 'prepare'] as const) {
 			let synced = () => {};
 			const p = page({
 				has: {[KEY]: MINE},
@@ -232,10 +241,12 @@ describe('a private link opened', () => {
 			p.restored();
 			const going = p.deviceLink.accept();
 			if (meanwhile === 'dismiss') p.deviceLink.dismiss();
-			else p.acting.set(true);
+			else if (meanwhile === 'act') p.acting.set(true);
+			else p.auto.set({step: 'gas'});
 			synced();
 			await going;
 			p.acting.set(false);
+			p.auto.set({step: 'idle'});
 			expect(p.localStorage.getItem(KEY)).toBe(MINE);
 			expect(p.disconnect).not.toHaveBeenCalled();
 			expect(p.reload).not.toHaveBeenCalled();
@@ -250,10 +261,15 @@ describe('a private link opened', () => {
 		expect(p.localStorage.getItem(KEY)).toBeNull();
 	});
 
-	it('in a tab where nobody plays yet, opens the page again as them', () => {
+	it('in a tab where nobody plays yet, opens the page again as them', async () => {
 		const p = page({});
 		p.deviceLink.start();
 		p.paste(hashOf(THEIRS));
+		// not known yet who is here
+		await settle();
+		expect(p.reload).not.toHaveBeenCalled();
+		p.restored();
+		await settle();
 		expect(p.localStorage.getItem(KEY)).toBe(THEIRS);
 		expect(p.reload).toHaveBeenCalledTimes(1);
 	});
@@ -394,10 +410,24 @@ describe('who a page comes back as', () => {
 	});
 });
 
+it('asks about a link whose player the browser refuses to write', () => {
+	vi.spyOn(console, 'error').mockImplementation(() => {});
+	const full = memory();
+	full.setItem = () => {
+		throw new Error('full');
+	};
+	const arrivals = {take: () => hashOf(THEIRS), onArrival: () => () => {}};
+	expect(takeArrival(full, arrivals, OTHERS)).toEqual({
+		kind: 'other',
+		phrase: THEIRS,
+	});
+});
+
 it('does nothing on the server', () => {
 	const {subscribe} = writable<State>({step: 'Idle', loading: true});
 	const onServer = createDeviceLink({
 		browser: undefined,
+		forget: () => {},
 		page: () => PAGE,
 		connection: {
 			subscribe,
