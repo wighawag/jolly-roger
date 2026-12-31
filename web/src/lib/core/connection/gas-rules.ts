@@ -90,7 +90,7 @@ function glamsterdamTimeOf(chain: ChainWithProperties): number | undefined {
 export function createGasRules(
 	chain: ChainWithProperties | undefined,
 	/** The device's clock, in ms. */
-	clock: () => number = Date.now,
+	clock: () => number = () => Date.now(),
 ): GasRules {
 	const time = chain && glamsterdamTimeOf(chain);
 
