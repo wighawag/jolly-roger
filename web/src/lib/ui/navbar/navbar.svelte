@@ -30,6 +30,7 @@
 	import GitIcon from '#lib/icons/GitIcon.svelte';
 	import {navbarMenuPrompt} from './overlays';
 	import InstallApp from './InstallApp.svelte';
+	import {DeviceLinkRow} from '#lib/ui/device-link/index.js';
 
 	let {
 		repoURL,
@@ -486,6 +487,9 @@
 							</Collapsible.Content>
 						{/if}
 					</Collapsible.Root>
+
+					<!-- Continue on another device, for a player given their account -->
+					<DeviceLinkRow {menu} />
 
 					<Button
 						class="w-full"

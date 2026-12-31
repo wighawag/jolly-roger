@@ -12,6 +12,26 @@
  * - no param -> fall back to the env-based default
  */
 
+/**
+ * Gives the browser's wallet the player that is in storage, when it was made
+ * before there was one.
+ *
+ * The wallet reads its words once, as the page loads. A page that had none makes
+ * new ones at its first request and writes them over whatever another tab has
+ * put there since: a player who came by their private link, or who started to
+ * play in that tab.
+ */
+export function adoptStoredPlayer(
+	walletManager: {
+		get(): {mnemonic: string | null};
+		importMnemonic(mnemonic: string): void;
+	},
+	stored: string | undefined,
+): void {
+	if (stored && !walletManager.get().mnemonic)
+		walletManager.importMnemonic(stored);
+}
+
 const FALSEY = new Set(['false', '0', 'off', 'no']);
 const TRUTHY = new Set(['true', '1', 'on', 'yes', '']);
 
