@@ -17,3 +17,13 @@ export function blockTimeMsOf(chain: ChainWithBlockTime | undefined): number {
 		? declared
 		: DEFAULT_BLOCK_TIME_MS;
 }
+
+/**
+ * How often a client asks whether a transaction is in a block: twice a block,
+ * between half a second and viem's own 4 seconds. viem would work it out the same
+ * way, but from a `blockTime` that the deployment's chain does not carry, so a
+ * player waited 4 seconds for each transaction of a chain that takes one.
+ */
+export function pollingIntervalOf(chain: ChainWithBlockTime | undefined) {
+	return Math.min(Math.max(blockTimeMsOf(chain) / 2, 500), 4_000);
+}
