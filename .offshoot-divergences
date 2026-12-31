@@ -279,3 +279,4 @@ web/src/lib/context/index.ts                           the account data's sync (
 
 contracts/rocketh/config.ts                            the environment `demo`, Sepolia, that the published demo is built for
 .gitignore                                             also `/vercel.json`: Vercel writes one into its checkout while it builds the demo (which commits none), and an untracked file marks the version -dirty
+web/src/web-config.json                                its website, https://demo.etherplay.io, and the id of its packaged app, which the app's fixed port comes from (57017, the origin the trigger service lists)

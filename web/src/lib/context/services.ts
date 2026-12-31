@@ -5,6 +5,7 @@ import * as env from '#lib/kit/env.js';
 import {resolveURLForThisPage} from '#lib/core/env/same-host.js';
 import {TRIGGERS_SENDER} from '#lib/push/notifications.js';
 import {
+	acceptedMemory,
 	createPushRegistration,
 	type PushRegistration,
 } from '#lib/push/registration.js';
@@ -32,6 +33,7 @@ import {
 } from '#lib/messaging/sources.js';
 import {
 	serviceWorker as appServiceWorker,
+	packagedPush,
 	pushRecipients,
 	notifications as inAppNotifications,
 } from '#lib';
@@ -94,13 +96,22 @@ export function createServices(core: CoreServices): ServicesMembers {
 		account: signedInAccount,
 		// the registration, or why there is none (off in dev, `+layout.ts`), so
 		// a signed-in account is not told to sign in (QA F13)
-		serviceWorker: pushServiceWorker({
-			registers: !dev || env.PUBLIC_ENABLE_SW_IN_DEV === 'true',
-			dev,
-			state: appServiceWorker,
-			container:
-				typeof navigator !== 'undefined' ? navigator.serviceWorker : undefined,
-		}),
+		serviceWorker:
+			packagedPush?.worker ??
+			pushServiceWorker({
+				registers: !dev || env.PUBLIC_ENABLE_SW_IN_DEV === 'true',
+				dev,
+				state: appServiceWorker,
+				container:
+					typeof navigator !== 'undefined'
+						? navigator.serviceWorker
+						: undefined,
+			}),
+		supported: packagedPush?.supported,
+		permission: packagedPush?.permission,
+		onlyWhileOpen: packagedPush?.onlyWhileOpen,
+		label: packagedPush?.label,
+		memory: packagedPush && acceptedMemory('push-accepted'),
 		signOwnership: publicationSigner(connection as PublicationSigning),
 		// what the line offers with no account: the same as a send does
 		signIn: () => connection.ensureConnected(),
@@ -114,12 +125,17 @@ export function createServices(core: CoreServices): ServicesMembers {
 		// AN IPHONE OR IPAD TAB gets push only from the app added to the Home
 		// Screen, so the line says how instead of only that it cannot
 		// (demo-fixes DF9). An app that does not want the nudge sets false.
-		// A PACKAGED APP has no push at all: the line says where to have it.
+		// A PACKAGED APP has its shell's push, or none: the line then says where
+		// to have it (`#lib/push/packaged.js`).
 		packagedApp: packaged ? (missing ? 'alone' : 'linked') : undefined,
+		triggersInApp: env.PUBLIC_NOTIFIER_ANSWERS_APP === 'true',
 		homeScreenHint: pushNeedsHomeScreen(
 			typeof window !== 'undefined' ? window : undefined,
 		),
 	});
+
+	// the app's own world only: a world beside it has no registration to keep
+	if (core.ownWorld) packagedPush?.follow(pushRegistration);
 
 	// MESSAGING (`with/messaging`): the domain's chat room and direct messages
 	// on missiv, proven by the same delegate key and the same wallet signature as
@@ -143,8 +159,10 @@ export function createServices(core: CoreServices): ServicesMembers {
 		// what the panel offers with no account, as the notifications line does
 		signIn: () => connection.ensureConnected(),
 		// a direct message's push, clicked, opens its conversation (QA F19), the
-		// worker's click or the hand-off of its URL where no worker runs (QA F23)
-		notificationClicks: appServiceWorker.notificationClicks,
+		// worker's click or the hand-off of its URL where no worker runs (QA F23);
+		// in a packaged app, the shell's
+		notificationClicks:
+			packagedPush?.clicks ?? appServiceWorker.notificationClicks,
 		// one for another account says so and offers the switch (QA F23), a
 		// wallet asked for it, an email or social account signed out first (DF12)
 		otherAccount: {
