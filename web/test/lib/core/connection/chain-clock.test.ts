@@ -127,6 +127,25 @@ describe('the clock of a chain that makes blocks on demand', () => {
 		}
 	});
 
+	it('does not go back and forth with the fraction of a second the node leaves out', () => {
+		const clock = createChainClock(onDemand)!;
+		const offsets: number[] = [];
+		let last = 0;
+		for (const at of [0.2, 60.8, 120.2, 180.8, 240.2]) {
+			deviceIs(NOW + at + 0.5);
+			clock.told(NOW + Math.floor(at), Date.now(), Date.now());
+			expect(clock.now()).toBeGreaterThan(last);
+			expect(Math.abs(clock.now() - (NOW + at))).toBeLessThanOrEqual(1);
+			offsets.push(clock.now() - Date.now() / 1000);
+			last = clock.now();
+		}
+		// settled once two answers have been put together
+		for (const offset of offsets.slice(2)) {
+			expect(offset).toBeCloseTo(offsets[1], 5);
+		}
+		expect(clock.timesSetBack()).toBeLessThanOrEqual(1);
+	});
+
 	it('goes by what the node last said, when the device’s clock is changed', () => {
 		const clock = createChainClock(onDemand)!;
 		clock.told(NOW, Date.now(), Date.now());
