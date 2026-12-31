@@ -20,14 +20,14 @@ Written 2026-12-31 by the session templates-without-hardhat/next-update, on the 
 | a phone's Bedtime mode (README) | jolly-roger `with/push-notifications` | `android-push/docs` |
 | `"public": true` out of vercel.json | reveal-or-die, bomber-world | built here |
 
-conquest and gojiras-riposte take it by themselves, and private-dual-in-the-dark from the session jolly-roger/automatic-account.
+conquest and gojiras-riposte take it by themselves. The public duel-in-the-dark is obsolete (the human, 2026-12-31) and is left as it is: private-dual-in-the-dark takes its place in the tree.
 
 ## Decisions
 
 1. **An app turns the question back on with `ACCOUNT_SYNC = {askBeforeLeaving: true}`** in its `#app-specific` module, read as `TOASTS` is. A service's options are laid over `DEFAULT_SYNC_OPTIONS` one by one, so that one word is enough.
 2. **etherfold's processor-entities and command line move with its browser package**, or two versions of `@etherfold/core` are installed.
 3. **A game's own reader of an operation's state follows "not found yet"**: bleeps' and mandalas' views read `NotFound` as over, so a Bleep or a Mandala just bought left the page while a node had not heard of it.
-4. **The duel declares `blocksOnDemand`**, since duel.etherplay.io is on playnet.
+4. **private-dual-in-the-dark declares `blocksOnDemand`**, since it is played on playnet.
 
 ## Nodes and the heads they start from
 
@@ -35,7 +35,7 @@ conquest and gojiras-riposte take it by themselves, and private-dual-in-the-dark
 |---|---|
 | bleeps `main` | c7bf4352 |
 | bomber-world `main` | 5b6f049b |
-| duel-in-the-dark `main` | f32da178 |
+| private-dual-in-the-dark `main` | c9def426 |
 | infinite-gambit `main` | 1ed45767 |
 | jolly-roger `demo` | 682968b0 |
 | jolly-roger `integration` | 09438b2f |
