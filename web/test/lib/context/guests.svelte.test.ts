@@ -3,7 +3,7 @@ import {render} from 'vitest-browser-svelte';
 import {get} from 'svelte/store';
 import deployments from '#lib/deployments.js';
 import {createContext} from '#lib/context/index.js';
-import {GUEST_STORAGE} from '#lib/core/auto-account/index.js';
+import {GUEST_STORAGE, GUEST_WALLET} from '#lib/core/auto-account/index.js';
 import {privateLinks} from '#lib/private-links.js';
 import {connectionRefusal} from '#lib/core/connection/refusal.js';
 import Harness from './PlayersSignInHarness.svelte';
@@ -204,7 +204,8 @@ describe('playing as a guest', () => {
 			expect(get(page.context.connection).wallets).toHaveLength(
 				wallets.length + 1,
 			);
-			expect(open()?.querySelectorAll('img')).toHaveLength(wallets.length);
+			expect(button(GUEST_WALLET)).toBe(undefined);
+			expect(open()?.querySelector(`img[alt="${GUEST_WALLET}"]`)).toBe(null);
 
 			page.seen.length = 0;
 			await press('Play as guest');
