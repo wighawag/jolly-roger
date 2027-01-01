@@ -17,5 +17,6 @@
 	name="connection"
 	inFlight={app.inFlight}
 	website="http://localhost"
+	guest={app.autoAccount?.guest}
 	views={quietViews({}, app.autoAccount)}
 />

@@ -88,6 +88,8 @@ export function takeArrival(
 	storage: PlayerStorage,
 	arrivals: Arrivals,
 	othersKey: string,
+	/** Where the player of this browser is kept (./players.ts). */
+	wallet?: string,
 ):
 	| {kind: 'new' | 'other'; phrase: string}
 	| {kind: 'same' | 'broken'}
@@ -97,11 +99,11 @@ export function takeArrival(
 	if (!brought) return undefined;
 	const {phrase} = brought;
 	if (!phrase) return {kind: 'broken'};
-	const current = currentPhrase(storage);
+	const current = currentPhrase(storage, wallet);
 	if (current === phrase) return {kind: 'same'};
 	if (current) return {kind: 'other', phrase};
 	try {
-		switchPlayer(storage, othersKey, phrase);
+		switchPlayer(storage, othersKey, phrase, wallet);
 	} catch (error) {
 		// asked about then, where a second refusal is said
 		console.error('the player of the link was not kept', error);
@@ -117,6 +119,8 @@ export function createDeviceLink(params: {
 	autoAccount: Pick<AutoAccount, 'connect' | 'subscribe'>;
 	/** The browser's own wallet, as the connection names it. */
 	walletName: string;
+	/** Where that wallet keeps its player (./players.ts). */
+	walletStorage?: string;
 	arrivals: Arrivals;
 	/** What `takeArrival` gave for the link this page was opened with. */
 	arrived: ReturnType<typeof takeArrival>;
@@ -140,6 +144,7 @@ export function createDeviceLink(params: {
 		connection,
 		autoAccount,
 		othersKey,
+		walletStorage,
 		acting,
 	} = params;
 	const {localStorage, sessionStorage} = browser;
@@ -166,7 +171,7 @@ export function createDeviceLink(params: {
 	const mine = () => {
 		const $connection = get(connection);
 		if (!connection.isTargetStepReached($connection)) return undefined;
-		const phrase = currentPhrase(localStorage);
+		const phrase = currentPhrase(localStorage, walletStorage);
 		return phrase &&
 			sameAddress($connection.account.address, playerAddress(phrase))
 			? phrase
@@ -220,9 +225,13 @@ export function createDeviceLink(params: {
 	/** The answer is no, which holds at the next connection too. */
 	function refuse() {
 		// only them, and not once they are who plays in this page
-		if (takenIn && currentPhrase(localStorage) === brought && !mine()) {
+		if (
+			takenIn &&
+			currentPhrase(localStorage, walletStorage) === brought &&
+			!mine()
+		) {
 			try {
-				setAside(localStorage, othersKey);
+				setAside(localStorage, othersKey, walletStorage);
 				params.forget();
 			} catch (error) {
 				console.error('the player refused was not set aside', error);
@@ -245,7 +254,7 @@ export function createDeviceLink(params: {
 			return switching.set(false);
 		try {
 			// written first: when the browser refuses it, nothing has changed
-			switchPlayer(localStorage, othersKey, phrase);
+			switchPlayer(localStorage, othersKey, phrase, walletStorage);
 			sessionStorage.setItem(SWITCHED, '1');
 		} catch (error) {
 			console.error('the player was not changed', error);
@@ -274,7 +283,7 @@ export function createDeviceLink(params: {
 
 	let coming: Promise<void> | undefined;
 	async function bring() {
-		const phrase = currentPhrase(localStorage);
+		const phrase = currentPhrase(localStorage, walletStorage);
 		if (!phrase || isTheirOwn(await restored())) return;
 		await autoAccount.connect();
 		// Whoever the kept sign-in brings back is checked: the last page may have
@@ -319,7 +328,7 @@ export function createDeviceLink(params: {
 			sessionStorage.removeItem(SWITCHED);
 			void restored().then(($connection) => {
 				if (stopped) return;
-				const phrase = currentPhrase(localStorage);
+				const phrase = currentPhrase(localStorage, walletStorage);
 				if (isTheirOwn($connection)) {
 					// somebody plays here after all, with a wallet
 					if (arrived?.kind === 'new') askInstead(arrived.phrase);
@@ -334,7 +343,12 @@ export function createDeviceLink(params: {
 			const stopArrivals = params.arrivals.onArrival(() => {
 				// one still asked about is not who plays here
 				refuse();
-				const arrival = takeArrival(localStorage, params.arrivals, othersKey);
+				const arrival = takeArrival(
+					localStorage,
+					params.arrivals,
+					othersKey,
+					walletStorage,
+				);
 				if (arrival?.kind !== 'new') return ask(arrival);
 				const {phrase} = arrival;
 				// not before it is known who is here
