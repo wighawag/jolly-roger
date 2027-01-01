@@ -11,5 +11,14 @@ export {
 	type AutoAccount,
 	type AutoAccountOptions,
 	type AutoAccountState,
+	type GuestOffer,
 } from './auto-account.js';
 export {quietViews} from './views.js';
+export {
+	createGuestWallet,
+	isOnWallet,
+	withGuestAskedFor,
+	GUEST_STORAGE,
+	GUEST_WALLET,
+	type GuestWallet,
+} from './guest.js';

@@ -10,7 +10,7 @@ import {pushHandoffs} from '#lib/push-handoffs.js';
  * neither the router nor the app's hash parameters ever see it, and its
  * `popstate`/`hashchange` listeners go before the router's. The same for a
  * player's private link (`#private=...`), a key, where the app gives its players
- * an account. Imports nothing else of the app, which would evaluate it first.
+ * an account or may have guests. Imports nothing else of the app, which would evaluate it first.
  */
 export const init: ClientInit = () => {
 	pushHandoffs.install(window);
