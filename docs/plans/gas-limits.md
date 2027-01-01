@@ -19,7 +19,14 @@ Nothing breaks if it does nothing: one pair stands on both sides. To be right af
 
 - **Base** has no date and plans its own price of new storage. When it announces one: declare `glamsterdamTime` for 8453, and measure there. Until its date is declared, a reveal scheduled with fuzd before the upgrade and sent after it keeps the old limit; the page sees the upgrade by itself and can still reveal.
 - **playnet and the LAN box** are ours: their genesis files stop at the fork before. Before moving them, gojiras-riposte needs its second pair and conquest a higher reveal limit there (22,936,364 needed, 15,000,000 declared).
-- **The other nodes and games** take this with the next cascade.
+
+## The cascade (GL2, 2026-12-31)
+
+On the human's "Yes, after the other update" (h_yGXtz2xO), after AA11: 25 nodes, everything below jolly-roger `with/local-signer`. Not bleeps, mandalas and jolly-roger `website`, which carry no credits. conquest and gojiras-riposte take it by themselves. The nodes that lacked AA6 and AA9 take them in the same merges. reveal-or-die, bomber-world and infinite-gambit: higher reserves for a purchase, nothing else of their own; infinite-gambit keeps its one pair, measured after the upgrade. private-dual-in-the-dark no longer lists the files it carried early.
+
+Checked: `verify`, contract tests, tree check and format at the 25 heads (voxlings' format was red before, files of its own), no lockfile changed, and the whole browser suite at each. Two read-only reviews of it. At `with/services` and `with/all-services` the launcher's corner is the node's own, which the first resolution had lost.
+
+stratagems' "refuses a click before the board has loaded" is a race, in today's published version too: where the index was saved before the test's reload, the board comes back from storage and is never seen loading. Repeated in one run it fails from the second time on, before this and after. It should clear the storage, or hold the board rather than the logs.
 
 ## How to measure again
 
