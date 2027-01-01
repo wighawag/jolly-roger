@@ -396,10 +396,12 @@ export function createConnectionFlowState(
 	);
 
 	async function playAsGuest() {
+		// the page may have changed under an open choice
+		if (!guest?.offer()) return;
 		walletPickerOpen.set(false);
 		// said on the connection, or by the app, which made the guest
 		await guest
-			?.play()
+			.play()
 			.catch((error) => console.error('no guest to play as', error));
 	}
 

@@ -180,7 +180,10 @@ describe('playing as a guest', () => {
 	it('is offered as the app says, and is no wallet of the list', () => {
 		expect(get(setup().flow).guest).toBe(undefined);
 		const none = {...theGuest(), offer: () => undefined};
-		expect(get(setup({guest: none}).flow).guest).toBe(undefined);
+		const nowhere = setup({guest: none}).flow;
+		expect(get(nowhere).guest).toBe(undefined);
+		void nowhere.playAsGuest();
+		expect(none.play).not.toHaveBeenCalled();
 
 		const guest = theGuest({known: true});
 		const {flow, set} = setup({guest});

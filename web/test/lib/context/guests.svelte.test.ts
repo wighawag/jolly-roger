@@ -213,8 +213,8 @@ describe('playing as a guest', () => {
 		const acted = page.act();
 		await press('Play as guest');
 		await vi.waitFor(() => expect(page.account()).toBeDefined());
-		const other = await Promise.race([acted, new Promise((r) => r('later'))]);
-		expect(connectionRefusal(other)).toBe(undefined);
+		// it is over once the guest is ready, or cannot be, and never as a refusal
+		expect(connectionRefusal(await acted)).toBe(undefined);
 	});
 
 	it('is the same guest after a reload, with nothing asked', async () => {
@@ -268,6 +268,37 @@ describe('playing as a guest', () => {
 		expect(get(other.context.autoAccount!.isGuest)).toBe(true);
 		expect(other.seen).toEqual([]);
 		expect(location.href).toBe(href);
+	});
+
+	it('comes back by their own link where they had left', async () => {
+		const page = await load();
+		const guest = await becomeGuest(page);
+		const {hash} = new URL(page.context.deviceLink!.link()!);
+		page.context.connection.disconnect();
+		page.close();
+		history.replaceState(history.state, '', hash);
+		privateLinks.install(window);
+		const again = await load();
+		await vi.waitFor(() => expect(again.account()).toBe(guest));
+	});
+
+	it('is who this browser has by now, when another tab changed it', async () => {
+		const early = await load();
+		const first = await becomeGuest(early);
+		early.context.connection.disconnect();
+		const words = 'test test test test test test test test test test test junk';
+		localStorage.setItem(`${GUEST_STORAGE}mnemonic`, words);
+		expect(await becomeGuest(early, 'Continue as guest')).toBe(
+			'0xf39fd6e51aad88f6f4ce6ab8827279cfffb92266',
+		);
+		early.context.connection.disconnect();
+		// refused there, and set aside
+		localStorage.removeItem(`${GUEST_STORAGE}mnemonic`);
+		const third = await becomeGuest(early);
+		expect([first, '0xf39fd6e51aad88f6f4ce6ab8827279cfffb92266']).not.toContain(
+			third,
+		);
+		expect(localStorage.getItem(`${GUEST_STORAGE}mnemonic`)).toBeTruthy();
 	});
 
 	it('makes no guest of a player with no wallet who closes the choice', async () => {
