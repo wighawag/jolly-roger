@@ -1,9 +1,10 @@
-import {describe, it, expect} from 'vitest';
+import {describe, it, expect, vi} from 'vitest';
 import {get, writable, type Readable} from 'svelte/store';
 import {
 	CONNECTION_FLOW_MODALS,
 	connectionFlowSlots,
 	createConnectionFlowState,
+	type ConnectionFlowGuest,
 	type ConnectionFlowModal,
 	type ConnectionFlowViewComponent,
 } from '#lib/core/connection/connection-flow-state.js';
@@ -38,7 +39,13 @@ function setup({
 	targetStep = 'SignedIn',
 	walletOnly = false,
 	dispatching = 0,
-}: {targetStep?: string; walletOnly?: boolean; dispatching?: number} = {}) {
+	guest,
+}: {
+	targetStep?: string;
+	walletOnly?: boolean;
+	dispatching?: number;
+	guest?: ConnectionFlowGuest;
+} = {}) {
 	const state = writable<Record<string, unknown>>({step: 'Idle', wallets: []});
 	const calls: unknown[][] = [];
 	let resolveSignature!: () => void;
@@ -78,6 +85,7 @@ function setup({
 			stopAwaiting: () => {},
 		},
 		dev: true,
+		guest,
 	});
 	// The flow is read by a mounted component in the app: keep it subscribed.
 	const stop = flow.subscribe(() => {});
@@ -157,6 +165,77 @@ describe('which modal is open', () => {
 		const {flow, set} = setup();
 		set({step: 'WalletConnected', ...connected(A1, {invalidChainId: true})});
 		expect(get(flow).open.networkSwitch).toBe(false);
+	});
+});
+
+describe('playing as a guest', () => {
+	const GUEST = {info: {name: 'Guest', icon: '', uuid: 'g', rdns: 'g'}};
+	const theGuest = (offered: {known: boolean} | undefined = {known: false}) => {
+		const connecting = writable(false);
+		const play = vi.fn(async () => {});
+		const offer = () => offered;
+		return {walletName: 'Guest', connecting, play, offer};
+	};
+
+	it('is offered as the app says, and is no wallet of the list', () => {
+		expect(get(setup().flow).guest).toBe(undefined);
+		const none = {...theGuest(), offer: () => undefined};
+		const nowhere = setup({guest: none}).flow;
+		expect(get(nowhere).guest).toBe(undefined);
+		void nowhere.playAsGuest();
+		expect(none.play).not.toHaveBeenCalled();
+
+		const guest = theGuest({known: true});
+		const {flow, set} = setup({guest});
+		set({step: 'MechanismToChoose', wallets: [GUEST, WALLET]});
+		expect(get(flow).guest).toEqual({known: true});
+		expect(get(flow).connection.wallets).toEqual([WALLET]);
+		expect(get(flow).walletEntry).toBe('single');
+		void flow.playAsGuest();
+		expect(guest.play).toHaveBeenCalledTimes(1);
+	});
+
+	it('says nothing of a wallet while they connect, and says a failure', () => {
+		const guest = theGuest();
+		const {flow, set} = setup({guest});
+		const waits = {
+			mechanism: {type: 'wallet', name: 'Guest'},
+			wallets: [GUEST],
+		};
+		guest.connecting.set(true);
+		for (const step of [
+			'WaitingForWalletConnection',
+			'WalletConnected',
+			'WaitingForSignature',
+		]) {
+			set({step, ...waits});
+			expect(openOf(flow)).toEqual([]);
+		}
+		set({step: 'Idle', error: {message: 'no', reason: 'failed'}});
+		expect(openOf(flow)).toEqual(['failure']);
+		guest.connecting.set(false);
+		set({step: 'WaitingForSignature', ...connected()});
+		expect(openOf(flow)).toEqual(['waitingForSignature']);
+	});
+
+	it('is tried again as a guest, on any page, and a wallet as that wallet', () => {
+		const guest = {...theGuest(), offer: () => undefined};
+		const {flow, set, calls} = setup({guest});
+		const attempt = (name: string) => {
+			const mechanism = {type: 'wallet', name};
+			set({step: 'WaitingForWalletConnection', mechanism});
+			set({step: 'Idle', error: {message: 'no', reason: 'wallet-timeout'}});
+			flow.retry();
+		};
+		attempt('Guest');
+		expect(guest.play).toHaveBeenCalledTimes(1);
+		expect(calls).toEqual([['clearError']]);
+		attempt('Some Wallet');
+		expect(guest.play).toHaveBeenCalledTimes(1);
+		expect(calls.at(-1)).toEqual([
+			'connect',
+			{type: 'wallet', name: 'Some Wallet'},
+		]);
 	});
 });
 

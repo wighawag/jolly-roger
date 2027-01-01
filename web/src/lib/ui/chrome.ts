@@ -5,6 +5,7 @@ import OfflineBanner from './offline/OfflineBanner.svelte';
 import NonceCacheBanner from './nonce-cache/NonceCacheBanner.svelte';
 import ChainResetBanner from './chain-reset/ChainResetBanner.svelte';
 import RpcHealthBanner from './rpc-health/RpcHealthBanner.svelte';
+import IndexStoppedBanner from './index-stopped/IndexStoppedBanner.svelte';
 
 /**
  * THIS APP'S CHROME, top to bottom. The order of this array is the order on
@@ -27,7 +28,7 @@ export const CHROME = [
 		'sending',
 		SendingBar,
 		'A dispatch being awaited, when the app chose the in-flow placement. ' +
-			'First because it is the most transient of the five, so it reads as ' +
+			'First because it is the most transient of them, so it reads as ' +
 			'the newest thing to have happened.',
 	),
 	chromeBar(
@@ -50,6 +51,13 @@ export const CHROME = [
 		NonceCacheBanner,
 		"The wallet's cached nonce is ahead of the chain, so what it sends " +
 			'will not mine. A user action is needed, unlike the two around it.',
+	),
+	chromeBar(
+		'index-stopped',
+		IndexStoppedBanner,
+		'The app reads an index of the chain, which stopped and was started ' +
+			'again in vain (`#lib/indexer/stopped.js`). Above the RPC bar: that ' +
+			'one ends by itself, and this one takes a reload.',
 	),
 	chromeBar(
 		'rpc-health',
