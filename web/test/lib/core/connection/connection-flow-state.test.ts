@@ -218,8 +218,8 @@ describe('playing as a guest', () => {
 		expect(openOf(flow)).toEqual(['waitingForSignature']);
 	});
 
-	it('is tried again as a guest, and a wallet as that wallet', () => {
-		const guest = theGuest();
+	it('is tried again as a guest, on any page, and a wallet as that wallet', () => {
+		const guest = {...theGuest(), offer: () => undefined};
 		const {flow, set, calls} = setup({guest});
 		const attempt = (name: string) => {
 			const mechanism = {type: 'wallet', name};
