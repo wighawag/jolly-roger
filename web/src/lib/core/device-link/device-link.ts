@@ -88,20 +88,22 @@ export function takeArrival(
 	storage: PlayerStorage,
 	arrivals: Arrivals,
 	othersKey: string,
+	/** Where the player of this browser is kept (./players.ts). */
+	wallet?: string,
 ):
-	| {kind: 'new' | 'other'; phrase: string}
-	| {kind: 'same' | 'broken'}
+	| {kind: 'new' | 'other' | 'same'; phrase: string}
+	| {kind: 'broken'}
 	| undefined {
 	const hash = arrivals.take();
 	const brought = hash === undefined ? undefined : readPrivateLink(hash);
 	if (!brought) return undefined;
 	const {phrase} = brought;
 	if (!phrase) return {kind: 'broken'};
-	const current = currentPhrase(storage);
-	if (current === phrase) return {kind: 'same'};
+	const current = currentPhrase(storage, wallet);
+	if (current === phrase) return {kind: 'same', phrase};
 	if (current) return {kind: 'other', phrase};
 	try {
-		switchPlayer(storage, othersKey, phrase);
+		switchPlayer(storage, othersKey, phrase, wallet);
 	} catch (error) {
 		// asked about then, where a second refusal is said
 		console.error('the player of the link was not kept', error);
@@ -117,6 +119,13 @@ export function createDeviceLink(params: {
 	autoAccount: Pick<AutoAccount, 'connect' | 'subscribe'>;
 	/** The browser's own wallet, as the connection names it. */
 	walletName: string;
+	/** Where that wallet keeps its player (./players.ts). */
+	walletStorage?: string;
+	/**
+	 * The player of this browser is a guest: connected when they ask, and not by
+	 * the next action. So a link of theirs opened here asks for them.
+	 */
+	byRequest?: boolean;
 	arrivals: Arrivals;
 	/** What `takeArrival` gave for the link this page was opened with. */
 	arrived: ReturnType<typeof takeArrival>;
@@ -140,6 +149,7 @@ export function createDeviceLink(params: {
 		connection,
 		autoAccount,
 		othersKey,
+		walletStorage,
 		acting,
 	} = params;
 	const {localStorage, sessionStorage} = browser;
@@ -166,7 +176,7 @@ export function createDeviceLink(params: {
 	const mine = () => {
 		const $connection = get(connection);
 		if (!connection.isTargetStepReached($connection)) return undefined;
-		const phrase = currentPhrase(localStorage);
+		const phrase = currentPhrase(localStorage, walletStorage);
 		return phrase &&
 			sameAddress($connection.account.address, playerAddress(phrase))
 			? phrase
@@ -217,12 +227,25 @@ export function createDeviceLink(params: {
 		takenIn = true;
 	}
 
+	/** The link of the player this browser has, who may not be who is connected. */
+	function resume(arrival: ReturnType<typeof takeArrival>) {
+		if (!params.byRequest || arrival?.kind !== 'same' || mine()) return;
+		if (isTheirOwn(now())) ask({kind: 'other', phrase: arrival.phrase});
+		else void back();
+	}
+	const back = () =>
+		comeBack().catch((error) => console.warn('player not back', error));
+
 	/** The answer is no, which holds at the next connection too. */
 	function refuse() {
 		// only them, and not once they are who plays in this page
-		if (takenIn && currentPhrase(localStorage) === brought && !mine()) {
+		if (
+			takenIn &&
+			currentPhrase(localStorage, walletStorage) === brought &&
+			!mine()
+		) {
 			try {
-				setAside(localStorage, othersKey);
+				setAside(localStorage, othersKey, walletStorage);
 				params.forget();
 			} catch (error) {
 				console.error('the player refused was not set aside', error);
@@ -245,7 +268,7 @@ export function createDeviceLink(params: {
 			return switching.set(false);
 		try {
 			// written first: when the browser refuses it, nothing has changed
-			switchPlayer(localStorage, othersKey, phrase);
+			switchPlayer(localStorage, othersKey, phrase, walletStorage);
 			sessionStorage.setItem(SWITCHED, '1');
 		} catch (error) {
 			console.error('the player was not changed', error);
@@ -274,7 +297,7 @@ export function createDeviceLink(params: {
 
 	let coming: Promise<void> | undefined;
 	async function bring() {
-		const phrase = currentPhrase(localStorage);
+		const phrase = currentPhrase(localStorage, walletStorage);
 		if (!phrase || isTheirOwn(await restored())) return;
 		await autoAccount.connect();
 		// Whoever the kept sign-in brings back is checked: the last page may have
@@ -309,8 +332,6 @@ export function createDeviceLink(params: {
 		},
 		dismiss: refuse,
 		start() {
-			const back = () =>
-				comeBack().catch((error) => console.warn('player not back', error));
 			const {arrived} = params;
 			let stopped = false;
 			// asked from here, not at construction: the server knows of no link
@@ -319,8 +340,9 @@ export function createDeviceLink(params: {
 			sessionStorage.removeItem(SWITCHED);
 			void restored().then(($connection) => {
 				if (stopped) return;
-				const phrase = currentPhrase(localStorage);
-				if (isTheirOwn($connection)) {
+				const phrase = currentPhrase(localStorage, walletStorage);
+				if (params.byRequest && arrived?.kind === 'same') resume(arrived);
+				else if (isTheirOwn($connection)) {
 					// somebody plays here after all, with a wallet
 					if (arrived?.kind === 'new') askInstead(arrived.phrase);
 				} else if (
@@ -334,7 +356,16 @@ export function createDeviceLink(params: {
 			const stopArrivals = params.arrivals.onArrival(() => {
 				// one still asked about is not who plays here
 				refuse();
-				const arrival = takeArrival(localStorage, params.arrivals, othersKey);
+				const arrival = takeArrival(
+					localStorage,
+					params.arrivals,
+					othersKey,
+					walletStorage,
+				);
+				if (arrival?.kind === 'same')
+					return void restored().then(() => {
+						if (!stopped) resume(arrival);
+					});
 				if (arrival?.kind !== 'new') return ask(arrival);
 				const {phrase} = arrival;
 				// not before it is known who is here

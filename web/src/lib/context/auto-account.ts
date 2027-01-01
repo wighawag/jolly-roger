@@ -11,6 +11,17 @@ export type AutoAccountDeclaration = AutoAccountOptions & {
 	 */
 	readonly playersSignIn?: boolean;
 	/**
+	 * With `playersSignIn`: the sign-in choice also offers to play as a guest, with
+	 * an account this browser makes and keeps. `true` for everywhere, or a function
+	 * of the page's address, asked each time the choice opens, for an app that has
+	 * a place where an account lost with the browser's data will not do. Like the
+	 * rest, nothing without `PUBLIC_AUTO_ACCOUNT`.
+	 *
+	 * It is about the offer alone: a guest who walks there is still connected, and
+	 * `autoAccount.isGuest` is for the app to tell them to sign in.
+	 */
+	readonly guests?: boolean | ((page: URL) => boolean);
+	/**
 	 * What else a player needs before their first transaction, once they have an
 	 * account and gas: minting a test token to stake, say. Run once per page load
 	 * and account, and again once gas the faucet had refused has come, so it looks

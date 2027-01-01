@@ -6,6 +6,7 @@
 	import GoogleIcon from '#lib/core/ui/oauth/GoogleIcon.svelte';
 	import FacebookIcon from '#lib/core/ui/oauth/FacebookIcon.svelte';
 	import EscapeHatch from './EscapeHatch.svelte';
+	import GuestEntry from './GuestEntry.svelte';
 	import type {ConnectionFlowViewProps} from '../connection-flow-state';
 
 	let {flow, open}: ConnectionFlowViewProps = $props();
@@ -26,6 +27,8 @@
 >
 	{#if $flow.hasOtherSignInOptions}
 		<Modal.Title>Sign In</Modal.Title>
+		<!-- First, or a small phone has to scroll to find it -->
+		<GuestEntry {flow} divider="or sign in" />
 		<!-- Email option first: a form, so Enter (or a phone's Go) submits it,
 		     and the browser refuses an empty or malformed address. -->
 		<form
@@ -66,6 +69,15 @@
 			</Button>
 			<KeepSignedIn choice={flow.signInChoice} kind="hosted" />
 		</div>
+	{:else if $flow.guest}
+		<Modal.Title
+			>{$flow.combinedChooseAndSignIn ? 'Sign In' : 'Connect'}</Modal.Title
+		>
+		<!-- with no wallet, what follows draws its own divider -->
+		<GuestEntry
+			{flow}
+			divider={$flow.walletEntry === 'none' ? undefined : 'or use a wallet'}
+		/>
 	{/if}
 
 	<!-- Wallet entry point -->
@@ -98,9 +110,11 @@
 	{:else if $flow.walletEntry === 'list'}
 		<!-- Several wallets and nothing else to offer (wallet-only auth): show
 		     the list directly, no intermediate button. -->
-		<Modal.Title>
-			{$flow.connection.wallets.length} wallets available, choose one
-		</Modal.Title>
+		{#if !$flow.guest}
+			<Modal.Title>
+				{$flow.connection.wallets.length} wallets available, choose one
+			</Modal.Title>
+		{/if}
 		<div
 			class="flex max-h-[50vh] flex-col gap-2 overflow-y-auto rounded-md border border-input bg-muted/50 p-2"
 		>
@@ -129,7 +143,7 @@
 		</div>
 	{:else}
 		<NoWalletFlow
-			secondary={$flow.hasOtherSignInOptions}
+			secondary={$flow.hasOtherSignInOptions || !!$flow.guest}
 			website={flow.website}
 		/>
 	{/if}

@@ -1,6 +1,7 @@
 import {describe, it, expect, vi, afterEach} from 'vitest';
 import {get} from 'svelte/store';
 import deployments from '#lib/deployments.js';
+import {memory} from '../core/device-link/memory.js';
 
 /**
  * AN APP WHOSE PLAYERS SIGN IN THEMSELVES (`AUTO_ACCOUNT.playersSignIn`), built
@@ -67,6 +68,7 @@ async function contextOf(params: {
 		removeEventListener: () => {},
 		dispatchEvent: () => true,
 		location: {href: 'http://localhost/', origin: 'http://localhost'},
+		localStorage: memory(),
 	});
 	// and what waits for its wallets to announce themselves never has to
 	vi.useFakeTimers({toFake: ['setTimeout', 'setInterval']});
@@ -142,6 +144,86 @@ describe('an app whose players sign in themselves', () => {
 		},
 		IMPORT_TIMEOUT,
 	);
+
+	describe('and may be guests', () => {
+		const declared = {playersSignIn: true, guests: true};
+
+		it(
+			'has nothing of it unless the app says so and the variable is set',
+			async () => {
+				const silent = await contextOf({});
+				expect(silent.autoAccount?.guest).toBe(undefined);
+				expect(silent.deviceLink).toBe(undefined);
+				const off = await contextOf({
+					declared,
+					env: {PUBLIC_AUTO_ACCOUNT: ''},
+				});
+				expect(off.autoAccount).toBe(undefined);
+			},
+			IMPORT_TIMEOUT,
+		);
+
+		it(
+			'offers them, and the private link they keep, beside a burner that is as it was',
+			async () => {
+				const context = await contextOf({
+					declared,
+					env: {PUBLIC_USE_BURNER_WALLET: 'true'},
+				});
+				expect(context.autoAccount?.givesAccount).toBe(false);
+				expect(context.autoAccount?.guest?.offer()).toEqual({known: false});
+				expect(context.deviceLink).toBeDefined();
+				expect(initBurnerWallet).toHaveBeenCalledTimes(1);
+				expect(initBurnerWallet.mock.calls[0][0]).not.toHaveProperty(
+					'accountCount',
+				);
+			},
+			IMPORT_TIMEOUT,
+		);
+
+		it(
+			'offers them where the app says, asked each time with the page',
+			async () => {
+				const asked: string[] = [];
+				let here = false;
+				const context = await contextOf({
+					declared: {
+						playersSignIn: true,
+						guests: (page: URL) => (asked.push(page.href), here),
+					},
+				});
+				expect(context.autoAccount?.guest?.offer()).toBe(undefined);
+				here = true;
+				expect(context.autoAccount?.guest?.offer()).toEqual({known: false});
+				expect(new Set(asked)).toEqual(new Set(['http://localhost/']));
+			},
+			IMPORT_TIMEOUT,
+		);
+
+		it(
+			'offers none with ?burner=false, and the rest stays',
+			async () => {
+				const context = await contextOf({declared, burner: false});
+				expect(context.autoAccount?.givesAccount).toBe(false);
+				expect(context.autoAccount?.guest).toBe(undefined);
+				expect(context.deviceLink).toBe(undefined);
+				expect(get(context.fatal)).toBe(undefined);
+			},
+			IMPORT_TIMEOUT,
+		);
+
+		it(
+			'needs a node, which is the guest’s to use',
+			async () => {
+				const context = await contextOf({
+					declared,
+					env: {PUBLIC_NODE_URL: ''},
+				});
+				expect(get(context.fatal)).toContain('PUBLIC_NODE_URL');
+			},
+			IMPORT_TIMEOUT,
+		);
+	});
 
 	it(
 		'changes nothing for an app that does not say so',
