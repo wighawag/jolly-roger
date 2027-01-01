@@ -44,6 +44,9 @@ const answers: Record<string, (params: unknown[]) => unknown> = {
 	eth_chainId: () => `0x${deployments.chain.id.toString(16)}`,
 	eth_blockNumber: () => '0x10',
 	eth_gasPrice: () => '0x1',
+	// every contract says zero: an app's own reads have an answer, whatever they
+	// are, as one that is refused and nobody catches fails the run
+	eth_call: () => `0x${'0'.repeat(64 * 32)}`,
 	eth_getTransactionCount: () => '0x0',
 	eth_getBalance: ([address]) =>
 		claims.includes(String(address).toLowerCase())
