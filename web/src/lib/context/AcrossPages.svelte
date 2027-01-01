@@ -12,10 +12,11 @@
 	import InFlightRequestsModal from '#lib/core/transaction/InFlightRequestsModal.svelte';
 
 	import {quietViews} from '#lib/core/auto-account/index.js';
+	import {DeviceLinkWindow} from '#lib/ui/device-link/index.js';
 
 	import {canonicalURL} from '../../web-config.json';
 
-	const {connection, inFlight, autoAccount} = getAppContext();
+	const {connection, inFlight, autoAccount, deviceLink} = getAppContext();
 </script>
 
 <!-- THE APP'S OWN app-wide components (`APP_OVERLAYS` of its `#app-specific`
@@ -35,6 +36,10 @@
 {/if}
 
 <PendingOperationModal />
+
+{#if deviceLink}
+	<DeviceLinkWindow {deviceLink} />
+{/if}
 
 <InsufficientFundsModal />
 <AccountCannotSendModal />
@@ -96,5 +101,6 @@
 	name="connection"
 	{inFlight}
 	website={canonicalURL}
+	guest={autoAccount?.guest}
 	views={quietViews(CONNECTION_FLOW_VIEWS, autoAccount)}
 />

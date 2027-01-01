@@ -167,6 +167,106 @@ describe('an account given to the player', () => {
 			.toBe(1);
 	});
 
+	test('goes on in a second browser by their private link, and back', async ({
+		page,
+		browser,
+	}) => {
+		const copyLink = async (from: Page) => {
+			await from.getByRole('button', {name: 'Open menu'}).click();
+			await from.getByTestId('device-link-open').click();
+			await from.getByTestId('device-link-copy').click();
+			await expect(from.getByText(/^Copied/)).toBeVisible();
+			// asserted by its shape alone: it is a key, and a failure prints it
+			const link = await from.evaluate(() => navigator.clipboard.readText());
+			expect(/^http[^#?]*\/contracts\/#private=[\w-]{22}$/.test(link)).toBe(
+				true,
+			);
+			return link;
+		};
+		const connect = async (at: Page) => {
+			await at.goto('/contracts/');
+			await at
+				.getByRole('button', {name: /^connect$/i})
+				.first()
+				.click();
+			await expect(at.getByTestId('wallet-status')).toHaveAttribute(
+				'data-connected',
+				'true',
+			);
+			return (await facts(at)).account!;
+		};
+		/** Who plays there, once the page has opened itself again if it does. */
+		const player = (at: Page) =>
+			expect.poll(
+				async () => (await facts(at).catch(() => undefined))?.account,
+				{timeout: 30_000},
+			);
+		await page
+			.context()
+			.grantPermissions(['clipboard-read', 'clipboard-write']);
+		const first = await connect(page);
+		const link = await copyLink(page);
+
+		// a browser where nobody has played is that player at once
+		const second = await (await browser.newContext()).newPage();
+		await second.goto(link);
+		await player(second).toBe(first);
+		expect(new URL(second.url()).hash).toBe('');
+		await expect(second.getByRole('dialog')).toHaveCount(0);
+
+		// one where somebody else plays asks first
+		const third = await (await browser.newContext()).newPage();
+		const theirs = await connect(third);
+		expect(theirs).not.toBe(first);
+		await third.goto('/');
+		await player(third).toBe(theirs);
+		await third.goto(link);
+		await expect(third.getByTestId('device-link-asks')).toBeVisible();
+		expect(new URL(third.url()).hash).toBe('');
+		await third.getByRole('button', {name: 'Stay as I am'}).click();
+		await player(third).toBe(theirs);
+		// in the tab as it is: only the fragment changes, and nothing loads
+		await third.evaluate((to) => void (location.href = to), link);
+		await third.getByTestId('device-link-accept').click();
+		await player(third).toBe(first);
+		expect(new URL(third.url()).hash).toBe('');
+
+		// and back to the one it had, who was kept
+		await third.getByRole('button', {name: 'Open menu'}).click();
+		await third.getByTestId('device-link-open').click();
+		await third.getByTestId('device-link-other').click();
+		await player(third).toBe(theirs);
+		await third.reload();
+		await player(third).toBe(theirs);
+
+		// a tab that was open before anybody played takes the player another brought
+		const fresh = await browser.newContext();
+		const early = await fresh.newPage();
+		await early.goto('/contracts/');
+		await expect(
+			early.getByRole('button', {name: /^connect$/i}).first(),
+		).toBeEnabled();
+		const late = await fresh.newPage();
+		await late.goto(link);
+		await player(late).toBe(first);
+		await early.bringToFront();
+		await early
+			.getByRole('button', {name: /^connect$/i})
+			.first()
+			.click();
+		await player(early).toBe(first);
+		await late.reload();
+		await player(late).toBe(first);
+		await fresh.close();
+
+		// a link that lost a part opens nobody
+		await third.goto(link.slice(0, -1));
+		await expect(third.getByTestId('device-link-broken')).toBeVisible();
+		await player(third).toBe(theirs);
+		await third.context().close();
+		await second.context().close();
+	});
+
 	test('the Connect button connects, and asks no faucet', async ({page}) => {
 		const faucet = await answerFaucet(page);
 		const dialogs = await watchDialogs(page);

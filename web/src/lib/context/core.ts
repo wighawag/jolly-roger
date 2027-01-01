@@ -1,5 +1,5 @@
 import type {CoreContext, TxObserverDebugState} from './types.js';
-import {writable, derived, get, type Readable} from 'svelte/store';
+import {writable, derived, get, readable, type Readable} from 'svelte/store';
 import {createAccountData} from '#lib/account/AccountData.js';
 import type {TransactionMetadata} from '#lib/account/AccountData.js';
 import {establishRemoteConnection} from '#lib/core/connection/index.js';
@@ -31,13 +31,28 @@ import {
 	PUBLIC_FAUCET_API,
 } from '#lib/kit/env.js';
 import {burnerOverride} from '#lib';
-import {resolveBurnerWallet} from './burner.js';
+import {adoptStoredPlayer, resolveBurnerWallet} from './burner.js';
 import {autoAccountDeclaration} from './auto-account.js';
+import {pageAddress} from '#lib/core/connection/page-address.js';
+import {deviceLinkDeclaration} from './device-link.js';
+import {privateLinks} from '#lib/private-links.js';
+import {
+	createDeviceLink,
+	BURNER_STORAGE,
+	currentPhrase,
+	takeArrival,
+	OTHER_PLAYERS,
+} from '#lib/core/device-link/index.js';
 import {
 	createAutoAccount,
+	createGuestWallet,
+	GUEST_STORAGE,
+	GUEST_WALLET,
 	resolveAutoAccount,
 	withAutoAccount,
+	withGuestAskedFor,
 	type AutoAccount,
+	type GuestWallet,
 } from '#lib/core/auto-account/index.js';
 import {
 	resolveConnectionConfig,
@@ -283,8 +298,11 @@ function buildConnection(params: {
 	targetStep: ReturnType<typeof resolveConnectionConfig>['targetStep'];
 	walletHost: ReturnType<typeof resolveConnectionConfig>['walletHost'];
 	walletOnly: ReturnType<typeof resolveConnectionConfig>['walletOnly'];
+	/** The guest's, where players may be one (core/auto-account/guest.ts). */
+	ownWallet: GuestWallet['handle'] | undefined;
 }) {
 	const {
+		ownWallet,
 		establishConnection,
 		targetStep,
 		walletHost,
@@ -305,6 +323,7 @@ function buildConnection(params: {
 		targetStep,
 		walletHost,
 		walletOnly,
+		ownWallet,
 		website: canonicalURL,
 		// The RPC url handed to the WALLET, which is not necessarily the one the
 		// app uses. Without it the exported chain info carries an empty rpc list
@@ -759,6 +778,9 @@ export function createCoreContext<App extends AppContext>(params: {
 } {
 	const {createApp, establishConnection = establishRemoteConnection} = params;
 	let cleanupBurnerWallet: (() => void) | undefined;
+	/** Takes the player another tab has given this browser, if this one has none. */
+	let adoptPlayer: (() => void) | undefined;
+	let forgetPlayer: (() => void) | undefined;
 	let burnerProvider:
 		ReturnType<typeof initBurnerWallet>['provider'] | undefined;
 
@@ -787,8 +809,35 @@ export function createCoreContext<App extends AppContext>(params: {
 
 	// The players' account, for the app's own chain: a world beside it has its
 	// own. `?burner=false` turns it off, as it does the wallet it is made with.
+	//
+	// Players who sign in themselves are given none, so nothing here is about the
+	// burner for them: only their gas, and what the app needs, which no
+	// `?burner=false` turns off.
 	const autoAccountNamed = ownWorld ? PUBLIC_AUTO_ACCOUNT?.trim() : undefined;
-	const wantsAutoAccount = !!autoAccountNamed && burnerOverride !== false;
+	const {
+		setup: setupPlayer,
+		playersSignIn = false,
+		guests: guestsDeclared = false,
+		...autoAccountOptions
+	} = autoAccountDeclaration();
+	const wantsAutoAccount =
+		!!autoAccountNamed && !playersSignIn && burnerOverride !== false;
+	// A player who signs in may be a guest instead, with an account of this
+	// browser's like the one above, and like it not with `?burner=false`.
+	const mayHaveGuests = playersSignIn && !!guestsDeclared;
+	const wantsGuests =
+		!!autoAccountNamed && mayHaveGuests && burnerOverride !== false;
+	const walletStorage = wantsGuests ? GUEST_STORAGE : BURNER_STORAGE;
+
+	// A private link this page was opened with, taken in before the wallet is
+	// made, which reads its key as it is.
+	const deviceLinkDeclared =
+		wantsAutoAccount || wantsGuests ? deviceLinkDeclaration() : undefined;
+	const othersKey = deviceLinkDeclared?.storageKey ?? OTHER_PLAYERS;
+	const arrived =
+		deviceLinkDeclared && typeof window !== 'undefined'
+			? takeArrival(window.localStorage, privateLinks, othersKey, walletStorage)
+			: undefined;
 
 	const burner = resolveBurnerWallet(
 		burnerOverride,
@@ -821,7 +870,7 @@ export function createCoreContext<App extends AppContext>(params: {
 		// empty (its suites send from the burner's own generated accounts), and a
 		// node whose app signs in has nobody to impersonate, since an impersonated
 		// address holds no key. So it is not warned about.
-		const {cleanup, provider} = initBurnerWallet({
+		const {cleanup, provider, walletManager} = initBurnerWallet({
 			nodeURL: burner.nodeURL,
 			// one account of its own for a player who is given one: an impersonated
 			// address comes first, holds no key, and is the same in every browser
@@ -830,8 +879,39 @@ export function createCoreContext<App extends AppContext>(params: {
 			...(wantsAutoAccount ? {accountCount: 1} : {}),
 		});
 		cleanupBurnerWallet = cleanup;
+		forgetPlayer = () => walletManager.clearAll();
+		if (wantsAutoAccount)
+			adoptPlayer = () =>
+				adoptStoredPlayer(walletManager, currentPhrase(window.localStorage));
 		burnerProvider = provider;
 	}
+	const guestNode = resolveBurnerWallet(
+		burnerOverride,
+		PUBLIC_USE_BURNER_WALLET || 'true',
+		nodeURL,
+	);
+	const guestWallet =
+		wantsGuests && guestNode.use && typeof window !== 'undefined'
+			? createGuestWallet(guestNode.nodeURL)
+			: undefined;
+	if (guestWallet) {
+		forgetPlayer = () => guestWallet.manager.clearAll();
+		adoptPlayer = () =>
+			adoptStoredPlayer(
+				guestWallet.manager,
+				currentPhrase(window.localStorage, GUEST_STORAGE),
+			);
+	}
+	const guestOffer = () => {
+		if (!guestWallet) return undefined;
+		const offered =
+			typeof guestsDeclared === 'function'
+				? guestsDeclared(new URL(window.location.href))
+				: guestsDeclared;
+		return offered
+			? {known: !!currentPhrase(window.localStorage, GUEST_STORAGE)}
+			: undefined;
+	};
 
 	// How the app authenticates. `targetStep` is config (see core/connection/mode);
 	// only the hosted-mechanism host comes from env. Total, so nothing here can
@@ -862,6 +942,7 @@ export function createCoreContext<App extends AppContext>(params: {
 		walletOnly,
 		nodeURL,
 		chainInfoNodeURL,
+		ownWallet: guestWallet?.handle,
 	});
 
 	// AN ACCOUNT GIVEN TO THE PLAYER, or nothing at all when the setting is
@@ -872,20 +953,38 @@ export function createCoreContext<App extends AppContext>(params: {
 		setting: autoAccountNamed,
 		chainId: deployments.get().chain.id,
 		hasNode:
-			!!PUBLIC_NODE_URL || !!PUBLIC_USE_BURNER_WALLET?.startsWith('http'),
+			(playersSignIn && !mayHaveGuests) ||
+			!!PUBLIC_NODE_URL ||
+			!!PUBLIC_USE_BURNER_WALLET?.startsWith('http'),
 		hasFaucet: !!PUBLIC_FAUCET_API?.trim(),
 	});
 	if (!autoAccountSetting.use && autoAccountSetting.error)
 		fatal.set(autoAccountSetting.error);
-	const {setup: setupPlayer, ...autoAccountOptions} = autoAccountDeclaration();
+	const ownConnection = guestWallet
+		? withGuestAskedFor(builtConnection, () => !!guestOffer())
+		: builtConnection;
 	const autoAccount =
-		autoAccountSetting.use && wantsAutoAccount
+		autoAccountSetting.use && (wantsAutoAccount || playersSignIn)
 			? createAutoAccount({
-					connection: builtConnection,
+					connection: ownConnection,
 					publicClient,
 					chainId: deployments.get().chain.id,
 					faucetApi: () => resolveURLForThisPage(PUBLIC_FAUCET_API),
+					playersSignIn,
+					guests: wantsGuests ? {offer: guestOffer} : undefined,
 					wallet: async () => {
+						if (guestWallet) {
+							// whoever is this browser's by now: another tab may have
+							// switched, or set aside, the one this page has
+							guestWallet.become(
+								currentPhrase(window.localStorage, GUEST_STORAGE),
+							);
+							return {
+								name: GUEST_WALLET,
+								address: await guestWallet.address(),
+							};
+						}
+						adoptPlayer?.();
 						const accounts = (await burnerProvider?.request({
 							method: 'eth_requestAccounts',
 						})) as `0x${string}`[] | undefined;
@@ -901,7 +1000,7 @@ export function createCoreContext<App extends AppContext>(params: {
 						? () =>
 								setupPlayer({
 									...services,
-									connection: builtConnection,
+									connection: ownConnection,
 									autoAccount: undefined,
 								})
 						: undefined,
@@ -909,8 +1008,8 @@ export function createCoreContext<App extends AppContext>(params: {
 			: undefined;
 	// Behind the connection itself, so that no call site has to know.
 	const connection = autoAccount
-		? withAutoAccount(builtConnection, autoAccount)
-		: builtConnection;
+		? withAutoAccount(ownConnection, autoAccount)
+		: ownConnection;
 
 	const {
 		chain,
@@ -941,6 +1040,36 @@ export function createCoreContext<App extends AppContext>(params: {
 		account,
 		deployments,
 	});
+
+	const deviceLink =
+		autoAccount && deviceLinkDeclared
+			? createDeviceLink({
+					browser: typeof window === 'undefined' ? undefined : window,
+					connection: builtConnection,
+					// in an app whose players sign in, a link brings a guest
+					autoAccount: {
+						subscribe: autoAccount.subscribe,
+						connect: autoAccount.guest?.play ?? autoAccount.connect,
+					},
+					walletName: wantsGuests ? GUEST_WALLET : BURNER_NAME,
+					walletStorage,
+					byRequest: wantsGuests,
+					arrivals: privateLinks,
+					arrived,
+					othersKey,
+					forget: () => forgetPlayer?.(),
+					page: () => {
+						const {href} = pageAddress(canonicalURL);
+						return href === undefined ? undefined : new URL(href);
+					},
+					query: deviceLinkDeclared.query,
+					acting: derived(
+						[inFlight, deviceLinkDeclared.busy ?? readable(false)],
+						([$inFlight, $busy]) => $inFlight.dispatching > 0 || $busy,
+					),
+					beforeSwitch: async () => deviceLinkDeclared.beforeSwitch?.(services),
+				})
+			: undefined;
 
 	const {walletClient} = buildWalletClient({
 		clock,
@@ -1146,6 +1275,7 @@ export function createCoreContext<App extends AppContext>(params: {
 		txObserverDebug: {subscribe: txObserverDebug.subscribe},
 		balanceCheck,
 		autoAccount,
+		deviceLink,
 		inFlight,
 		navigation,
 		overlays,
@@ -1183,6 +1313,9 @@ export function createCoreContext<App extends AppContext>(params: {
 			const unsubscribeFromGasFee = gasFee.subscribe(() => {});
 
 			tabLeader.start();
+			const stopDeviceLink = deviceLink?.start();
+			const onStorage = () => adoptPlayer?.();
+			window.addEventListener('storage', onStorage);
 
 			const stopTxObserverLoop = startTxObserverLoop({
 				tabLeader,
@@ -1244,7 +1377,10 @@ export function createCoreContext<App extends AppContext>(params: {
 
 			return () => {
 				stopApp?.();
+				stopDeviceLink?.();
+				window.removeEventListener('storage', onStorage);
 				cleanupBurnerWallet?.();
+				guestWallet?.cleanup();
 				trackedWalletConnector.disconnect();
 				txObserverConnector.disconnect();
 				toastConnector.disconnect();
