@@ -11,7 +11,10 @@
  * or the CHAIN refuses what the indexer asks and it gets no further. A
  * failed query keeps the last good read (a refused read is not an empty state)
  * and its error clears once a read lands, as the chain's does once the indexer
- * gets through (it goes on trying); a refusal or a stop is not recovered here.
+ * gets through (it goes on trying). A STOPPED INDEX IS STARTED AGAIN, from a new
+ * worker and a few times (`./stopped.ts`), with the last read kept meanwhile:
+ * its error is published once that did not help, and the app's bar then tells
+ * the player. A refusal is not recovered here.
  * The chain's is known to the tab whose provider the indexer reads through: a
  * tab that reads what another one indexes only sees that nothing comes.
  *
@@ -67,6 +70,7 @@ import {
 	type WakePolicy,
 } from './wake';
 import {isLocalDevChainId} from '#lib/core/connection/dev-chain-id.js';
+import {createRestarts, sayIndexStopped} from './stopped';
 import type {IndexerWorker} from './worker-choice';
 
 const logger = logs('indexer:indexed');
@@ -77,11 +81,13 @@ export type IndexerHost = Parameters<typeof connectToIndexerHost>[0];
 /** Why the indexed read is not to be trusted now. */
 export type IndexedError = {
 	/**
-	 * `refused`: the worker refused this tab; `stopped`: the indexer stopped;
+	 * `refused`: the worker refused this tab; `stopped`: the indexer stopped, and
+	 * starting it again did not help;
 	 * `query`: a read failed; `chain`: the node refuses what the indexer asks, and it
 	 * gets no further (it is still trying).
 	 */
 	readonly kind: 'refused' | 'stopped' | 'query' | 'chain';
+	/** In the app's own words, and safe to show: the node's may hold its URL (`cause`). */
 	readonly message: string;
 	readonly cause?: unknown;
 };
@@ -89,7 +95,7 @@ export type IndexedError = {
 export type IndexedValue<Data> = {
 	/** The last read, as of one block; absent until the first lands. */
 	readonly read?: StateRead<Data>;
-	/** The worker's own progress; absent until it has said. */
+	/** The worker's own progress; absent until it has said. Its `failure` is the node's words, never to be shown: `error` is. */
 	readonly progress?: HostProgress;
 	readonly error?: IndexedError;
 };
@@ -185,11 +191,6 @@ export function indexerSettings(
 		// a world has no publication (nobody snapshots a chain in a tab)
 		...(publication ? {publication} : {}),
 	};
-}
-
-function messageOf(error: unknown): string {
-	const message = (error as {message?: unknown} | undefined)?.message;
-	return typeof message === 'string' ? message : String(error);
 }
 
 /** How long the indexer may get no further before the node's refusal is said. */
@@ -294,17 +295,22 @@ export function createIndexed<Part extends string, Data>(
 		);
 	}
 
-	function start(): () => void {
+	/** `startAgain`: whether the index that just stopped is being started again. */
+	function start(startAgain: () => boolean): () => void {
 		let stopped = false;
+		/** The worker says it stopped more than once, and is heard once. */
+		let heardStop = false;
+		let stopTelling: (() => void) | undefined;
 		const fail = (error: IndexedError) => {
 			if (!stopped) value.update((v) => ({...v, error}));
 		};
 		const refusals = createRefusalWatch((error) => {
-			if (get(value).error) return;
+			// an index that stopped asks the node for nothing any more
+			if (heardStop || get(value).error) return;
 			logger.error(`the node refuses what the indexer asks`, error);
 			fail({
 				kind: 'chain',
-				message: `the node refuses what the indexer asks: ${messageOf(error)}`,
+				message: 'the node refuses what the indexer asks',
 				cause: error,
 			});
 		});
@@ -333,6 +339,8 @@ export function createIndexed<Part extends string, Data>(
 			{
 				onError: (error) => {
 					logger.error(`state query failed`, error);
+					// what fails on an index that stopped is the stop's doing
+					if (heardStop) return;
 					fail({kind: 'query', message: error.message, cause: error});
 				},
 			},
@@ -360,8 +368,18 @@ export function createIndexed<Part extends string, Data>(
 				progress: next,
 				...(moved && v.error?.kind === 'chain' ? {error: undefined} : {}),
 			}));
-			if (next.failure) {
-				logger.error(`indexer stopped`, next.failure);
+			// whoever heard the progress may have closed this
+			if (next.failure && !heardStop && !stopped) {
+				heardStop = true;
+				const startsAgain = startAgain();
+				logger.error(
+					startsAgain
+						? `indexer stopped, starting it again`
+						: `indexer stopped`,
+					next.failure,
+				);
+				if (startsAgain) return;
+				stopTelling = sayIndexStopped();
 				fail({
 					kind: 'stopped',
 					message: 'the indexer stopped',
@@ -387,6 +405,7 @@ export function createIndexed<Part extends string, Data>(
 		void following.refreshAll();
 		return () => {
 			stopped = true;
+			stopTelling?.();
 			refusals.stop();
 			stopHeads?.();
 			wakes.stop();
@@ -406,9 +425,26 @@ export function createIndexed<Part extends string, Data>(
 		if (typeof window === 'undefined' && !options.host) return;
 		const stopValue = value.subscribe(set);
 		let stop: (() => void) | undefined;
+		let restart: ReturnType<typeof setTimeout> | undefined;
+		const restarts = createRestarts();
+		const begin = () => {
+			stop = start(() => {
+				const wait = restarts.next();
+				if (wait === undefined) return false;
+				restart = setTimeout(() => {
+					stop?.();
+					begin();
+				}, wait);
+				return true;
+			});
+		};
 		const run = (open: boolean) => {
-			if (open && !stop) stop = start();
-			else if (!open && stop) {
+			if (open && !stop) {
+				// what an index that ended said of itself is not this one's
+				value.update(({error: _, ...v}) => v);
+				begin();
+			} else if (!open && stop) {
+				clearTimeout(restart);
 				stop();
 				stop = undefined;
 			}
