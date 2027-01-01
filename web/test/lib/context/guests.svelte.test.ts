@@ -95,7 +95,15 @@ beforeEach(() => {
 	});
 });
 const stops: (() => void)[] = [];
-afterEach(() => {
+/** Whether a page is still making its guest ready, which asks the faucet. */
+const preparing: (() => boolean)[] = [];
+afterEach(async () => {
+	// or it asks in the next test, and is counted there
+	await vi.waitFor(
+		() => expect(preparing.some((is) => is())).toBe(false),
+		10_000,
+	);
+	preparing.length = 0;
 	for (const stop of stops.splice(0)) stop();
 	vi.restoreAllMocks();
 });
@@ -144,6 +152,9 @@ async function load() {
 		stop();
 	};
 	stops.push(close);
+	preparing.push(
+		() => !['idle', 'ready'].includes(get(context.autoAccount!).step),
+	);
 	const {connection} = context;
 	return {
 		context,
