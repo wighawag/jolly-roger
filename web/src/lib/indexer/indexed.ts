@@ -300,6 +300,7 @@ export function createIndexed<Part extends string, Data>(
 		let stopped = false;
 		/** The worker says it stopped more than once, and is heard once. */
 		let heardStop = false;
+		let startingAgain = false;
 		let stopTelling: (() => void) | undefined;
 		const fail = (error: IndexedError) => {
 			if (!stopped) value.update((v) => ({...v, error}));
@@ -363,23 +364,27 @@ export function createIndexed<Part extends string, Data>(
 				next.phase === 'at-tip' ||
 				next.lastToBlock !== get(value).progress?.lastToBlock;
 			if (moved) refusals.moved();
-			value.update((v) => ({
-				...v,
-				progress: next,
-				...(moved && v.error?.kind === 'chain' ? {error: undefined} : {}),
-			}));
-			// whoever heard the progress may have closed this
-			if (next.failure && !heardStop && !stopped) {
+			const stops = next.failure !== undefined && !heardStop;
+			const startsAgain = stops && startAgain();
+			if (stops) {
 				heardStop = true;
-				const startsAgain = startAgain();
 				logger.error(
 					startsAgain
 						? `indexer stopped, starting it again`
 						: `indexer stopped`,
 					next.failure,
 				);
-				if (startsAgain) return;
-				stopTelling = sayIndexStopped();
+				if (!startsAgain) stopTelling = sayIndexStopped();
+				startingAgain = startsAgain;
+			}
+			// one that is started again is not said to have failed, in its progress either
+			const {failure: _, ...going} = next;
+			value.update((v) => ({
+				...v,
+				progress: startingAgain ? going : next,
+				...(moved && v.error?.kind === 'chain' ? {error: undefined} : {}),
+			}));
+			if (stops && !startsAgain) {
 				fail({
 					kind: 'stopped',
 					message: 'the indexer stopped',
