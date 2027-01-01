@@ -22,9 +22,9 @@
 		"@etherplay/delegation": "^0.2.0"
 	},
 	"devDependencies": {
-		"@etherfold/browser": "^0.16.0",
+		"@etherfold/browser": "^0.16.1",
 		"@etherfold/graphql": "^0.2.6",
-		"@etherfold/processor-entities": "^0.6.2",
+		"@etherfold/processor-entities": "^0.6.3",
 		"@etherfold/state-store-sqlite": "^0.5.4",
 		"@libsql/client": "^0.17.4",
 		"@nomicfoundation/hardhat-keystore": "^3.0.13",
@@ -61,7 +61,7 @@
 		"slippy": "^0.3.1",
 		"tsx": "^4.23.12",
 		"typescript": "^6",
-		"viem": "^2.55.19",
+		"viem": "^2.58.18",
 		"wait-on": "^9.1.0",
 		"zellij-launcher": "^0.0.1"
 	},
