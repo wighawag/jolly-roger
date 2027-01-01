@@ -4,6 +4,7 @@ import type {ChainConnection} from '#lib/core/connection/types.js';
 import {sameAddress} from '#lib/core/utils/ethereum/address.js';
 import {connectionRefusal} from '#lib/core/connection/refusal.js';
 import {isUserRejectionError} from '#lib/core/transaction/user-rejection.js';
+import {GUEST_WALLET, isOnWallet, restored} from './guest.js';
 import {
 	AutoAccountError,
 	createOptionalFund,
@@ -27,6 +28,10 @@ import {
  * without any of this, and are then made ready like the others. The faucet may
  * refuse them without stopping them, for they can pay.
  *
+ * A GUEST among them is a player who asked for an account of this browser's, by
+ * a button of the sign-in choice (`guests`, ./guest.ts). They are made ready as
+ * a player who was given theirs is, and the others as before.
+ *
  * NO CALL SITE KNOWS. `withAutoAccount` puts this behind the connection's own
  * `ensureConnected()`, which every send in this app opens with, so an app is
  * written once, for players with a wallet and without.
@@ -41,9 +46,36 @@ export type AutoAccountState = {
 	error?: string;
 };
 
+/** Playing as a guest, for the sign-in choice to offer. */
+export type GuestOffer = {
+	/** The guest's wallet, by name, which is no wallet to choose from a list. */
+	readonly walletName: string;
+	/**
+	 * What to offer on this page now: nothing where the app offers no guest here;
+	 * else whether this browser has one already, to go on as.
+	 */
+	offer(): {known: boolean} | undefined;
+	/**
+	 * Goes on as the guest of this browser, made if there is none, and gets them
+	 * ready to send without waiting for a first action. What goes wrong is said by
+	 * the connection or in the automatic account's store.
+	 */
+	play(): Promise<void>;
+	/** While the guest connects, which says nothing and asks nothing. */
+	connecting: Readable<boolean>;
+};
+
 export type AutoAccount = Readable<AutoAccountState> & {
 	/** Whether players are given their account, or sign in with their own. */
 	readonly givesAccount: boolean;
+	/**
+	 * Whether the one connected is a guest: an account of this browser's, in an app
+	 * whose players sign in. What an app reads to ask them to sign in where a guest
+	 * will not do.
+	 */
+	readonly isGuest: Readable<boolean>;
+	/** There only where the app offers guests. */
+	readonly guest?: GuestOffer;
 	/** Connects the browser's account, and no more: nothing is asked of a faucet. */
 	connect(): Promise<void>;
 	/** Makes the player able to send; at once when they are. Throws an {@link AutoAccountError}. */
@@ -85,8 +117,10 @@ export function createAutoAccount(params: {
 	faucetApi: () => string | undefined;
 	/** The browser's own wallet: its name in the connection, and its account. */
 	wallet: () => Promise<{name: string; address: `0x${string}`}>;
-	/** Players sign in with an account of their own: `wallet` is never asked. */
+	/** Players sign in with an account of their own: `wallet` is the guest's, if any. */
 	playersSignIn?: boolean;
+	/** Where they may play as a guest too: what is offered now, as `GuestOffer.offer`. */
+	guests?: {offer: GuestOffer['offer']};
 	options?: AutoAccountOptions;
 	/** What else this app's players need, once they have an account and gas. */
 	setup?: () => Promise<void>;
@@ -97,7 +131,15 @@ export function createAutoAccount(params: {
 	fund?: (params: FundParams) => Promise<AutoAccountError | void>;
 }): AutoAccount {
 	const {connection, publicClient, chainId, playersSignIn = false} = params;
-	const {fund = playersSignIn ? createOptionalFund() : fundAccount} = params;
+	const {guests} = params;
+	const isGuestNow = () =>
+		!!guests && isOnWallet(get(connection), GUEST_WALLET);
+	/** Only a player with an account of their own can go on without the faucet. */
+	const fundTheirs = createOptionalFund();
+	const {
+		fund = (asked: FundParams) =>
+			playersSignIn && !isGuestNow() ? fundTheirs(asked) : fundAccount(asked),
+	} = params;
 	const {gasPerAction = GAS_PER_ACTION, actions = ACTIONS} =
 		params.options ?? {};
 	/** `about`: whose account the error is about, where it is about one. */
@@ -313,9 +355,70 @@ export function createAutoAccount(params: {
 		}
 	}
 
+	function ensure() {
+		// a wallet that has locked since may come back as another account
+		if (isReady() && !asleep() && !refused) {
+			clearError();
+			return Promise.resolve();
+		}
+		return (running ??= prepare()
+			.catch((error) => {
+				set(failed(error, preparing));
+				throw error;
+			})
+			.finally(() => (running = undefined)));
+	}
+
+	// one at a time: a button pressed twice
+	let playing: Promise<void> | undefined;
+	async function playAsGuest() {
+		// a player who is still coming back is not to lose their place to a button
+		// pressed before they were
+		const wasHere = get(connection);
+		await restored(connection);
+		if (wasHere.step === 'Idle' && wasHere.loading && connected()) return;
+		connecting.set(true);
+		try {
+			const {name, address} = await params.wallet();
+			// `connect` and not `ensureConnected`, which leaves a choice that is open
+			// to the player. What goes wrong is then the connection's to say.
+			const connect = connection.connect as (
+				mechanism: {type: 'wallet'; name: string; address: `0x${string}`},
+				options?: {
+					requestSignatureRightAway: boolean;
+					doNotStoreLocally: boolean;
+				},
+			) => Promise<void>;
+			const mechanism = {type: 'wallet', name, address} as const;
+			// kept, as nobody was asked and nobody can be asked again
+			if (connection.targetStep === 'SignedIn')
+				await connect(mechanism, {
+					requestSignatureRightAway: true,
+					doNotStoreLocally: false,
+				});
+			else await connect(mechanism);
+		} catch (error) {
+			if (!running) set(failed(error));
+			throw error;
+		} finally {
+			connecting.set(false);
+		}
+		// not waited for, nor thrown: the store says it, and an action asks again
+		if (isGuestNow() && connected())
+			void ensure().catch((error) => console.warn('guest not ready', error));
+	}
+
 	return {
 		subscribe,
 		givesAccount: !playersSignIn,
+		isGuest: derived(connection, () => isGuestNow() && !!connected()),
+		guest: guests && {
+			walletName: GUEST_WALLET,
+			offer: guests.offer,
+			play: () =>
+				(playing ??= playAsGuest().finally(() => (playing = undefined))),
+			connecting: {subscribe: connecting.subscribe},
+		},
 		connecting: {subscribe: connecting.subscribe},
 		async connect() {
 			try {
@@ -326,19 +429,7 @@ export function createAutoAccount(params: {
 				throw error;
 			}
 		},
-		ensure() {
-			// a wallet that has locked since may come back as another account
-			if (isReady() && !asleep() && !refused) {
-				clearError();
-				return Promise.resolve();
-			}
-			return (running ??= prepare()
-				.catch((error) => {
-					set(failed(error, preparing));
-					throw error;
-				})
-				.finally(() => (running = undefined)));
-		},
+		ensure,
 		async refill(address, cost) {
 			if (!address || !sameAddress(address, connected())) return;
 			const mine = refilling.then(() => refillOnce(address, cost));

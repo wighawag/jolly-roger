@@ -48,8 +48,9 @@ import {registrationRequest, sameAddress} from './registration.js';
  *   ordinary flow asks them, as it always did. A faucet that refuses is asked
  *   again at a later action, whose signature then waits for no reload.
  *
- * An app whose players sign in themselves (`playersSignIn`) has the second kind
- * only: a burner wallet one of them picked is an account of theirs too.
+ * An app whose players sign in themselves (`playersSignIn`) has the second kind: a
+ * burner wallet one of them picked is an account of theirs too. Only its guests
+ * (`AUTO_ACCOUNT.guests`) are of the first.
  */
 export type PlayKey = {
 	/**
@@ -78,8 +79,10 @@ export function createPlayKey(params: {
 	publicClient: PublicClient;
 	chain: ChainWithBlockTime & {id: number};
 	faucetApi: () => string | undefined;
-	/** No player was given their account. */
+	/** No player was given their account, but for a guest. */
 	playersSignIn?: boolean;
+	/** Whether the one connected is a guest, where players sign in. */
+	isGuest?: (state: object) => boolean;
 	/** Built after this is, and there by the time a player acts. */
 	deps: () => PlayKeyDeps;
 	fundAccount?: typeof fundAccount;
@@ -125,7 +128,9 @@ export function createPlayKey(params: {
 			key,
 			account: get(deps().accountExecutor),
 			/** The account the browser was given, and not one of the player's. */
-			given: !params.playersSignIn && signsWithoutPrompt($connection),
+			given: params.playersSignIn
+				? !!params.isGuest?.($connection)
+				: signsWithoutPrompt($connection),
 			still: () => {
 				const now = get(connection);
 				return (

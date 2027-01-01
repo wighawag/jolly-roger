@@ -28,6 +28,7 @@ function world(
 		allowed?: boolean;
 		withdrawn?: boolean;
 		playersSignIn?: boolean;
+		guest?: boolean;
 		now?: () => number;
 	} = {},
 ) {
@@ -105,6 +106,7 @@ function world(
 		chain: {id: 31337},
 		faucetApi: () => 'https://faucet.test',
 		playersSignIn: options.playersSignIn,
+		isGuest: () => !!options.guest,
 		deps: () => deps,
 		fundAccount: fund,
 		now: options.now,
@@ -323,6 +325,20 @@ describe('the key of a player who signed in with their own account', () => {
 		w.fund.mockClear();
 		await w.playKey.refill(OWNER, 5000n);
 		expect(w.fund).not.toHaveBeenCalled();
+	});
+
+	it('is not what a guest of theirs is, who is made ready as one given their account', async () => {
+		const w = world({playersSignIn: true, guest: true});
+		await w.ready();
+		expect(w.getDelegation).not.toHaveBeenCalled();
+		expect(w.fund.mock.calls.map(([asked]) => asked.address)).toEqual([OWNER]);
+		expect(w.byAccount).toHaveBeenCalledTimes(1);
+		expect(w.byKey).not.toHaveBeenCalled();
+		expect(w.status.allowed).toBe(true);
+		// and is told when there is no gas to be had
+		const dry = world({playersSignIn: true, guest: true});
+		dry.fund.mockRejectedValue(new AutoAccountError('None.'));
+		await expect(dry.ready()).rejects.toThrow('None.');
 	});
 
 	it('stops at a no', async () => {
