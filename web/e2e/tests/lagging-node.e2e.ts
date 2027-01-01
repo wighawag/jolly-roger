@@ -123,4 +123,69 @@ describe('An app whose node is several, one of them a block behind', () => {
 		await greetFromTheNode(registry, `Behind ${stamp} over`);
 		await expectIndexed(page, registry, `Behind ${stamp} over`);
 	});
+
+	/**
+	 * Something etherfold stops on for good, and a page can make happen: a node
+	 * that names another chain. The worker asks for the chain's id as it loads and
+	 * after every fetch.
+	 */
+	async function nameAnotherChainWhile(page: Page, other: () => boolean) {
+		let wrong = 0;
+		await page.context().route(
+			(url) => url.port === (env.E2E_RPC_PORT || '8545'),
+			async (route) => {
+				const body = route.request().postDataJSON() as {
+					id: number;
+					method: string;
+				} | null;
+				if (body?.method !== 'eth_chainId' || !other()) return route.fallback();
+				wrong++;
+				return route.fulfill({
+					json: {jsonrpc: '2.0', id: body.id, result: '0x2a'},
+				});
+			},
+		);
+		return {wrong: () => wrong};
+	}
+
+	test('starts an index that stopped again, and says nothing of it', async ({
+		page,
+	}) => {
+		let other = false;
+		const node = await nameAnotherChainWhile(page, () => other);
+		await page.goto('/demo/');
+		const registry = await registryOf(page);
+		const stamp = Date.now();
+		await greetFromTheNode(registry, `Stopped ${stamp} 1`);
+		await expectIndexed(page, registry, `Stopped ${stamp} 1`);
+		other = true;
+		// one wrong answer stops it, and it is started again a second later
+		await expect.poll(() => node.wrong(), {timeout: 30_000}).toBeGreaterThan(0);
+		other = false;
+		await greetFromTheNode(registry, `Stopped ${stamp} 2`);
+		await expectIndexed(page, registry, `Stopped ${stamp} 2`);
+		await expect(page.getByTestId('index-stopped-banner')).toHaveCount(0);
+	});
+
+	test('tells the player once starting it again did not help, and a reload goes on', async ({
+		page,
+	}) => {
+		test.setTimeout(240_000);
+		let other = false;
+		await nameAnotherChainWhile(page, () => other);
+		await page.goto('/demo/');
+		const registry = await registryOf(page);
+		const stamp = Date.now();
+		await greetFromTheNode(registry, `Given up ${stamp} 1`);
+		await expectIndexed(page, registry, `Given up ${stamp} 1`);
+		other = true;
+		const bar = page.getByTestId('index-stopped-banner');
+		await expect(bar).toBeVisible({timeout: 120_000});
+		await expect(bar).toContainText('This page no longer receives new data.');
+		other = false;
+		await bar.getByRole('button', {name: 'Reload'}).click();
+		await greetFromTheNode(registry, `Given up ${stamp} 2`);
+		await expectIndexed(page, registry, `Given up ${stamp} 2`);
+		await expect(bar).toHaveCount(0);
+	});
 });
