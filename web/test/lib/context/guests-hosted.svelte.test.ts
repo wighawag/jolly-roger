@@ -30,15 +30,18 @@ beforeEach(() => {
 	localStorage.clear();
 	sessionStorage.clear();
 	const real = window.fetch.bind(window);
-	// a node that says which chain it is, which is all that connecting asks
+	// a node that says which chain it is, and zero for what a contract is asked
+	const answers: Record<string, string> = {
+		eth_chainId: `0x${deployments.chain.id.toString(16)}`,
+		eth_call: `0x${'0'.repeat(64 * 32)}`,
+	};
 	vi.spyOn(window, 'fetch').mockImplementation(async (input, init) => {
 		const url = input instanceof Request ? input.url : String(input);
 		if (!url.startsWith('http://127.0.0.1:1')) return real(input, init);
 		const {id, method} = JSON.parse(String(init?.body));
-		const result = `0x${deployments.chain.id.toString(16)}`;
 		return Response.json(
-			method === 'eth_chainId'
-				? {jsonrpc: '2.0', id, result}
+			method in answers
+				? {jsonrpc: '2.0', id, result: answers[method]}
 				: {jsonrpc: '2.0', id, error: {code: -32601, message: 'no'}},
 		);
 	});
