@@ -107,10 +107,15 @@ export async function lagTheNodeOf(
 		}
 	};
 	// On the context and not the page, where a worker's own requests pass too. A
-	// request still out as the test ends has nobody to answer, which is no failure.
+	// request still out as the test ends has nobody to answer, which is no failure
+	// of the test's; any other error is said, and the request fails.
 	await page.context().route(
 		(url) => url.port === RPC_PORT,
-		(route) => answerBehind(route).catch(() => undefined),
+		(route) =>
+			answerBehind(route).catch((error) => {
+				console.warn(`the lagging node: ${error}`);
+				return route.abort().catch(() => undefined);
+			}),
 	);
 	return {lagged: () => lagged};
 }
