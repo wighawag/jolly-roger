@@ -58,7 +58,7 @@
 		"slippy": "^0.3.1",
 		"tsx": "^4.23.12",
 		"typescript": "^6",
-		"viem": "^2.55.19",
+		"viem": "^2.58.18",
 		"wait-on": "^9.1.0",
 		"zellij-launcher": "^0.0.1"
 	},
