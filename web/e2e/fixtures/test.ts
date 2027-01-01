@@ -412,7 +412,8 @@ async function connectWalletDevMode(
 			await dialog
 				.locator('.overflow-y-auto > button', {hasText: 'Burner Wallet'})
 				.first()
-				.click();
+				.click({timeout: DIALOG_CLICK_TIMEOUT})
+				.catch(() => {});
 		} else if (/accounts available, choose one/i.test(text)) {
 			// Account picker: pick the configured account in the scrollable list.
 			// Use the DIRECT children of the list: each account row button nests a
@@ -422,7 +423,8 @@ async function connectWalletDevMode(
 			await dialog
 				.locator('.overflow-y-auto > button')
 				.nth(accountIndex)
-				.click();
+				.click({timeout: DIALOG_CLICK_TIMEOUT})
+				.catch(() => {});
 		} else if (/confirm sign in/i.test(text)) {
 			// Under a sign-in target, the confirm dialog may be the COMBINED
 			// choose+sign-in modal (multi-account wallet): select the configured
@@ -477,7 +479,8 @@ async function connectWalletDevMode(
 				.isVisible({timeout: 1000})
 				.catch(() => false);
 			if (entryVisible) {
-				await entry.click();
+				// bounded as above: the click before may have closed this already
+				await entry.click({timeout: DIALOG_CLICK_TIMEOUT}).catch(() => {});
 			} else {
 				// Unknown dialog (e.g. a transient step): wait for it to change.
 				await page.waitForTimeout(500);
