@@ -115,6 +115,7 @@
 	{inFlight}
 	{signInChoice}
 	website={canonicalURL}
+	guest={autoAccount?.guest}
 	views={quietViews(CONNECTION_FLOW_VIEWS, autoAccount)}
 />
 <!-- The PAYMENT connection needs its own flow, or any step that requires the
