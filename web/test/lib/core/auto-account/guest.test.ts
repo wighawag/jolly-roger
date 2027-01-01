@@ -149,11 +149,22 @@ describe('a connection whose guest is asked for', () => {
 		expect(await gone('connect', named)).toBe(1);
 		expect(await gone('connect', {type: 'email'})).toBe(1);
 		expect(await gone('ensureConnected', named)).toBe(1);
+		// whichever wallet that is, or a list of them
+		expect(await gone('connect', {type: 'wallet'})).toBe(1);
 		expect(await gone('connect', guest)).toBe(0);
 		expect(await gone('ensureConnected')).toBe(0);
 		expect(
 			await gone('ensureConnected', {type: 'wallet', address: GUEST}),
 		).toBe(0);
+	});
+
+	it('has them leave too when they were still coming back', async () => {
+		const w = wrap({at: {loading: true, wallets: wallets('One')}});
+		const asked = w.app.connect({type: 'wallet', name: 'One'});
+		w.on(GUEST_WALLET, GUEST);
+		await asked;
+		expect(w.disconnect).toHaveBeenCalledTimes(1);
+		expect(w.connect).toHaveBeenCalledTimes(1);
 	});
 
 	it('leaves every other call as it is', async () => {
