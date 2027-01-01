@@ -50,6 +50,7 @@ The policy below is stated ONCE, here. A plan names what is its own (its scope, 
 | `work/notes/`, `work/specs/`, `work/tasks/` | findings, observations, ideas; specs (`proposed/`); tasks (`backlog/`, `done/`) | standing |
 | `work/protocol/` | the dorfl work contract (`WORK-CONTRACT.md`, the review, surface and tasking protocols), written by `dorfl sync`, so the review, capture-signal and surface-questions skills resolve here; it governs `work/` above, not `repos/`; dorfl's verbatim text, so this space's writing rules do not apply to it | standing (refresh with `dorfl sync`) |
 | `repos/<repo>/` | the former `work` branches of template-commit-reveal, template-zk-game and reveal-or-die, history kept; `repos/README.md` says how to read their pointers | records |
+| `docs/plans/lagging-nodes.md` | a public address behind which some servers are a block behind: etherfold's index, viem's receipts, a stopped index started again and told, a new table asked again, then one update of everything; LN0 to LN5, its pushes asked | LN0 released, LN1 built 2027-01-01 |
 
 A new plan adds its row here, and reserves its preview prefix below.
 

@@ -1,0 +1,29 @@
+# Plan: a public address behind which some servers are a block behind (LN)
+
+Written 2027-01-01 by the session template-tree/lagging-nodes, on the human's "go" to the plan orchestrator:templates-without-hardhat explained to them: build it as pull requests and previews, and ask before anything is merged, released or pushed. The policy is `docs/plans/README.md`. Preview prefix `tf-LN*`. Items of `~/dev/github/wighawag/TODO`: etherfold-stops-on-lagging-node (done), receipt-not-found-on-lagging-node, new-table-on-a-lagging-node, next-template-update.
+
+## Steps
+
+| step | what | state |
+|---|---|---|
+| LN0 | etherfold: a node that lags stops nothing (its ADR-0102, pull request 308) | released 2027-01-01 on the human's "Yes, merge and release" (h_xuc9LlnH): core 0.13.3, browser 0.16.1, processor-entities 0.6.3, server 0.5.7, command line 0.13.5 |
+| LN1 | jolly-roger `main`: viem ^2.58.18 with a test of late receipts, a stopped index started again three times and then told by a bar, the lagging node as an e2e fixture with its suite | built, preview `tf-LN1/main` (121beb5e, from a1c5204f), not reviewed yet |
+| LN2 | template-commit-reveal `main`: `resolveTable` (`web/src/lib/game/lobby/table.ts`) asks again for a few seconds, sized by the chain's block time, before "not a table" | to do |
+| LN3 | the cascade, as previews, down both template repositories | to do |
+| LN4 | ONE update of everything (`one-update.md` and `gas-limits.md` are the method and the known failures): demo, website, template-commit-reveal `with/nft-identity-fuzd` and `with/fuzd-pixi` (both without "Play as guest" yet), all games, "Play as guest" off everywhere | to do |
+| LN5 | etherplay-01: a pull request in etherplay-boxes and commands for the human, as its pull requests 1 and 2 | to do |
+
+conquest and gojiras-riposte take it themselves (conquest/online-reveals knows of the release).
+
+## What is known
+
+- **viem is ^2.58.18 and not ^2.58.19**: the fix is in 2.57.17, and 2.58.19 was published 2027-01-01 00:11 UTC, so pnpm's one-day rule refused it that day, and `pnpm install --no-frozen-lockfile` quietly adds an exclusion to `pnpm-workspace.yaml` instead of failing. Look at that file after each install. The changelog between 2.55.19 and 2.58.18 was read: nothing else touches us that the suites do not hold (`EIP1193ProviderRpcError` is now named `ProviderRpcError`, a receipt's `blockTimestamp` is a bigint, `prepareTransactionRequest` asks for the nonce, block and fee at once). rocketh, `@rocketh/viem`, hardhat-viem, the burner wallet and the tracker take viem as a peer, so one version is in the lockfile, contracts included.
+- **etherfold's packages move together** (`browser` ^0.16.1, `processor-entities` ^0.6.3, the command line 0.13.5 where a repository has it), or two cores are installed.
+- **The bar** (`web/src/lib/ui/index-stopped`, in `CHROME` of `web/src/lib/ui/chrome.ts`) is fed by a store of the tab (`web/src/lib/indexer/stopped.ts`), so an app on `createIndexed` changes nothing. A surface without the app's chrome (`NO_CHROME`, games' boards) does not show it: LN4 has to look at each game and tell its player on the board where the board reads the index (`status.error`, whose message is now safe to show, or `indexStopped`).
+- **The lagging node's fixture** (`web/e2e/fixtures/lagging-node.ts`) pins what the node behind has (`sees`), because the e2e node mines on a timer and "one behind" alone may be further than the page had seen: written without it, the test passed on the broken core. Its suite sends from the node's account 18 and claims no burner account (all of them are claimed further down).
+- Checked at LN1: `verify` and format green, the whole e2e 90 of 90, 96 greetings sent through the page with one request in three answered late, none said failed. Several pages writing in one block can run out of gas for real (the demo contract's estimate is tight): that is not the node.
+- **The server**: lag alone never hurt `etherfold run` (0 of 40 random runs), lag with a reorg to a shorter chain left what answers reads stopped or short (23 of 60 with restarts and new processors, none now). After its deploy, look that the fold moves: a server stopped within seconds of its node answering a lower head twice may stay where it is, and a new fold over the stored stream (an upload) replaces it (ADR-0102).
+
+## Progress log
+
+- 2027-01-01: LN0 released, LN1 built.
