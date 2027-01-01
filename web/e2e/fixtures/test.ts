@@ -1004,7 +1004,8 @@ export async function connectPaymentWallet(
 				await dialog
 					.locator('.overflow-y-auto > button', {hasText: 'Burner Wallet'})
 					.first()
-					.click();
+					.click({timeout: DIALOG_CLICK_TIMEOUT})
+					.catch(() => {});
 				acted = true;
 				break;
 			}
@@ -1019,7 +1020,9 @@ export async function connectPaymentWallet(
 				.getByRole('button', {name: /connect .*wallet/i})
 				.first();
 			if (await connectEntry.isVisible().catch(() => false)) {
-				await connectEntry.click();
+				await connectEntry
+					.click({timeout: DIALOG_CLICK_TIMEOUT})
+					.catch(() => {});
 				acted = true;
 				break;
 			}
