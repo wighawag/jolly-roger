@@ -15,6 +15,7 @@ const BAR_SOURCES = [
 	'src/lib/ui/offline/OfflineBanner.svelte',
 	'src/lib/ui/chain-reset/ChainResetBanner.svelte',
 	'src/lib/ui/nonce-cache/NonceCacheBanner.svelte',
+	'src/lib/ui/index-stopped/IndexStoppedBanner.svelte',
 	'src/lib/ui/rpc-health/RpcHealthBanner.svelte',
 ];
 
