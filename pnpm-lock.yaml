@@ -54,14 +54,14 @@ importers:
         version: 0.2.0
     devDependencies:
       '@etherfold/browser':
-        specifier: ^0.16.0
-        version: 0.16.0(typescript@6.0.3)(vitest@4.1.12)(zod@3.25.76)
+        specifier: ^0.16.1
+        version: 0.16.1(typescript@6.0.3)(vitest@4.1.12)(zod@3.25.76)
       '@etherfold/graphql':
         specifier: ^0.2.6
-        version: 0.2.6(@etherfold/browser@0.16.0(typescript@6.0.3)(vitest@4.1.12)(zod@3.25.76))(vitest@4.1.12)
+        version: 0.2.6(@etherfold/browser@0.16.1(typescript@6.0.3)(vitest@4.1.12)(zod@3.25.76))(vitest@4.1.12)
       '@etherfold/processor-entities':
-        specifier: ^0.6.2
-        version: 0.6.2(typescript@6.0.3)(zod@3.25.76)
+        specifier: ^0.6.3
+        version: 0.6.3(typescript@6.0.3)(zod@3.25.76)
       '@etherfold/state-store-sqlite':
         specifier: ^0.5.4
         version: 0.5.4(vitest@4.1.12)
@@ -79,7 +79,7 @@ importers:
         version: 3.1.0(hardhat@3.21.0)
       '@nomicfoundation/hardhat-viem':
         specifier: ^3.0.9
-        version: 3.0.9(hardhat@3.21.0)(viem@2.55.19(typescript@6.0.3)(zod@3.25.76))
+        version: 3.0.9(hardhat@3.21.0)(viem@2.58.18(typescript@6.0.3)(zod@3.25.76))
       '@rocketh/deploy':
         specifier: ^0.22.13
         version: 0.22.13(typescript@6.0.3)(zod@3.25.76)
@@ -106,7 +106,7 @@ importers:
         version: 0.20.9(@rocketh/node@0.32.0(evm2-wasm@0.3.0)(rocketh@0.37.0(typescript@6.0.3)(zod@3.25.76))(typescript@6.0.3)(webevm@0.21.0(comlink@4.4.2)(supports-color@7.2.0))(zod@3.25.76))(typescript@6.0.3)(zod@3.25.76)
       '@rocketh/viem':
         specifier: ^0.20.13
-        version: 0.20.13(typescript@6.0.3)(viem@2.55.19(typescript@6.0.3)(zod@3.25.76))(zod@3.25.76)
+        version: 0.20.13(typescript@6.0.3)(viem@2.58.18(typescript@6.0.3)(zod@3.25.76))(zod@3.25.76)
       '@types/node':
         specifier: ^26.2.0
         version: 26.2.0
@@ -171,8 +171,8 @@ importers:
         specifier: ^6
         version: 6.0.3
       viem:
-        specifier: ^2.55.19
-        version: 2.55.19(typescript@6.0.3)(zod@3.25.76)
+        specifier: ^2.58.18
+        version: 2.58.18(typescript@6.0.3)(zod@3.25.76)
       wait-on:
         specifier: ^9.1.0
         version: 9.1.0(debug@4.4.3(supports-color@7.2.0))(supports-color@7.2.0)
@@ -183,26 +183,26 @@ importers:
   web:
     devDependencies:
       '@etherfold/browser':
-        specifier: ^0.16.0
-        version: 0.16.0(typescript@6.0.3)(vitest@4.1.12)(zod@4.6.7)
+        specifier: ^0.16.1
+        version: 0.16.1(typescript@6.0.3)(vitest@4.1.12)(zod@4.6.7)
       '@etherfold/graphql':
         specifier: ^0.2.6
-        version: 0.2.6(@etherfold/browser@0.16.0(typescript@6.0.3)(vitest@4.1.12)(zod@4.6.7))(vitest@4.1.12)
+        version: 0.2.6(@etherfold/browser@0.16.1(typescript@6.0.3)(vitest@4.1.12)(zod@4.6.7))(vitest@4.1.12)
       '@etherfold/processor-entities':
-        specifier: ^0.6.2
-        version: 0.6.2(typescript@6.0.3)(zod@4.6.7)
+        specifier: ^0.6.3
+        version: 0.6.3(typescript@6.0.3)(zod@4.6.7)
       '@etherfold/state-store':
         specifier: ^0.8.0
         version: 0.8.0
       '@etherkit/burner-wallet':
         specifier: ^0.2.4
-        version: 0.2.4(typescript@6.0.3)(viem@2.55.19(typescript@6.0.3)(zod@4.6.7))(zod@4.6.7)
+        version: 0.2.4(typescript@6.0.3)(viem@2.58.18(typescript@6.0.3)(zod@4.6.7))(zod@4.6.7)
       '@etherkit/tx-observer':
         specifier: 0.3.0
         version: 0.3.0
       '@etherkit/viem-tx-tracker':
         specifier: 0.2.1
-        version: 0.2.1(viem@2.55.19(typescript@6.0.3)(zod@4.6.7))
+        version: 0.2.1(viem@2.58.18(typescript@6.0.3)(zod@4.6.7))
       '@etherplay/connect':
         specifier: ^0.26.0
         version: 0.26.0
@@ -363,8 +363,8 @@ importers:
         specifier: 1.0.0-next.7
         version: 1.0.0-next.7(svelte@5.59.2)
       viem:
-        specifier: ^2.55.19
-        version: 2.55.19(typescript@6.0.3)(zod@4.6.7)
+        specifier: ^2.58.18
+        version: 2.58.18(typescript@6.0.3)(zod@4.6.7)
       vite:
         specifier: ^8.2.6
         version: 8.2.6(@types/node@26.2.0)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.12)
@@ -630,11 +630,11 @@ packages:
       vitest:
         optional: true
 
-  '@etherfold/browser@0.16.0':
-    resolution: {integrity: sha512-OpjgOsHnQ9dhkaf+nO6u38alhBmgv2nt032acgoFnwrle+gZBwqhF7uouE5CUI5QnpOK1FGmUciIi7hVTjJQpw==}
+  '@etherfold/browser@0.16.1':
+    resolution: {integrity: sha512-bKaEVuRer/PFggFj6q8b5mqWmepA1lTE1JDdnugILCG/7HketF1qfv008jaNtlqrciFYcaGY7L58LlnAZLk9jQ==}
 
-  '@etherfold/core@0.13.2':
-    resolution: {integrity: sha512-RMCaQRsnw+eUkREUl08Og5DGOFM5OGSP1bcs9LqBUgrxeLxtA+YxTwfVdK48xZuTSWnr8FaWDZdFcEC8ZuS4Iw==}
+  '@etherfold/core@0.13.3':
+    resolution: {integrity: sha512-z4xPIHBElxxGpFWdI8auoNT3hr8ZKwuTXxiwcpy5+cHFlH5wkwxQAsyKDmOo3e0HPn+QY3IIU/69OcU7tf5R1w==}
 
   '@etherfold/graphql@0.2.6':
     resolution: {integrity: sha512-3Wcoq6dfj9WwOcR1LZq+i39TsImxxN5HFF1MTB1D2KLa+/eR+Egh+a7PusfSOVXVdQEJTD11+oGJNQWNX6AGqQ==}
@@ -647,8 +647,8 @@ packages:
       vitest:
         optional: true
 
-  '@etherfold/processor-entities@0.6.2':
-    resolution: {integrity: sha512-J9TB6WLkb87T51PvmCOeHBQFYia0Q9NiBCbfEN/9f8GWr6giRHmN1Mc8lk5OoQX/Vak+jDSxgcGHOOHm/DqODA==}
+  '@etherfold/processor-entities@0.6.3':
+    resolution: {integrity: sha512-EpQupv0nJHehtSZukzwl6xqvSiJhNsc/yIEydBuiVasVAc9KtHJbI1uYMYpuTMNgFfD7QozhDMHV0sMB8LcD3g==}
 
   '@etherfold/state-store-indexeddb@0.5.1':
     resolution: {integrity: sha512-AdkA1D+Jdnn37abg0ZP8bsjlPIFCvvhiF78myL36RHALW6stKTptZurQ/WpshULnTJO3qGDyzbTd2ilcB5FERw==}
@@ -1107,6 +1107,9 @@ packages:
   '@noble/hashes@2.5.1':
     resolution: {integrity: sha512-mhnBGOEFngMqupzVZ3fN0kiDrb5SMM9mXnG3FE4FlUSR+wRlaUr1P5GGvTc7aaiZfW5ZtDwPMILuy7IyNpIE4g==}
     engines: {node: '>= 20.19.0'}
+
+  '@noble/post-quantum@0.4.1':
+    resolution: {integrity: sha512-TRXjvnY9jAFNWbxOx+pKt21BNsCEWKFjMbIKwdx9CQXBudDanpY20EfOcooV7DIsRS/+Mf8D8utpUPjfGrQ8fA==}
 
   '@noble/secp256k1@2.3.0':
     resolution: {integrity: sha512-0TQed2gcBbIrh7Ccyw+y/uZQvbJwm7Ao4scBUxqpBCcsOlZG0O4KGfjtNAy/li4W8n1xt3dxrwJ0beZ2h2G6Kw==}
@@ -2727,11 +2730,14 @@ packages:
     engines: {node: '>=20'}
     hasBin: true
 
-  ox@0.14.34:
-    resolution: {integrity: sha512-12seOIk7dv8eAoGQhcWaeKZxNz304IVcDvb9U5Y7JZAEVe21Nm1YMxLjhWah+su5BD4Omx4Zz0z5x3ij9M4GYQ==}
+  ox@0.16.9:
+    resolution: {integrity: sha512-uJ2EawUnUfoa3D1asTyMX3Q2lxyY8yn43Vxq6Ch1c46OUrgpRdQt109so/uIDA6uXJbcUPnHjx2A7W22mMBT9g==}
     peerDependencies:
+      fastslhdsa: ^0.1.0
       typescript: '>=5.4.0'
     peerDependenciesMeta:
+      fastslhdsa:
+        optional: true
       typescript:
         optional: true
 
@@ -3284,11 +3290,14 @@ packages:
     peerDependencies:
       svelte: ^5.0.0
 
-  viem@2.55.19:
-    resolution: {integrity: sha512-4QPIX0eYPLsOBk53NKswVMkQoxuP7GlOBnB4wM6dkDokREO4QENNc3bmyPKK1PBTViXh0TPJCHLjIuU20Qi3fg==}
+  viem@2.58.18:
+    resolution: {integrity: sha512-/vx1/laIZc9BIiO3846inv0odvmCOCPDblNSL0/aRR7cR5DN0GadRoRN36e9nG1RRwPGz/xFk/ewMDjqDYrW9w==}
     peerDependencies:
+      mppx: '>=0.17.0'
       typescript: '>=5.0.4'
     peerDependenciesMeta:
+      mppx:
+        optional: true
       typescript:
         optional: true
 
@@ -3427,6 +3436,18 @@ packages:
 
   workerpool@9.3.4:
     resolution: {integrity: sha512-TmPRQYYSAnnDiEB0P/Ytip7bFGvqnSU6I2BcuSw7Hx+JSg/DsUi5ebYfc8GYaSdpuvOcEs6dXxPurOYpe9QFwg==}
+
+  ws@8.23.1:
+    resolution: {integrity: sha512-1rzWDSN0NOi3tpwgHsQExjWRoKUGtjCkJ2gZRaaRtzhYLboMytOI9pj9PU7yCgY37auqdd4OyLofZDbkeuZmPA==}
+    engines: {node: '>=10.0.0'}
+    peerDependencies:
+      bufferutil: ^4.0.1
+      utf-8-validate: '>=5.0.2'
+    peerDependenciesMeta:
+      bufferutil:
+        optional: true
+      utf-8-validate:
+        optional: true
 
   ws@8.23.4:
     resolution: {integrity: sha512-fCvBW950sCPQdxt9hnxMvBNfEuoVX+yoX47AfFV1lrNkH2UVa51ek9M44MbNYqJ8yL6akB3JNdzSYGjeDv3DMw==}
@@ -3687,11 +3708,11 @@ snapshots:
     optionalDependencies:
       vitest: 4.1.12(@types/node@26.2.0)(@vitest/browser-playwright@4.1.12)(vite@8.2.6(@types/node@26.2.0)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.12))
 
-  '@etherfold/browser@0.16.0(typescript@6.0.3)(vitest@4.1.12)(zod@3.25.76)':
+  '@etherfold/browser@0.16.1(typescript@6.0.3)(vitest@4.1.12)(zod@3.25.76)':
     dependencies:
       '@eip-1193/over-port': 0.2.1
       '@etherfold/accessor': 0.2.0(vitest@4.1.12)
-      '@etherfold/core': 0.13.2(typescript@6.0.3)(zod@3.25.76)
+      '@etherfold/core': 0.13.3(typescript@6.0.3)(zod@3.25.76)
       '@etherfold/state-store': 0.8.0
       '@etherfold/state-store-indexeddb': 0.5.1(vitest@4.1.12)
       eip-1193: 0.7.4
@@ -3701,16 +3722,18 @@ snapshots:
       use-stores: 0.2.1
     transitivePeerDependencies:
       - bufferutil
+      - fastslhdsa
+      - mppx
       - typescript
       - utf-8-validate
       - vitest
       - zod
 
-  '@etherfold/browser@0.16.0(typescript@6.0.3)(vitest@4.1.12)(zod@4.6.7)':
+  '@etherfold/browser@0.16.1(typescript@6.0.3)(vitest@4.1.12)(zod@4.6.7)':
     dependencies:
       '@eip-1193/over-port': 0.2.1
       '@etherfold/accessor': 0.2.0(vitest@4.1.12)
-      '@etherfold/core': 0.13.2(typescript@6.0.3)(zod@4.6.7)
+      '@etherfold/core': 0.13.3(typescript@6.0.3)(zod@4.6.7)
       '@etherfold/state-store': 0.8.0
       '@etherfold/state-store-indexeddb': 0.5.1(vitest@4.1.12)
       eip-1193: 0.7.4
@@ -3720,73 +3743,83 @@ snapshots:
       use-stores: 0.2.1
     transitivePeerDependencies:
       - bufferutil
+      - fastslhdsa
+      - mppx
       - typescript
       - utf-8-validate
       - vitest
       - zod
 
-  '@etherfold/core@0.13.2(typescript@6.0.3)(zod@3.25.76)':
+  '@etherfold/core@0.13.3(typescript@6.0.3)(zod@3.25.76)':
     dependencies:
       abitype: 1.3.0(typescript@6.0.3)(zod@3.25.76)
       eip-1193: 0.7.4
       named-logs: 0.4.1
-      viem: 2.55.19(typescript@6.0.3)(zod@3.25.76)
+      viem: 2.58.18(typescript@6.0.3)(zod@3.25.76)
     transitivePeerDependencies:
       - bufferutil
+      - fastslhdsa
+      - mppx
       - typescript
       - utf-8-validate
       - zod
 
-  '@etherfold/core@0.13.2(typescript@6.0.3)(zod@4.6.7)':
+  '@etherfold/core@0.13.3(typescript@6.0.3)(zod@4.6.7)':
     dependencies:
       abitype: 1.3.0(typescript@6.0.3)(zod@4.6.7)
       eip-1193: 0.7.4
       named-logs: 0.4.1
-      viem: 2.55.19(typescript@6.0.3)(zod@4.6.7)
+      viem: 2.58.18(typescript@6.0.3)(zod@4.6.7)
     transitivePeerDependencies:
       - bufferutil
+      - fastslhdsa
+      - mppx
       - typescript
       - utf-8-validate
       - zod
 
-  '@etherfold/graphql@0.2.6(@etherfold/browser@0.16.0(typescript@6.0.3)(vitest@4.1.12)(zod@3.25.76))(vitest@4.1.12)':
+  '@etherfold/graphql@0.2.6(@etherfold/browser@0.16.1(typescript@6.0.3)(vitest@4.1.12)(zod@3.25.76))(vitest@4.1.12)':
     dependencies:
       '@etherfold/accessor': 0.2.0(vitest@4.1.12)
       '@etherfold/state-store': 0.8.0
       '@pothos/core': 4.18.0(graphql@16.15.0)
       graphql: 16.15.0
     optionalDependencies:
-      '@etherfold/browser': 0.16.0(typescript@6.0.3)(vitest@4.1.12)(zod@3.25.76)
+      '@etherfold/browser': 0.16.1(typescript@6.0.3)(vitest@4.1.12)(zod@3.25.76)
       vitest: 4.1.12(@types/node@26.2.0)(@vitest/browser-playwright@4.1.12)(vite@8.2.6(@types/node@26.2.0)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.12))
 
-  '@etherfold/graphql@0.2.6(@etherfold/browser@0.16.0(typescript@6.0.3)(vitest@4.1.12)(zod@4.6.7))(vitest@4.1.12)':
+  '@etherfold/graphql@0.2.6(@etherfold/browser@0.16.1(typescript@6.0.3)(vitest@4.1.12)(zod@4.6.7))(vitest@4.1.12)':
     dependencies:
       '@etherfold/accessor': 0.2.0(vitest@4.1.12)
       '@etherfold/state-store': 0.8.0
       '@pothos/core': 4.18.0(graphql@16.15.0)
       graphql: 16.15.0
     optionalDependencies:
-      '@etherfold/browser': 0.16.0(typescript@6.0.3)(vitest@4.1.12)(zod@4.6.7)
+      '@etherfold/browser': 0.16.1(typescript@6.0.3)(vitest@4.1.12)(zod@4.6.7)
       vitest: 4.1.12(@types/node@26.2.0)(@vitest/browser-playwright@4.1.12)(vite@8.2.6(@types/node@26.2.0)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.12))
 
-  '@etherfold/processor-entities@0.6.2(typescript@6.0.3)(zod@3.25.76)':
+  '@etherfold/processor-entities@0.6.3(typescript@6.0.3)(zod@3.25.76)':
     dependencies:
-      '@etherfold/core': 0.13.2(typescript@6.0.3)(zod@3.25.76)
+      '@etherfold/core': 0.13.3(typescript@6.0.3)(zod@3.25.76)
       '@etherfold/state-store': 0.8.0
       named-logs: 0.4.1
     transitivePeerDependencies:
       - bufferutil
+      - fastslhdsa
+      - mppx
       - typescript
       - utf-8-validate
       - zod
 
-  '@etherfold/processor-entities@0.6.2(typescript@6.0.3)(zod@4.6.7)':
+  '@etherfold/processor-entities@0.6.3(typescript@6.0.3)(zod@4.6.7)':
     dependencies:
-      '@etherfold/core': 0.13.2(typescript@6.0.3)(zod@4.6.7)
+      '@etherfold/core': 0.13.3(typescript@6.0.3)(zod@4.6.7)
       '@etherfold/state-store': 0.8.0
       named-logs: 0.4.1
     transitivePeerDependencies:
       - bufferutil
+      - fastslhdsa
+      - mppx
       - typescript
       - utf-8-validate
       - zod
@@ -3809,14 +3842,16 @@ snapshots:
 
   '@etherfold/state-store@0.8.0': {}
 
-  '@etherkit/burner-wallet@0.2.4(typescript@6.0.3)(viem@2.55.19(typescript@6.0.3)(zod@4.6.7))(zod@4.6.7)':
+  '@etherkit/burner-wallet@0.2.4(typescript@6.0.3)(viem@2.58.18(typescript@6.0.3)(zod@4.6.7))(zod@4.6.7)':
     dependencies:
       eip-1193: 0.7.4
       eip-1193-accounts-wrapper: 0.3.0(typescript@6.0.3)(zod@4.6.7)
       remote-procedure-call: 0.2.0
-      viem: 2.55.19(typescript@6.0.3)(zod@4.6.7)
+      viem: 2.58.18(typescript@6.0.3)(zod@4.6.7)
     transitivePeerDependencies:
       - bufferutil
+      - fastslhdsa
+      - mppx
       - typescript
       - utf-8-validate
       - zod
@@ -3828,10 +3863,10 @@ snapshots:
       named-logs: 0.4.1
       radiate: 0.3.2
 
-  '@etherkit/viem-tx-tracker@0.2.1(viem@2.55.19(typescript@6.0.3)(zod@4.6.7))':
+  '@etherkit/viem-tx-tracker@0.2.1(viem@2.58.18(typescript@6.0.3)(zod@4.6.7))':
     dependencies:
       radiate: 0.3.2
-      viem: 2.55.19(typescript@6.0.3)(zod@4.6.7)
+      viem: 2.58.18(typescript@6.0.3)(zod@4.6.7)
 
   '@etherplay/connect-core@0.12.0':
     dependencies:
@@ -4190,6 +4225,10 @@ snapshots:
 
   '@noble/hashes@2.5.1': {}
 
+  '@noble/post-quantum@0.4.1':
+    dependencies:
+      '@noble/hashes': 1.8.0
+
   '@noble/secp256k1@2.3.0': {}
 
   '@nodelib/fs.scandir@2.1.5':
@@ -4297,12 +4336,12 @@ snapshots:
 
   '@nomicfoundation/hardhat-vendored@3.0.4': {}
 
-  '@nomicfoundation/hardhat-viem@3.0.9(hardhat@3.21.0)(viem@2.55.19(typescript@6.0.3)(zod@3.25.76))':
+  '@nomicfoundation/hardhat-viem@3.0.9(hardhat@3.21.0)(viem@2.58.18(typescript@6.0.3)(zod@3.25.76))':
     dependencies:
       '@nomicfoundation/hardhat-errors': 3.0.20
       '@nomicfoundation/hardhat-utils': 4.1.7
       hardhat: 3.21.0
-      viem: 2.55.19(typescript@6.0.3)(zod@3.25.76)
+      viem: 2.58.18(typescript@6.0.3)(zod@3.25.76)
 
   '@nomicfoundation/hardhat-zod-utils@3.0.6(zod@3.25.76)':
     dependencies:
@@ -4427,9 +4466,11 @@ snapshots:
       abitype: 1.3.0(typescript@6.0.3)(zod@3.25.76)
       eip-1193: 0.7.4
       named-logs: 0.4.1
-      viem: 2.55.19(typescript@6.0.3)(zod@3.25.76)
+      viem: 2.58.18(typescript@6.0.3)(zod@3.25.76)
     transitivePeerDependencies:
       - bufferutil
+      - fastslhdsa
+      - mppx
       - typescript
       - utf-8-validate
       - zod
@@ -4439,9 +4480,11 @@ snapshots:
       abitype: 1.3.0(typescript@6.0.3)(zod@4.6.7)
       eip-1193: 0.7.4
       named-logs: 0.4.1
-      viem: 2.55.19(typescript@6.0.3)(zod@4.6.7)
+      viem: 2.58.18(typescript@6.0.3)(zod@4.6.7)
     transitivePeerDependencies:
       - bufferutil
+      - fastslhdsa
+      - mppx
       - typescript
       - utf-8-validate
       - zod
@@ -4452,9 +4495,11 @@ snapshots:
       abitype: 1.3.0(typescript@6.0.3)(zod@3.25.76)
       eip-1193: 0.7.4
       named-logs: 0.4.1
-      viem: 2.55.19(typescript@6.0.3)(zod@3.25.76)
+      viem: 2.58.18(typescript@6.0.3)(zod@3.25.76)
     transitivePeerDependencies:
       - bufferutil
+      - fastslhdsa
+      - mppx
       - typescript
       - utf-8-validate
       - zod
@@ -4468,9 +4513,11 @@ snapshots:
       commander: 15.0.0
       fs-extra: 11.4.0
       handlebars: 4.7.10
-      viem: 2.55.19(typescript@6.0.3)(zod@3.25.76)
+      viem: 2.58.18(typescript@6.0.3)(zod@3.25.76)
     transitivePeerDependencies:
       - bufferutil
+      - fastslhdsa
+      - mppx
       - typescript
       - utf-8-validate
       - zod
@@ -4490,6 +4537,8 @@ snapshots:
       rocketh: 0.37.0(typescript@6.0.3)(zod@3.25.76)
     transitivePeerDependencies:
       - bufferutil
+      - fastslhdsa
+      - mppx
       - typescript
       - utf-8-validate
       - zod
@@ -4508,12 +4557,14 @@ snapshots:
       prompts: 2.4.2
       rocketh: 0.37.0(typescript@6.0.3)(zod@3.25.76)
       tsx: 4.23.12
-      viem: 2.55.19(typescript@6.0.3)(zod@3.25.76)
+      viem: 2.58.18(typescript@6.0.3)(zod@3.25.76)
     optionalDependencies:
       evm2-wasm: 0.3.0
       webevm: 0.21.0(comlink@4.4.2)(supports-color@7.2.0)
     transitivePeerDependencies:
       - bufferutil
+      - fastslhdsa
+      - mppx
       - typescript
       - utf-8-validate
       - zod
@@ -4526,9 +4577,11 @@ snapshots:
       abitype: 1.3.0(typescript@6.0.3)(zod@3.25.76)
       eip-1193: 0.7.4
       named-logs: 0.4.1
-      viem: 2.55.19(typescript@6.0.3)(zod@3.25.76)
+      viem: 2.58.18(typescript@6.0.3)(zod@3.25.76)
     transitivePeerDependencies:
       - bufferutil
+      - fastslhdsa
+      - mppx
       - typescript
       - utf-8-validate
       - zod
@@ -4539,9 +4592,11 @@ snapshots:
       abitype: 1.3.0(typescript@6.0.3)(zod@3.25.76)
       eip-1193: 0.7.4
       named-logs: 0.4.1
-      viem: 2.55.19(typescript@6.0.3)(zod@3.25.76)
+      viem: 2.58.18(typescript@6.0.3)(zod@3.25.76)
     transitivePeerDependencies:
       - bufferutil
+      - fastslhdsa
+      - mppx
       - typescript
       - utf-8-validate
       - zod
@@ -4554,9 +4609,11 @@ snapshots:
       eip-1193: 0.7.4
       named-logs: 0.4.1
       solidity-proxy: 0.6.0
-      viem: 2.55.19(typescript@6.0.3)(zod@3.25.76)
+      viem: 2.58.18(typescript@6.0.3)(zod@3.25.76)
     transitivePeerDependencies:
       - bufferutil
+      - fastslhdsa
+      - mppx
       - typescript
       - utf-8-validate
       - zod
@@ -4574,19 +4631,23 @@ snapshots:
       neoqs: 6.13.0
     transitivePeerDependencies:
       - bufferutil
+      - fastslhdsa
+      - mppx
       - typescript
       - utf-8-validate
       - zod
 
-  '@rocketh/viem@0.20.13(typescript@6.0.3)(viem@2.55.19(typescript@6.0.3)(zod@3.25.76))(zod@3.25.76)':
+  '@rocketh/viem@0.20.13(typescript@6.0.3)(viem@2.58.18(typescript@6.0.3)(zod@3.25.76))(zod@3.25.76)':
     dependencies:
       '@rocketh/core': 0.34.0(typescript@6.0.3)(zod@3.25.76)
       abitype: 1.3.0(typescript@6.0.3)(zod@3.25.76)
       eip-1193: 0.7.4
       named-logs: 0.4.1
-      viem: 2.55.19(typescript@6.0.3)(zod@3.25.76)
+      viem: 2.58.18(typescript@6.0.3)(zod@3.25.76)
     transitivePeerDependencies:
       - bufferutil
+      - fastslhdsa
+      - mppx
       - typescript
       - utf-8-validate
       - zod
@@ -4597,6 +4658,8 @@ snapshots:
       rocketh: 0.37.0(typescript@6.0.3)(zod@4.6.7)
     transitivePeerDependencies:
       - bufferutil
+      - fastslhdsa
+      - mppx
       - typescript
       - utf-8-validate
       - zod
@@ -5211,9 +5274,11 @@ snapshots:
     dependencies:
       eip-1193: 0.7.4
       named-logs: 0.4.1
-      viem: 2.55.19(typescript@6.0.3)(zod@4.6.7)
+      viem: 2.58.18(typescript@6.0.3)(zod@4.6.7)
     transitivePeerDependencies:
       - bufferutil
+      - fastslhdsa
+      - mppx
       - typescript
       - utf-8-validate
       - zod
@@ -5354,9 +5419,11 @@ snapshots:
       hono: 4.13.28
       named-logs: 0.4.1
       remote-sql: 0.0.7
-      viem: 2.55.19(typescript@6.0.3)(zod@3.25.76)
+      viem: 2.58.18(typescript@6.0.3)(zod@3.25.76)
     transitivePeerDependencies:
       - bufferutil
+      - fastslhdsa
+      - mppx
       - typescript
       - utf-8-validate
       - zod
@@ -5373,7 +5440,9 @@ snapshots:
     transitivePeerDependencies:
       - '@libsql/core'
       - bufferutil
+      - fastslhdsa
       - hono
+      - mppx
       - typescript
       - utf-8-validate
       - zod
@@ -5477,9 +5546,11 @@ snapshots:
       '@nomicfoundation/hardhat-utils': 4.1.7
       hardhat: 3.21.0
       named-logs: 0.4.1
-      viem: 2.55.19(typescript@6.0.3)(zod@3.25.76)
+      viem: 2.58.18(typescript@6.0.3)(zod@3.25.76)
     transitivePeerDependencies:
       - bufferutil
+      - fastslhdsa
+      - mppx
       - typescript
       - utf-8-validate
       - zod
@@ -5560,9 +5631,9 @@ snapshots:
 
   isexe@2.0.0: {}
 
-  isows@1.0.7(ws@8.23.4):
+  isows@1.0.7(ws@8.23.1):
     dependencies:
-      ws: 8.23.4
+      ws: 8.23.1
 
   jest-diff@30.4.1:
     dependencies:
@@ -5850,12 +5921,13 @@ snapshots:
       picomatch: 4.0.5
       prompts: 2.4.2
 
-  ox@0.14.34(typescript@6.0.3)(zod@3.25.76):
+  ox@0.16.9(typescript@6.0.3)(zod@3.25.76):
     dependencies:
       '@adraffy/ens-normalize': 1.11.1
       '@noble/ciphers': 1.3.0
       '@noble/curves': 1.9.1
       '@noble/hashes': 1.8.0
+      '@noble/post-quantum': 0.4.1
       '@scure/bip32': 1.7.0
       '@scure/bip39': 1.6.0
       abitype: 1.2.3(typescript@6.0.3)(zod@3.25.76)
@@ -5865,12 +5937,13 @@ snapshots:
     transitivePeerDependencies:
       - zod
 
-  ox@0.14.34(typescript@6.0.3)(zod@4.6.7):
+  ox@0.16.9(typescript@6.0.3)(zod@4.6.7):
     dependencies:
       '@adraffy/ens-normalize': 1.11.1
       '@noble/ciphers': 1.3.0
       '@noble/curves': 1.9.1
       '@noble/hashes': 1.8.0
+      '@noble/post-quantum': 0.4.1
       '@scure/bip32': 1.7.0
       '@scure/bip39': 1.6.0
       abitype: 1.2.3(typescript@6.0.3)(zod@4.6.7)
@@ -6031,9 +6104,11 @@ snapshots:
       change-case: 5.4.4
       eip-1193: 0.7.4
       named-logs: 0.4.1
-      viem: 2.55.19(typescript@6.0.3)(zod@3.25.76)
+      viem: 2.58.18(typescript@6.0.3)(zod@3.25.76)
     transitivePeerDependencies:
       - bufferutil
+      - fastslhdsa
+      - mppx
       - typescript
       - utf-8-validate
       - zod
@@ -6046,9 +6121,11 @@ snapshots:
       change-case: 5.4.4
       eip-1193: 0.7.4
       named-logs: 0.4.1
-      viem: 2.55.19(typescript@6.0.3)(zod@4.6.7)
+      viem: 2.58.18(typescript@6.0.3)(zod@4.6.7)
     transitivePeerDependencies:
       - bufferutil
+      - fastslhdsa
+      - mppx
       - typescript
       - utf-8-validate
       - zod
@@ -6403,37 +6480,39 @@ snapshots:
       svelte: 5.59.2
       svelte-toolbelt: 0.7.1(svelte@5.59.2)
 
-  viem@2.55.19(typescript@6.0.3)(zod@3.25.76):
+  viem@2.58.18(typescript@6.0.3)(zod@3.25.76):
     dependencies:
       '@noble/curves': 1.9.1
       '@noble/hashes': 1.8.0
       '@scure/bip32': 1.7.0
       '@scure/bip39': 1.6.0
       abitype: 1.2.3(typescript@6.0.3)(zod@3.25.76)
-      isows: 1.0.7(ws@8.23.4)
-      ox: 0.14.34(typescript@6.0.3)(zod@3.25.76)
-      ws: 8.23.4
+      isows: 1.0.7(ws@8.23.1)
+      ox: 0.16.9(typescript@6.0.3)(zod@3.25.76)
+      ws: 8.23.1
     optionalDependencies:
       typescript: 6.0.3
     transitivePeerDependencies:
       - bufferutil
+      - fastslhdsa
       - utf-8-validate
       - zod
 
-  viem@2.55.19(typescript@6.0.3)(zod@4.6.7):
+  viem@2.58.18(typescript@6.0.3)(zod@4.6.7):
     dependencies:
       '@noble/curves': 1.9.1
       '@noble/hashes': 1.8.0
       '@scure/bip32': 1.7.0
       '@scure/bip39': 1.6.0
       abitype: 1.2.3(typescript@6.0.3)(zod@4.6.7)
-      isows: 1.0.7(ws@8.23.4)
-      ox: 0.14.34(typescript@6.0.3)(zod@4.6.7)
-      ws: 8.23.4
+      isows: 1.0.7(ws@8.23.1)
+      ox: 0.16.9(typescript@6.0.3)(zod@4.6.7)
+      ws: 8.23.1
     optionalDependencies:
       typescript: 6.0.3
     transitivePeerDependencies:
       - bufferutil
+      - fastslhdsa
       - utf-8-validate
       - zod
 
@@ -6545,6 +6624,8 @@ snapshots:
   wordwrap@1.0.0: {}
 
   workerpool@9.3.4: {}
+
+  ws@8.23.1: {}
 
   ws@8.23.4: {}
 
