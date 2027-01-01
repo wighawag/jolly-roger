@@ -134,13 +134,21 @@ export function withGuestAskedFor<C extends ChainConnection>(
 		const step = typeof args[0] === 'string' ? args[0] : connection.targetStep;
 		return step === 'WalletConnected' || connection.walletOnly;
 	};
-	/** Whether a call leads from the guest, who is connected, to another player. */
-	const leavesGuest = (args: Args, naming: 'nobody' | 'somebody') => {
-		if (!isOnWallet(get(connection), GUEST_WALLET)) return false;
-		const mechanism = mechanismOf(args);
-		if (!mechanism) return naming === 'nobody';
-		if (mechanism.type !== 'wallet') return true;
-		return !!mechanism.name && mechanism.name !== GUEST_WALLET;
+	/** Whether it names how to connect, and not as the guest: a wallet by any name but theirs. */
+	const namesAnother = (args: Args) => {
+		const mechanism = mechanismOf(args) as
+			{type: string; name?: string; address?: string} | undefined;
+		if (!mechanism) return false;
+		if (mechanism.type !== 'wallet' || mechanism.name)
+			return mechanism.name !== GUEST_WALLET;
+		// an account of whichever wallet is connected, theirs included
+		return !mechanism.address;
+	};
+	/** Has the guest leave, who is connected, or about to be again. */
+	const leaveGuest = async () => {
+		const state = get(connection);
+		if (state.step === 'Idle' && state.loading) await restored(connection);
+		if (isOnWallet(get(connection), GUEST_WALLET)) original.disconnect();
 	};
 	const others = () =>
 		get(connection).wallets.filter(({info}) => info.name !== GUEST_WALLET);
@@ -148,8 +156,10 @@ export function withGuestAskedFor<C extends ChainConnection>(
 	return {
 		...connection,
 		async connect(...args: Args) {
+			if (namesAnother(args)) await leaveGuest();
 			// naming nobody, it asks for the choice
-			if (leavesGuest(args, 'nobody')) original.disconnect();
+			else if (!mechanismOf(args) && isOnWallet(get(connection), GUEST_WALLET))
+				original.disconnect();
 			if (asksForAnyWallet(args)) {
 				const before = get(connection);
 				await restored(connection);
@@ -173,7 +183,7 @@ export function withGuestAskedFor<C extends ChainConnection>(
 			return original.connect(...args);
 		},
 		async ensureConnected(...args: Args) {
-			if (leavesGuest(args, 'somebody')) original.disconnect();
+			if (namesAnother(args)) await leaveGuest();
 			if (asksForAnyWallet(args)) {
 				await restored(connection);
 				if (get(connection).step === 'Idle') {
