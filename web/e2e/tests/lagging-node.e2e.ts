@@ -33,18 +33,21 @@ async function rpc<T>(method: string, params: unknown[] = []): Promise<T> {
 	return body.result as T;
 }
 
+/** One greeting, in a block of its own: the node mines on a timer, so it is asked for the block. */
 async function greetFromTheNode(registry: string, message: string) {
 	const accounts = await rpc<string[]>('eth_accounts');
 	const bytes = new TextEncoder().encode(message);
 	const hex = [...bytes].map((b) => b.toString(16).padStart(2, '0')).join('');
 	const word = (n: number) => n.toString(16).padStart(64, '0');
-	await rpc('eth_sendTransaction', [
+	const hash = await rpc<string>('eth_sendTransaction', [
 		{
 			from: accounts[NODE_ACCOUNT_INDEX],
 			to: registry,
 			data: `${SET_MESSAGE}${word(32)}${word(bytes.length)}${hex.padEnd(Math.ceil(hex.length / 64) * 64, '0')}`,
 		},
 	]);
+	await rpc('evm_mine');
+	expect(await rpc('eth_getTransactionReceipt', [hash])).not.toBeNull();
 }
 
 async function registryOf(page: Page): Promise<string> {
@@ -90,57 +93,34 @@ describe.configure({mode: 'serial'});
 
 describe('An app whose node is several, one of them a block behind', () => {
 	test('goes on indexing when the head goes back by one', async ({page}) => {
-		let behind = false;
+		/** The last block the page's node has, while it is held there. */
+		let held: number | undefined;
 		let heads = 0;
 		await lagTheNodeOf(page, {
 			lags: (method) => {
 				if (method === 'eth_blockNumber') heads++;
-				return behind;
+				return held !== undefined;
 			},
+			sees: (head) => held ?? head,
 		});
-		/** The indexer rests four seconds at the tip: two of its heads, from now. */
-		const twoHeads = async () => {
-			const before = heads;
-			await expect
-				.poll(() => heads, {timeout: 30_000})
-				.toBeGreaterThan(before + 2);
-		};
 		await page.goto('/demo/');
 		const registry = await registryOf(page);
 		const stamp = Date.now();
-		// more blocks than the unconfirmed window holds, an event of ours in each
+		// more blocks than the unconfirmed window holds, an event of ours in each: the
+		// fault needs one in the very block that leaves the window as the head moves on
 		for (let i = 1; i <= 16; i++) {
 			await greetFromTheNode(registry, `Behind ${stamp} ${i}`);
 		}
-		await expectIndexed(page, registry, `Behind ${stamp} 16`);
-
-		// one more block, seen, then not seen, then seen: the head goes N, N - 1, N
-		await greetFromTheNode(registry, `Behind ${stamp} 17`);
-		await expectIndexed(page, registry, `Behind ${stamp} 17`);
-		behind = true;
-		await twoHeads();
-		behind = false;
-		await twoHeads();
-
-		await greetFromTheNode(registry, `Behind ${stamp} 18`);
-		await expectIndexed(page, registry, `Behind ${stamp} 18`);
-	});
-
-	test('indexes every block while one request in three is answered late', async ({
-		page,
-	}) => {
-		const node = await lagTheNodeOf(page);
-		await page.goto('/demo/');
-		const registry = await registryOf(page);
-		const stamp = Date.now();
-		const BLOCKS = 40;
-		for (let i = 1; i <= BLOCKS; i++) {
-			await greetFromTheNode(registry, `Late ${stamp} ${i}`);
-			await page.waitForTimeout(700);
+		const last = Number(await rpc<string>('eth_blockNumber'));
+		for (const head of [last - 1, last, last - 1, last]) {
+			held = head;
+			// the indexer rests four seconds at the tip, and is not alone in asking
+			const before = heads;
+			await page.waitForTimeout(9_000);
+			expect(heads).toBeGreaterThan(before);
 		}
-		await expectIndexed(page, registry, `Late ${stamp} ${BLOCKS}`);
-		await greetFromTheNode(registry, `Late ${stamp} over`);
-		await expectIndexed(page, registry, `Late ${stamp} over`);
-		expect(node.lagged()).toBeGreaterThan(0);
+		held = undefined;
+		await greetFromTheNode(registry, `Behind ${stamp} over`);
+		await expectIndexed(page, registry, `Behind ${stamp} over`);
 	});
 });

@@ -10,7 +10,9 @@ import type {Page} from '@playwright/test';
  * The suites otherwise run on one node, which is always right, so nothing they
  * do meets any of it. Which requests lag is a fixed sequence, the same at every
  * run for the same requests. A test that needs one moment rather than many says
- * which requests lag with `lags`.
+ * which requests lag (`lags`) and what the node behind has (`sees`): the e2e
+ * node mines on a timer as well, so "one behind" alone may still be further than
+ * the page had seen.
  *
  * Written first in conquest.
  */
@@ -30,6 +32,8 @@ export async function lagTheNodeOf(
 	options: {
 		/** Whether the node behind answers this request: one in three when left out. */
 		lags?: (method: string) => boolean;
+		/** The last block the node behind has, from the chain's own head: the one before it when left out. */
+		sees?: (head: number) => number;
 	} = {},
 ): Promise<{
 	/** How many answers came from the node behind. */
@@ -38,6 +42,7 @@ export async function lagTheNodeOf(
 	let requests = 0;
 	let lagged = 0;
 	const lags = options.lags ?? (() => requests++ % 3 === 0);
+	const sees = options.sees ?? ((head) => head - 1);
 	// On the context and not the page, where a worker's own requests pass too.
 	await page.context().route(
 		(url) => url.port === RPC_PORT,
@@ -60,8 +65,8 @@ export async function lagTheNodeOf(
 			const params = body.params ?? [];
 			const head = Number(BigInt(await ask('eth_blockNumber')));
 			if (head < 1) return route.continue();
-			const hex = (n: number) => `0x${n.toString(16)}`;
-			const behind = hex(head - 1);
+			const last = sees(head);
+			const behind = `0x${last.toString(16)}`;
 			const at = STATE_AT[body.method];
 			if (at !== undefined) {
 				const block = params[at];
@@ -87,13 +92,13 @@ export async function lagTheNodeOf(
 					const known = await ask(body.method, params);
 					return !known ||
 						!known.blockNumber ||
-						Number(known.blockNumber) >= head
+						Number(known.blockNumber) > last
 						? answer({result: null})
 						: route.continue();
 				}
 				case 'eth_getLogs': {
 					const to = (params[0] as {toBlock?: string})?.toBlock;
-					return to?.startsWith('0x') && Number(to) >= head
+					return to?.startsWith('0x') && Number(to) > last
 						? answer({
 								error: {
 									code: -32602,
