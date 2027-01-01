@@ -395,14 +395,14 @@ export function createConnectionFlowState(
 		typeof window === 'undefined' ? undefined : window,
 	);
 
+	// what goes wrong is said on the connection, or by the app, which made the guest
+	const goOnAsGuest = () =>
+		guest?.play().catch((error) => console.error('no guest to play as', error));
 	async function playAsGuest() {
 		// the page may have changed under an open choice
 		if (!guest?.offer()) return;
 		walletPickerOpen.set(false);
-		// said on the connection, or by the app, which made the guest
-		await guest
-			.play()
-			.catch((error) => console.error('no guest to play as', error));
+		await goOnAsGuest();
 	}
 
 	return {
@@ -460,8 +460,9 @@ export function createConnectionFlowState(
 		retry() {
 			if (!guest || attemptedWallet !== guest.walletName)
 				return retryWalletConnection(connection, attemptedWallet);
+			// wherever they are: a private link brings a guest to any page
 			connection.clearError();
-			void playAsGuest();
+			void goOnAsGuest();
 		},
 		clearError: () => connection.clearError(),
 		acknowledgeAddressUnavailable: () =>
