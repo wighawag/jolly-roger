@@ -132,7 +132,32 @@ export type ConnectionFlowValue = {
 	unlockable: boolean;
 	/** Whether to offer the dev stack's mnemonic shortcut. */
 	dev: boolean;
+	/**
+	 * Whether to offer playing as a guest (`playAsGuest`): undefined where the app
+	 * offers none on this page. `known`: this browser has a guest already, whom the
+	 * same action goes on as. Theirs is an account of this browser's only, lost with
+	 * its data, which a view owes to a player who has none yet.
+	 */
+	guest: {known: boolean} | undefined;
 };
+
+/** Playing as a guest, as the flow is given it (`GuestOffer` of core/auto-account). */
+export type ConnectionFlowGuest = {
+	/** The guest's wallet, which is no wallet to choose from a list. */
+	readonly walletName: string;
+	offer(): {known: boolean} | undefined;
+	play(): Promise<void>;
+	/** While the guest connects: nobody is waited for, so nothing is said of it. */
+	connecting: Readable<boolean>;
+};
+
+/** The modals about a wallet being waited for, which a guest's never is. */
+const WAITING_FOR_A_WALLET: readonly ConnectionFlowModal[] = [
+	'waitingForConnection',
+	'confirmSignIn',
+	'waitingForSignature',
+	'walletPrompt',
+];
 
 type ConnectionStore = AnyConnectionStore<UnderlyingEthereumProvider>;
 
@@ -152,6 +177,8 @@ export type ConnectionFlowOptions = {
 	signInChoice?: SignInChoice;
 	/** The site's canonical URL (see `ConnectionFlowState.website`). */
 	website?: string;
+	/** Where players may be guests. Only the connection the app signs in with has one. */
+	guest?: ConnectionFlowGuest;
 };
 
 export type ConnectionFlowState = Readable<ConnectionFlowValue> & {
@@ -169,6 +196,11 @@ export type ConnectionFlowState = Readable<ConnectionFlowValue> & {
 	signInWithProvider(id: 'google' | 'facebook'): void;
 	/** The dev stack's mnemonic account. Only under a sign-in target. */
 	devSignIn(): void;
+	/**
+	 * Play as the guest of this browser. Only where `$flow.guest` offers it. A
+	 * failure is shown by the flow, like any other way in.
+	 */
+	playAsGuest(): Promise<void>;
 	openWalletPicker(): void;
 	closeWalletPicker(): void;
 	/** Select an account in the combined chooser. */
@@ -214,6 +246,7 @@ export function createConnectionFlowState(
 		dev = false,
 		signInChoice,
 		website,
+		guest,
 	}: ConnectionFlowOptions,
 ): ConnectionFlowState {
 	// The escape hatch (ADR-0004, `work` branch). A PROMPT overlay opened from
@@ -256,6 +289,7 @@ export function createConnectionFlowState(
 			chosenAccount,
 			signingInFromChooser,
 			stopWaitingOverlay,
+			guest?.connecting ?? readable(false),
 		],
 		([
 			$connection,
@@ -264,6 +298,7 @@ export function createConnectionFlowState(
 			$chosenAccount,
 			$signingInFromChooser,
 			$stopWaiting,
+			$guestConnecting,
 		]): ConnectionFlowValue => {
 			rememberAttempt($connection);
 			const failure = connectionFailureView($connection.error);
@@ -273,37 +308,40 @@ export function createConnectionFlowState(
 				$connection.addressUnavailable,
 			);
 			const step = $connection.step;
-			return {
-				connection: $connection,
-				open: {
-					waitingForConnection: step == 'WaitingForWalletConnection',
-					failure:
-						!!failure &&
-						(step === 'Idle' ||
-							step === 'MechanismToChoose' ||
-							step === 'WalletToChoose'),
-					addressNeeded: !!addressNeeded,
-					chooser: choosing,
-					walletPicker: $walletPickerOpen && choosing,
-					confirmSignIn:
-						connection.targetStep !== 'WalletConnected' &&
-						step === 'WalletConnected' &&
-						!$signingInFromChooser,
-					chooseAccount: step === 'ChooseWalletAccount',
-					waitingForSignature: step === 'WaitingForSignature',
-					popup: step === 'PopupLaunched',
-					walletPrompt: $activity.promptUser,
-					stopWaiting: $stopWaiting.open,
-					networkSwitch: networkModalOpen(
-						$connection,
-						connection.isTargetStepReached($connection),
-					),
-				},
-				hasOtherSignInOptions,
-				walletEntry: walletEntryMode(
-					$connection.wallets,
-					hasOtherSignInOptions,
+			const wallets = guest
+				? $connection.wallets.filter(({info}) => info.name !== guest.walletName)
+				: $connection.wallets;
+			const open: ConnectionFlowValue['open'] = {
+				waitingForConnection: step == 'WaitingForWalletConnection',
+				failure:
+					!!failure &&
+					(step === 'Idle' ||
+						step === 'MechanismToChoose' ||
+						step === 'WalletToChoose'),
+				addressNeeded: !!addressNeeded,
+				chooser: choosing,
+				walletPicker: $walletPickerOpen && choosing,
+				confirmSignIn:
+					connection.targetStep !== 'WalletConnected' &&
+					step === 'WalletConnected' &&
+					!$signingInFromChooser,
+				chooseAccount: step === 'ChooseWalletAccount',
+				waitingForSignature: step === 'WaitingForSignature',
+				popup: step === 'PopupLaunched',
+				walletPrompt: $activity.promptUser,
+				stopWaiting: $stopWaiting.open,
+				networkSwitch: networkModalOpen(
+					$connection,
+					connection.isTargetStepReached($connection),
 				),
+			};
+			if ($guestConnecting)
+				for (const modal of WAITING_FOR_A_WALLET) open[modal] = false;
+			return {
+				connection: guest ? {...$connection, wallets} : $connection,
+				open,
+				hasOtherSignInOptions,
+				walletEntry: walletEntryMode(wallets, hasOtherSignInOptions),
 				walletPickerOpen: $walletPickerOpen,
 				signInAddress: resolveSignInAddress($connection),
 				swappedAccount: hasSwappedAccount($connection),
@@ -327,6 +365,7 @@ export function createConnectionFlowState(
 				promptCopy: $activity.promptCopy,
 				unlockable: $activity.unlockable,
 				dev,
+				guest: guest?.offer(),
 			};
 		},
 	);
@@ -355,6 +394,16 @@ export function createConnectionFlowState(
 	const whenKeyboardGone = createKeyboardGate(
 		typeof window === 'undefined' ? undefined : window,
 	);
+
+	async function playAsGuest() {
+		// the page may have changed under an open choice
+		if (!guest?.offer()) return;
+		walletPickerOpen.set(false);
+		// said on the connection, or by the app, which made the guest
+		await guest
+			.play()
+			.catch((error) => console.error('no guest to play as', error));
+	}
 
 	return {
 		subscribe: store.subscribe,
@@ -388,6 +437,7 @@ export function createConnectionFlowState(
 				});
 			}
 		},
+		playAsGuest,
 		openWalletPicker: () => walletPickerOpen.set(true),
 		closeWalletPicker: () => walletPickerOpen.set(false),
 		chooseAccount: (account) => chosenAccount.set(account),
@@ -407,7 +457,12 @@ export function createConnectionFlowState(
 		},
 		connectToAddress: (account) => connection.connectToAddress(account),
 		signIn: () => signInAdoptingSwap(connection),
-		retry: () => retryWalletConnection(connection, attemptedWallet),
+		retry() {
+			if (!guest || attemptedWallet !== guest.walletName)
+				return retryWalletConnection(connection, attemptedWallet);
+			connection.clearError();
+			void playAsGuest();
+		},
 		clearError: () => connection.clearError(),
 		acknowledgeAddressUnavailable: () =>
 			connection.acknowledgeAddressUnavailable(),

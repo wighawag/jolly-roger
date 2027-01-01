@@ -209,6 +209,9 @@ importers:
       '@etherplay/dev-wallet-host':
         specifier: ^0.5.1
         version: 0.5.1
+      '@etherplay/wallet-connector-ethereum':
+        specifier: ^0.5.0
+        version: 0.5.0
       '@internationalized/date':
         specifier: ^3.12.3
         version: 3.12.3

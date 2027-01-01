@@ -4,7 +4,9 @@ import {
 	type ConnectionStore,
 	type PermissionDeclaration,
 	type UnderlyingEthereumProvider,
+	type WalletHandle,
 } from '@etherplay/connect';
+import {EthereumWalletConnector} from '@etherplay/wallet-connector-ethereum';
 import {derived} from 'svelte/store';
 import {createPublicClient, createWalletClient, custom} from 'viem';
 import {pollingIntervalOf} from './block-time';
@@ -57,7 +59,31 @@ export type ChainConnectionOptions = {
 	 * accounts are the website's: see ./packaged-app.
 	 */
 	website?: string;
+	/**
+	 * A wallet of the app's own, beside those the page announces and known to this
+	 * connection alone. `createGuestWallet` in core/auto-account makes one.
+	 */
+	ownWallet?: WalletHandle<UnderlyingEthereumProvider>;
 };
+
+/**
+ * The page's wallets, and one the app brings.
+ *
+ * NOT ANNOUNCED OVER EIP-6963, which is page-wide: every other connection would
+ * have it, a payment's too, and the connector takes any announcement as a reason
+ * to leave out a `window.ethereum` that makes none (a wallet app's browser).
+ */
+class ConnectorWithOwnWallet extends EthereumWalletConnector {
+	constructor(private own: WalletHandle<UnderlyingEthereumProvider>) {
+		super();
+	}
+	override fetchWallets(
+		announced: (wallet: WalletHandle<UnderlyingEthereumProvider>) => void,
+	) {
+		announced(this.own);
+		super.fetchWallets(announced);
+	}
+}
 
 /**
  * The connection store: a discriminated union of the configurations this app
@@ -150,6 +176,8 @@ export function createChainConnection(
 ): ChainConnection {
 	const {nodeURL, targetStep, walletHost, walletOnly, permissions, website} =
 		options;
+	const walletConnector =
+		options.ownWallet && new ConnectorWithOwnWallet(options.ownWallet);
 
 	// Note: `useCurrentAccount` is intentionally omitted. Setting it would make
 	// the connection auto-pick an account and skip `ChooseWalletAccount`, so a
@@ -179,17 +207,18 @@ export function createChainConnection(
 			// configuration has no host, so there is nobody to ask and nothing to
 			// pre-generate. The owner is a live wallet, so the credential is asked
 			// for when it is wanted. Nothing is missing as a result.
-			return createConnection({
+			return createConnection<UnderlyingEthereumProvider>({
 				targetStep: 'SignedIn',
 				walletOnly: true,
 				nodeURL,
 				chainInfo,
 				prioritizeWalletProvider: true,
 				autoConnect: true,
+				walletConnector,
 				rememberSignedInAccounts: true,
 			});
 		}
-		return createConnection({
+		return createConnection<UnderlyingEthereumProvider>({
 			targetStep: 'SignedIn',
 			walletHost,
 			nodeURL,
@@ -198,6 +227,7 @@ export function createChainConnection(
 			...packagedSignIn(website),
 			prioritizeWalletProvider: true,
 			autoConnect: true,
+			walletConnector,
 			// An account signed in earlier in this tab comes back without a
 			// signature or a confirm step, after a Cancel or when the wallet
 			// switches back to it (connect keeps it in memory only, and forgets it
@@ -208,12 +238,13 @@ export function createChainConnection(
 
 	// No signer wanted: stop at a connected wallet, so the user is never asked
 	// to sign anything they did not initiate.
-	return createConnection({
+	return createConnection<UnderlyingEthereumProvider>({
 		targetStep: 'WalletConnected',
 		nodeURL,
 		chainInfo,
 		prioritizeWalletProvider: true,
 		autoConnect: true,
+		walletConnector,
 	});
 }
 
@@ -330,6 +361,8 @@ export function establishRemoteConnection(options: {
 	walletOnly: boolean;
 	permissions?: PermissionDeclaration[];
 	website?: string;
+	/** See `ChainConnectionOptions.ownWallet`. */
+	ownWallet?: WalletHandle<UnderlyingEthereumProvider>;
 }): EstablishedConnection {
 	// Use deployments.get() for synchronous access
 	const currentDeployments = deployments.get();
@@ -367,6 +400,7 @@ export function establishRemoteConnection(options: {
 		walletOnly: options.walletOnly,
 		permissions: options.permissions,
 		website: options.website,
+		ownWallet: options.ownWallet,
 	});
 
 	// Debug-only RPC fault injection: a runtime flag (exposed on the context as
