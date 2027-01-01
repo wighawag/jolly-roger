@@ -28,6 +28,8 @@ export type GuestWallet = {
 	handle: WalletHandle<UnderlyingEthereumProvider>;
 	/** Its account, made when there is none yet. */
 	address(): Promise<`0x${string}`>;
+	/** Holds the player of those words, or none, whoever it held. */
+	become(phrase: string | undefined): void;
 	manager: BurnerWalletManager;
 	cleanup(): void;
 };
@@ -58,6 +60,11 @@ export function createGuestWallet(nodeURL: string): GuestWallet {
 			if (!account) throw new Error('the browser has no account of its own');
 			return account;
 		},
+		become(phrase) {
+			if ((walletManager.get().mnemonic ?? undefined) === phrase) return;
+			if (phrase) walletManager.importMnemonic(phrase);
+			else walletManager.clearAll();
+		},
 		manager: walletManager,
 		cleanup,
 	};
@@ -74,6 +81,21 @@ export function isOnWallet(
 	return mechanism?.type === 'wallet' && mechanism.name === name;
 }
 
+/** Once who was here last is back, or is known not to be. */
+export const restored = (connection: ChainConnection) =>
+	new Promise<void>((resolve) => {
+		let done = false;
+		let stop: (() => void) | undefined;
+		stop = connection.subscribe((state) => {
+			if (done || (state.step === 'Idle' && state.loading)) return;
+			done = true;
+			stop?.();
+			resolve();
+		});
+		// it answered as it was subscribed to, before there was a `stop`
+		if (done) stop();
+	});
+
 /**
  * The connection, whose guest is never connected unless asked for.
  *
@@ -82,6 +104,11 @@ export function isOnWallet(
  * none without a word. So the guest's does not count: with no other the choice
  * is opened, and with one other it is that one's, unless there is a guest to
  * choose beside it.
+ *
+ * AND A GUEST WHO GOES ON AS SOMEBODY ELSE LEAVES FIRST. A guest's sign-in is
+ * kept, and a wallet's is not unless its player ticks a box, in which case the
+ * connection leaves the one it has: a reload would bring back the guest in the
+ * place of the player who signed in. Their key stays in the browser.
  */
 export function withGuestAskedFor<C extends ChainConnection>(
 	connection: C,
@@ -93,6 +120,7 @@ export function withGuestAskedFor<C extends ChainConnection>(
 		connect(...args: Args): Promise<void>;
 		ensureConnected(...args: Args): Promise<unknown>;
 		back(step: 'MechanismToChoose'): void;
+		disconnect(): void;
 	};
 	const isObject = (arg: unknown): arg is {type?: string; name?: string} =>
 		typeof arg === 'object' && arg !== null;
@@ -106,28 +134,25 @@ export function withGuestAskedFor<C extends ChainConnection>(
 		const step = typeof args[0] === 'string' ? args[0] : connection.targetStep;
 		return step === 'WalletConnected' || connection.walletOnly;
 	};
-	/** Once who was here last is back, or is known not to be. */
-	const restored = () =>
-		new Promise<void>((resolve) => {
-			let done = false;
-			let stop: (() => void) | undefined;
-			stop = connection.subscribe((state) => {
-				if (done || (state.step === 'Idle' && state.loading)) return;
-				done = true;
-				stop?.();
-				resolve();
-			});
-			if (done) stop();
-		});
+	/** Whether a call leads from the guest, who is connected, to another player. */
+	const leavesGuest = (args: Args, naming: 'nobody' | 'somebody') => {
+		if (!isOnWallet(get(connection), GUEST_WALLET)) return false;
+		const mechanism = mechanismOf(args);
+		if (!mechanism) return naming === 'nobody';
+		if (mechanism.type !== 'wallet') return true;
+		return !!mechanism.name && mechanism.name !== GUEST_WALLET;
+	};
 	const others = () =>
 		get(connection).wallets.filter(({info}) => info.name !== GUEST_WALLET);
 
 	return {
 		...connection,
 		async connect(...args: Args) {
+			// naming nobody, it asks for the choice
+			if (leavesGuest(args, 'nobody')) original.disconnect();
 			if (asksForAnyWallet(args)) {
 				const before = get(connection);
-				await restored();
+				await restored(connection);
 				// it was waiting for them, and they are back
 				if (
 					before.step === 'Idle' &&
@@ -148,8 +173,9 @@ export function withGuestAskedFor<C extends ChainConnection>(
 			return original.connect(...args);
 		},
 		async ensureConnected(...args: Args) {
+			if (leavesGuest(args, 'somebody')) original.disconnect();
 			if (asksForAnyWallet(args)) {
-				await restored();
+				await restored(connection);
 				if (get(connection).step === 'Idle') {
 					const [first, ...rest] = others();
 					// opened already, it is waited for rather than started again

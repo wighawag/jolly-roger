@@ -4,7 +4,7 @@ import type {ChainConnection} from '#lib/core/connection/types.js';
 import {sameAddress} from '#lib/core/utils/ethereum/address.js';
 import {connectionRefusal} from '#lib/core/connection/refusal.js';
 import {isUserRejectionError} from '#lib/core/transaction/user-rejection.js';
-import {GUEST_WALLET, isOnWallet} from './guest.js';
+import {GUEST_WALLET, isOnWallet, restored} from './guest.js';
 import {
 	AutoAccountError,
 	createOptionalFund,
@@ -372,6 +372,11 @@ export function createAutoAccount(params: {
 	// one at a time: a button pressed twice
 	let playing: Promise<void> | undefined;
 	async function playAsGuest() {
+		// a player who is still coming back is not to lose their place to a button
+		// pressed before they were
+		const wasHere = get(connection);
+		await restored(connection);
+		if (wasHere.step === 'Idle' && wasHere.loading && connected()) return;
 		connecting.set(true);
 		try {
 			const {name, address} = await params.wallet();

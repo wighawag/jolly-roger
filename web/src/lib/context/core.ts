@@ -973,12 +973,18 @@ export function createCoreContext<App extends AppContext>(params: {
 					playersSignIn,
 					guests: wantsGuests ? {offer: guestOffer} : undefined,
 					wallet: async () => {
-						adoptPlayer?.();
-						if (guestWallet)
+						if (guestWallet) {
+							// whoever is this browser's by now: another tab may have
+							// switched, or set aside, the one this page has
+							guestWallet.become(
+								currentPhrase(window.localStorage, GUEST_STORAGE),
+							);
 							return {
 								name: GUEST_WALLET,
 								address: await guestWallet.address(),
 							};
+						}
+						adoptPlayer?.();
 						const accounts = (await burnerProvider?.request({
 							method: 'eth_requestAccounts',
 						})) as `0x${string}`[] | undefined;
@@ -1047,6 +1053,7 @@ export function createCoreContext<App extends AppContext>(params: {
 					},
 					walletName: wantsGuests ? GUEST_WALLET : BURNER_NAME,
 					walletStorage,
+					byRequest: wantsGuests,
 					arrivals: privateLinks,
 					arrived,
 					othersKey,

@@ -53,6 +53,9 @@ function connectionOf(
 	});
 	const ensureConnected = vi.fn(async (..._: unknown[]) => get(state));
 	const back = vi.fn();
+	const disconnect = vi.fn(() =>
+		state.update(({wallets}) => ({step: 'Idle', loading: false, wallets})),
+	);
 	const connection = {
 		subscribe: state.subscribe,
 		targetStep,
@@ -61,8 +64,9 @@ function connectionOf(
 		connect,
 		ensureConnected,
 		back,
+		disconnect,
 	} as unknown as ChainConnection;
-	return {state, on, connect, ensureConnected, back, connection};
+	return {state, on, connect, ensureConnected, back, disconnect, connection};
 }
 
 describe('a connection whose guest is asked for', () => {
@@ -127,6 +131,29 @@ describe('a connection whose guest is asked for', () => {
 			[step, one, options],
 			[step, one, options],
 		]);
+	});
+
+	it('has the guest leave before somebody else is asked for, and only then', async () => {
+		const named = {type: 'wallet', name: 'One'};
+		const guest = {type: 'wallet', name: GUEST_WALLET};
+		const gone = async (
+			call: 'connect' | 'ensureConnected',
+			...args: unknown[]
+		) => {
+			const w = wrap({at: {wallets: wallets('One')}});
+			w.on(GUEST_WALLET, GUEST);
+			await w.app[call](...args);
+			return w.disconnect.mock.calls.length;
+		};
+		expect(await gone('connect')).toBe(1);
+		expect(await gone('connect', named)).toBe(1);
+		expect(await gone('connect', {type: 'email'})).toBe(1);
+		expect(await gone('ensureConnected', named)).toBe(1);
+		expect(await gone('connect', guest)).toBe(0);
+		expect(await gone('ensureConnected')).toBe(0);
+		expect(
+			await gone('ensureConnected', {type: 'wallet', address: GUEST}),
+		).toBe(0);
 	});
 
 	it('leaves every other call as it is', async () => {
@@ -203,6 +230,15 @@ describe('a guest made ready', () => {
 		expect(get(w.auto.isGuest)).toBe(true);
 		await vi.waitFor(() => expect(get(w.auto)).toEqual({step: 'ready'}));
 		expect(w.fund.mock.calls.map(([asked]) => asked.address)).toEqual([GUEST]);
+	});
+
+	it('leaves their place to a player who was still coming back', async () => {
+		const w = world({at: {loading: true}});
+		const pressed = w.auto.guest!.play();
+		w.on('MetaMask', OTHER);
+		await pressed;
+		expect(w.connect).not.toHaveBeenCalled();
+		expect(get(w.auto.isGuest)).toBe(false);
 	});
 
 	it('signs at once where the app signs in, and the sign-in is kept', async () => {
