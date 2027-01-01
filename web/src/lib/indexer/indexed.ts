@@ -95,7 +95,7 @@ export type IndexedError = {
 export type IndexedValue<Data> = {
 	/** The last read, as of one block; absent until the first lands. */
 	readonly read?: StateRead<Data>;
-	/** The worker's own progress; absent until it has said. */
+	/** The worker's own progress; absent until it has said. Its `failure` is the node's words, never to be shown: `error` is. */
 	readonly progress?: HostProgress;
 	readonly error?: IndexedError;
 };
@@ -305,7 +305,8 @@ export function createIndexed<Part extends string, Data>(
 			if (!stopped) value.update((v) => ({...v, error}));
 		};
 		const refusals = createRefusalWatch((error) => {
-			if (get(value).error) return;
+			// an index that stopped asks the node for nothing any more
+			if (heardStop || get(value).error) return;
 			logger.error(`the node refuses what the indexer asks`, error);
 			fail({
 				kind: 'chain',
@@ -338,6 +339,8 @@ export function createIndexed<Part extends string, Data>(
 			{
 				onError: (error) => {
 					logger.error(`state query failed`, error);
+					// what fails on an index that stopped is the stop's doing
+					if (heardStop) return;
 					fail({kind: 'query', message: error.message, cause: error});
 				},
 			},
@@ -365,7 +368,8 @@ export function createIndexed<Part extends string, Data>(
 				progress: next,
 				...(moved && v.error?.kind === 'chain' ? {error: undefined} : {}),
 			}));
-			if (next.failure && !heardStop) {
+			// whoever heard the progress may have closed this
+			if (next.failure && !heardStop && !stopped) {
 				heardStop = true;
 				const startsAgain = startAgain();
 				logger.error(

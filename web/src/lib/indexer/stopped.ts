@@ -39,7 +39,7 @@ const given = writable(0);
  */
 export const indexStopped: Readable<boolean> = derived(given, (n) => n > 0);
 
-/** One of this tab's indexes stopped for good; returns the word that it is over (closed, or running). */
+/** One of this tab's indexes stopped for good; returns the word that it is over (closed: the page left, or its gate shut). */
 export function sayIndexStopped(): () => void {
 	let said = true;
 	given.update((n) => n + 1);

@@ -1,7 +1,7 @@
 // No `.svelte.` infix, so this runs in the `server` project: node, no DOM.
 import 'fake-indexeddb/auto';
 import {afterEach, describe, expect, it, vi} from 'vitest';
-import {get} from 'svelte/store';
+import {get, writable} from 'svelte/store';
 import {createBrowserStateStore, createIndexerState} from '@etherfold/browser';
 import {graphqlQueryHandler} from '@etherfold/graphql/worker';
 import {
@@ -77,6 +77,8 @@ afterEach(async () => {
  * start is a new host over its own store, as each new worker is a new engine.
  */
 async function anIndexThatStops(broken: number) {
+	const gate = writable(true);
+	let readsFail = false;
 	const chain = await deployInProcess();
 	cleanups.push(chain.close);
 	const registry = chain.env.get('GreetingsRegistry');
@@ -148,10 +150,12 @@ async function anIndexThatStops(broken: number) {
 		host,
 		source,
 		finality: 12,
+		gate,
 		follower: {
 			parts: ['total'],
 			partOf: {total: 'total'},
 			async read(execute) {
+				if (readsFail) throw new Error('the query failed');
 				const result = await execute({
 					query: `{ total(first: 1) { greetings } }`,
 				});
@@ -166,7 +170,14 @@ async function anIndexThatStops(broken: number) {
 	const seen: IndexedValue<{greetings: number}>[] = [];
 	const stop = indexed.subscribe((value) => seen.push(value));
 	cleanups.push(stop);
-	return {seen, starts: () => starts, stop};
+	return {
+		seen,
+		starts: () => starts,
+		stop,
+		gate,
+		refresh: indexed.refresh,
+		failReads: (fail: boolean) => (readsFail = fail),
+	};
 }
 
 describe('an index that stopped', () => {
@@ -182,7 +193,8 @@ describe('an index that stopped', () => {
 	}, 60_000);
 
 	it('is given up after its tries, and then the player is told, in our words', async () => {
-		const {seen, starts, stop} = await anIndexThatStops(Infinity);
+		const {seen, starts, stop, refresh, failReads} =
+			await anIndexThatStops(Infinity);
 		await vi.waitFor(() => expect(seen.at(-1)?.error?.kind).toBe('stopped'), {
 			timeout: 20_000,
 			interval: 20,
@@ -195,8 +207,52 @@ describe('an index that stopped', () => {
 		expect(starts(), 'nothing starts it again').toBe(
 			1 + RESTART_AFTER_MS.length,
 		);
+		// a query that fails since, and one that lands, say nothing of the stop
+		failReads(true);
+		await refresh();
+		expect(seen.at(-1)?.error?.kind).toBe('stopped');
+		failReads(false);
+		await refresh();
+		expect(seen.at(-1)?.error?.kind).toBe('stopped');
 		// the page is left: what it said goes with it
 		stop();
 		expect(get(indexStopped)).toBe(false);
 	}, 60_000);
+
+	it.each(['at once', 'a moment later'])(
+		'is not started again when the gate shuts %s, and is when it opens',
+		async (when) => {
+			const {seen, starts, gate} = await anIndexThatStops(1);
+			let shutOnce = false;
+			const shut = () => {
+				if (shutOnce) return;
+				shutOnce = true;
+				gate.set(false);
+			};
+			await new Promise<void>((resolve) => {
+				const timer = setInterval(() => {
+					if (!seen.at(-1)?.progress?.failure) return;
+					clearInterval(timer);
+					shut();
+					resolve();
+				}, 1);
+				if (when !== 'at once') return;
+				const push = seen.push.bind(seen);
+				seen.push = (value) => {
+					const length = push(value);
+					if (value.progress?.failure) shut();
+					return length;
+				};
+			});
+			await new Promise((resolve) => setTimeout(resolve, 200));
+			expect(starts()).toBe(1);
+			gate.set(true);
+			await vi.waitFor(
+				() => expect(seen.at(-1)?.read?.data).toEqual({greetings: 1}),
+				{timeout: 20_000, interval: 20},
+			);
+			expect(starts()).toBe(2);
+		},
+		60_000,
+	);
 });

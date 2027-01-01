@@ -6,9 +6,10 @@ import {lagTheNodeOf} from '../fixtures/lagging-node';
  * AN APP ON A PUBLIC RPC (`../fixtures/lagging-node.ts`): several nodes behind
  * one address, some a block behind. Two faults of this kind were met on Sepolia
  * in December 2026: the index stopped for good on a head that went back by one
- * (etherfold, its ADR-0102), and a transaction that went through was said to
- * have failed, its receipt asked of a node that had not heard of it (viem before
- * 2.58).
+ * (etherfold, its ADR-0102), which is held here, and a transaction that went
+ * through was said to have failed, its receipt asked of a node that had not heard
+ * of it (viem before 2.58), which `test/lib/core/connection/late-receipt.test.ts`
+ * holds.
  */
 const env = (globalThis as any).process.env;
 const RPC_URL =
@@ -88,11 +89,23 @@ async function expectIndexed(page: Page, registry: string, message: string) {
 	);
 }
 
+/**
+ * How many workers this page has started. An index that stopped is started again
+ * in a new one, which would hide a stop from a test that only looks at the count
+ * of greetings.
+ */
+function workersOf(page: Page): () => number {
+	let started = 0;
+	page.on('worker', () => started++);
+	return () => started;
+}
+
 /** Each test owns the one message of the node's account while it runs. */
 describe.configure({mode: 'serial'});
 
 describe('An app whose node is several, one of them a block behind', () => {
 	test('goes on indexing when the head goes back by one', async ({page}) => {
+		const workers = workersOf(page);
 		/** The last block the page's node has, while it is held there. */
 		let held: number | undefined;
 		let heads = 0;
@@ -122,6 +135,7 @@ describe('An app whose node is several, one of them a block behind', () => {
 		held = undefined;
 		await greetFromTheNode(registry, `Behind ${stamp} over`);
 		await expectIndexed(page, registry, `Behind ${stamp} over`);
+		expect(workers(), 'the index never stopped').toBe(1);
 	});
 
 	/**
@@ -151,6 +165,7 @@ describe('An app whose node is several, one of them a block behind', () => {
 	test('starts an index that stopped again, and says nothing of it', async ({
 		page,
 	}) => {
+		const workers = workersOf(page);
 		let other = false;
 		const node = await nameAnotherChainWhile(page, () => other);
 		await page.goto('/demo/');
@@ -158,12 +173,14 @@ describe('An app whose node is several, one of them a block behind', () => {
 		const stamp = Date.now();
 		await greetFromTheNode(registry, `Stopped ${stamp} 1`);
 		await expectIndexed(page, registry, `Stopped ${stamp} 1`);
+		expect(workers()).toBe(1);
 		other = true;
 		// one wrong answer stops it, and it is started again a second later
 		await expect.poll(() => node.wrong(), {timeout: 30_000}).toBeGreaterThan(0);
 		other = false;
 		await greetFromTheNode(registry, `Stopped ${stamp} 2`);
 		await expectIndexed(page, registry, `Stopped ${stamp} 2`);
+		expect(workers(), 'it was started again').toBeGreaterThan(1);
 		await expect(page.getByTestId('index-stopped-banner')).toHaveCount(0);
 	});
 
