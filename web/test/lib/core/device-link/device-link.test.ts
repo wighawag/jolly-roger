@@ -42,6 +42,7 @@ function page(options: {
 	back?: State;
 	beforeSwitch?: () => Promise<unknown>;
 	packaged?: boolean;
+	byRequest?: boolean;
 }) {
 	const localStorage = memory(options.has);
 	const sessionStorage = memory(options.session);
@@ -83,6 +84,7 @@ function page(options: {
 		connection,
 		autoAccount: {subscribe: auto.subscribe, connect},
 		walletName: WALLET,
+		byRequest: options.byRequest,
 		arrivals,
 		arrived,
 		othersKey: OTHERS,
@@ -486,4 +488,42 @@ it('does nothing on the server', () => {
 		acting: writable(false),
 	});
 	expect(get(onServer)).toEqual({others: [], mine: false, busy: false});
+});
+
+describe('the link of the guest this browser has already', () => {
+	const own = on(THEIRS, 'MetaMask');
+	const opened = hashOf(MINE);
+
+	it.each([true, false])(
+		'brings them back where nobody is connected, if asked for (%s)',
+		async (byRequest) => {
+			const p = page({has: {[KEY]: MINE}, opened, byRequest});
+			const stop = p.deviceLink.start();
+			p.restored();
+			await settle();
+			expect(p.connect).toHaveBeenCalledTimes(byRequest ? 1 : 0);
+			p.disconnect();
+			p.paste(opened);
+			await settle();
+			expect(p.connect).toHaveBeenCalledTimes(byRequest ? 2 : 0);
+			stop();
+		},
+	);
+
+	it('asks a player signed in otherwise, and a no changes nothing', async () => {
+		const p = page({has: {[KEY]: MINE}, opened, byRequest: true, back: own});
+		const stop = p.deviceLink.start();
+		p.restored();
+		await settle();
+		expect(get(p.deviceLink).asks).toBe('switch');
+		p.deviceLink.dismiss();
+		expect(p.localStorage.getItem(KEY)).toBe(MINE);
+		expect(p.who()).toBe(playerAddress(THEIRS));
+		p.paste(opened);
+		await settle();
+		await p.deviceLink.accept();
+		expect(p.reload).toHaveBeenCalledTimes(1);
+		expect(p.localStorage.getItem(KEY)).toBe(MINE);
+		stop();
+	});
 });

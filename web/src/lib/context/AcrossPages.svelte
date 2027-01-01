@@ -101,5 +101,6 @@
 	name="connection"
 	{inFlight}
 	website={canonicalURL}
+	guest={autoAccount?.guest}
 	views={quietViews(CONNECTION_FLOW_VIEWS, autoAccount)}
 />
