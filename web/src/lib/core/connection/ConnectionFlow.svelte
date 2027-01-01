@@ -8,6 +8,7 @@
 	import {
 		connectionFlowSlots,
 		createConnectionFlowState,
+		type ConnectionFlowGuest,
 		type ConnectionFlowViews,
 	} from './connection-flow-state';
 	import {CORE_VIEWS} from './flow';
@@ -56,6 +57,11 @@
 		 * (`./page-address`). Every flow of the app is given it.
 		 */
 		website?: string;
+		/**
+		 * Playing as a guest beside the other ways in, where the app offers it
+		 * (`autoAccount.guest`). Only the connection the app signs in with has one.
+		 */
+		guest?: ConnectionFlowGuest;
 		/**
 		 * The app's own view for any of the flow's modals, by key (see
 		 * `CONNECTION_FLOW_MODALS` in ./connection-flow-state for the keys and
@@ -106,6 +112,7 @@
 		inFlight,
 		signInChoice,
 		website,
+		guest,
 		views,
 	}: Props = $props();
 
@@ -123,6 +130,7 @@
 			dev: !!dev,
 			signInChoice,
 			website,
+			guest,
 		}),
 	);
 	$effect(() => flow.registerRenderer());

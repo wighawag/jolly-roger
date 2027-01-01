@@ -34,8 +34,8 @@ export type DeviceLinkDeclaration = {
  * `satisfies DeviceLinkDeclaration`, and `false` for an app that offers none of
  * it. Read as `./toasts.ts` reads `TOASTS`, and for the reasons it gives.
  *
- * It is there only where players are given an account (`PUBLIC_AUTO_ACCOUNT`):
- * that account is what a private link carries.
+ * It is there only where players are given an account (`PUBLIC_AUTO_ACCOUNT`), or
+ * may be guests: that account is what a private link carries.
  */
 export function deviceLinkDeclaration(): DeviceLinkDeclaration | undefined {
 	const declared =

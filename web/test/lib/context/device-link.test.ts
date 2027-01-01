@@ -43,7 +43,7 @@ describe('the app and its private links', () => {
 	it('are offered only where players are given an account, and by an app that wants it', () => {
 		const core = source('src/lib/context/core.ts');
 		expect(core).toMatch(
-			/deviceLinkDeclared = wantsAutoAccount\s*\?\s*deviceLinkDeclaration\(\)\s*:\s*undefined/,
+			/deviceLinkDeclared =\s+wantsAutoAccount \|\| wantsGuests\s*\?\s*deviceLinkDeclaration\(\)\s*:\s*undefined/,
 		);
 		expect(core).toMatch(/autoAccount && deviceLinkDeclared\s*\?/);
 		// the wallet reads its key once
