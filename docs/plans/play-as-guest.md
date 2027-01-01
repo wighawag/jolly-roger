@@ -1,6 +1,6 @@
 # Plan: play as guest (PG)
 
-Written 2027-01-01 by the session template-tree/play-as-guest, asked for by conquest's session. The human agreed to the idea there ("re play as guest, this could also be a template feature, no?") and has not yet approved this plan. The policy is `docs/plans/README.md`. Preview prefix `tf-PG*`. Not a relay: the pushes are asked. It builds on `docs/plans/automatic-account.md`.
+Written 2027-01-01 by the session template-tree/play-as-guest, asked for by conquest's session. The human agreed to the idea there ("re play as guest, this could also be a template feature, no?") and approved this plan the same day: "Go, with both recommendations" (inbox item h_0NhGBD8O). The policy is `docs/plans/README.md`. Preview prefix `tf-PG*`. Not a relay: the pushes are asked. It builds on `docs/plans/automatic-account.md`.
 
 ## What it is for
 
@@ -40,10 +40,10 @@ export const AUTO_ACCOUNT = {
 
 **The one awkward case**: in a build with no email or Google, a player with no wallet installed. The library connects at once when it knows of one wallet only, and that would be the guest, with no choice shown. The choice is opened by our own code there. If that does not come out simply, the work stops and says so.
 
-## Decisions for the human
+## Decisions, as the human took them
 
-1. **Where the button goes.** Recommended: first, above the email. Last, a 320 px phone has to scroll to find it. The cost: it is the first thing seen by players who would do better to sign in.
-2. **A guest who walks to a place where guests are not offered** (conquest's persistent world). Recommended: the template leaves them signed in and the game says "Sign in to play here", with `isGuest`. Rejected: the template signing them out, which would also take them off their table.
+1. **Where the button goes.** First, above the email. Last, a 320 px phone has to scroll to find it. The cost: it is the first thing seen by players who would do better to sign in.
+2. **A guest who walks to a place where guests are not offered** (conquest's persistent world). The template leaves them signed in and the game says "Sign in to play here", with `isGuest`. Rejected: the template signing them out, which would also take them off their table.
 
 ## Steps
 
@@ -68,4 +68,4 @@ Then conquest is told which commit to merge. It draws its own button, and says w
 
 ## Progress log
 
-- 2027-01-01: plan and pictures. Nothing built.
+- 2027-01-01: plan and pictures, approved.
