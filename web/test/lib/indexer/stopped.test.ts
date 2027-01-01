@@ -19,6 +19,9 @@ import {
 	RESTARTS_FORGOTTEN_AFTER_MS,
 } from '#lib/indexer/stopped.js';
 
+/** How often an index of the store under test has stopped. */
+const stops = vi.hoisted(() => ({count: 0}));
+
 /** The waits of the store under test, short: what they are is the first suite's. */
 vi.mock('#lib/indexer/stopped.js', async (original) => {
 	const real = await original<typeof import('#lib/indexer/stopped.js')>();
@@ -28,7 +31,12 @@ vi.mock('#lib/indexer/stopped.js', async (original) => {
 			const restarts = real.createRestarts(now);
 			return now
 				? restarts
-				: {next: () => (restarts.next() === undefined ? undefined : 20)};
+				: {
+						next() {
+							stops.count++;
+							return restarts.next() === undefined ? undefined : 20;
+						},
+					};
 		},
 	};
 });
@@ -189,6 +197,8 @@ describe('an index that stopped', () => {
 		);
 		expect(starts()).toBe(3);
 		expect(seen.filter((value) => value.error?.kind === 'stopped')).toEqual([]);
+		// nor does its progress, which a page may show
+		expect(seen.filter((value) => value.progress?.failure)).toEqual([]);
 		expect(get(indexStopped)).toBe(false);
 	}, 60_000);
 
@@ -201,6 +211,7 @@ describe('an index that stopped', () => {
 		});
 		expect(starts()).toBe(1 + RESTART_AFTER_MS.length);
 		expect(seen.at(-1)?.error?.message).toBe('the indexer stopped');
+		expect(seen.at(-1)?.progress?.failure).toBeDefined();
 		expect(get(indexStopped)).toBe(true);
 
 		await new Promise((resolve) => setTimeout(resolve, 200));
@@ -222,25 +233,22 @@ describe('an index that stopped', () => {
 	it.each(['at once', 'a moment later'])(
 		'is not started again when the gate shuts %s, and is when it opens',
 		async (when) => {
+			const before = stops.count;
 			const {seen, starts, gate} = await anIndexThatStops(1);
-			let shutOnce = false;
-			const shut = () => {
-				if (shutOnce) return;
-				shutOnce = true;
-				gate.set(false);
-			};
 			await new Promise<void>((resolve) => {
-				const timer = setInterval(() => {
-					if (!seen.at(-1)?.progress?.failure) return;
-					clearInterval(timer);
-					shut();
+				const shut = () => {
+					gate.set(false);
 					resolve();
-				}, 1);
-				if (when !== 'at once') return;
+				};
+				// what is published as the index stops is heard at once
 				const push = seen.push.bind(seen);
+				let heard = false;
 				seen.push = (value) => {
 					const length = push(value);
-					if (value.progress?.failure) shut();
+					if (heard || stops.count === before) return length;
+					heard = true;
+					if (when === 'at once') shut();
+					else setTimeout(shut, 1);
 					return length;
 				};
 			});
