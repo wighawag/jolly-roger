@@ -2,18 +2,22 @@
 // what the app cannot run without is all there or the install fails; a static
 // file the host will not serve is left out.
 import {describe, expect, it, vi} from 'vitest';
-import {fillPrecache} from '../../src/service-worker/fill-precache';
+import {
+	fillPrecache,
+	isOfAnotherVersion,
+} from '../../src/service-worker/fill-precache';
 
 function harness(
 	answers: Record<string, number | Error>,
 	existing: string[] = [],
 	deleteFails = false,
+	bodies: Record<string, string> = {},
 ) {
 	const stored: string[] = [];
-	const fetch = vi.fn(async (url: string) => {
+	const fetch = vi.fn(async (url: string, _init?: RequestInit) => {
 		const answer = answers[url] ?? 200;
 		if (answer instanceof Error) throw answer;
-		return new Response(url, {status: answer});
+		return new Response(bodies[url] ?? url, {status: answer});
 	});
 	const cache = {
 		// as the browser's: nothing is stored unless every answer is a success
@@ -44,11 +48,13 @@ function harness(
 			caches,
 			name: 'cache-2',
 			fetch,
-			required: ['/', '/app.js'],
+			required: ['/app.js'],
+			pages: ['/'],
+			version: 'v2',
 			files: ['/icon.png', '/art.webp'],
 			leftOut,
 		});
-	return {fill, stored, leftOut, names};
+	return {fill, fetch, stored, leftOut, names};
 }
 
 describe('fillPrecache', () => {
@@ -104,5 +110,46 @@ describe('fillPrecache', () => {
 			const {fill} = harness({'/app.js': status});
 			await expect(fill()).rejects.toThrow('Request failed');
 		}
+	});
+
+	it("asks the host for a page, not the browser's cache", async () => {
+		const {fill, fetch} = harness({});
+		await fill();
+		expect(fetch).toHaveBeenCalledWith('/', {cache: 'no-cache'});
+	});
+
+	it('fails on a page the host does not serve', async () => {
+		const {fill} = harness({'/': 404});
+		await expect(fill()).rejects.toThrow('/: HTTP 404');
+	});
+
+	it('fails on a page of another version, and leaves no cache behind', async () => {
+		const page = (version: string) =>
+			`<script>{ __sveltekit_1a2b = { base: "", version: "${version}" }; }</script>`;
+		const old = harness({}, ['cache-1'], false, {'/': page('v1')});
+		await expect(old.fill()).rejects.toThrow('not a page of version v2');
+		expect([...old.names]).toEqual(['cache-1']);
+
+		const current = harness({}, [], false, {'/': page('v2')});
+		await current.fill();
+		expect(current.stored).toContain('/');
+	});
+});
+
+describe('isOfAnotherVersion', () => {
+	const named = (version: string) =>
+		`__sveltekit_1a2b = { base: new URL(".", location).pathname, version: ${JSON.stringify(version)} };`;
+
+	it('is false for what names no version', () => {
+		expect(isOfAnotherVersion('<rss version="2.0"></rss>', 'v2')).toBe(false);
+	});
+	it('takes any version, quotes included', () => {
+		expect(isOfAnotherVersion(named('the "big" one'), 'the "big" one')).toBe(
+			false,
+		);
+		expect(isOfAnotherVersion(named('v1'), 'v2')).toBe(true);
+	});
+	it('is false for a page that quotes such a script before its own', () => {
+		expect(isOfAnotherVersion(named('v1') + named('v2'), 'v2')).toBe(false);
 	});
 });
