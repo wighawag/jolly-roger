@@ -58,4 +58,14 @@ describe("app.html's %sveltekit.env% placeholders", () => {
 		expect(await validate('')).toEqual({value: ''});
 		expect(await validate('true')).toEqual({value: 'true'});
 	});
+
+	it('takes PUBLIC_LOAD_RECOVERY as on unless it is false', async () => {
+		const {schema} = (await declared()).PUBLIC_LOAD_RECOVERY;
+		const validate = (value: string | undefined) =>
+			(schema as Schema)['~standard'].validate(value);
+		for (const value of [undefined, '', 'true']) {
+			expect(await validate(value)).toEqual({value: 'true'});
+		}
+		expect(await validate('false')).toEqual({value: 'false'});
+	});
 });
