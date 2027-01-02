@@ -145,6 +145,168 @@
 		<!-- With no JS nothing would ever remove the bar, so never show it. -->
 		<noscript><style>#app-loader{display:none}</style></noscript>
 
+		<!-- A page whose files did not all arrive (a host a few seconds into a
+		     publish, a gateway missing a block) starts again by itself. Inline,
+		     since it runs when no module does, and before SvelteKit's links, whose
+		     errors it listens for. The bar's removal says the app is up. What it
+		     does and why: e2e/tests/load-recovery.e2e.ts. PUBLIC_LOAD_RECOVERY=false
+		     turns it off. -->
+		<script data-load-recovery="%sveltekit.env.PUBLIC_LOAD_RECOVERY%">
+			(() => {
+				if (document.currentScript.dataset.loadRecovery === 'false') return;
+				const waits = [1, 1, 2, 4, 8, 15, 30, 30, 30]; // seconds
+				const built = () => document.querySelector('link[rel=modulepreload]');
+				const up = () =>
+					document.readyState !== 'loading' &&
+					!document.querySelector('#app-loader:not(.hide)');
+				// A browser may ask again for a module whose preload failed, and get it
+				// (Chrome from 156 on): the app is then whole. Ours are the fetches.
+				const whole = () =>
+					up() &&
+					failed.every(
+						({rel, href}) =>
+							rel === 'modulepreload' &&
+							performance
+								.getEntriesByName(href)
+								.some(
+									({initiatorType, responseStatus, contentType}) =>
+										initiatorType !== 'fetch' &&
+										responseStatus === 200 &&
+										/javascript/.test(contentType),
+								),
+					);
+				const pause = (seconds) =>
+					new Promise((done) => setTimeout(done, seconds * 1000));
+				const arrived = new Set();
+				const failed = []; // the page's links that did
+				let trying = false;
+				let line;
+
+				function tell() {
+					if (document.readyState === 'loading')
+						return addEventListener('DOMContentLoaded', tell, {once: true});
+					if (line) return;
+					line = document.createElement('div');
+					line.id = 'load-failed';
+					line.setAttribute('role', 'alert');
+					line.append('This page did not finish loading. ');
+					const button = document.createElement('button');
+					button.textContent = 'Try again';
+					button.onclick = async () => {
+						// a browser may keep a 404, which asking for the file again replaces
+						await Promise.race([complete(), pause(5)]);
+						location.reload();
+					};
+					line.append(button);
+					document.body.append(line);
+					// it may only have been slow
+					const timer = setInterval(() => {
+						if (!whole()) return;
+						clearInterval(timer);
+						line.remove();
+						line = undefined;
+					}, 500);
+				}
+
+				// Whether the page, asked for again, and every file it names answer.
+				async function complete() {
+					try {
+						const page = await fetch(location.href, {cache: 'reload'});
+						const names = (await page.text()).match(
+							/[^"'\s]*\/immutable\/[^"'\s]+\.(js|css)(?=["'])/g,
+						);
+						const answers = [...new Set(names)].map(async (name) => {
+							const url = new URL(name, page.url).href;
+							const cache = arrived.has(url) ? 'no-cache' : 'reload';
+							const file = await fetch(url, {cache});
+							await file.arrayBuffer();
+							const type = file.headers.get('content-type') || '';
+							if (!file.ok || type.includes('html')) return false;
+							return !!arrived.add(url);
+						});
+						return !!names && (await Promise.all(answers)).every(Boolean);
+					} catch {
+						return false;
+					}
+				}
+
+				async function recover() {
+					if (trying || !built()) return;
+					trying = true;
+					// twice in a row, since servers of one host do not change together
+					for (let clean = 0; clean < 2; ) {
+						if (!clean && !waits.length) return tell();
+						await pause(clean ? 1 : waits.shift());
+						if (whole()) return;
+						// one reload at most: this load is one, or cannot say
+						const [load] = performance.getEntriesByType('navigation');
+						if (!load || load.type === 'reload') return tell();
+						clean = (await complete()) ? clean + 1 : 0;
+					}
+					if (whole()) return;
+					// an app that is up, if only in part, and in use is not reloaded
+					if (up() && navigator.userActivation?.hasBeenActive !== false)
+						return tell();
+					location.reload();
+				}
+
+				addEventListener(
+					'error',
+					({target}) => {
+						if (target.tagName !== 'LINK') return;
+						if (up() && !('late' in target.dataset)) return;
+						if (!/modulepreload|stylesheet/.test(target.rel)) return;
+						if (!target.href.includes('/immutable/')) return;
+						failed.push(target);
+						recover();
+					},
+					true,
+				);
+				addEventListener('unhandledrejection', ({reason}) => {
+					const message = String(reason?.message);
+					if (up() || message.includes('extension:')) return;
+					if (/dynamically imported module|module script/i.test(message))
+						recover();
+				});
+				// A host that never answers fails nothing. A stylesheet it keeps back
+				// holds the whole page back, until it is no longer waited for.
+				setTimeout(() => {
+					if (!built() || up()) return;
+					for (const link of document.querySelectorAll('link[rel=stylesheet]')) {
+						if (link.sheet) continue;
+						const later = link.cloneNode();
+						later.media = 'print';
+						later.dataset.late = '';
+						later.onload = () => (later.media = link.media);
+						link.replaceWith(later);
+					}
+					tell();
+				}, 30_000);
+			})();
+		</script>
+		<style>
+			#load-failed {
+				position: fixed;
+				inset: auto 0 0 0;
+				z-index: 9999;
+				padding: 0.75rem 1rem;
+				text-align: center;
+				font: 1rem/1.5 system-ui, sans-serif;
+				color: #fff;
+				background: #1e293b;
+			}
+			#load-failed button {
+				margin-left: 0.5rem;
+				padding: 0.25rem 0.75rem;
+				border: 1px solid currentColor;
+				border-radius: 0.375rem;
+				font: inherit;
+				color: inherit;
+				background: transparent;
+				cursor: pointer;
+			}
+		</style>
+
 		%sveltekit.head%
 	</head>
 	<body data-sveltekit-preload-data="hover">
