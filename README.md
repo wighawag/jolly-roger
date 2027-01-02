@@ -522,6 +522,7 @@ Every one is inlined at build time, so a change needs a rebuild, and every one i
 | `PUBLIC_OPERATION_RETENTION_DAYS`     | How long finalized operations stay in local account data.                                                                                                                                             |
 | `PUBLIC_ENABLE_SW_IN_DEV`             | `true` to register the service worker during development, which is off by default because it caches aggressively.                                                                                     |
 | `PUBLIC_ERUDA_PLUGINS`                | Mobile console. Substituted into `src/app.html` at build time rather than read as a module. Empty disables it (fail-closed).                                                                          |
+| `PUBLIC_LOAD_RECOVERY`                | On unless `false`: a page whose files did not all arrive (the first seconds after a publish) reloads once they answer, or says so with a button. Substituted as the one above.                        |
 
 ## Publishing Contracts as Package
 
