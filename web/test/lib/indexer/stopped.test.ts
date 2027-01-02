@@ -199,6 +199,9 @@ describe('an index that stopped', () => {
 		expect(seen.filter((value) => value.error?.kind === 'stopped')).toEqual([]);
 		// nor does its progress, which a page may show
 		expect(seen.filter((value) => value.progress?.failure)).toEqual([]);
+		expect(seen.filter((value) => value.progress?.phase === 'refused')).toEqual(
+			[],
+		);
 		expect(get(indexStopped)).toBe(false);
 	}, 60_000);
 
