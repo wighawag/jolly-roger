@@ -2,7 +2,7 @@ import {version} from '$app/env';
 import {prerendered} from '$app/manifest';
 import {asset, resolve} from '$app/paths';
 import * as emitted from 'virtual:emitted-files';
-import {cachedResponse} from './cached';
+import {cachedResponse, pageWithoutQuery} from './cached';
 import {createFetchAndUpdateCache} from './fetch-and-update-cache';
 import {fillPrecache} from './fill-precache';
 import {answeredByWorker} from './intercept';
@@ -143,7 +143,17 @@ type KeepAlive = (promise: Promise<unknown>) => void;
 const cacheFirst = {
 	method: (request: Request, cache?: Response, keepAlive?: KeepAlive) => {
 		log(`Cache first: ${request.url}`);
-		const fromNetwork = fetchAndUpdateCache(request, cache, keepAlive);
+		// A cached page opened with a query is refreshed without it, where it is
+		// kept: under each link's query it would be a copy that nothing reads. And
+		// asked for without it, since the browser may still hold the version before
+		// under that query. `manual`, as for any page being opened: a redirect
+		// followed is an answer the browser refuses for a page.
+		const page = cache && pageWithoutQuery(request, sw.location.origin, PAGES);
+		const fromNetwork = fetchAndUpdateCache(
+			page ? new Request(page, {redirect: 'manual'}) : request,
+			cache,
+			keepAlive,
+		);
 		if (cache) {
 			// served from cache: the refresh continues in the background
 			keepAlive?.(fromNetwork);
@@ -194,14 +204,12 @@ async function getResponse(event: FetchEvent): Promise<Response> {
 		return response;
 	}
 
-	// Note we could remove query param from matching
-	//  that is, if query param are used as config
-	//  we could then do: const normalizedUrl = normalizeUrl(event.request.url);
 	const keepAlive: KeepAlive = (promise) => event.waitUntil(promise);
 	const response = await cachedResponse(
 		caches,
 		request,
 		sw.location.origin,
+		PAGES,
 	).then((cache) => {
 		// The order matters !
 		const patterns = [onlineFirst, onlineOnly, cacheFirst, cacheOnly];
