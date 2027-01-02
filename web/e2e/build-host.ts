@@ -29,9 +29,16 @@ export async function serveBuild(
 	options: {
 		/**
 		 * Whether to answer 404. `byWorker`: asked for by the service worker's
-		 * install, not by the page.
+		 * install, not by the page. `byFetch`: by a `fetch`, not by a tag or an
+		 * `import()`.
 		 */
-		refuse?: (path: string, byWorker: boolean) => boolean;
+		refuse?: (path: string, byWorker: boolean, byFetch: boolean) => boolean;
+		/** What a page, a script or a stylesheet says instead of `text`. */
+		rewrite?: (text: string, path: string, byWorker: boolean) => string;
+		/** The name in the build of the file served at `path`. */
+		rename?: (path: string) => string;
+		/** Whether to answer an unknown path with `404.html`, as static hosts do. */
+		fallback?: boolean;
 	} = {},
 ) {
 	/** Every path asked for, in order. */
@@ -41,19 +48,30 @@ export async function serveBuild(
 			new URL(request.url ?? '/', 'http://host').pathname,
 		);
 		const byWorker = !!request.headers.referer?.endsWith('/service-worker.js');
+		const byFetch = request.headers['sec-fetch-dest'] === 'empty';
 		requested.push(path);
-		try {
-			if (options.refuse?.(path, byWorker)) throw new Error('refused');
-			let file = join(BUILD, normalize(path));
-			if ((await stat(file)).isDirectory()) file = join(file, 'index.html');
-			const body = await readFile(file);
-			response.writeHead(200, {
-				'Content-Type': TYPES[extname(file)] ?? 'application/octet-stream',
+		const send = (status: number, file: string, body: Buffer) => {
+			const type = TYPES[extname(file)] ?? 'application/octet-stream';
+			response.writeHead(status, {
+				'Content-Type': type,
 				// nothing but the service worker keeps a file
 				'Cache-Control': 'no-store',
 			});
-			response.end(body);
+			response.end(
+				options.rewrite && /^text\//.test(type)
+					? options.rewrite(body.toString(), path, byWorker)
+					: body,
+			);
+		};
+		try {
+			if (options.refuse?.(path, byWorker, byFetch)) throw new Error('refused');
+			let file = join(BUILD, normalize(options.rename?.(path) ?? path));
+			if ((await stat(file)).isDirectory()) file = join(file, 'index.html');
+			send(200, file, await readFile(file));
 		} catch {
+			if (options.fallback && !path.includes('/_app/')) {
+				return send(404, '404.html', await readFile(join(BUILD, '404.html')));
+			}
 			response.writeHead(404, {'Content-Type': 'text/plain'});
 			response.end('Not found');
 		}
