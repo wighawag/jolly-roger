@@ -377,11 +377,12 @@ export function createIndexed<Part extends string, Data>(
 				if (!startsAgain) stopTelling = sayIndexStopped();
 				startingAgain = startsAgain;
 			}
-			// one that is started again is not said to have failed, in its progress either
+			// one that is started again is not said to have failed, in its progress
+			// either, whose phase etherfold makes `refused` with the failure
 			const {failure: _, ...going} = next;
 			value.update((v) => ({
 				...v,
-				progress: startingAgain ? going : next,
+				progress: startingAgain ? {...going, phase: 'loading'} : next,
 				...(moved && v.error?.kind === 'chain' ? {error: undefined} : {}),
 			}));
 			if (stops && !startsAgain) {
