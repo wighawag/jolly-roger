@@ -43,6 +43,7 @@ const NOTIFICATION_ICON = swFolder + 'pwa/favicon-512.png';
 // what the app does not work without, and its other static files: see
 // ./fill-precache.ts
 let APP: string[] = [];
+let PAGES: string[] = [];
 let FILES: string[] = [];
 if (OFFLINE_CACHE === 'all') {
 	// `$app/manifest`'s paths are relative to the base; `resolve()` and
@@ -55,9 +56,9 @@ if (OFFLINE_CACHE === 'all') {
 	const files = splitPrecache(emitted.files);
 	APP = [
 		...emitted.app.map((path) => resolve(path as any)),
-		...prerendered.map(({path}) => resolve(path)),
 		...files.required.map((path) => asset(path as any)),
 	];
+	PAGES = prerendered.map(({path}) => resolve(path));
 	FILES = files.optional.map((path) => asset(path as any));
 }
 // NOTE: could support more cache option than just 'all;
@@ -95,8 +96,10 @@ sw.addEventListener('install', (event) => {
 		fillPrecache({
 			caches,
 			name: CACHE_NAME,
-			fetch: (url) => fetch(url),
+			fetch: (url, init) => fetch(url, init),
 			required: APP,
+			pages: PAGES,
+			version,
 			files: FILES,
 			// not `log`, which is off: whoever deployed it wants to know
 			leftOut: (url, status) =>
