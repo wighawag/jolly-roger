@@ -7,11 +7,11 @@ Written 2027-01-01 by the session template-tree/lagging-nodes, on the human's "g
 | step | what | state |
 |---|---|---|
 | LN0 | etherfold: a node that lags stops nothing (its ADR-0102, pull request 308) | released 2027-01-01 on the human's "Yes, merge and release" (h_xuc9LlnH): core 0.13.3, browser 0.16.1, processor-entities 0.6.3, server 0.5.7, command line 0.13.5 |
-| LN1 | jolly-roger `main`: viem ^2.58.18 with a test of late receipts, a stopped index started again three times and then told by a bar, the lagging node as an e2e fixture with its suite | built and reviewed, preview `tf-LN1/main` |
-| LN2 | template-commit-reveal `main`: nothing at a table's address is asked again for a block and a half (five seconds at least) before "not a table" (`web/src/lib/game/lobby/not-seen-yet.ts`), and the page says it is still looking | built and reviewed, preview `tf-LN2/main` |
-| LN3 | the cascade, as previews `tf-LN3/<branch>`, down both template repositories, `demo` and `website` included | built |
-| LN4 | ONE update of everything (`one-update.md` and `gas-limits.md` are the method and the known failures): nine projects, previews `tf-LN4/main`, "Play as guest" off everywhere | built |
-| LN5 | etherplay-01: a pull request in etherplay-boxes and commands for the human, as its pull requests 1 and 2 | branch `etherfold-lagging-node` there |
+| LN1 | jolly-roger `main`: viem ^2.58.18 with a test of late receipts, a stopped index started again three times and then told by a bar, the lagging node as an e2e fixture with its suite | done 2027-01-02 |
+| LN2 | template-commit-reveal `main`: nothing at a table's address is asked again for a block and a half (five seconds at least) before "not a table" (`web/src/lib/game/lobby/not-seen-yet.ts`), and the page says it is still looking | done 2027-01-02 |
+| LN3 | the cascade, as previews `tf-LN3/<branch>`, down both template repositories, `demo` and `website` included | done 2027-01-02 |
+| LN4 | ONE update of everything (`one-update.md` and `gas-limits.md` are the method and the known failures): nine projects, previews `tf-LN4/main`, "Play as guest" off everywhere | done 2027-01-02 |
+| LN5 | etherplay-01: a pull request in etherplay-boxes and commands for the human, as its pull requests 1 and 2 | pull request 3 merged 2027-01-02, its converge is the human's |
 
 conquest and gojiras-riposte take it themselves (conquest/online-reveals knows of the release).
 
@@ -44,3 +44,4 @@ conquest and gojiras-riposte take it themselves (conquest/online-reveals knows o
 
 - 2027-01-01: LN0 released, LN1 built.
 - 2027-01-02: LN1 reviewed, LN2 to LN4 built, LN5's branch made.
+- 2027-01-02: pushed on the human's "Yes, push all 32 and merge the server update" (h_sWrD23KN), each a fast-forward: jolly-roger `main` 0afc73cd, `with/services` 6b6efded, `demo` 525c6753, `website` f5ed07e3; template-commit-reveal `main` c3d48eb6, `with/all-services` ab8b4cf6; template-zk-game d3f18496, private-dual-in-the-dark 9488264c, bleeps `main` and `demo` 340532df, mandalas bb7250c3, reveal-or-die d10d1a6b, bomber-world 9a967176, stratagems 827f42ac, infinite-gambit a2bbd613, voxlings 79642e89, and the other branches of the two templates; etherplay-boxes c32b639. The tree check against the pushed stems is green, and CI too but for voxlings (format) and private-dual-in-the-dark (templint), red before. Seen live at the new versions: demo.etherplay.io, demo.jolly-roger.eth, bleeps.art, demo.bleeps.art, infinite-gambit.netlify.app.
