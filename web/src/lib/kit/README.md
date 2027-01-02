@@ -37,8 +37,8 @@ framework and only ever covered `$app/*`.
   object every module receives a slice of; `env.ts` is the module it would
   replace.
 - **`%sveltekit.env.PUBLIC_*%` in `src/app.html`** is an HTML build-time
-  substitution with no module to route through (`PUBLIC_ERUDA_PLUGINS` uses it).
-  It stays framework-specific whatever else happens, and saying so here is
+  substitution with no module to route through (`PUBLIC_ERUDA_PLUGINS` and
+  `PUBLIC_LOAD_RECOVERY` use it). It stays framework-specific whatever else happens, and saying so here is
   cheaper than someone rediscovering it.
 - **`import.meta.env`** is Vite's, not SvelteKit's, and survives a move to any
   other Vite-based tool. Ten files use it and none of them is coupling worth
