@@ -7,11 +7,11 @@ Written 2027-01-01 by the session template-tree/lagging-nodes, on the human's "g
 | step | what | state |
 |---|---|---|
 | LN0 | etherfold: a node that lags stops nothing (its ADR-0102, pull request 308) | released 2027-01-01 on the human's "Yes, merge and release" (h_xuc9LlnH): core 0.13.3, browser 0.16.1, processor-entities 0.6.3, server 0.5.7, command line 0.13.5 |
-| LN1 | jolly-roger `main`: viem ^2.58.18 with a test of late receipts, a stopped index started again three times and then told by a bar, the lagging node as an e2e fixture with its suite | built, preview `tf-LN1/main` (121beb5e, from a1c5204f), not reviewed yet |
-| LN2 | template-commit-reveal `main`: `resolveTable` (`web/src/lib/game/lobby/table.ts`) asks again for a few seconds, sized by the chain's block time, before "not a table" | to do |
-| LN3 | the cascade, as previews, down both template repositories | to do |
-| LN4 | ONE update of everything (`one-update.md` and `gas-limits.md` are the method and the known failures): demo, website, template-commit-reveal `with/nft-identity-fuzd` and `with/fuzd-pixi` (both without "Play as guest" yet), all games, "Play as guest" off everywhere | to do |
-| LN5 | etherplay-01: a pull request in etherplay-boxes and commands for the human, as its pull requests 1 and 2 | to do |
+| LN1 | jolly-roger `main`: viem ^2.58.18 with a test of late receipts, a stopped index started again three times and then told by a bar, the lagging node as an e2e fixture with its suite | built and reviewed, preview `tf-LN1/main` |
+| LN2 | template-commit-reveal `main`: nothing at a table's address is asked again for a block and a half (five seconds at least) before "not a table" (`web/src/lib/game/lobby/not-seen-yet.ts`), and the page says it is still looking | built and reviewed, preview `tf-LN2/main` |
+| LN3 | the cascade, as previews `tf-LN3/<branch>`, down both template repositories, `demo` and `website` included | built |
+| LN4 | ONE update of everything (`one-update.md` and `gas-limits.md` are the method and the known failures): nine projects, previews `tf-LN4/main`, "Play as guest" off everywhere | built |
+| LN5 | etherplay-01: a pull request in etherplay-boxes and commands for the human, as its pull requests 1 and 2 | branch `etherfold-lagging-node` there |
 
 conquest and gojiras-riposte take it themselves (conquest/online-reveals knows of the release).
 
@@ -24,6 +24,23 @@ conquest and gojiras-riposte take it themselves (conquest/online-reveals knows o
 - Checked at LN1: `verify` and format green, the whole e2e 90 of 90, 96 greetings sent through the page with one request in three answered late, none said failed. Several pages writing in one block can run out of gas for real (the demo contract's estimate is tight): that is not the node.
 - **The server**: lag alone never hurt `etherfold run` (0 of 40 random runs), lag with a reorg to a shorter chain left what answers reads stopped or short (23 of 60 with restarts and new processors, none now). After its deploy, look that the fold moves: a server stopped within seconds of its node answering a lower head twice may stay where it is, and a new fold over the stored stream (an upload) replaces it (ADR-0102).
 
+- **What counts as "nothing there" at a table's address**: no code, or a roster read that a node without the code answers with nothing (viem's `ContractFunctionZeroDataError`), since the two reads may reach two nodes. Another contract, or a clone never opened, is refused at once: a factory clones and opens in one transaction. A wrong link with nothing at it is told after 18 seconds on Ethereum, five on a fast chain. The offline tables call `resolveTable` themselves and wait for nothing. The table's own store stays loading, and the lobby keeps its list, on the same answer.
+- **An index that is started again** publishes its progress without the failure and as `loading`: etherfold makes the phase `refused` together with it, and stratagems would have told its player to reload while the page was repairing itself.
+- **Who reads an index**: stratagems alone among the projects below, on pages that carry the app's bars, and its own board says it too. The offline world's page has a bar list of its own (`web/src/lib/offline-chrome.ts`, template-commit-reveal `main`), which carries the index's bar now. bomber-world's offline page has none, and reads no index.
+- **The lagging suites with `--repeat-each`** need `--workers 1`: the copies share one account, whose one message they would overwrite.
+- **A suite that is killed** leaves its faucet, node and servers on its slot's ports; the next run on that slot then says something already answers.
+- **voxlings** keeps its turn in the page and not in the app's context, so the framework cannot see a reveal still owed. Before it gives players an account it has to declare a `DEVICE_LINK` with its own `busy`; its omission of `web/test/lib/game/device-link.test.ts` says so.
+
+## Checked
+
+- Before and after, in a browser: the index whose head goes back stops 3 times of 3 with etherfold's old core although the page starts it again, and never in 12 with the new one; a new table asked of nodes a block behind is "not a table" 3 times of 3 before, and opens 12 times of 12 after. 20 tables created with one answer in three late: all opened.
+- `verify`, contract tests, format and the tree check at the 30 heads. Red as before this update: voxlings' contract test types (13) and format, private-dual-in-the-dark's templint (a fixed port in `scripts/playtest-match.mjs`).
+- The four LAN packages built, their hashes recomputed.
+- The whole e2e at every node that has one, and every project looked at 320, 390 and 1280 px. What is cut on a narrow screen was so before (the TODO item small-screen-cuts).
+- Reviewed four times, read-only.
+- etherplay-01's services rehearsed: 0.13.0 folds both apps from Sepolia, and 0.13.5 opens the same database, serves the same generation and follows the chain.
+
 ## Progress log
 
 - 2027-01-01: LN0 released, LN1 built.
+- 2027-01-02: LN1 reviewed, LN2 to LN4 built, LN5's branch made.
