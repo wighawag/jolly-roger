@@ -39,6 +39,8 @@ export async function serveBuild(
 		rename?: (path: string) => string;
 		/** Whether to answer an unknown path with `404.html`, as static hosts do. */
 		fallback?: boolean;
+		/** Let the browser keep the pages a while, as some hosts do. */
+		keepPages?: boolean;
 	} = {},
 ) {
 	/** Every path asked for, in order. */
@@ -54,8 +56,11 @@ export async function serveBuild(
 			const type = TYPES[extname(file)] ?? 'application/octet-stream';
 			response.writeHead(status, {
 				'Content-Type': type,
-				// nothing but the service worker keeps a file
-				'Cache-Control': 'no-store',
+				// nothing but the service worker keeps a file, unless asked
+				'Cache-Control':
+					options.keepPages && type === 'text/html'
+						? 'max-age=600'
+						: 'no-store',
 			});
 			response.end(
 				options.rewrite && /^text\//.test(type)
