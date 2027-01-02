@@ -16,12 +16,16 @@ export type FillPrecacheParams = {
 	};
 	/** The cache to fill, named by the version. */
 	name: string;
-	fetch: (url: string) => Promise<Response>;
+	fetch: (url: string, init?: RequestInit) => Promise<Response>;
 	/**
-	 * What the app does not work without: its code, its pages, and the static
-	 * files it says it needs (`PRECACHE_REQUIRED_PREFIXES`).
+	 * What the app does not work without, its pages apart: its code, and the
+	 * static files it says it needs (`PRECACHE_REQUIRED_PREFIXES`).
 	 */
 	required: string[];
+	/** Its prerendered pages, which it does not work without either. */
+	pages: string[];
+	/** The version this worker was built with, which its pages name. */
+	version: string;
 	/** The other files of `static/` it precaches (`./precache.ts`). */
 	files: string[];
 	/** Told of each static file the host will not serve. */
@@ -35,6 +39,21 @@ export type FillPrecacheParams = {
 const NOT_SERVED: readonly number[] = [403, 404, 410];
 
 /**
+ * Whether a prerendered page was built with another version: SvelteKit writes it
+ * in the page's inline script. False for what names none (a feed, a prerendered
+ * redirect), and when any version it names is this one, since a page may quote
+ * such a script: to refuse a right page is to have no worker at all.
+ */
+export function isOfAnotherVersion(html: string, version: string): boolean {
+	const named = [
+		...html.matchAll(
+			/__sveltekit_\w+\s*=\s*\{[^}]*?\bversion:\s*("(?:[^"\\]|\\.)*")/g,
+		),
+	].map(([, written]) => written);
+	return named.length > 0 && !named.includes(JSON.stringify(version));
+}
+
+/**
  * Fill the cache, or reject, which fails the install.
  *
  * THE APP ITSELF IS ALL OR NOTHING, the static files it says it needs included.
@@ -43,6 +62,10 @@ const NOT_SERVED: readonly number[] = [403, 404, 410];
  * version before it goes on serving and a later update check tries again; when
  * the first one does, the page works as it does with no worker, and its next load
  * registers again.
+ *
+ * A PAGE OF ANOTHER VERSION FAILS IT TOO. In the first seconds of a publish a host
+ * may answer some requests with the page before it, and that page, kept beside
+ * the new files, names scripts that are nowhere.
  *
  * ANY OTHER STATIC FILE THE HOST WILL NOT SERVE IS LEFT OUT. The app works
  * without it, and to fail would be to fail at every visit: a site with no worker
@@ -59,12 +82,22 @@ const NOT_SERVED: readonly number[] = [403, 404, 410];
  * since the two cannot be told apart here.
  */
 export async function fillPrecache(params: FillPrecacheParams): Promise<void> {
-	const {caches, name, fetch, required, files, leftOut} = params;
+	const {caches, name, fetch, required, pages, version, files, leftOut} =
+		params;
 	const existed = await caches.has(name);
 	const cache = await caches.open(name);
 	try {
 		await Promise.all([
 			cache.addAll(required),
+			...pages.map(async (url) => {
+				// the host's own answer: the browser may hold the page before it
+				const response = await fetch(url, {cache: 'no-cache'});
+				if (!response.ok) throw new Error(`${url}: HTTP ${response.status}`);
+				if (isOfAnotherVersion(await response.clone().text(), version)) {
+					throw new Error(`${url}: not a page of version ${version}`);
+				}
+				await cache.put(url, response);
+			}),
 			...files.map(async (url) => {
 				const response = await fetch(url);
 				if (response.ok) {
